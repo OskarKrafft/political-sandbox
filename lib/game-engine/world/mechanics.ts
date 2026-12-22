@@ -12,7 +12,7 @@ import { model } from './settings';
 import { clamp, decayFactor, sigmoid, sigmoidSlope, softmax } from './math';
 import {
   actorsOfKind, approvalGroups, issueIds, issueResponsibility, memoryWeight, partyIds, partyUtilityGroups,
-  outletTone, lawAuthors, partyView, perceivedStance, redLineValue, beyondRedLine, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
+  lawAuthors, partyView, perceivedStance, redLineValue, beyondRedLine, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
 } from './model';
 import { coverageTone } from './media-norm';
 import { changeImpact, decideStage, isCourtCase, mediationCompromise, newCourtCases, powerStake } from './legislation';
@@ -225,7 +225,7 @@ const monetaryPolicy: MechanicDefinition = {
       const base = { issue: world.issues.money ? 'money' : null, stance: from !== null ? clamp(from + course) : null, from, frame: 'conflict' as const };
       warnings.push({
         id, round, title: `EZB warnt vor „${proposal.title}“`, subject: 'government', channel: 'press', intensity: 0.35, sourceLogId: id, ...base,
-        tones: Object.fromEntries(outlets.map(outlet => [outlet.id, outletTone(outlet, base)])),
+        tones: Object.fromEntries(outlets.map(outlet => [outlet.id, coverageTone(world, outlet, { ...base, subject: 'government' })])),
       });
     }
     if (warnings.length) ctx.setNarratives([...world.narratives, ...warnings]);
@@ -636,7 +636,8 @@ const opinion: MechanicDefinition = {
   id: 'opinion', label: 'Öffentliche Meinung', phase: 80,
   reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*', 'attention.*', 'norms.*', 'promises.*', 'record.*', 'coalition.stability'],
   writes: ['approval.*', 'gov.approval', 'poll.*', 'salience.*'],
-  assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting', 'norm_punishment', 'promise_punishment', 'credit_for_results', 'disunity_punishment'],
+  // social_echo is read through `segmentExposure` (`echoOf`), media_firewall when the stories are written (`coverageTone`).
+  assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting', 'norm_punishment', 'promise_punishment', 'credit_for_results', 'disunity_punishment', 'social_echo'],
   capabilities: ['trace', 'termCache'],
   run(ctx) {
     const world = ctx.world;

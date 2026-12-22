@@ -22,6 +22,7 @@ import type { Actor, Narrative, World } from '@/lib/types/world';
 import { assumptionValue } from './fiscal';
 import { cooperationWith } from './legislation';
 import { outletTone, partyIds } from './model';
+import { withUsersTone } from './platforms';
 
 /** How completely the other parties in the Bundestag keep a party out, 0–1: their seat-weighted refusal to work with it, counted from half of the seats on. */
 export function exclusion(world: World, party: string): number {
@@ -54,7 +55,11 @@ export function toneCeiling(world: World, outlet: Actor, subject: string): numbe
   return reach * assumptionValue(world, 'media_firewall') + (1 - reach);
 }
 
-/** An outlet's tone towards a story's subject: what it makes of the story (`outletTone`), held below its ceiling for a party all others keep out. */
-export function coverageTone(world: World, outlet: Actor, narrative: Pick<Narrative, 'issue' | 'stance' | 'frame' | 'from' | 'subject'>): number {
-  return Math.min(outletTone(outlet, narrative), toneCeiling(world, outlet, narrative.subject));
+/**
+ * An outlet's tone towards a story's subject: what it makes of the story
+ * (`outletTone`; a platform without a newsroom, what its users make of it,
+ * `withUsersTone`), held below its ceiling for a party all others keep out.
+ */
+export function coverageTone(world: World, outlet: Actor, narrative: Pick<Narrative, 'issue' | 'stance' | 'frame' | 'from' | 'subject' | 'toneRule'>): number {
+  return Math.min(withUsersTone(world, outlet, narrative, outletTone(outlet, narrative)), toneCeiling(world, outlet, narrative.subject));
 }

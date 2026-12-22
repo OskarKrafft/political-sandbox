@@ -26,8 +26,8 @@ import type {
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { coalitionPair } from './formation';
-import { actorsOfKind, issueIds, outletAgreement, wingsOf } from './model';
-import { coverageTone, toneCeiling } from './media-norm';
+import { actorsOfKind, issueIds, wingsOf } from './model';
+import { coverageTone } from './media-norm';
 import { changeImpact, coalitionAssessment, firstStageFor, governsLand, isCourtCase, LAND_PROCEDURES, partyDative, policyGain, powerStake, procedureFor, refusesCooperation } from './legislation';
 import { parameterChangeText, parameterChangeWords } from './changes';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
@@ -534,12 +534,12 @@ export function voteConsequences(ctx: MechanicContext, world: World, proposal: P
       const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
       const from = issue ? world.variables[`policy.${issue}`] ?? 0.5 : null;
       const stance = issue && from !== null ? Math.min(1, Math.max(0, from + (impact.course[issue] ?? 0))) : null;
-      const outlets = actorsOfKind(world, 'media_outlet');
       const id = `blockade:${proposal.id}:${round}`;
-      ctx.setNarratives([...ctx.world.narratives, {
-        id, round, title: `${playerName(world)} ${verbFor(playerName(world), 'blockiert', 'blockieren')} im Bundesrat: ${proposal.title}`, issue, subject: player, frame: 'conflict', stance, from, channel: 'press', intensity: 0.25, sourceLogId: id,
-        tones: Object.fromEntries(outlets.map(outlet => [outlet.id, Math.max(-1, Math.min(toneCeiling(world, outlet, player), -0.2 - 0.3 * outletAgreement(outlet, { issue, stance, from })))])),
-      }]);
+      const base = {
+        id, round, title: `${playerName(world)} ${verbFor(playerName(world), 'blockiert', 'blockieren')} im Bundesrat: ${proposal.title}`, issue, subject: player, frame: 'conflict' as const, stance, from, channel: 'press' as const, intensity: 0.25, sourceLogId: id,
+        toneRule: { base: -0.2, perAgreement: -0.3 },
+      };
+      ctx.setNarratives([...ctx.world.narratives, { ...base, tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, coverageTone(world, outlet, base)])) }]);
     }
     return;
   }
@@ -633,18 +633,16 @@ function firewallScene(ctx: MechanicContext, world: World, proposal: Proposal, r
   const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
   const from = issue ? world.variables[`policy.${issue}`] ?? 0.5 : null;
   const stance = issue && from !== null ? Math.min(1, Math.max(0, from + (impact.course[issue] ?? 0))) : null;
-  const press = (title: string, intensity: number, tone: (agreement: number) => number) => {
+  const press = (title: string, intensity: number, toneRule: { base: number; perAgreement: number }) => {
     const story = `firewall:${proposal.id}:${round}`;
-    ctx.setNarratives([...ctx.world.narratives, {
-      id: story, round, title, issue, subject: chancellor, frame: 'conflict', stance, from, channel: 'press', intensity, sourceLogId: story,
-      tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, Math.max(-1, Math.min(1, tone(outletAgreement(outlet, { issue, stance, from }))))])),
-    }]);
+    const base = { id: story, round, title, issue, subject: chancellor, frame: 'conflict' as const, stance, from, channel: 'press' as const, intensity, sourceLogId: story, toneRule };
+    ctx.setNarratives([...ctx.world.narratives, { ...base, tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, coverageTone(world, outlet, base)])) }]);
   };
   if (vote === 'yes') {
     // The firewall bent (the player's assumption): the chancellor's party took the votes; its partner remembers (coalitionStrain).
     const title = `Brandmauer gebrochen: ${subjectName(name(chancellor))} ${verbFor(name(chancellor), 'stimmt', 'stimmen')} mit ${withArticle(own, 'dative')}`;
     ctx.appendLog({ id, round, kind: 'decision', actor: chancellor, tone: 'positive', title, description: `„${proposal.title}“ ${record.passed ? 'ist angenommen' : 'scheitert trotzdem'} (${tally}). Der Koalitionspartner nimmt es übel, und über die Brandmauer wird laut gestritten.` });
-    press(title, 0.45, agreement => -0.45 + 0.3 * agreement);
+    press(title, 0.45, { base: -0.45, perAgreement: 0.3 });
     return;
   }
   if (!wants) {
@@ -661,7 +659,7 @@ function firewallScene(ctx: MechanicContext, world: World, proposal: Proposal, r
       ? `„${proposal.title}“ scheitert (${tally}). Inhaltlich ${verbFor(name(chancellor), 'will', 'wollen')} ${withArticle(name(chancellor), 'nominative')} dasselbe – aber nicht mit den Stimmen ${withArticle(own, 'genitive')}. Darüber wird gestritten, und das Thema bleibt oben.`
       : `„${proposal.title}“ scheitert (${tally}). Inhaltlich ${verbFor(name(chancellor), 'will', 'wollen')} ${withArticle(name(chancellor), 'nominative')} dasselbe – der Frieden mit ${partner ? withArticle(name(partner), 'dative') : 'dem Koalitionspartner'} ist ${verbFor(name(chancellor), 'ihr', 'ihnen')} wichtiger. Das Thema bleibt oben.`,
   });
-  press(`${subjectName(name(chancellor))} ${verbFor(name(chancellor), 'stimmt', 'stimmen')} gegen die eigene Forderung: ${proposal.title}`, 0.25, agreement => -0.1 - 0.3 * agreement);
+  press(`${subjectName(name(chancellor))} ${verbFor(name(chancellor), 'stimmt', 'stimmen')} gegen die eigene Forderung: ${proposal.title}`, 0.25, { base: -0.1, perAgreement: -0.3 });
 }
 
 function coalitionStrain(world: World, proposal: Proposal, votes: Record<string, { vote: string }>, remember: (actor: string, entry: Omit<MemoryEntry, 'id' | 'round'>) => unknown): void {

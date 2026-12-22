@@ -97,31 +97,74 @@ const channelWeight = (channel: MediaChannel, outlet: string): number => CHANNEL
  */
 export function outletAgreement(outlet: Actor, narrative: Pick<Narrative, 'issue' | 'stance' | 'from'>): number {
   if (!narrative.issue || narrative.stance === null) return 0;
-  const ideal = outlet.preferences.ideal[narrative.issue] ?? 0.5;
-  const end = 1 - 2 * Math.abs(ideal - narrative.stance);
-  const from = narrative.from;
-  const line = clamp(outlet.traits.editorialLine ?? 0, 0, 1);
-  const step = typeof from === 'number' ? Math.abs(narrative.stance - from) : 0;
+  return agreementFrom(outlet.preferences.ideal[narrative.issue] ?? 0.5, clamp(outlet.traits.editorialLine ?? 0, 0, 1), narrative.stance, narrative.from);
+}
+
+/** Agreement with a stance from an ideal on its issue and a line (the weight of a change's direction against its end point). */
+function agreementFrom(ideal: number, line: number, stance: number, from: number | null | undefined): number {
+  const end = 1 - 2 * Math.abs(ideal - stance);
+  const step = typeof from === 'number' ? Math.abs(stance - from) : 0;
   if (!line || step < 1e-6) return end;
-  const direction = (Math.abs(ideal - from!) - Math.abs(ideal - narrative.stance)) / step;
+  const direction = (Math.abs(ideal - from!) - Math.abs(ideal - stance)) / step;
   return line * direction + (1 - line) * end;
 }
 
 /** How an outlet covers a story, −1 (hostile) to 1 (favourable) towards its subject. */
-export function outletTone(outlet: Actor, narrative: Pick<Narrative, 'issue' | 'stance' | 'frame' | 'from'>): number {
-  const agreement = outletAgreement(outlet, narrative);
-  const engagement = outlet.traits.engagement ?? 0;
+export function outletTone(outlet: Actor, narrative: Pick<Narrative, 'issue' | 'stance' | 'frame' | 'from' | 'toneRule'>): number {
+  return toneFrom(outletAgreement(outlet, narrative), outlet.traits, narrative);
+}
+
+/** The tone towards a story's subject that an agreement with its stance gives, in an outlet's register (engagement, scepticism, candour). */
+function toneFrom(agreement: number, traits: Actor['traits'], narrative: Pick<Narrative, 'frame' | 'toneRule'>): number {
+  if (narrative.toneRule) return clamp(narrative.toneRule.base + narrative.toneRule.perAgreement * agreement, -1, 1);
+  const engagement = traits.engagement ?? 0;
   switch (narrative.frame) {
     case 'profile':
     case 'mobilisation': return clamp(agreement, -1, 1);
-    case 'promise': return clamp(agreement - 0.3 * (outlet.traits.skepticism ?? 0), -1, 1);
+    case 'promise': return clamp(agreement - 0.3 * (traits.skepticism ?? 0), -1, 1);
     case 'achievement': return clamp(0.8 * agreement + 0.2, -1, 1);
     case 'conflict': return clamp(-0.3 - 0.2 * engagement + 0.3 * agreement, -1, 1);
     case 'unity': return clamp(0.15 + 0.1 * (1 - engagement), -1, 1);
-    case 'accountability': return clamp(outlet.traits.candour ?? 0, -1, 1);
+    case 'accountability': return clamp(traits.candour ?? 0, -1, 1);
     case 'listening': return clamp(0.1 + 0.1 * agreement, -1, 1);
     case 'crisis': return -0.6;
   }
+}
+
+/**
+ * How a voter segment reads a story on a platform without a newsroom
+ * (December 22, 2026, G55): by its own ideal, judging a change by its
+ * direction as much as a paper with a line does (the thermostatic public
+ * tells whether policy has gone "too far" or "not far enough" for it, Soroka
+ * & Wlezien 2009), in the platform's register (engagement, scepticism,
+ * candour).
+ */
+export const USER_LINE = 0.7;
+
+/** A segment's agreement with a story's stance, by its own ideal and the users' line. */
+export function segmentAgreement(segment: Actor, narrative: Pick<Narrative, 'issue' | 'stance' | 'from'>): number {
+  if (!narrative.issue || narrative.stance === null) return 0;
+  return agreementFrom(segment.preferences.ideal[narrative.issue] ?? 0.5, USER_LINE, narrative.stance, narrative.from);
+}
+
+/** A segment's tone towards a story's subject on a platform: its own agreement in the platform's register. */
+export function segmentReading(outlet: Actor, segment: Actor, narrative: Pick<Narrative, 'issue' | 'stance' | 'frame' | 'from' | 'toneRule'>): number {
+  return toneFrom(segmentAgreement(segment, narrative), outlet.traits, narrative);
+}
+
+/**
+ * How far a platform shows each segment its own side's reaction instead of
+ * the users' common mood, 0–1: the outlet's trait `echo` times the player's
+ * assumption `social_echo`. 0 without either (older saves, outlets with a
+ * newsroom). A platform with an echo has no newsroom and so no ceiling on its
+ * tone (`toneCeiling`), which is why a segment's own reading needs none.
+ */
+export function echoOf(world: Pick<World, 'assumptions'>, outlet: Actor): number {
+  const trait = clamp(outlet.traits.echo ?? 0, 0, 1);
+  const assumption = world.assumptions?.social_echo;
+  if (!trait || !assumption) return 0;
+  const option = assumption.options.find(candidate => candidate.id === assumption.current) ?? assumption.options.find(candidate => candidate.id === assumption.defaultOption);
+  return trait * clamp(option?.value ?? 0, 0, 1);
 }
 
 export interface Exposure {
@@ -176,6 +219,8 @@ export function segmentExposure(world: World, segment: Actor): Exposure {
   const owners = captured ? boardShares(world) : {};
   const favour = (subject: string) => subject === 'government' ? world.meta.governingParties.reduce((sum, party) => sum + (owners[party] ?? 0), 0) : owners[subject] ?? 0;
   const lean = model(world).broadcasting.captureTone;
+  // A platform shows each segment mostly its own side's reaction (`echoOf`): the users' common mood in the story's tone, the rest its own reading.
+  const echoes = Object.fromEntries(Object.keys(diet).map(outletId => [outletId, world.actors[outletId] ? echoOf(world, world.actors[outletId]) : 0]));
   for (const narrative of world.narratives) {
     let reach = 0;
     let tone = 0;
@@ -186,7 +231,10 @@ export function segmentExposure(world: World, segment: Actor): Exposure {
       const weight = share * channelWeight(narrative.channel, outletId) * coverage(outlet, narrative.frame);
       reach += weight;
       const capture = conditions[outletId]?.capture ?? 0;
-      tone += weight * (capture > 0 ? clamp((narrative.tones[outletId] ?? 0) + capture * lean * tilt, -1, 1) : narrative.tones[outletId] ?? 0);
+      const echo = echoes[outletId];
+      const shared = narrative.tones[outletId] ?? 0;
+      const seen = echo > 0 && narrative.issue && narrative.stance !== null ? (1 - echo) * shared + echo * segmentReading(outlet, segment, narrative) : shared;
+      tone += weight * (capture > 0 ? clamp(seen + capture * lean * tilt, -1, 1) : seen);
     }
     if (narrative.issue) exposure.issues[narrative.issue] = (exposure.issues[narrative.issue] ?? 0) + narrative.intensity * reach;
     exposure.tone[narrative.subject] = (exposure.tone[narrative.subject] ?? 0) + narrative.intensity * tone;
