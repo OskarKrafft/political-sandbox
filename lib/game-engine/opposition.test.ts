@@ -10,7 +10,7 @@ import { stepWorld, checkInvariants } from './world/engine';
 import { cockpitKpis, goodChange, monthVerdict } from './cockpit';
 import { behindFirewall, breakChain, findFirewallWedge, findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './opposition';
 import { allianceDilemma, firewallDilemma, governmentCrisisDilemma, wedgeDilemma } from '../game-data/opposition-events';
-import { alternativeFor, alternativeWords, courtingPull } from './world/coalition-mood';
+import { alternativeFor, alternativeWords, courtingPull, exitFearWords, exitLine } from './world/coalition-mood';
 import { actionMenu } from './action-availability';
 import { previewActs } from './world/legislation';
 import { assignmentBlockReason } from './world/people';
@@ -94,7 +94,7 @@ describe('the government the opposition presses', () => {
   it('reports a government in crisis near the partner\'s exit line', () => {
     const world = opposition().world!;
     expect(governmentCrisis(world, [])).toBeNull();
-    const shaky: World = { ...world, variables: { ...world.variables, 'coalition.stability': (world.actors.SPD.traits.exitThreshold ?? 20) + 5 } };
+    const shaky: World = { ...world, variables: { ...world.variables, 'coalition.stability': exitLine(world, 'SPD').value + 5 } };
     expect(governmentCrisis(shaky, [])).not.toBeNull();
     // Answered recently: not again before the cooldown.
     expect(governmentCrisis(shaky, [{ instanceId: 'x', dilemmaId: 'government-crisis:1', choiceId: 'a', round: shaky.meta.round, title: '', choiceTitle: '' }])).toBeNull();
@@ -418,6 +418,79 @@ describe('an offer counts by the majority behind it (December 22, 2026)', () => 
   }, 120_000);
 });
 
+describe('a partner weighs what an early election would cost it (G13, December 22, 2026)', () => {
+  // Self-play: every active opposition toppled Union and SPD within two years, the SPD leaving at its usual line though
+  // an election would cost it a fifth of its seats. A partner polling below its result clings to office.
+  // Polls as the 2025 result, the BSW below the threshold even among the eight parties' polls: today's seats are the Bundestag's.
+  const RESULT_2025 = { CDU: 28.5, AFD: 20.8, SPD: 16.4, GRUNE: 11.6, LINKE: 8.8, BSW: 4.4, FDP: 4.3, SSW: 0.2 };
+  // The polls of all eight parties, scaled to 100 as the world keeps them.
+  const polled = (world: World, polls: Record<string, number>): World => {
+    const total = Object.values(polls).reduce((sum, value) => sum + value, 0);
+    return { ...world, variables: { ...world.variables, ...Object.fromEntries(Object.entries(polls).map(([party, value]) => [`poll.${party}`, value * 100 / total])) } };
+  };
+  // A fifth of the SPD's voters gone to the Union.
+  const WEAK_SPD = { ...RESULT_2025, SPD: 13.1, CDU: 31.8 };
+  // What the news says about the exit, if the partner left.
+  const exitNews = (world: World): string | undefined => {
+    const entry = world.log.find(candidate => candidate.id.startsWith('decision:exit:'));
+    return entry && 'description' in entry ? entry.description : undefined;
+  };
+
+  it('keeps its own line at its result; below it, the line falls with the seats it would lose, at most to half', () => {
+    const world = opposition().world!;
+    const even = exitLine(polled(world, RESULT_2025), 'SPD');
+    expect(even).toMatchObject({ base: 20, value: 20, seats: 120, seatsToday: 120 });
+    expect(exitFearWords(polled(world, RESULT_2025), 'SPD')).toBe('');
+    const weak = polled(world, WEAK_SPD);
+    const line = exitLine(weak, 'SPD');
+    expect(line.change).toBeCloseTo(-0.2, 1);
+    expect(line.value).toBeCloseTo(20 * (1 + 1.5 * line.change), 6);
+    expect(exitFearWords(weak, 'SPD')).toBe(`Die SPD hält mehr aus als sonst (sonst ginge sie unter 20): Eine Neuwahl kostete sie nach heutigen Umfragen ${120 - line.seatsToday} ihrer 120 Sitze.`);
+    // Out of the Bundestag by today's polls: the line falls no further than half (an unbearable coalition breaks anyway).
+    const wiped = exitLine(polled(world, { ...RESULT_2025, SPD: 4, CDU: 40.9 }), 'SPD');
+    expect(wiped).toMatchObject({ seatsToday: 0, value: 10 });
+    // Above its result the partner keeps its usual line: a popular government does not lose its partner for that.
+    expect(exitLine(polled(world, { ...RESULT_2025, SPD: 22, CDU: 22.9 }), 'SPD').value).toBe(20);
+  });
+
+  it('holds a strained coalition together for months while an election would cost it seats, and breaks it when it would not', () => {
+    // The SPD very unhappy, the coalition at 17: a month later below the SPD's own line (20), above the one its fear draws (about 16).
+    const strained = (polls: Record<string, number>): World => {
+      const world = polled(opposition().world!, polls);
+      return { ...world, variables: { ...world.variables, 'satisfaction.SPD': 10, 'coalition.stability': 17 } };
+    };
+    const even = stepWorld(strained(RESULT_2025));
+    expect(even.meta.coalitionEndedBy).toBe('SPD');
+    expect(exitNews(even)).toBeDefined();
+    expect(exitNews(even)).not.toContain('Neuwahl schreckt');
+    let weak = strained(WEAK_SPD);
+    for (let month = 0; month < 6; month++) {
+      weak = stepWorld(weak);
+      expect(weak.variables['coalition.stability']).toBeGreaterThanOrEqual(exitLine(weak, 'SPD').value);
+      expect(weak.meta.coalitionEndedBy).toBeFalsy();
+    }
+    checkInvariants(weak);
+    // The chain says why the SPD holds on.
+    expect(exitFearWords(weak, 'SPD')).toMatch(/^Die SPD hält mehr aus als sonst \(sonst ginge sie unter 20\): Eine Neuwahl kostete sie nach heutigen Umfragen \d+ ihrer 120 Sitze\.$/);
+  }, 60_000);
+
+  it('leaves once the coalition falls below even that line, and the news says the election no longer frightens it', () => {
+    const world = polled(opposition().world!, WEAK_SPD);
+    const broken = stepWorld({ ...world, variables: { ...world.variables, 'satisfaction.SPD': 2, 'coalition.stability': 1 } });
+    expect(broken.meta.coalitionEndedBy).toBe('SPD');
+    expect(exitNews(broken)).toMatch(/Selbst die Neuwahl schreckt die SPD nicht mehr, obwohl sie nach heutigen Umfragen \d+ Sitze verlöre\./);
+  });
+
+  it('holds for a governing player\'s partner too: the Union polling below its result clings to the coalition', () => {
+    const world = governmentState(2, 4).world!;
+    const weak = polled(world, { ...RESULT_2025, CDU: 22.8, SPD: 22.1 });
+    expect(exitLine(weak, 'CDU').value).toBeLessThan(20);
+    const kpi = cockpitKpis({ ...governmentState(2, 4), world: weak }).find(entry => entry.id === 'coalition.stability')!;
+    expect(kpi.meter.danger?.at).toBe(Math.round(exitLine(weak, 'CDU').value));
+    expect(kpi.meter.danger?.text).toMatch(/Die CDU\/CSU hält mehr aus als sonst \(sonst ginge sie unter 20\): Eine Neuwahl kostete sie nach heutigen Umfragen \d+ ihrer 208 Sitze\./);
+  });
+});
+
 describe('the firewall as the player\'s assumption (December 2026)', () => {
   const afdWith = (option: string, settings: Record<string, number> = {}): GameState => {
     const state = loop.formOpposition(openingState(createInitialState(), 'AFD', 42));
@@ -598,7 +671,8 @@ describe('the chain from small levers to a coalition break (persona run 12)', ()
     expect(chain.chancellor).toBe('CDU');
     expect(chain.satisfaction).toBe(state.world!.variables['satisfaction.SPD']);
     expect(chain.stability).toBe(state.world!.variables['coalition.stability']);
-    expect(chain.exit).toBe(state.world!.actors.SPD.traits.exitThreshold);
+    expect(chain.exit).toBe(exitLine(state.world!, 'SPD').value);
+    expect(chain.line.base).toBe(state.world!.actors.SPD.traits.exitThreshold);
     expect(chain.closed).toBe(false);
     expect(breakChain(governmentState(4, 4).world!)).toBeNull();
   });

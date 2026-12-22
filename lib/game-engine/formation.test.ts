@@ -13,6 +13,7 @@ import { stepWorld } from './world/engine';
 import { rebuildWorld } from './world/counterfactual';
 import { firstStageFor } from './world/legislation';
 import { applyFormation } from './world/formation';
+import { exitLine } from './world/coalition-mood';
 import { createContext, runDelegation } from './negotiation';
 import { formationEntry, formationPlan, formWithoutPlayer, governmentFromTalks, governmentOf, negotiationScenarioFor, talksFor } from './formation';
 
@@ -162,7 +163,7 @@ describe('forming a government after an election (vision Sections 4.2 and 8)', (
     world = { ...world, variables: { ...world.variables, 'coalition.stability': 1 } };
     const elected = stepWorld(world);
     expect(elected.meta.formationPending).toBe(true);
-    expect(elected.variables['coalition.stability']).toBeLessThan(elected.actors.CDU.traits.exitThreshold);
+    expect(elected.variables['coalition.stability']).toBeLessThan(exitLine(elected, 'CDU').value);
     expect(elected.meta.coalitionEndedBy).toBeFalsy();
     expect(elected.log.some(entry => entry.id === `decision:exit:${round}`)).toBe(false);
     expect(elected.meta.electionRound).toBe(round + 48);

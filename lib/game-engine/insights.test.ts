@@ -6,6 +6,7 @@ import { governmentState } from './test-helpers';
 import { goalSuggestions, setGoals } from './goals';
 import { assess, insights, issueStandings, leverFor } from './insights';
 import { withoutNumbers } from '../text/model-numbers';
+import { exitLine } from './world/coalition-mood';
 
 /*
  * The situation assessment (owner, October 28: "the analysis is actually
@@ -49,9 +50,11 @@ describe('the situation assessment', () => {
     const falling = { ...world, variables: { ...world.variables, 'coalition.stability': 31 }, history: { ...world.history, 'coalition.stability': [45, 40, 36, 31] } };
     const found = insights({ ...state, world: falling });
     const danger = found.find(entry => entry.id === 'danger:coalition.stability')!;
-    expect(danger).toMatchObject({ tone: 'danger', rank: expect.any(Number), visual: { kind: 'line', value: 31, line: 20 } });
-    expect(danger.title).toMatch(/^Koalition 31 – im Tempo der letzten Monate in etwa 2 Monaten an der Grenze\.$/);
-    expect(danger.detail).toContain('Unter 20 verlässt CDU/CSU die Koalition');
+    // The partner's line, lower while an early election would cost it seats by today's polls (G13, December 22, 2026).
+    const line = Math.round(exitLine(falling, 'CDU').value);
+    expect(danger).toMatchObject({ tone: 'danger', rank: expect.any(Number), visual: { kind: 'line', value: 31, line } });
+    expect(danger.title).toMatch(/^Koalition 31 – im Tempo der letzten Monate in etwa \d Monaten an der Grenze\.$/);
+    expect(danger.detail).toContain(`Unter ${line} verlässt CDU/CSU die Koalition`);
     // The most urgent finding comes first.
     expect(found[0].id).toBe('danger:coalition.stability');
   }, 60_000);

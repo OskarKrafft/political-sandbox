@@ -9,7 +9,7 @@ import { getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { breakChain, type BreakChain } from '@/lib/game-engine/opposition';
 import { wedgeMenu } from '@/lib/game-engine/wedge';
 import { verbFor, withArticle } from '@/lib/game-engine/world/party-names';
-import { alternativeNames } from '@/lib/game-engine/world/coalition-mood';
+import { alternativeNames, exitFearWords } from '@/lib/game-engine/world/coalition-mood';
 import { cn } from '@/lib/utils';
 import { adviceFor } from '@/lib/advisers-client';
 import { ForecastChips } from './ForecastChips';
@@ -116,6 +116,8 @@ function ChainView({ world, chain, majority = true }: { world: NonNullable<GameS
   const name = (party: string) => world.actors[party]?.displayName ?? party;
   const junior = name(chain.junior);
   const chancellor = name(chain.chancellor);
+  // Why the partner holds on longer than its own line, if an early election would cost it seats (G13).
+  const fear = exitFearWords(world, chain.junior, chain.line);
   return (
     <ol className="mt-2 space-y-2.5 text-sm" aria-label="Der Weg zum Koalitionsbruch">
       <li>
@@ -142,7 +144,7 @@ function ChainView({ world, chain, majority = true }: { world: NonNullable<GameS
         <Gauge label="Die Koalition hält" value={chain.stability} mark={chain.exit} danger
           note={chain.closed
             ? `So kurz vor der Wahl steigt niemand mehr aus (letzte ${chain.exitHorizon} Monate).`
-            : `Unter ${Math.round(chain.exit)} steigt ${withArticle(junior, 'nominative')} aus: Die Regierung verliert ihre Mehrheit, es gibt Neuwahlen.`} />
+            : `Unter ${Math.round(chain.exit)} steigt ${withArticle(junior, 'nominative')} aus: Die Regierung verliert ihre Mehrheit, es gibt Neuwahlen.${fear ? ` ${fear}` : ''}`} />
       </li>
     </ol>
   );

@@ -33,7 +33,7 @@ import { model } from './world/settings';
 import { issueIds, wingsOf } from './world/model';
 import { calendarMonth, calendarYear } from './world/fiscal';
 import { parameterChangeText } from './world/changes';
-import { alternativeFor, type Alternative } from './world/coalition-mood';
+import { alternativeFor, exitLine, type Alternative, type ExitLine } from './world/coalition-mood';
 
 /** Months between two wedge situations. */
 export const WEDGE_COOLDOWN = 6;
@@ -338,7 +338,7 @@ export function governmentCrisis(world: World, decisions: CampaignDecision[]): {
   const pressed = pressedCoalition(world);
   const stability = world.variables['coalition.stability'];
   if (!pressed || stability === undefined || world.variables[`satisfaction.${pressed.junior}`] === undefined) return null;
-  const exit = world.actors[pressed.junior]?.traits.exitThreshold ?? 20;
+  const exit = exitLine(world, pressed.junior).value;
   if (stability >= exit + CRISIS_BAND || world.meta.round - lastRound(decisions, 'government-crisis') < CRISIS_COOLDOWN) return null;
   return { stability, exit };
 }
@@ -360,8 +360,10 @@ export interface BreakChain {
   /** Below this satisfaction the chancellor's party comes towards its partner (coalition committee). */
   conciliateBelow: number;
   stability: number;
-  /** Below this stability the junior partner leaves (the trait the coalition mechanic reads). */
+  /** Below this stability the junior partner leaves (the line the coalition mechanic reads, `exitLine`). */
   exit: number;
+  /** The line's parts: the partner's own threshold and what an early election would cost it by today's polls (G13). */
+  line: ExitLine;
   /** Months to the regular election; within the horizon no partner leaves any more. */
   monthsLeft: number | null;
   /** In the last months before the election nobody leaves (the regular election comes anyway). */
@@ -398,9 +400,10 @@ export function breakChain(world: World): BreakChain | null {
   const label = (id: string) => ({ id, label: id.startsWith('pol:') ? `Kurs der Regierung: ${world.issues[id.slice(4)]?.label ?? id.slice(4)}` : PRESSURE_LABELS[id] });
   const pressing = negative.filter(([, values]) => values[0] < -0.02).slice(0, 3).map(([id]) => label(id));
   const nearest = !pressing.length && negative.length ? label(negative[0][0]) : null;
+  const line = exitLine(world, pressed.junior);
   return {
     junior: pressed.junior, chancellor: pressed.chancellor, satisfaction, conciliateBelow: p.conciliateBelow,
-    stability, exit: world.actors[pressed.junior]?.traits.exitThreshold ?? 20,
+    stability, exit: line.value, line,
     monthsLeft, closed: monthsLeft !== null && monthsLeft <= p.exitHorizon, exitHorizon: p.exitHorizon, pressing, nearest,
     alternative: refusesCooperation(world, pressed.junior, world.meta.player) ? null : alternativeFor(world, pressed.junior, world.meta.player, pressed.chancellor),
   };

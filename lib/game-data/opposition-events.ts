@@ -8,6 +8,7 @@ import { model } from '../game-engine/world/settings';
 import { wingsOf } from '../game-engine/world/model';
 import { calendarYear } from '../game-engine/world/fiscal';
 import { bundesratPrices, landsOf, ownIssues, pressedCoalition, sorestIssue } from '../game-engine/opposition';
+import { exitLine } from '../game-engine/world/coalition-mood';
 import type { Party } from '../types/enums';
 
 /*
@@ -219,7 +220,7 @@ export function governmentCrisisDilemma(world: World, pending: PendingDilemma): 
   const junior = name(world, pressed.junior);
   const chancellor = name(world, pressed.chancellor);
   const stability = Math.round(pending.params?.stability ?? world.variables['coalition.stability'] ?? 0);
-  const exit = Math.round(pending.params?.exit ?? world.actors[pressed.junior]?.traits.exitThreshold ?? 20);
+  const exit = Math.round(pending.params?.exit ?? exitLine(world, pressed.junior).value);
   const juniorIssue = ownIssues(world, pressed.junior, 1)[0];
   const choices: DilemmaChoice[] = [
     { id: 'elections', title: 'Neuwahlen fordern', description: 'Du erklärst die Regierung für gescheitert – laut, im Fernsehen. Das treibt den Streit, kann aber auch die Reihen der Koalition schließen.', acts: [

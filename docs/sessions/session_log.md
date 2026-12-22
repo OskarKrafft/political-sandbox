@@ -1,20 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 107) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 108) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
 
 ---
-
-## Session 108: Presse Headlines, Campaigns by Their Author (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The Presse list on a phone: a voice pill over a squeezed headline, and four campaigns on one opposition motion filling the list.
-### Work Log
-*   Headline rows as a grid: on a phone outlet and pill on the first line, the headline below at full width.
-*   `pressItems` folds the groups' campaigns on one bill into one story (attention-weighted tones) and shows a message on several issues once; `listed` moved to `lib/text/list.ts`.
-*   Engine (`lobby` mechanic): a campaign on a bill is the government's story only when a governing party wrote the bill; otherwise its author's. Multi-round test in `lobbying.test.ts`; calibration bound for the first three months 1.5 → 2 points (Union −1.8; real −2.5 by April 2025).
-### Context Handoff
-*   **Branch**: `feat/presse-headlines` → PR, merged on green CI.
-*   **Current State**: one engine change (story subject), so self-play results move: all 20 self-play terms without errors; the reward check is recorded with the next change.
-*   **Next Step**: headlines in each outlet's voice without a model; Atlas tile contrast; a vacant party chair; a late-game pass.
 
 ## Session 109: Atlas Objection Count (December 22, 2026)
 **Status**: COMPLETED
@@ -125,3 +113,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/credible-offers` → PR, merged on green CI.
 *   **Current State**: opposition runs change (later breaks for the Greens, other levers for the Linke); the government still falls in every active opposition run, a finding for G13.
 *   **Next Step**: G13: the partner's fear of an early election (seats by the polls against its result) in its exit decision, and a switch of coalition by a constructive vote of no confidence where a majority stands (Art. 67 GG).
+
+## Session 118: A Partner Weighs What a Break Costs It (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: G13: the junior partner left at its usual line though the early election would cost it a fifth of its seats; every active opposition toppled Union and SPD within two years.
+### Work Log
+*   `exitLine` (`world/coalition-mood.ts`): the partner's `exitThreshold`, lowered by `parties.electionFear` (1.5) per relative loss of its seat share by today's polls (`electionToday`), at most to `parties.exitFloor` (0.5); a gain leaves it. The coalition mechanic (conciliation and exit), the break chain (`BreakChain.line`), the cockpit, the briefing, the insights, the team's talk, the crisis situation and the world panel read it; `exitFearWords` says why from two points on; the exit's log entry says when the partner leaves anyway.
+*   Tests: the line at the result, a fifth fewer seats, a wipeout (half), above the result (unchanged); a strained coalition holds six months with a weak SPD and breaks at once with an SPD at its result; the Union as a governing player's partner; the panel's sentence.
+*   Found: polls without a share for other parties put the BSW at 5.2 % at the start (it would enter an early election); recorded in G13.
+### Context Handoff
+*   **Branch**: `feat/election-fear` → PR, merged on green CI.
+*   **Current State**: governing runs unchanged; a bot opposition topples Union and SPD in five of eight Greens and Linke runs after 28–40 months, the AfD in none. Reward test: best 22.1, first 19.0, worst 18.1 (before 17.2: the Union no longer breaks the coalition in two of four worst runs), passive 12.6.
+*   **Next Step**: the outlets' tone by a bill's direction (G55, with the reward check); Art. 67 switch (G13).

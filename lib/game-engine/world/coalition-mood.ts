@@ -12,6 +12,7 @@ import { memoryWeight, partyIds } from './model';
 import { model } from './settings';
 import { refusesCooperation } from './legislation';
 import { electionToday } from './elections';
+import { partyPronoun, subjectName, verbFor } from './party-names';
 
 /** Two parties govern together only if neither refuses to (traits `coalition_<party>`, else the firewall `cooperation_<party>`; 0 = never). */
 export function compatibleBy(actors: Record<string, Pick<Actor, 'traits'>>): (a: string, b: string) => boolean {
@@ -67,6 +68,56 @@ export function alternativeFor(world: World, partner: string, courting: string, 
 export function offerCredibility(world: World, alternative: Pick<Alternative, 'when'>): number {
   const p = model(world).parties;
   return alternative.when === 'now' ? 1 : alternative.when === 'polls' ? p.courtingPolls : p.courtingFloor;
+}
+
+/**
+ * Where a partner leaves the coalition (G13, December 22, 2026): below its exit threshold (trait `exitThreshold`), lower
+ * where the early election its exit would cause costs it seats by today's polls (`parties.electionFear`, at most down to
+ * `parties.exitFloor` of the threshold). A partner polling below its result clings to office; one polling above it
+ * keeps its usual line (an election brings seats, not office). The coalition mechanic and every text that names the
+ * line read it here.
+ */
+export interface ExitLine {
+  /** The partner's own threshold, before its fear of an election. */
+  base: number;
+  /** Below this coalition stability the partner leaves. */
+  value: number;
+  /** Its seats now and after an election today, by the polls (`electionToday`). */
+  seats: number;
+  seatsToday: number;
+  /** The relative change of its seat share by today's polls (−0.2: a fifth fewer). */
+  change: number;
+}
+
+export function exitLine(world: World, partner: string): ExitLine {
+  const base = world.actors[partner]?.traits.exitThreshold ?? 20;
+  const seats = world.variables[`seats.${partner}`] ?? 0;
+  const total = partyIds(world).reduce((sum, party) => sum + (world.variables[`seats.${party}`] ?? 0), 0);
+  const today = electionToday(world);
+  const seatsToday = today.seats[partner] ?? 0;
+  const change = seats > 0 && total > 0 && today.totalSeats > 0 ? (seatsToday / today.totalSeats) / (seats / total) - 1 : 0;
+  const p = model(world).parties;
+  const factor = Math.max(p.exitFloor, 1 + p.electionFear * Math.min(0, change));
+  return { base, value: base * factor, seats, seatsToday, change };
+}
+
+/** The seats an early election would cost the partner by today's polls, if its fear lowers its line (else 0). */
+export const seatsAtStake = (line: ExitLine): number => (line.value < line.base ? Math.max(0, line.seats - line.seatsToday) : 0);
+
+/**
+ * Why the partner's line sits below its own threshold, in a sentence for the player ("Die SPD hält mehr aus als sonst
+ * (sonst ginge sie unter 20): Eine Neuwahl kostete sie nach heutigen Umfragen 17 ihrer 120 Sitze."); empty while its
+ * fear moves the line by less than two points (a small party passing the threshold in the polls costs everyone a few
+ * seats; that changes no decision and needs no sentence).
+ */
+export function exitFearWords(world: World, partner: string, line: ExitLine = exitLine(world, partner)): string {
+  if (line.base - line.value < 2) return '';
+  const name = world.actors[partner]?.displayName ?? partner;
+  const pronoun = partyPronoun(name);
+  const stake = seatsAtStake(line);
+  const cost = stake > 0 ? `Eine Neuwahl kostete ${pronoun} nach heutigen Umfragen ${stake} ${pronoun === 'es' ? 'seiner' : 'ihrer'} ${line.seats} Sitze.`
+    : `Eine Neuwahl schwächte ${pronoun} nach heutigen Umfragen.`;
+  return `${subjectName(name)} ${verbFor(name, 'hält', 'halten')} mehr aus als sonst (sonst ${verbFor(name, 'ginge', 'gingen')} ${pronoun} unter ${Math.round(line.base)}): ${cost}`;
 }
 
 /**

@@ -488,6 +488,8 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'parties.conciliateBelow': ['coalition', 'Regierung ohne Sie: Die Kanzlerpartei kommt dem Partner unter dieser Zufriedenheit entgegen'],
   'parties.conciliateCooldown': ['coalition', 'Regierung ohne Sie: Monate zwischen zwei Zugeständnissen der Kanzlerpartei'],
   'parties.exitHorizon': ['coalition', 'Regierung ohne Sie: In so vielen Monaten vor der regulären Wahl verlässt kein Partner mehr die Koalition'],
+  'parties.electionFear': ['coalition', 'Angst vor der Neuwahl: um so viel sinkt die Austrittsschwelle je Anteil an Sitzen, den der Partner nach heutigen Umfragen verlöre'],
+  'parties.exitFloor': ['coalition', 'Die Austrittsschwelle sinkt durch die Angst vor der Neuwahl höchstens auf diesen Anteil'],
   'parties.wingStake': ['parties_agency', 'Flügel merkt sich ein Nein zu einem Antrag ab diesem Gewinn'],
   'persons.talentsByGm': ['persons_agency', 'Überzeugungen von Talenten setzt der Game Master (1 = ja, 0 = die Regeln: Abweichungen vom Flügel)'],
   'persons.talentSpread': ['persons_agency', 'Spielraum für Überzeugungen von Talenten (Abweichung vom Flügel)'],

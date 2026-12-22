@@ -87,6 +87,17 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).toHaveTextContent('Andere Mehrheit: keine');
   });
 
+  it('says why a weak SPD holds on longer: an early election would cost it seats (G13, December 22)', () => {
+    const state = opposition();
+    // A fifth of the SPD's voters gone to the Union (all eight parties' polls, scaled to 100).
+    const polls: Record<string, number> = { CDU: 31.8, AFD: 20.8, SPD: 13.1, GRUNE: 11.6, LINKE: 8.8, BSW: 4.4, FDP: 4.3, SSW: 0.2 };
+    const total = Object.values(polls).reduce((sum, value) => sum + value, 0);
+    const world = { ...state.world!, variables: { ...state.world!.variables, ...Object.fromEntries(Object.entries(polls).map(([party, value]) => [`poll.${party}`, value * 100 / total])) } };
+    renderWithI18n(<OppositionMoves state={{ ...state, world }} onPlay={vi.fn()} />);
+    const chain = screen.getByRole('list', { name: 'Der Weg zum Koalitionsbruch' });
+    expect(chain).toHaveTextContent('Unter 14 steigt die SPD aus: Die Regierung verliert ihre Mehrheit, es gibt Neuwahlen. Die SPD hält mehr aus als sonst (sonst ginge sie unter 20): Eine Neuwahl kostete sie nach heutigen Umfragen 24 ihrer 120 Sitze.');
+  });
+
   it('says after an offer once where it leads: no other majority, so it counts little (December 22)', () => {
     const base = opposition();
     const played = new GameLoop().resolveAction(base, findCard('opposition-offer', base.world)!);

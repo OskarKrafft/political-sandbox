@@ -11,6 +11,7 @@ import { freeSlots } from './world/people-core';
 import { ELECTION_2025 } from '../game-data/election-2025';
 import { calendarYear } from './world/fiscal';
 import { pressedCoalition } from './opposition';
+import { exitFearWords, exitLine } from './world/coalition-mood';
 import { withArticle } from './world/party-names';
 
 export type KpiTone = 'good' | 'ok' | 'warn' | 'bad';
@@ -84,8 +85,12 @@ export function cockpitKpis(state: GameState): Kpi[] {
   const pressedJunior = pressed ? world?.actors[pressed.junior]?.displayName ?? pressed.junior : '';
   const pressedJuniorGenitive = pressed ? withArticle(pressedJunior, 'genitive') : '';
   const pressedNames = pressed ? `${world?.actors[pressed.chancellor]?.displayName ?? pressed.chancellor} und ${pressedJunior}` : '';
-  const pressedExit = pressed ? world?.actors[pressed.junior]?.traits.exitThreshold ?? 20 : 20;
-  const exit = partner ? world?.actors[partner]?.traits.exitThreshold ?? 20 : 20;
+  // Where the partner leaves: lower while an early election would cost it seats by today's polls (G13).
+  const pressedExit = pressed && world ? Math.round(exitLine(world, pressed.junior).value) : 20;
+  const exit = partner && world ? Math.round(exitLine(world, partner).value) : 20;
+  const fear = (party: string | null | undefined) => (party && world ? exitFearWords(world, party) : '');
+  const pressedFear = fear(pressed?.junior);
+  const partnerFear = fear(partner);
   return [
     entry(`poll.${player}`, `${playerName} in Umfragen`, state.polls[player as keyof typeof state.polls] ?? null, ' %', 1, 'Zweitstimmen in den Umfragen des Spiels.', value => {
       const gap = electionShare === null ? 0 : value - electionShare;
@@ -114,13 +119,13 @@ export function cockpitKpis(state: GameState): Kpi[] {
     // The player's own coalition only (in opposition the government's stability is not the player's number).
     partner || !world ? entry('coalition.stability', 'Koalition', state.coalition?.stability ?? null, '', 0, 'Wie stabil die Koalition ist (0–100).', value => ({
       status: value < exit + 10 ? { word: 'vor dem Bruch', tone: 'bad' } : band(value, [[70, 'stabil', 'good'], [52, 'hält', 'ok'], [-Infinity, 'wackelt', 'warn']]),
-      meter: { min: 0, max: 100, danger: { at: exit, text: `Unter ${exit} verlässt ${partnerName ?? 'der Partner'} die Koalition; dann gibt es Neuwahlen.` } },
+      meter: { min: 0, max: 100, danger: { at: exit, text: `Unter ${exit} verlässt ${partnerName ?? 'der Partner'} die Koalition; dann gibt es Neuwahlen.${partnerFear ? ` ${partnerFear}` : ''}` } },
       drivers: 'Hängt an der Laune des Partners, an Streit über Entwürfe und rote Linien und am Rückhalt in beiden Parteien.',
     })) : null,
     // In opposition: the government's cohesion — the opposition's lever (December 2026, vision 4.2).
     pressed && world ? entry('coalition.stability', 'Regierung hält', null, '', 0, `Wie fest die Koalition aus ${pressedNames} zusammensteht (0–100).`, value => ({
       status: value < pressedExit + 10 ? { word: 'vor dem Bruch', tone: 'good' } : band(value, [[70, 'fest', 'bad'], [52, 'hält', 'warn'], [-Infinity, 'wackelt', 'ok']]),
-      meter: { min: 0, max: 100, danger: { at: pressedExit, text: `Unter ${pressedExit} verlässt ${pressedJunior} die Regierung; dann wird neu gewählt.` } },
+      meter: { min: 0, max: 100, danger: { at: pressedExit, text: `Unter ${pressedExit} verlässt ${pressedJunior} die Regierung; dann wird neu gewählt.${pressedFear ? ` ${pressedFear}` : ''}` } },
       drivers: `Hängt an der Laune ${pressedJuniorGenitive}: am Kurs der Regierung, an ihren Umfragen, an Koalitionszwang bei Oppositionsanträgen, an Streit und an Angeboten von außen.`,
       inverse: true,
     })) : null,

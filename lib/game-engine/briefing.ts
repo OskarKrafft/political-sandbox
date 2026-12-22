@@ -47,6 +47,7 @@ import { monthsToElection } from './world/situation';
 import { loggedPersons } from './world/gm-records';
 import { decisionsIn } from './decisions';
 import { model } from './world/settings';
+import { exitLine } from './world/coalition-mood';
 import { listed } from '../text/list';
 
 export type Tone = 'positive' | 'negative' | 'neutral' | 'warning';
@@ -249,11 +250,11 @@ function coalitionLines(world: World, round: number): ReportLine[] {
   const mood = world.history[`satisfaction.${pressed.junior}`];
   if (mood && mood.length >= 2 && Math.abs(mood.at(-1)! - mood.at(-2)!) >= 1) {
     const delta = mood.at(-1)! - mood.at(-2)!;
-    const exit = world.actors[pressed.junior]?.traits.exitThreshold;
+    const exit = exitLine(world, pressed.junior).value;
     lines.push({
       tone: delta < 0 ? 'positive' : 'negative',
       text: `${capitalised(withArticle(junior, 'nominative'))} ${delta < 0 ? 'wird unzufriedener' : 'ist zufriedener'}: ${signed(delta, 0)}`,
-      detail: `Jetzt ${Math.round(mood.at(-1)!)} von 100${exit !== undefined ? `; fällt die Stabilität der Koalition unter ${Math.round(exit)}, steigt ${withArticle(junior, 'nominative')} aus` : ''}.`,
+      detail: `Jetzt ${Math.round(mood.at(-1)!)} von 100; fällt die Stabilität der Koalition unter ${Math.round(exit)}, steigt ${withArticle(junior, 'nominative')} aus.`,
     });
   }
   for (const entry of world.log) {
@@ -667,7 +668,7 @@ export function briefing(state: GameState): Briefing | null {
   const partner = world.meta.partner;
   if (partner && world.variables['coalition.stability'] !== undefined) {
     const stability = world.variables['coalition.stability'];
-    const exit = world.actors[partner]?.traits.exitThreshold ?? 20;
+    const exit = Math.round(exitLine(world, partner).value);
     const satisfaction = world.variables[`satisfaction.${partner}`] ?? 50;
     if (stability < exit + 15 || satisfaction < 40) {
       watch.push({ tone: 'warning', text: `${world.actors[partner]?.displayName ?? partner} unzufrieden`, detail: `Zufriedenheit ${Math.round(satisfaction)}, Stabilität ${Math.round(stability)}; unter ${exit} verlässt sie die Koalition.` });
