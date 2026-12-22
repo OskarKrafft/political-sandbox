@@ -126,7 +126,7 @@ export const personnel: MechanicDefinition = {
         }
       }
       if (round >= people.incompatibility.deadline) {
-        people.offices[second.id] = { ...people.offices[second.id], holder: null };
+        people.offices[second.id] = { ...people.offices[second.id], holder: null, since: round };
         chair.history.push({ round, text: `Gibt das ${officeTitle(second)} ab (Satzung)`, tone: 'neutral' });
         ctx.appendLog({ id: `personnel:${round}:separation`, round, kind: 'decision', actor: player, title: `${chair.name} gibt das ${officeTitle(second)} ab`,
           description: `Die Satzung trennt ${separationWords(second.kind)}; ${chair.name} bleibt Parteivorsitz. Das ${officeTitle(second)} muss neu besetzt werden.`, tone: 'neutral' });

@@ -11,8 +11,11 @@ import { recordPersons } from './gm-records';
 import { setModelValue } from './settings';
 import { model } from './settings';
 import {
-  allPersons, decideContest, limitOf, personIdeal, personOptions, personsLimits, ruleChoices, ruleConvictions, talentsWithoutConvictions, validChoices,
+  allPersons, decideContest, limitOf, personIdeal, personOptions, personsLimits, ruleChoices, ruleConvictions, talentsWithoutConvictions, vacancyCandidates, vacancyRanking, validChoices,
 } from './persons';
+import { officesOf } from './people-core';
+import { personRisks } from '../team';
+import { teamTiers } from '../team-screen';
 import { situationReport } from '../situation-report';
 import { appoint, appointmentBlockReason, backContest, backingBlockReason } from './people';
 
@@ -235,6 +238,55 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     expect(resigned.people!.offices.party_chair.holder).toBeNull();
     expect(appointmentBlockReason(resigned, 'party_chair', 'talent-hartwig')).toBeNull();
     expect(appoint(resigned, 'party_chair', 'talent-hartwig').people!.offices.party_chair.holder).toBe('talent-hartwig');
+  });
+
+  it('lets the party fill a vacant office itself when the manager does not: the conference after two months, the group with a seat, the board from the chair\'s wing (multi-round)', () => {
+    const world = base();
+    world.people!.persons['spd-kessler'].satisfaction = 0;
+    const resigned = stepWorld(log(world, [choose('spd-kessler', { kind: 'resign' })]));
+    expect(resigned.people!.offices.party_chair).toMatchObject({ holder: null, since: resigned.meta.round });
+    // The team says when the conference decides, and whom it would elect.
+    const warning = personRisks(resigned).find(risk => risk.office === 'party_chair')!;
+    expect(warning.detail).toMatch(/Im Team neu besetzen – sonst wählt der Parteitag im \S+ \d{4} selbst, wohl .+\.$/);
+    expect(teamTiers(resigned).top.find(tile => tile.office?.kind === 'party_chair')!.selfFill).toMatch(/^der Parteitag im \S+ \d{4} selbst, wohl .+$/);
+    const later = stepWorld(resigned);
+    expect(later.people!.offices.party_chair.holder).toBeNull();
+    expect(personRisks(later).find(risk => risk.office === 'party_chair')!.detail).toMatch(/wählt der Parteitag im nächsten Monat selbst/);
+    const elected = stepWorld(later);
+    const chair = elected.people!.offices.party_chair.holder!;
+    expect(chair).toBe(vacancyRanking(later, later.people!.offices.party_chair)[0].person.id);
+    expect(chair).not.toBe('spd-kessler');
+    expect(elected.people!.persons[chair]).toMatchObject({ party: 'SPD' });
+    expect(elected.people!.persons[chair].history.at(-1)!.text).toBe('Vom Parteitag an die Spitze gewählt');
+    const entry = elected.log.find(item => item.id === `personnel:${elected.meta.round}:elected:party_chair`)!;
+    expect(entry.kind === 'decision' && entry.title).toMatch(/^Sonderparteitag: Die SPD wählt .+ an ihre Spitze$/);
+    expect(entry.kind === 'decision' && entry.description).toMatch(/^Der Parteivorsitz war seit \S+ \d{4} unbesetzt, und du hast niemanden eingesetzt\. Die Delegierten wählen nach Flügeln, Beliebtheit und Eignung: /);
+    expect(elected.narratives.some(story => story.id === `person:${elected.meta.round}:elected:party_chair`)).toBe(true);
+    // Deterministic, and replayed from the log alone.
+    expect(stepWorld(stepWorld(resigned)).people!.offices.party_chair.holder).toBe(chair);
+    expect(rebuildWorld(elected, SCENARIO_2025)!.people!.offices.party_chair.holder).toBe(chair);
+    // The manager can still choose in the meantime; then nobody else does.
+    const chosen = stepWorld(stepWorld(appoint(resigned, 'party_chair', 'talent-hartwig')));
+    expect(chosen.people!.offices.party_chair.holder).toBe('talent-hartwig');
+    expect(chosen.log.some(item => item.id.includes(':elected:party_chair'))).toBe(false);
+
+    // The group elects only a member of the Bundestag; the board looks for the chair's wing first.
+    const vacated = base();
+    const seated = (id: string | null) => !!id && !!vacated.people!.persons[id]?.seat;
+    for (const id of ['group_leader', 'general_secretary']) vacated.people!.offices[id] = { ...vacated.people!.offices[id], holder: null, since: vacated.meta.round };
+    let month = vacated;
+    for (let step = 0; step < 2; step++) month = stepWorld(month);
+    const leader = month.people!.offices.group_leader.holder;
+    expect(leader && seated(leader)).toBe(true);
+    const secretary = month.people!.persons[month.people!.offices.general_secretary.holder!];
+    expect(secretary.wing).toBe(month.people!.persons[month.people!.offices.party_chair.holder!].wing);
+    expect(officesOf(month.people!, secretary.id)).toHaveLength(1);
+    expect(vacancyCandidates(month, month.people!.offices.general_secretary).every(person => !officesOf(month.people!, person.id).length)).toBe(true);
+    // A head of a Land government may chair the party, but runs neither its headquarters nor its group.
+    const landHead = month.actors['land.mv'].head!.person!;
+    expect(vacancyCandidates(month, month.people!.offices.general_secretary).map(person => person.id)).not.toContain(landHead);
+    expect(month.log.some(item => item.kind === 'decision' && /^Vorstand beruft .+ ins Generalsekretariat$/.test(item.title))).toBe(true);
+    expect(month.log.some(item => item.kind === 'decision' && /^Fraktion: .+ führt die SPD im Bundestag$/.test(item.title))).toBe(true);
   });
 
   it('lets a disaffected member leave the party: seats move with a wing in revolt, and the Bundestag keeps its size', () => {

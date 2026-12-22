@@ -1,5 +1,16 @@
 # Changelog
 
+## Verwaiste Parteiämter: Die Partei wählt selbst (22. Dez. 2026)
+
+- **Warum:** Im Selbstspiel trat die Parteivorsitzende Miriam Kessler in Monat 12 (oder 36) zurück, und der Vorsitz blieb bis zum Ende leer: 38 Monate in zwei von vier Partien, das Generalsekretariat 23 Monate. Nur der Spieler konnte die Ämter besetzen; wer die Warnung übersieht (wie der Bot), regiert ohne Parteispitze. So arbeiten Parteien nicht: Ein Sonderparteitag wählt binnen Wochen eine neue Spitze (die Grünen 2024 in zwei Monaten, die CDU 2018 ebenso).
+- **Gebaut:**
+  - Ein Parteiamt, das der Spieler zwei Monate unbesetzt lässt (`persons.vacancyMonths`), besetzt die Partei selbst: Der Parteitag wählt den Vorsitz, die Fraktion ihre Spitze (nur mit Bundestagsmandat), der Vorstand das Generalsekretariat. Ministerien bleiben Sache des Spielers.
+  - Gewählt wird nach Flügel (Gewicht des Flügels; beim Vorstand: der Flügel des Vorsitzes), Beliebtheit und Eignung fürs Amt (`persons.vacancyFit`). Es kandidiert nur, wer dafür kein anderes Amt räumen muss (für den Vorsitz auch ein Minister oder Fraktionschef, wenn die Satzung beides erlaubt). Wer zurückgetreten ist, tritt zwei Jahre nicht an; Regierungschefs der Länder können den Vorsitz übernehmen, nicht aber Generalsekretariat oder Fraktion.
+  - Die freie Kachel im Team sagt, wann und wen: „Sonst wählt der Parteitag im nächsten Monat selbst, wohl Torsten Becker.“ (ebenso die Warnung auf breiten Bildschirmen). Die Wahl steht im Monatsbericht („Sonderparteitag: Die SPD wählt Torsten Becker an ihre Spitze“) und in der Presse.
+  - Ämter merken sich, seit wann sie frei sind (`Office.since`).
+- **Ergebnis:** In den drei Selbstspiel-Partien mit Rücktritten (SPD, Seeds 1, 2, 5) bleiben Vorsitz und Generalsekretariat zwei Monate statt 14 bis 38 Monate frei. Selbstspiel (fünf Parteien, je zwei Seeds und Strategien, 60 Monate): 20 Läufe ohne Fehler, p95 ≤ 943 ms, Umfragen wie zuvor (in diesen Seeds tritt niemand aus der Parteispitze zurück). Belohnung (SPD, 46 Monate, vier Seeds): gut regiert 22,2 %, erste Option 19,0, schlecht 18,4, passiv 12,6, wie zuvor. Typen, Lint, Vitest.
+- **Entschieden (Lead):** `persons.vacancyMonths = 2`, `persons.vacancyFit = 0.3`; Wertung der Kandidaten mit `challengerWing` und `challengerPopularity` wie bei einer Kampfkandidatur; zwei Jahre Pause nach einem Rücktritt; `Office.since` gilt auch für den Beginn einer Vakanz; `SELF_FILLED`, `selfFillRound`, `vacancyRanking`. Stepping stone in G33: keine Kandidaturen, kein Mitgliederentscheid.
+
 ## Presse ohne KI: jede Meldung in der Stimme jedes Blatts (22. Dez. 2026)
 
 - **Warum:** Ohne Erzähler (kein Modell, kein Schlüssel oder Kostengrenze) stand auf der Presse-Seite in jeder Zeile derselbe Satz, nur Medium und Ton wechselten: „Höhere Beiträge großer Vermögen fordern“ bei BILD, taz und FAZ, wörtlich die Beschriftung einer Option. Antworten auf Initiativen nannten das Gesetz nicht („SPD will blockieren“), Gesetze aus Situationen hießen wie ihre Option, und Landtagswahlen meldeten „CDU/CSU verliert die Regierung in Berlin“, obwohl in Berlin die CDU antritt (in Bayern die CSU).

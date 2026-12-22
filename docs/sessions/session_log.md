@@ -1,20 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 102, December 22, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 103, December 22, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
 
 ---
-
-## Session 103: TV Answers Stand by the Own Bill (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The second audit's next item: the TV answer „Kurs halten“ contradicted the player's own bill.
-### Work Log
-*   `ownBillOn` and `billIssue` (`world/people.ts`): on the issue of the player's pending bill, every answer and statement starts from the course the bill would set, as the bill's own announcement does (`billActs`).
-*   TV: „Zum Gesetz stehen“ with the bill's direction, bridge and sharpening from the bill, one-word tally; Presse statement hint and the month report's outcome follow.
-*   Multi-round test in `press-screen.test.ts`; Vitest 889; self-play unchanged (it gives no interviews).
-### Context Handoff
-*   **Branch**: `fix/tv-answers-own-bill` → PR, merged on green CI.
-*   **Current State**: engine change limited to answers and statements on a pending own bill's issue; no new state.
-*   **Next Step**: one TV door (the Presse slot instead of the card „Fernsehinterview geben“), then a shorter month report.
 
 ## Session 104: A Shorter Month Report (December 22, 2026)
 **Status**: COMPLETED
@@ -122,3 +110,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/presse-voices` → PR, merged on green CI.
 *   **Current State**: presentation and texts only; no new state; fingerprints unchanged (titles are not hashed).
 *   **Next Step**: a vacant party chair the party fills itself; four-party coalitions after an election (G12); later the outlets' tone by a bill's direction and a stance towards parties (G55, with the reward check).
+
+## Session 113: Vacant Party Offices (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The review's engine item: a vacant party chair stayed vacant until the player filled it (self-play: 38 months).
+### Work Log
+*   `persons` mechanic: after `persons.vacancyMonths` the conference elects the chair, the group its leader, the board a general secretary (`vacancyCandidates`, `vacancyScore`, `vacancyRanking`); `Office.since` marks when an office fell vacant.
+*   Team warning with the month and the likely winner; log line and story for each election.
+*   Multi-round test (resignation → two months → election, replay, the manager pre-empting, the group's seat rule, the board's wing, Land heads); self-play 20 runs and reward unchanged.
+### Context Handoff
+*   **Branch**: `fix/vacant-offices` → PR, merged on green CI.
+*   **Current State**: engine change; fingerprints change only in games with a vacancy.
+*   **Next Step**: four-party coalitions only where no two or three parties make a majority (G12: the 2029 self-play elections often seat FDP and BSW, and Union, SPD and Greens then lack a majority).

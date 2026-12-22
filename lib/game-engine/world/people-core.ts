@@ -65,6 +65,20 @@ export function officesFor(world: { meta: Pick<World['meta'], 'player' | 'minist
 /** The offices the party chair may hold besides the chair. */
 export const SECOND_OFFICES: Office['kind'][] = ['minister', 'group_leader'];
 
+/**
+ * Who fills a party office the manager leaves vacant (December 22, 2026): the
+ * conference elects the chair, the group in the Bundestag its leader, the
+ * board the general secretary. A ministry stays the manager's to fill; its
+ * civil servants run it meanwhile.
+ */
+export const SELF_FILLED: Partial<Record<Office['kind'], string>> = { party_chair: 'der Parteitag', group_leader: 'die Fraktion', general_secretary: 'der Vorstand' };
+
+/** The round in whose step the party fills a vacant office itself; null when it is held or only the manager fills it. */
+export function selfFillRound(world: { settings?: Record<string, number> }, office: Office): number | null {
+  if (office.holder || !SELF_FILLED[office.kind]) return null;
+  return office.since + Math.max(1, Math.round(model(world).persons.vacancyMonths));
+}
+
 /** A party's statute on office and mandate, if the world has one. */
 export function separationStatute(world: Pick<World, 'institutions'>, party: string): Institution | null {
   return world.institutions?.[`office_separation_${party.toLowerCase()}`] ?? null;
