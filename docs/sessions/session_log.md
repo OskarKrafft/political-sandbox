@@ -111,3 +111,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/one-tv-door` → PR, merged on green CI.
 *   **Current State**: one content change in the card deck (its channel), which shifts self-play results slightly; no new state.
 *   **Next Step**: the daily builder's desktop layout; bill descriptions in words in the month report's party lines.
+
+## Session 106: Presse Gauge, Motions in Words (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: Two phone findings of the second audit: the media climate looked like sliders; other parties' motions showed model values in the month report.
+### Work Log
+*   `ClimateRow`: a diverging bar from the neutral middle (red critical, sage favourable), the stories' range as a thin whisker, no handle.
+*   Party motions' log description via `describeBillWords` (numbers on tap); „Deine Auftritte“ points to „Klartext um zehn“, not „the right side“.
+### Context Handoff
+*   **Branch**: `feat/presse-gauge` (on top of `feat/one-tv-door`) → PR, merged on green CI.
+*   **Current State**: display and log text only; no game state, no mechanic.
+*   **Next Step**: the daily builder's desktop layout; authored headline templates for Presse without a model.

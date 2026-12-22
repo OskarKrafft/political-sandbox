@@ -1,5 +1,12 @@
 # Changelog
 
+## Presse: Medienklima als Anzeige, Anträge der Parteien in Worten (22. Dez. 2026)
+
+- **Warum:** Zwei Funde des zweiten Audits auf dem Handy: Das Medienklima sah aus wie Schieberegler (ein Griff auf einem Farbverlauf), ließ sich aber nicht bewegen; und die Anträge der anderen Parteien nannten in der Monatsbilanz Modellwerte („Asyl- und Grenzpolitik: Restriktivität 0,5 → 1 (Index 0–1)“).
+- **Gebaut:** Das Medienklima ist eine Anzeige: je Medium ein Balken von der neutralen Mitte nach links (kritisch, rot) oder rechts (wohlwollend, salbeigrün), die Spannweite seiner Geschichten als dünne Linie dahinter, kein Griff mehr. Ein Antrag einer anderen Partei sagt seine Änderung in Worten, die Zahlen auf Antippen („Restriktivität viel höher“, wie die Entscheidungskarte). Der leere Bereich „Deine Auftritte“ verweist auf „Klartext um zehn“ statt auf „die rechte Seite“, die es auf dem Handy nicht gibt.
+- **Ergebnis:** Typen, Lint, Vitest, Build, Playwright grün. Keine Änderung an Spielzustand oder Mechanik (neue Log-Texte nur für neue Anträge; alte Spielstände behalten ihre).
+- **Entschieden (Lead):** Logbeschreibung eines Parteiantrags über `describeBillWords` statt `describeBill`; ein Medium ohne nennenswerten Ton (unter 0,02) zeigt keinen Balken.
+
 ## Eine Tür ins Fernsehen (22. Dez. 2026)
 
 - **Warum:** Offener Punkt des zweiten Audits: Drei Wege führten ins Fernsehen – die Karte „Fernsehinterview geben“ (kostete den Zug des Monats und sagte immer „deine beste Bilanz“), der Teamauftrag „Auftritt in den Medien“ (ein Thema wählen, fertig) und der Sendeplatz „Klartext um zehn“ in der Presse, wo die Antworten zählen. Zwei davon teilten sich denselben Sendeplatz, ohne es zu sagen.

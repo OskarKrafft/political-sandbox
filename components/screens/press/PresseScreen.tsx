@@ -190,16 +190,27 @@ function TvRequest({ world, onStart, onOwnMove }: { world: World; onStart: (pers
   );
 }
 
+/**
+ * One outlet's tone as a reading, not a control (screen audit 2: a handle on a gradient looked like a slider):
+ * a bar from the neutral axis toward critical (left, red) or favourable (right, sage), the range of its stories
+ * as a thin whisker behind it.
+ */
 function ClimateRow({ outlet }: { outlet: OutletClimate }) {
-  const position = (value: number) => `${((value + 1) / 2) * 100}%`;
+  const position = (value: number) => ((value + 1) / 2) * 100;
+  const tone = outlet.tone;
   return (
     <li className="grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-3 py-2.5">
       <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{outlet.name}</span>
-      <span className="relative h-1.5 rounded-full bg-gradient-to-r from-destructive/40 via-muted to-primary/40" aria-hidden="true">
+      <span className="relative h-4" aria-hidden="true">
+        <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
         {outlet.spread && outlet.spread[1] - outlet.spread[0] > 0.3 && (
-          <span className="absolute -top-1 h-3.5 rounded-full border border-foreground/40" style={{ left: position(outlet.spread[0]), width: `calc(${position(outlet.spread[1])} - ${position(outlet.spread[0])})` }} />
+          <span className="absolute top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-foreground/25" style={{ left: `${position(outlet.spread[0])}%`, width: `${position(outlet.spread[1]) - position(outlet.spread[0])}%` }} />
         )}
-        {outlet.tone !== null && <span className="absolute -top-1.5 h-4 w-1 -translate-x-1/2 rounded-full bg-foreground" style={{ left: position(outlet.tone) }} />}
+        {tone !== null && Math.abs(tone) >= 0.02 && (
+          <span className={cn('absolute top-1/2 h-2.5 min-w-[3px] -translate-y-1/2', tone < 0 ? 'rounded-l-[2px] bg-destructive/80' : 'rounded-r-[2px] bg-primary')}
+            style={tone < 0 ? { left: `${position(tone)}%`, right: '50%' } : { left: '50%', width: `${position(tone) - 50}%` }} />
+        )}
+        <span className="absolute inset-y-0 left-1/2 w-px bg-muted-foreground" />
       </span>
       <span className="text-right text-xs text-muted-foreground">{outlet.voice}</span>
     </li>
@@ -210,7 +221,7 @@ function Climate({ world }: { world: World }) {
   const climate = mediaClimate(world);
   return (
     <Panel label="Medienklima">
-      <PanelTitle right={<span className="text-xs text-muted-foreground">kritisch · wohlwollend</span>}>Medienklima</PanelTitle>
+      <PanelTitle right={<span className="text-xs text-muted-foreground">← kritisch · wohlwollend →</span>}>Medienklima</PanelTitle>
       <ul className="mt-1 divide-y divide-border" aria-label="Ton der Medien gegenüber deiner Seite">
         {climate.map(outlet => <ClimateRow key={outlet.id} outlet={outlet} />)}
       </ul>
@@ -236,7 +247,7 @@ function LineOfTheWeek({ world }: { world: World }) {
 
 function Appearances({ world }: { world: World }) {
   const entries = ownAppearances(world);
-  if (!entries.length) return <Panel label="Deine Auftritte"><p className="text-sm text-muted-foreground">Noch kein Auftritt und keine Erklärung. Der Sendeplatz des Monats wartet auf der rechten Seite.</p></Panel>;
+  if (!entries.length) return <Panel label="Deine Auftritte"><p className="text-sm text-muted-foreground">Noch kein Auftritt und keine Erklärung. Der Sendeplatz des Monats wartet bei „{TV_SHOW.name} {TV_SHOW.accent}“.</p></Panel>;
   return (
     <Panel label="Deine Auftritte">
       <ul className="divide-y divide-border">

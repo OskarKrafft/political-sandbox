@@ -6,7 +6,7 @@ import { GameLoop } from './GameLoop';
 import { briefing, goalLines, leadStory, monthReport, phaseTitle, recommendations, worldWatch } from './briefing';
 import { goalSuggestions, setGoals } from './goals';
 import { governmentState } from './test-helpers';
-import { partyOptions } from './world/parties';
+import { describeBillWords, partyOptions } from './world/parties';
 
 const loop = new GameLoop();
 const minimumWageGoal = { text: 'Mindestlohn 15 €', summary: 'Mindestlohn mindestens 15 €', conditions: [{ measure: { kind: 'parameter' as const, institution: 'minimum_wage', parameter: 'hourlyEur' }, op: '>=' as const, target: 15 }] };
@@ -37,6 +37,8 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     const report = monthReport(next)!;
     expect(report.partiesBy).toBe('model');
     expect(report.parties).toEqual([expect.objectContaining({ text: expect.stringMatching(/^Die Grünen bringen ein: Antrag der Grünen: /), detail: expect.stringContaining('„Die Koalition muss Farbe bekennen.“') })]);
+    // What the motion changes, in words; the model numbers on tap (screen audit 2: „Restriktivität 0,5 → 1 (Index 0–1)“).
+    expect(report.parties![0].detail!.startsWith(`${describeBillWords(next.world!, action as Extract<typeof action, { kind: 'bill' }>)}. `)).toBe(true);
     expect(report.events.some(line => line.text.startsWith('Die Grünen bringen ein'))).toBe(false);
 
     const motion = next.world!.proposals!.find(proposal => proposal.author === 'GRUNE')!;
