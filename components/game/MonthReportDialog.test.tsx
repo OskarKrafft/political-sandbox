@@ -10,22 +10,44 @@ import { MonthReportDialog } from './MonthReportDialog';
 const finding = (id: string, title: string): Insight => ({ id, area: 'month', tone: 'warning', rank: 30, title, detail: 'Warum.', actions: [] });
 
 describe('the month report', () => {
-  it('is shorter at the simple level: no numbers section that repeats the tiles, one finding ahead (screen audit 2)', () => {
+  it('puts the reason behind each number\'s figure: all open at the advanced level, the biggest mover at the simple one', () => {
     const loop = new GameLoop();
     const state = loop.advanceRound(loop.advanceRound(governmentState(2, 42)));
     const ready = { ...state, campaign: { ...state.campaign, pendingDilemma: null } };
     const ahead = [finding('a', 'Erster Befund.'), finding('b', 'Zweiter Befund.')];
     const { unmount } = renderWithI18n(<MonthReportDialog state={ready} open onOpenChange={() => {}} next={ahead} onAction={vi.fn()} />);
-    expect(screen.getByRole('region', { name: 'Warum sich die Zahlen bewegt haben' })).toBeInTheDocument();
+    const open = () => within(screen.getByRole('list', { name: 'Der Monat in Zahlen' })).getAllByRole('button').filter(row => row.getAttribute('aria-expanded') === 'true');
+    const explained = open().length;
+    expect(explained).toBeGreaterThan(0);
     expect(screen.getByText('Zweiter Befund.')).toBeInTheDocument();
     unmount();
     useUiPreferences.setState({ detailLevel: 'simple' });
     renderWithI18n(<MonthReportDialog state={ready} open onOpenChange={() => {}} next={ahead} onAction={vi.fn()} />);
-    expect(screen.queryByRole('region', { name: 'Warum sich die Zahlen bewegt haben' })).toBeNull();
-    expect(screen.getByRole('list', { name: 'Der Monat in Zahlen' })).toBeInTheDocument();
+    expect(open().length).toBeLessThanOrEqual(1);
+    const base = screen.getByRole('button', { name: /^Parteibasis: / });
+    if (base.getAttribute('aria-expanded') === 'false') fireEvent.click(base);
+    expect(base).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/verlangt die Basis eine neue Führung/)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Gesetzgebung' })).toBeInTheDocument();
     expect(screen.getByText('Erster Befund.')).toBeInTheDocument();
     expect(screen.queryByText('Zweiter Befund.')).toBeNull();
+  });
+
+  it('takes the figures back through the months and forward again', () => {
+    const loop = new GameLoop();
+    let state = governmentState(2, 42);
+    for (let month = 0; month < 3; month++) state = loop.advanceRound({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
+    const history = state.world!.history['members.SPD'];
+    renderWithI18n(<MonthReportDialog state={{ ...state, campaign: { ...state.campaign, pendingDilemma: null } }} open onOpenChange={() => {}} />);
+    const handle = screen.getByRole('slider', { name: 'Zurück durch die Monate' });
+    const base = () => screen.getByRole('button', { name: /^Parteibasis: / }).getAttribute('aria-label')!;
+    const today = base();
+    expect(today).toContain(`Parteibasis: ${Math.round(history.at(-1)!)}`);
+    fireEvent.change(handle, { target: { value: handle.getAttribute('min')! } });
+    expect(base()).toContain(`Parteibasis: ${Math.round(history[0])}`);
+    expect(screen.getByText('Zum Start')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Heute' }));
+    expect(base()).toBe(today);
   });
 
   it('leads with what changed the month at the simple level; the rest waits behind one tap, below it (screen audit 2)', () => {
