@@ -30,7 +30,7 @@ import { OPPOSITION_CARD_IDS } from '../game-data/opposition-cards';
 import { dilemmaFor } from '../game-data/campaign-events';
 import { getCardBlockReason, menuDecks } from './action-availability';
 import { BUDGET_SEASON_START, forming, issuePressure, monthsUntilElection, playerGoverns, termNumber } from './Campaign';
-import { billBlockReason, capacity, draftableInstitutions, draftChanges, monthLabel, pendingPhrase, type BillDraft } from './bills';
+import { billActs, billBlockReason, capacity, draftableInstitutions, draftChanges, monthLabel, pendingPhrase, type BillDraft } from './bills';
 import { upcomingLandElections } from './world/laender';
 import { describeCondition, evaluateGoal, formatMeasureValue, goalVocabulary, isYesNo, measureRef, measureValue, measureWords } from './goals';
 import { calendarMonth, calendarYear } from './world/fiscal';
@@ -833,17 +833,21 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
       title: `Gesetzentwurf: ${world.institutions[measure.institution].label} auf ${condition.target.toLocaleString('de-DE')} ${definition.unit}`,
       reasons, risk: blocked ?? (preview && !preview.passes ? formatPreview(preview, true) : undefined), forecast: [], draft,
       score: 2.5 + (preview?.passes ? 1 : -0.5) - (blocked ? 2 : 0),
+      // A draft the workshop can table today is forecast like a card: its announcement and, once passed, its law are news
+      // too (December 22, 2026), so a draft judged without a forecast would lose to every card that has one.
+      ...(blocked ? {} : { acts: billActs(world, draft) }),
     });
   }
 
-  // Forecasts only for the most promising cards (each forecast steps the world six months).
+  // Forecasts only for the most promising cards and for drafts to a goal (each forecast steps the world six months).
   // On a tie the role's own moves are weighed first (in opposition: the cards computed for it; quick check 11 found them never forecast).
   const own = (candidate: Candidate) => Number(OPPOSITION_CARD_IDS.includes(candidate.id as (typeof OPPOSITION_CARD_IDS)[number]));
   const cards = candidates.filter(candidate => candidate.kind === 'card').sort((a, b) => b.score - a.score || own(b) - own(a) || a.id.localeCompare(b.id)).slice(0, 4);
-  if (cards.length) {
+  const forecast = [...cards, ...candidates.filter(candidate => candidate.kind === 'draft' && candidate.acts?.length)];
+  if (forecast.length) {
     const weights = adviserWeights(world, conditions);
-    const forecasts = forecastAlternatives(world, world.meta.player, cards.map(candidate => candidate.acts ?? []));
-    cards.forEach((candidate, index) => {
+    const forecasts = forecastAlternatives(world, world.meta.player, forecast.map(candidate => candidate.acts ?? []));
+    forecast.forEach((candidate, index) => {
       const items: ForecastItem[] = forecasts[index];
       candidate.forecast = formatForecast(items);
       const value = items.reduce((sum, item) => sum + (weights[item.metric] ?? 0) * item.delta, 0);
