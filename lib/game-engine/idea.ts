@@ -285,11 +285,17 @@ export function nextFork(run: IdeaRun): IdeaFork | null {
   const talk = suggestedTalk(world);
   if (talk && talk.proposal.id === bill.id) {
     const preview = talkPreview(world, bill, talk.actor, talk.person);
-    options.push({
-      id: 'talk', label: `${talk.person.name} spricht mit ${talk.actorName}`,
-      preview: preview.after?.vote === 'yes' ? `Danach: ${talk.actorName} stimmt zu.` : preview.price !== null ? `Danach ginge ${talk.actorName} mit, wenn du auf ${Math.round(preview.price * 100)} % abschwächst.` : 'Auch nach dem Gespräch ist kein Kompromiss in Sicht.',
-      action: { kind: 'talk', proposal: bill.id, actor: talk.actor, person: talk.person.id },
-    });
+    // A talk that changes nothing at this decision is no option (persona run, December 22, 2026: "Auch nach dem Gespräch ist
+    // kein Kompromiss in Sicht" stood on the card as the first choice).
+    const after = preview.after?.vote;
+    if (after === 'yes' || preview.price !== null || (after && after !== preview.before?.vote)) {
+      options.push({
+        id: 'talk', label: `${talk.person.name} spricht mit ${talk.actorName}`,
+        // A talk only adds weight: from a no, what moves without a price is an abstention.
+        preview: after === 'yes' ? `Danach: ${talk.actorName} stimmt zu.` : preview.price !== null ? `Danach ginge ${talk.actorName} mit, wenn du auf ${Math.round(preview.price * 100)} % abschwächst.` : `Danach enthält sich ${talk.actorName}.`,
+        action: { kind: 'talk', proposal: bill.id, actor: talk.actor, person: talk.person.id },
+      });
+    }
   }
   // After a talk this month the decider has named a price: the bill can meet it.
   const held = bill.talks?.filter(entry => entry.round === world.meta.round).at(-1);
@@ -301,6 +307,9 @@ export function nextFork(run: IdeaRun): IdeaFork | null {
       action: { kind: 'amend', proposal: bill.id, actor: held.actor, person: held.person, scale: price },
     });
   }
+  // With nothing to weigh against the vote there is nothing to decide: the stage decides this month and the defeat's card
+  // follows with the ways on (persona run, December 22, 2026: the player let it vote "out of duty", knowing it would fail).
+  if (!options.length) return null;
   // Plain words, not the engine's reason list (persona run Dec 15: "say at once why").
   const why = stageBlock(world, record);
   options.push({ id: 'proceed', label: 'Abstimmen lassen', preview: `Nach heutigem Stand scheitert der Entwurf ${atStage(stage)}. ${why}`, action: { kind: 'proceed' } });

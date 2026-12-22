@@ -52,12 +52,23 @@ describe('the idea mode on screen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
     expect(screen.getByRole('region', { name: 'Was geschieht' })).toHaveTextContent('Die SPD bringt „Gesetz zur Änderung: Vermögensteuer“ ein');
-    // The autopilot stops before the coalition committee decides against it.
+    // Over the Union's red line no talk moves it: nothing is asked before the committee votes ("let it vote" was clicked
+    // out of duty, persona run Dec 22). The vote stands in the story, and the defeat's card comes with the ways on.
     await act(async () => { await useIdeaStore.getState().advance(); });
-    const fork = screen.getByRole('group', { name: 'Koalitionsausschuss: dein Entwurf würde heute scheitern' });
-    expect(within(fork).getByRole('button', { name: /^Abstimmen lassen/ })).toBeInTheDocument();
+    const story = screen.getByRole('region', { name: 'Was geschieht' });
+    const fork = screen.getByRole('group', { name: 'Gescheitert im Koalitionsausschuss' });
+    expect(within(fork).getAllByRole('button', { name: /^Neu ansetzen/ }).length).toBeGreaterThan(0);
+    expect(within(fork).queryByRole('button', { name: /^Abstimmen lassen/ })).toBeNull();
     expect(within(fork).getByRole('button', { name: 'Büroleiterin fragen' })).toBeDisabled();
     expect(screen.getByRole('region', { name: 'Mit deiner Idee und ohne' })).toHaveTextContent('SPD in den Umfragen');
+    // The decision comes into view title first and takes the focus; the story's head names the month, and its first
+    // button leads to the decision that waits (persona run Dec 22: the phone was left at the panels beneath the story).
+    expect(document.activeElement).toBe(within(fork).getByRole('heading', { name: 'Gescheitert im Koalitionsausschuss' }));
+    expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenLastCalledWith({ block: 'start', behavior: 'smooth' });
+    expect(within(story).getByRole('heading', { level: 2 })).toHaveTextContent(/^Was geschieht · \S+ 20\d\d$/);
+    expect(within(story).queryByRole('button', { name: /Bis zur nächsten Entscheidung/ })).toBeNull();
+    fireEvent.click(within(story).getByRole('button', { name: /^Deine Entscheidung/ }));
+    expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenCalledTimes(2);
 
     // The player's own move at the decision: the words stay in the field while she reads, the reading shows right there,
     // and once she has answered, what she made of it takes the focus (persona run Dec 22: "nothing happened").
@@ -111,9 +122,8 @@ describe('the idea mode on screen', () => {
     const store = useIdeaStore.getState();
     await act(async () => { await store.submitIdea('Ich möchte die Vermögensteuer wieder einführen.', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }]); });
     act(() => useIdeaStore.getState().chooseOption('drafted'));
-    await act(async () => { await useIdeaStore.getState().advance(); });
-    act(() => useIdeaStore.getState().chooseOption('proceed'));
     useIdeaStore.setState({ paused: true });
+    // Over the red line the committee votes at once (nothing to weigh before it), and the month is narrated.
     await act(async () => { await useIdeaStore.getState().advance(); });
     await waitFor(() => expect(Object.keys(useIdeaStore.getState().narrations)).toHaveLength(1));
     expect(asked).toContain('narrate');
@@ -125,6 +135,9 @@ describe('the idea mode on screen', () => {
     const narrator = screen.getByText('Deine Büroleiterin').closest('figure')!;
     expect(narrator).toHaveTextContent(narration.aside);
     expect(within(narrator).getByTitle('Geschrieben vom Game Master (gpt-test)')).toBeInTheDocument();
+    // Her line in the story is marked where it stands, too: on a phone the panel beside the story is not shown.
+    const line = within(screen.getByRole('region', { name: 'Was geschieht' })).getByText(narration.aside).closest('li')!;
+    expect(within(line).getByTitle('Von der KI geschrieben (gpt-test)')).toHaveTextContent('von der KI geschrieben');
   }, 30_000);
 
   it('plays an idea the world has no rule for: the rule smith drafts it, the player takes it in, the routes follow (M4)', async () => {

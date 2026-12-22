@@ -259,8 +259,16 @@ function PlayPhase({ run }: { run: IdeaRun }) {
     return () => clearTimeout(timer);
   }, [running, busy, paused, fast, advance, run]);
 
+  // The newest lines stay in view while the story runs: the end of the story at the bottom of the screen, never the panels
+  // beneath it (persona run, December 22, 2026: after each decision the phone showed the side panels and the player scrolled
+  // up to find what came next). A decision brings itself into view, title first (ForkCard).
   const listEnd = useRef<HTMLLIElement | null>(null);
-  useEffect(() => { listEnd.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }, [run.feed.length, run.fork]);
+  useEffect(() => {
+    const end = listEnd.current;
+    if (run.fork || !end?.scrollIntoView) return;
+    const { top } = end.getBoundingClientRect();
+    if (top < 0 || top > window.innerHeight) end.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, [run.feed.length, run.fork]);
 
   const bill = world.proposals?.find(proposal => proposal.id === run.proposals.at(-1));
   const procedure = bill ? world.procedures?.[bill.procedure] : undefined;
@@ -294,30 +302,40 @@ function PlayPhase({ run }: { run: IdeaRun }) {
             </ol>
           )}
         </Panel>
-        <Panel>
+        {/* A principle, not a step: beside the story on a wide screen; on a phone it would push the story a screen down. */}
+        <Panel className="hidden lg:block">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Gerechnet, nicht erzählt</p>
           <p className="mt-1 text-sm text-muted-foreground">Jede Reaktion folgt aus Interessen, roten Linien und Verfahren im Weltmodell. Kein Ereignis hat ein festes Ergebnis.</p>
         </Panel>
       </aside>
 
-      <section aria-label="Was geschieht" className="flex min-h-[60vh] flex-col overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
-          <h2 className="text-lg font-semibold">Was geschieht</h2>
+      {/* overflow-clip, not hidden: the rounded card still clips, and its head can stick to the top of the screen. */}
+      <section aria-label="Was geschieht" className="flex min-h-[60vh] flex-col overflow-clip rounded-2xl border border-border bg-card">
+        {/* Persona run (December 22, 2026): on a phone the controls scrolled away with the head of the story, and the
+            fast-forward vanished under the thumb when the decision came. The head stays at the top of the screen with the
+            month, and its first button keeps its place: it runs to the next decision, and once one waits, it leads there. */}
+        <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/95 px-4 py-3 backdrop-blur sm:px-5">
+          <h2 className="text-base font-semibold sm:text-lg"><span className="sr-only">Was geschieht · </span><span className="font-display">{monthLabel(world, world.meta.round)}</span></h2>
           {/* Playtest (personas, Dec 3): a greyed-out fast-forward was tapped up to seven times while a decision waited.
-              While one waits, the only control leads to it; once the run ends, the controls go. */}
-          {run.fork ? (
-            <Button size="sm" className="gap-1.5" onClick={() => document.getElementById(`fork-${run.fork!.id}`)?.focus()}>
-              Deine Entscheidung wartet<span aria-hidden="true">↓</span>
-            </Button>
-          ) : running && (
-            // Persona run (Dec 15): on a phone the fast-forward ran off the right edge; the row wraps.
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setPaused(!paused)}>
-                {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}{paused ? 'Weiter' : 'Pause'}
-              </Button>
-              <Button size="sm" variant="outline" className="gap-1.5" aria-pressed={fast} onClick={() => { setPaused(false); setFastFrom(fast ? null : run.answered.length); }}>
-                <FastForward className={cn('h-3.5 w-3.5', fast && 'animate-pulse')} aria-hidden="true" />{fast ? 'Spult vor …' : 'Bis zur nächsten Entscheidung'}
-              </Button>
+              While one waits, the only control leads to it; once the run ends, the controls go.
+              Persona run (Dec 15): on a phone the fast-forward ran off the right edge; the row wraps. */}
+          {(run.fork || running) && (
+            <div className="flex items-center gap-2">
+              {!run.fork && (
+                // On a phone the pause is its icon, as in any player; the words from a tablet on.
+                <Button key="pause" size="sm" variant="outline" className="gap-1.5 px-2.5 sm:px-3" aria-label={paused ? 'Weiter' : 'Pause'} title={paused ? 'Weiter' : 'Pause'} onClick={() => setPaused(!paused)}>
+                  {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}<span className="hidden sm:inline" aria-hidden="true">{paused ? 'Weiter' : 'Pause'}</span>
+                </Button>
+              )}
+              {run.fork ? (
+                <Button key="main" size="sm" className="gap-1.5" onClick={() => showFork(run.fork!.id)}>
+                  Deine Entscheidung<span className="hidden sm:inline"> wartet</span><span aria-hidden="true">↓</span>
+                </Button>
+              ) : (
+                <Button key="main" size="sm" variant="outline" className="gap-1.5" aria-pressed={fast} onClick={() => { setPaused(false); setFastFrom(fast ? null : run.answered.length); }}>
+                  <FastForward className={cn('h-3.5 w-3.5', fast && 'animate-pulse')} aria-hidden="true" />{fast ? 'Spult vor …' : <><span className="sm:hidden">Zur Entscheidung</span><span className="hidden sm:inline">Bis zur nächsten Entscheidung</span></>}
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -331,10 +349,7 @@ function PlayPhase({ run }: { run: IdeaRun }) {
       </section>
 
       <aside className="space-y-4 lg:sticky lg:top-4">
-        <Panel>
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Stand</p>
-          <p className="font-display text-2xl font-bold">{monthLabel(world, world.meta.round)}</p>
-        </Panel>
+        {/* The month stands at the head of the story (December 22, 2026). */}
         <Panel title="Mit deiner Idee und ohne">
           <dl className="space-y-3 text-sm">
             <Compare label="SPD in den Umfragen" value={last.spd} base={last.spdBase} unit=" %" digits={1} />
@@ -343,10 +358,18 @@ function PlayPhase({ run }: { run: IdeaRun }) {
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">„Ohne“: dieselbe Welt ohne deine Idee, nach den Regeln des Spiels gerechnet.</p>
         </Panel>
-        {(lastAside || narrating !== null) && <Narrator text={lastAside?.text} by={lastAside?.by} writing={narrating !== null} />}
+        {/* Beside the story on a wide screen; on a phone her line already stands in the story, and this one repeated it below. */}
+        {(lastAside || narrating !== null) && <Narrator className="hidden lg:block" text={lastAside?.text} by={lastAside?.by} writing={narrating !== null} />}
       </aside>
     </main>
   );
+}
+
+/** Brings a decision into view, its title just below the story's sticky head, and gives it the focus without a second scroll. */
+function showFork(id: string) {
+  const heading = document.getElementById(`fork-${id}`);
+  heading?.closest<HTMLElement>('[role="group"]')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  heading?.focus({ preventScroll: true });
 }
 
 function Compare({ label, value, base, unit = '', digits = 0 }: { label: string; value: number; base: number; unit?: string; digits?: number }) {
@@ -423,7 +446,13 @@ function FeedItem({ item }: { item: IdeaFeedItem }) {
     return <li className={cn(base, 'pl-[52px] text-sm')}><strong>{item.name}:</strong> {item.text}</li>;
   }
   if (item.kind === 'aside') {
-    return <li className={cn(base, 'pl-[52px] text-sm italic text-muted-foreground')}><span className="sr-only">Deine Büroleiterin: </span>{item.text}</li>;
+    return (
+      <li className={cn(base, 'pl-[52px] text-sm italic text-muted-foreground')}>
+        <span className="sr-only">Deine Büroleiterin: </span>{item.text}
+        {/* Her line by the Game Master is marked where it stands, on every screen (on a phone the panel beside it is gone). */}
+        {item.by && <span className="ml-1.5 inline-flex items-center gap-0.5 align-baseline text-[10px] font-semibold not-italic uppercase tracking-wide text-primary" title={`Von der KI geschrieben (${item.by})`}><Sparkles className="h-2.5 w-2.5" aria-hidden="true" /><span aria-hidden="true">KI</span><span className="sr-only">von der KI geschrieben</span></span>}
+      </li>
+    );
   }
   if (item.kind === 'press') return null;
   if (item.kind === 'step') {
@@ -455,9 +484,10 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
   // The words being read stay in the field until the answer is there (persona run Dec 22: the field emptied at once,
   // the button greyed out and the reading showed far above, so "nothing happened").
   const [asked, setAsked] = useState<string | null>(null);
-  const heading = useRef<HTMLHeadingElement | null>(null);
   const card = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { heading.current?.focus(); }, [fork.id]);
+  // A new decision comes into view title first, below the story's head (persona run, December 22, 2026: the scroll to the
+  // end of the story ran after the focus and left a phone at the card's last lines, or at the panels beneath it).
+  useEffect(() => { showFork(fork.id); }, [fork.id]);
   const ask = (text: string) => {
     if (!text || busy) return;
     setAsked(text);
@@ -471,10 +501,10 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
   return (
     // Calm decision card (concept art round 5, Dec 15): dark surface, a warm edge and pill instead of a yellow box,
     // serif title, numbered options, and the "Eigener Zug" as the dashed last option.
-    <div ref={card} role="group" aria-labelledby={`fork-${fork.id}`} className="animate-fade-in relative space-y-4 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <div ref={card} role="group" aria-labelledby={`fork-${fork.id}`} className="animate-fade-in relative scroll-mt-16 space-y-4 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-warning/70" />
       <p className="inline-block rounded-md border border-warning/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-warning">Deine Entscheidung</p>
-      <h3 id={`fork-${fork.id}`} ref={heading} tabIndex={-1} className="font-serif text-[1.45rem] leading-tight focus:outline-none">{fork.title}</h3>
+      <h3 id={`fork-${fork.id}`} tabIndex={-1} className="font-serif text-[1.45rem] leading-tight focus:outline-none">{fork.title}</h3>
       <p className="text-[15px] leading-relaxed text-muted-foreground"><GlossaryText text={fork.body} /></p>
       {fork.words && (
         <p data-words-summary tabIndex={-1} className="rounded-xl border border-border bg-background/50 p-3 text-sm focus:outline-none"><Sparkles className="mr-1 inline h-3.5 w-3.5 text-primary" aria-hidden="true" />{fork.words.summary}{fork.words.gaps.length > 0 && <span className="block text-muted-foreground">Dafür kennt diese Welt noch keine Regel; das Spiel rechnet mit dem Nächstliegenden.</span>}</p>

@@ -19,15 +19,15 @@ test('an idea is played through the world, debriefed, and the full game continue
   await expect(page.getByText('Scheitert im Koalitionsausschuss')).toBeVisible();
   await expect(page.getByRole('button', { name: /Preis der CDU\/CSU/ }).first()).toBeVisible();
 
-  // As drafted: the autopilot stops before the coalition committee; let it vote.
+  // As drafted, over the Union's red line: no talk moves it, so nothing is asked before the committee votes
+  // (persona run, December 22, 2026: "let it vote" was clicked out of duty). The story's head names the month.
   await page.getByRole('button', { name: 'Einbringen' }).click();
-  const before = page.getByRole('group', { name: 'Koalitionsausschuss: dein Entwurf würde heute scheitern' });
-  await expect(before).toBeVisible({ timeout: 30_000 });
-  await before.getByRole('button', { name: /^Abstimmen lassen/ }).click();
+  await expect(page.getByRole('region', { name: 'Was geschieht' }).getByRole('heading', { level: 2 })).toHaveText(/^Was geschieht · \S+ 20\d\d$/);
 
   // The defeat: the votes as cards, then a new start with the bargain.
   const failed = page.getByRole('group', { name: 'Gescheitert im Koalitionsausschuss' });
   await expect(failed).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('group', { name: /: dein Entwurf würde heute scheitern$/ })).toHaveCount(0);
   await expect(page.getByRole('img', { name: /^Abstimmung: Koalitionsausschuss/ })).toBeVisible();
   await failed.getByRole('button', { name: /^Neu ansetzen: Tauschgeschäft/ }).first().click();
 
@@ -45,7 +45,7 @@ test('an idea is played through the world, debriefed, and the full game continue
   // The debrief, with and without the idea.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(Beschlossen|Gescheitert|Noch nicht entschieden)/, { timeout: 120_000 });
   await expect(page.getByRole('region', { name: 'Mit deiner Idee und ohne' })).toContainText('SPD in den Umfragen');
-  await expect(page.getByRole('region', { name: 'Deine Entscheidungen' })).toContainText('Abstimmen lassen');
+  await expect(page.getByRole('region', { name: 'Deine Entscheidungen' })).toContainText('Neu ansetzen: Tauschgeschäft');
   // The next idea is one tap away, and the result can be shared.
   await expect(page.getByRole('region', { name: 'Noch eine Idee?' }).getByRole('button', { name: 'Mindestlohn auf 15 Euro' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ergebnis teilen' })).toBeVisible();
