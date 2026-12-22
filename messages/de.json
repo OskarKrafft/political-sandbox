@@ -42,7 +42,6 @@
     "name": "Mehrheiten",
     "sub": "Deutschland am Abend der Bundestagswahl 2025. Du verhandelst eine Regierung oder gehst in die Opposition, entscheidest Monat für Monat und stellst dich 2029 den Wählerinnen und Wählern.",
     "reassure": "Kein Konto, keine Installation: Der Spielstand bleibt in deinem Browser.",
-    "tryIt": "Welche Parteien kommen auf 316 Sitze?",
     "hemicycle": {
       "summary": "Bundestag 2025 mit {total} Sitzen, Mehrheit ab {majority}. Ausgewählt: {coalition} mit {seats} Sitzen.",
       "ofSeats": "von {total} Sitzen",
@@ -53,35 +52,7 @@
       "note": "Das ist nur die Arithmetik. Ob eine Koalition zustande kommt, entscheiden im Spiel die Parteien – nach Programmen, roten Linien und Erfahrungen.",
       "chamber": "Sitze im Bundestag"
     },
-    "modelTitle": "Durchgerechnet, nicht erzählt",
-    "modelIntro": "Keine Karte schreibt Umfragewerte gut. Was geschieht, folgt aus Akteuren, Verfahren und einem Weltmodell mit offenen Annahmen.",
-    "facts": {
-      "parliament": {
-        "term": "Parlament",
-        "text": "630 Sitze im Bundestag, 69 Stimmen der Landesregierungen im Bundesrat – Stand 2025."
-      },
-      "process": {
-        "term": "Verfahren",
-        "text": "Parteitag, Koalitionsausschuss, Zweidrittelmehrheiten, Karlsruhe und die EU-Verträge."
-      },
-      "money": {
-        "term": "Geld",
-        "text": "Bundeshaushalt, Schuldenbremse, Konjunktur, Zinsen und die Europäische Zentralbank."
-      },
-      "households": {
-        "term": "Haushalte",
-        "text": "Acht Gruppen von Haushalten: wer gewinnt und wer verliert, in Euro pro Monat."
-      },
-      "actors": {
-        "term": "Akteure",
-        "text": "Parteien und ihre Flügel, Medien, Verbände, Länder und die 26 anderen EU-Staaten verfolgen eigene Ziele."
-      },
-      "assumptions": {
-        "term": "Annahmen",
-        "text": "Wo Fachleute streiten, wählst du, welcher Schule das Modell folgt – und siehst, was den Unterschied macht."
-      }
-    },
-    "honest": "Ein Modell mit ausgewiesenen, überwiegend geschätzten Annahmen – keine Prognose.",
+    "honest": "Ein Modell mit ausgewiesenen, überwiegend geschätzten Annahmen, keine Prognose. Wo Fachleute streiten, wählst du, welcher Schule es folgt.",
     "footer": "Mehrheiten – Kampagnen-Alpha. Die Parteien und Institutionen sind echt und stehen wie zu Beginn 2025 da, alle Personen sind erfunden; was im Spiel geschieht, ist Fiktion.",
     "partyLabel": "Deine Partei",
     "parties": {
@@ -116,23 +87,36 @@
     "allSaves": "Alle Spielstände ({count})",
     "term": "Legislatur",
     "continueFailed": "Dieser Spielstand ließ sich nicht laden.",
-    "ideaEyebrow": "Politik-Simulation · Deutschland ab 2025",
     "ideaTitle": "Jede Idee braucht eine",
     "ideaTitleAccent": "Mehrheit.",
-    "ideaLead": "Schreib auf, was sich ändern soll. Du siehst, wer zustimmt, was es kostet und wo es bricht: Koalition, Bundestag, Bundesrat, Presse und Verbände.",
     "ideaLabel": "Deine Idee",
     "ideaPlaceholder": "z. B. Wahlalter auf 16 senken",
     "ideaSubmit": "Durchspielen",
-    "ideaExamples": "Oder:",
     "campaignTitle": "Führ eine Partei bis zur nächsten Wahl",
     "navLabel": "Startseite",
     "fullGameNav": "Ganze Wahlperiode spielen",
     "fullGameShort": "Wahlperiode",
-    "fullGameEyebrow": "Ganze Wahlperiode · 2025–2029",
-    "fullGameTitle": "Eine Partei durch 56 Monate",
-    "fullGameTitleAccent": "führen",
-    "fullGameText": "Vom Wahlabend 2025 bis zur nächsten Wahl: regieren oder die Regierung vor dir hertreiben.",
-    "fullGameCta": "Partei wählen"
+    "vote": {
+      "previous": "Vorige Idee",
+      "next": "Nächste Idee",
+      "yes": "Ja",
+      "no": "Nein",
+      "abstain": "Enthaltung",
+      "abstainFew": "{count, plural, one {# Enthaltung} other {# Enthaltungen}}",
+      "missing": "Es fehlen {missing} Stimmen.",
+      "carried": "Reicht im Bundestag.",
+      "own": "Und wie stimmt der Bundestag über deine Idee?",
+      "win": "Hol sie dir",
+      "carry": "Bring es durch",
+      "noteShort": "So stünden die Fraktionen Anfang 2025 im Modell dazu, wenn die SPD den Antrag einbringt.",
+      "picture": "630 Spielfiguren in den Farben der Fraktionen"
+    },
+    "ballot": {
+      "title": "Stimmzettel",
+      "sub": "Du hast eine Partei."
+    },
+    "today": "Heute",
+    "model": "630 Sitze im Bundestag, 69 Stimmen im Bundesrat, acht Gruppen von Haushalten, 26 andere EU-Staaten: Hier schreibt keine Karte Umfragewerte gut. Alles wird durchgerechnet."
   },
   "NewsTicker": {
     "items": {

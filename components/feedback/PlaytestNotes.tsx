@@ -279,6 +279,7 @@ export function PlaytestNotes() {
     void syncPending().then(sent => { if (live && sent) refresh(); }).catch(() => undefined);
     return () => { live = false; };
   }, [open, refresh]);
+  const screen = useScreenStore(store => store.screen);
   useEffect(() => {
     const key = (event: KeyboardEvent) => { if (event.altKey && event.code === 'KeyN') { event.preventDefault(); setTab('new'); setOpen(true); } };
     window.addEventListener('keydown', key);
@@ -288,7 +289,8 @@ export function PlaytestNotes() {
     <>
       {shown && (
         <button type="button" onClick={() => { setTab('new'); setOpen(true); }} title="Playtest-Notiz (Alt+N): ein Gedanke, eine Sprachnotiz, mit dem Moment"
-          className="fixed left-0 top-[76%] z-40 flex -translate-y-1/2 items-center gap-1 rounded-r-md border border-l-0 border-border bg-card/95 px-0.5 py-2 text-[11px] font-medium text-muted-foreground shadow-md backdrop-blur transition-colors [writing-mode:vertical-rl] hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
+          // On the start page the tab would cover the names under the vote: there it sits higher, over the figures.
+          className={cn('fixed left-0 z-40 flex -translate-y-1/2 items-center gap-1 rounded-r-md border border-l-0 border-border bg-card/95 px-0.5 py-2 text-[11px] font-medium text-muted-foreground shadow-md backdrop-blur transition-colors [writing-mode:vertical-rl] hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary', screen === 'Startseite' ? 'top-[52%]' : 'top-[76%]')}>
           <MessageSquarePlus className="h-3.5 w-3.5 rotate-90" aria-hidden="true" />Notiz
         </button>
       )}
