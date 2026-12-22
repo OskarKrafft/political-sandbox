@@ -1,5 +1,13 @@
 # Changelog
 
+## Die Startseite stimmt ab (22. Dez. 2026)
+
+- **Warum:** Oskar zur Notiz #88: nicht ständig neue Farben und Schriften, sondern „kreativere und interaktivere darstellungen … mit effekten“; vor allem die Startseite „sollte mit dem erwarteten Claude design brechen und modern kreativ sein ohne dabei die zielgruppe zu verfehlen“. Bisher: abgedunkeltes Foto, Serifentitel mit kursivem Wort, drei gleiche Karten, eine Liste mit sechs Fakten.
+- **Gebaut:** Der erste Bildschirm spielt die eine Frage des Spiels. Im Feld steht eine Idee; 630 Spielfiguren in den Farben der Fraktionen sitzen im Plenum, laufen zu Ja, Nein oder Enthaltung und stehen dort so hoch, wie sie viele sind. Ein Strich zeigt die nötigen Stimmen, leere Umrisse die fehlenden: „Es fehlen 46 Stimmen.“ → „Hol sie dir“ führt mit dieser Idee ins Spiel. Mit Mehrheit jubelt das Ja-Lager; Finger oder Maus schieben die Menge auseinander. Sechs Ideen zum Durchblättern, oder die eigene im selben Feld. Darunter die zwei Tagesaufgaben als Blätter eines Abreißkalenders, die Parteiwahl als Stimmzettel mit Kreuz, „Weiterspielen“ als Streifen ganz oben. Die sechs Fakten sind ein Satz.
+- **Ehrlich gerechnet:** Die Stimmen sind das eigene Urteil jeder Fraktion in der Welt, in der der Ideen-Modus beginnt (die SPD bringt ein), ohne Koalitionsdisziplin. Sie stehen fest in `lib/game-data/opening-ideas.ts`, damit die Seite sofort steht; ein Test rechnet sie mit der Engine nach. Zu einer eigenen Idee behauptet die Seite kein Ergebnis.
+- **Barrierearm:** Zahlen, Fraktionen und Ergebnis stehen als Text neben dem Bild; bei reduzierter Bewegung stehen die Figuren gleich am Platz.
+- **Entschieden (Lead):** Die Startseite hat in beiden Farbmodi einen eigenen Grund (das Gold der Mehrheitslinie, dann Schwarz); die Spielscreens behalten ihr Design. Der Koalitionsrechner auf der Startseite entfällt (er lebt am Wahlabend und in der Einladung weiter). Keine Änderung am Datenvertrag.
+
 ## Alte Spielstände spielen weiter (22. Dez. 2026)
 
 - **Warum:** Oskar spielt diese Woche auf dem Handy, während auf main weiter gemergt wird, und fragte, ob das sicher ist. Ein Spielstand derselben Schema-Version (5) wird beim Öffnen nicht migriert: zustand ruft `migratePersistedState` nur auf, wenn sich `SCHEMA_VERSION` ändert. Neuer Engine-Code bekommt den Spielstand also so, wie ein älterer Stand ihn geschrieben hat.

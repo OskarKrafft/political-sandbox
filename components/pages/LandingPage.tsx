@@ -1,29 +1,26 @@
 "use client";
 
-import { useState } from 'react';
-import { ScenePhoto } from '@/components/common/ScenePhoto';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { Party } from '@/lib/types/enums';
-import { PARTY_COLORS } from '@/lib/types/enums';
+import type { WorldChange } from '@/lib/types/world';
+import type { WedgeChallenge } from '@/lib/game-engine/wedge-daily';
+import type { DailyChallenge } from '@/lib/game-engine/daily';
+import { ELECTION_2025 } from '@/lib/game-data/election-2025';
+import { OPENING_IDEAS, votesNeeded } from '@/lib/game-data/opening-ideas';
+import { prefersReducedMotion, useCountUp } from '@/lib/motion';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { ContinuePanel } from '@/components/saves/ContinuePanel';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { MajorityHemicycle, type HemicycleParty } from '@/components/landing/MajorityHemicycle';
-import { ELECTION_2025 } from '@/lib/game-data/election-2025';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { AiSettingsButton } from '@/components/settings/AiSettings';
 import { Logo } from '@/components/common/Mark';
-import { ArrowDown, ArrowRight, Hammer } from 'lucide-react';
-import type { WorldChange } from '@/lib/types/world';
-import { IDEA_EXAMPLES } from '@/lib/game-data/idea-examples';
-import { gameMasterAvailable } from '@/lib/game-master-client';
 import { DailyCard } from '@/components/idea/DailyCard';
-import { Accent, Eyebrow } from '@/components/shell/primitives';
-import { CollectionCard } from '@/components/landing/CollectionCard';
 import { WedgeCard } from '@/components/idea/WedgeCard';
-import type { WedgeChallenge } from '@/lib/game-engine/wedge-daily';
-import type { DailyChallenge } from '@/lib/game-engine/daily';
+import { CollectionCard } from '@/components/landing/CollectionCard';
+import { VoteCrowd, type CrowdParty } from '@/components/landing/VoteCrowd';
+import { crowdColumns, type Side } from '@/components/landing/crowd';
 
 interface LandingPageProps {
   /** Starts a game as the chosen party (Level 5). */
@@ -31,7 +28,6 @@ interface LandingPageProps {
   /**
    * The main way in (owner, December 3, 2026: the idea as the entrance): one
    * idea in the player's words, played through the full world (vision Section 10).
-   * Without text it opens the idea mode's own field.
    */
   onStartIdea?: (text?: string, preset?: WorldChange[]) => void;
   /** Starts the day's challenge in the idea mode. */
@@ -39,187 +35,197 @@ interface LandingPageProps {
   onStartWedge?: (challenge: WedgeChallenge) => void;
 }
 
-// The 2025 Bundestag as it sits, seen from the president's chair: left to right.
-const SEATING: { id: string; label: string; color: string }[] = [
-  { id: 'LINKE', label: 'Die Linke', color: 'var(--color-party-linke)' },
-  { id: 'SPD', label: 'SPD', color: 'var(--color-party-spd)' },
-  { id: 'GRUNE', label: 'Grüne', color: 'var(--color-party-greens)' },
-  { id: 'SSW', label: 'SSW', color: 'var(--color-party-ssw)' },
-  { id: 'CDU', label: 'CDU/CSU', color: 'var(--color-party-cdu)' },
-  { id: 'AFD', label: 'AfD', color: 'var(--color-party-afd)' },
-];
-const PARTIES: HemicycleParty[] = SEATING
-  .map(party => ({ ...party, seats: ELECTION_2025.results[party.id]?.seats ?? 0 }))
-  .filter(party => party.seats > 0);
+/** The 2025 Bundestag as it sits, seen from the president's chair: left to right. */
+const GROUPS: (CrowdParty & { label: string })[] = [
+  { id: 'LINKE', label: 'Linke', token: '--color-party-linke' },
+  { id: 'SPD', label: 'SPD', token: '--color-party-spd' },
+  { id: 'GRUNE', label: 'Grüne', token: '--color-party-greens' },
+  { id: 'SSW', label: 'SSW', token: '--color-party-ssw' },
+  { id: 'CDU', label: 'CDU/CSU', token: '--color-party-cdu' },
+  { id: 'AFD', label: 'AfD', token: '--color-party-afd' },
+].map(group => ({ ...group, seats: ELECTION_2025.results[group.id].seats }));
+const MEMBERS = ELECTION_2025.totalSeats;
 
 /** The parties a player can lead, in the order of the invitation: the guided way in first. */
 const CHOICES: Party[] = ['SPD', 'CDU', 'GRUNE', 'LINKE', 'AFD'];
 
-const FACTS = ['parliament', 'process', 'money', 'households', 'actors', 'assumptions'] as const;
-
 /**
- * The start page (concept art board 1, vision Section 10 "Ways in"): one idea field, then the doors side by side: the
- * game in progress (or, before the first game, the full term), the Mehrheit des Tages and the Keil des Tages. The full
- * term is one tap away from the header. Below: the full term with its party choice, and what the world computes.
- * Nothing here explains how to play (owner, December 16): each door says what it opens.
+ * The start page (December 22, 2026, after the owner's "schreit zu sehr: made by claude" and "kreativere und
+ * interaktivere Darstellungen"): the first screen plays the game's one question. An idea stands in the field, the 630
+ * members run to the side they vote for, and what is missing to the majority is the way into the game. Below: the two
+ * dailies as calendar sheets, and the full term as a ballot paper. The page has a ground of its own (the majority's
+ * gold, then ink) in both themes; the screens behind it keep theirs.
  */
 export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartIdea, onStartDaily, onStartWedge }) => {
   const t = useTranslations('LandingPage');
-  const [party, setParty] = useState<Party>('SPD');
-  const start = () => onStartGame(party);
-
   return (
-    <div className="relative isolate min-h-screen bg-background text-foreground">
-      {/* The plenary hall behind the first screen (concept art board 1): dimmed, fading into the page. */}
-      {onStartIdea && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[820px] overflow-hidden">
-          <ScenePhoto scene="bundestag-plenum" tone="backdrop" priority className="opacity-70" />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/20 via-background/45 to-background" />
-          <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-background/10" />
-        </div>
-      )}
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
-        <Logo name={t('name')} />
-        <nav className="flex items-center gap-1 sm:gap-3" aria-label={t('navLabel')}>
-          <span className="hidden sm:inline-flex"><ThemeSwitch /></span>
-          <AiSettingsButton />
-          <LanguageSwitcher />
-          {onStartIdea && (
-            <a href="#partei" aria-label={t('fullGameNav')} className="ml-1 inline-flex min-h-10 items-center rounded-lg border border-foreground/25 bg-background/40 px-3 text-sm font-semibold backdrop-blur transition-colors hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-primary sm:px-4">
+    <div className="start-gold min-h-screen overflow-x-clip bg-background text-foreground">
+      <div className="flex min-h-svh flex-col">
+        <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-1 px-4 py-3 sm:gap-3 sm:px-8 sm:py-4">
+          <Logo name={t('name')} />
+          <nav className="flex items-center sm:gap-3" aria-label={t('navLabel')}>
+            <span className="hidden sm:inline-flex"><ThemeSwitch /></span>
+            <AiSettingsButton />
+            <LanguageSwitcher />
+            <a href="#partei" aria-label={t('fullGameNav')} className="ml-1 inline-flex min-h-10 items-center border-b-[3px] border-foreground px-1 text-sm font-bold hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-foreground">
               <span className="sm:hidden">{t('fullGameShort')}</span><span className="hidden sm:inline">{t('fullGameNav')}</span>
             </a>
-          )}
-        </nav>
-      </header>
+          </nav>
+        </header>
+        <ContinuePanel />
+        {onStartIdea ? <VoteStage onStartIdea={onStartIdea} /> : <h1 className="start-title px-4 text-6xl">{t('name')}</h1>}
+      </div>
 
-      <main>
-        {/* The idea first: what the player would change, in their own words (owner's ballot, December 3, 2026). */}
-        {onStartIdea && <IdeaHero onStartIdea={onStartIdea} onStartDaily={onStartDaily} onStartWedge={onStartWedge} />}
-
-        <section id="partei" aria-labelledby="campaign-title" className={cn('scroll-mt-6 mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:pb-24', onStartIdea ? 'border-t border-border pt-14 lg:pt-20' : 'pt-6 lg:pt-12')}>
-          <div className="min-w-0">
-            <Eyebrow>{t('fullGameEyebrow')}</Eyebrow>
-            {onStartIdea
-              ? <h2 id="campaign-title" className="mt-3 font-serif text-3xl tracking-tight sm:text-4xl">{t('campaignTitle')}</h2>
-              : <h1 id="campaign-title" className="mt-3 font-serif text-[clamp(3.25rem,13vw,6rem)] leading-[0.92] tracking-[-0.03em] lg:text-[min(7.4vw,5.75rem)]">{t('name')}</h1>}
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">{t('sub')}</p>
-            <fieldset className="mt-8 max-w-xl">
-              <legend className="mb-2 text-sm font-semibold">{t('partyLabel')}</legend>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('partyLabel')}>
-                {CHOICES.map(choice => (
-                  <button key={choice} type="button" role="radio" aria-checked={party === choice} onClick={() => setParty(choice)}
-                    className={cn('flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary',
-                      party === choice ? 'border-foreground bg-foreground text-background' : 'border-border bg-card hover:border-foreground/40')}>
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: PARTY_COLORS[choice] }} aria-hidden="true" />
-                    {t(`parties.${choice}.name`)}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">{t(`parties.${party}.situation`)}</p>
-            </fieldset>
-            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <Button size="lg" className="h-12 gap-2 px-7 text-base" onClick={start}>{t(`parties.${party}.start`)}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Button>
-              <span className="text-sm text-muted-foreground">{t('reassure')}</span>
-            </div>
-            <CollectionCard />
-          </div>
-
-          <div className="min-w-0 rounded-[28px] border border-border bg-card-elevated px-4 pb-6 pt-5 shadow-[0_1px_2px_hsl(220_25%_12%/0.04),0_12px_40px_-12px_hsl(220_25%_12%/0.12)] sm:px-8 sm:pt-7">
-            <h2 className="mb-2 text-center text-base font-semibold">{t('tryIt')}</h2>
-            <MajorityHemicycle parties={PARTIES} majority={ELECTION_2025.majorityThreshold} initialCoalition={['CDU', 'SPD']} />
-          </div>
+      {(onStartDaily || onStartWedge) && (
+        <section aria-label={t('today')} className="mx-auto grid max-w-5xl gap-8 px-5 pb-20 pt-12 sm:grid-cols-2 sm:gap-12 sm:px-8 sm:pt-16">
+          {onStartDaily && <DailyCard onStart={onStartDaily} />}
+          {onStartWedge && <WedgeCard onStart={onStartWedge} />}
         </section>
+      )}
 
-        <section aria-labelledby="model-title" className="border-t border-border">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:py-20">
-            <div>
-              <h2 id="model-title" className="font-serif text-3xl tracking-tight sm:text-4xl">{t('modelTitle')}</h2>
-              <p className="mt-3 max-w-md text-muted-foreground">{t('modelIntro')}</p>
-              <p className="mt-6 max-w-md text-sm text-muted-foreground">{t('honest')}</p>
-            </div>
-            <dl className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
-              {FACTS.map(fact => (
-                <div key={fact} className="border-l-2 border-foreground/15 pl-4">
-                  <dt className="font-semibold">{t(`facts.${fact}.term`)}</dt>
-                  <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{t(`facts.${fact}.text`)}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-      </main>
-
-      <footer className="border-t border-border">
-        <div className="mx-auto max-w-6xl px-4 py-8 text-xs leading-relaxed text-muted-foreground sm:px-6">{t('footer')}</div>
-      </footer>
+      <div className="start-ink bg-background text-foreground">
+        <Ballot onStartGame={onStartGame} />
+        <footer className="mx-auto max-w-6xl px-5 pb-28 sm:px-8 sm:pb-16">
+          <p className="max-w-4xl text-xl font-medium leading-snug sm:text-3xl">{t('model')}</p>
+          <p className="mt-5 max-w-3xl text-sm leading-relaxed text-muted-foreground">{t('honest')} {t('footer')}</p>
+        </footer>
+      </div>
     </div>
   );
 };
 
-/** The full term as a door, before the first game: what it is, and a way down to the party choice. */
-function FullGameDoor() {
+/** The first screen: the field with an idea in it, and the Bundestag voting on it. */
+function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: WorldChange[]) => void }) {
   const t = useTranslations('LandingPage');
+  const [at, setAt] = useState(0);
+  /** The visitor's own words, once they type; null while a suggestion stands in the field. */
+  const [own, setOwn] = useState<string | null>(null);
+  // The chamber is seated first, then the first vote is called.
+  const [called, setCalled] = useState(prefersReducedMotion);
+  useEffect(() => { const timer = window.setTimeout(() => setCalled(true), 900); return () => window.clearTimeout(timer); }, []);
+
+  const idea = OPENING_IDEAS[at];
+  const { tally, needed } = useMemo(() => {
+    const sum = (vote: Side) => GROUPS.reduce((acc, group) => acc + (idea.votes[group.id] === vote ? group.seats : 0), 0);
+    const counted = { yes: sum('yes'), no: sum('no'), abstain: sum('abstain') };
+    return { tally: counted, needed: votesNeeded(idea, counted, MEMBERS) };
+  }, [idea]);
+  const voting = own === null && called;
+  const missing = Math.max(0, needed - tally.yes);
+  const turn = (step: number) => { setCalled(true); setOwn(null); setAt(current => (current + step + OPENING_IDEAS.length) % OPENING_IDEAS.length); };
+  const submit = () => {
+    if (own === null) onStartIdea(idea.text, idea.changes);
+    else if (own.trim()) onStartIdea(own.trim());
+  };
+  const columns = crowdColumns(tally);
+
   return (
-    <a href="#partei" className="group flex h-full flex-col rounded-2xl border border-border bg-card p-4 text-left transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:hover:-translate-y-0.5">
-      <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{t('fullGameEyebrow')}</span>
-      <span className="mt-2 block font-serif text-[1.35rem] leading-tight">{t('fullGameTitle')} <span className="italic text-primary">{t('fullGameTitleAccent')}</span></span>
-      <span className="mt-1.5 block flex-1 text-[13px] leading-snug text-muted-foreground">{t('fullGameText')}</span>
-      <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-        {t('fullGameCta')}<ArrowDown className="h-4 w-4 transition-transform group-hover:translate-y-0.5" aria-hidden="true" />
-      </span>
-    </a>
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-5 sm:px-8 sm:pb-8 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-14">
+      <h1 className="start-title text-[clamp(2.35rem,10.6vw,3.4rem)] sm:text-7xl lg:pt-4 lg:text-[clamp(3.2rem,5.2vw,4.2rem)]">{t('ideaTitle')} {t('ideaTitleAccent')}</h1>
+
+      <form className="mt-4 sm:mt-6 lg:mt-9" onSubmit={event => { event.preventDefault(); submit(); }}>
+        <div className="flex items-stretch border-[3px] border-foreground bg-card has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-foreground">
+          <button type="button" onClick={() => turn(-1)} aria-label={t('vote.previous')} className="grid w-12 shrink-0 place-items-center text-card-foreground hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none"><ArrowLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" /></button>
+          <label htmlFor="idea-text" className="sr-only">{t('ideaLabel')}</label>
+          <input id="idea-text" key={own === null ? idea.id : 'own'} value={own ?? idea.label} onChange={event => setOwn(event.target.value)} autoFocus={own !== null}
+            onFocus={event => { if (own === null) event.target.select(); }} onBlur={() => { if (own !== null && !own.trim()) setOwn(null); }}
+            autoComplete="off" enterKeyHint="go" placeholder={t('ideaPlaceholder')}
+            className="start-slide h-13 min-w-0 flex-1 bg-transparent text-center text-base font-bold text-card-foreground max-[380px]:tracking-tight max-[380px]:text-sm outline-none placeholder:font-medium placeholder:text-muted-foreground sm:h-15 sm:text-xl" />
+          <button type="button" onClick={() => turn(1)} aria-label={t('vote.next')} className="grid w-12 shrink-0 place-items-center text-card-foreground hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none"><ArrowRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" /></button>
+        </div>
+      </form>
+
+      <figure className="mt-3 flex min-h-64 flex-1 flex-col sm:min-h-80 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:mt-0">
+        <div className="relative min-h-0 flex-1">
+          <VoteCrowd parties={GROUPS} votes={voting ? idea.votes : null} tally={tally} needed={needed} className="absolute inset-0 h-full w-full" />
+        </div>
+        <figcaption className="border-t-[5px] border-foreground pt-2">
+          <span className="sr-only">{t('vote.picture')}</span>
+          <div className={cn('grid min-h-[6.8rem] transition-opacity duration-300 sm:min-h-32', !voting && 'opacity-0')} aria-hidden={!voting} style={{ gridTemplateColumns: columns.map(share => `${share}fr`).join(' ') }}>
+            <Camp side="yes" votes={idea.votes} count={tally.yes} narrow={columns.length > 3} />
+            <span />
+            {columns.length > 3 && <><Camp side="abstain" votes={idea.votes} count={tally.abstain} narrow /><span /></>}
+            <Camp side="no" votes={idea.votes} count={tally.no} narrow={columns.length > 3} note={columns.length === 3 && tally.abstain ? t('vote.abstainFew', { count: tally.abstain }) : undefined} />
+          </div>
+        </figcaption>
+      </figure>
+
+      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:mt-9 lg:flex-col lg:items-start lg:gap-5">
+        <p className="text-xl font-extrabold leading-tight sm:text-3xl lg:text-4xl" aria-live="polite">{own !== null ? t('vote.own') : missing ? t('vote.missing', { missing }) : t('vote.carried')}</p>
+        <button type="button" onClick={submit} disabled={own !== null && !own.trim()}
+          className="start-press inline-flex min-h-14 shrink-0 items-center justify-center gap-3 bg-foreground px-7 text-lg font-extrabold text-background focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-foreground disabled:opacity-40">
+          {own !== null ? t('ideaSubmit') : missing ? t('vote.win') : t('vote.carry')}<ArrowRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+        </button>
+      </div>
+      <p className="mt-3 max-w-md text-xs leading-snug text-muted-foreground lg:self-end">{t('vote.noteShort')}</p>
+    </main>
   );
 }
 
-/** Three examples under the field, as in the concept: enough to show the range, few enough to read at a glance. */
-const EXAMPLES_SHOWN = 3;
-
-/**
- * The first screen: one question, a field, three examples, and the doors. The idea is played through the same world
- * as the campaign (vision Section 10).
- */
-function IdeaHero({ onStartIdea, onStartDaily, onStartWedge }: { onStartIdea: (text?: string, preset?: WorldChange[]) => void; onStartDaily?: (challenge: DailyChallenge) => void; onStartWedge?: (challenge: WedgeChallenge) => void }) {
-  const t = useTranslations('LandingPage');
-  const [text, setText] = useState('');
-  const withModel = gameMasterAvailable();
-  const examples = IDEA_EXAMPLES.filter(example => withModel || !example.needsModel).slice(0, EXAMPLES_SHOWN);
-  const submit = () => { const words = text.trim(); if (words) onStartIdea(words); };
+/** One side of the vote below the floor it stands on: the count, the word, and who stands there. */
+function Camp({ side, votes, count, narrow, note }: { side: Side; votes: Record<string, Side>; count: number; /** One of three camps: on a phone the seats per group step back. */ narrow?: boolean; note?: string }) {
+  const t = useTranslations('LandingPage.vote');
+  const shown = useCountUp(count, 900);
   return (
-    <section aria-labelledby="idea-title" className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:pb-20 lg:pt-14">
-      <div className="max-w-2xl">
-        <Eyebrow>{t('ideaEyebrow')}</Eyebrow>
-        <h1 id="idea-title" className="mt-3 font-serif text-[clamp(2.6rem,8vw,4.6rem)] leading-[1.0] tracking-[-0.02em]">{t('ideaTitle')} <Accent>{t('ideaTitleAccent')}</Accent></h1>
-        <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">{t('ideaLead')}</p>
-        <form className="mt-8" onSubmit={event => { event.preventDefault(); submit(); }}>
-          <label htmlFor="idea-text" className="sr-only">{t('ideaLabel')}</label>
-          <div className="flex items-center gap-2 rounded-2xl border border-input bg-card p-2 focus-within:border-primary">
-            <input id="idea-text" value={text} onChange={event => setText(event.target.value)} autoComplete="off" enterKeyHint="go"
-              placeholder={t('ideaPlaceholder')}
-              className="h-12 min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground sm:text-lg" />
-            <Button type="submit" size="lg" className="h-12 shrink-0 gap-2 px-4 text-base sm:px-6" disabled={!text.trim()} aria-label={t('ideaSubmit')}>
-              <span className="hidden sm:inline">{t('ideaSubmit')}</span><ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </div>
-        </form>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <p className="text-sm text-muted-foreground">{t('ideaExamples')}</p>
-          <ul className="contents">
-            {examples.map(example => (
-              <li key={example.label}>
-                <button type="button" onClick={() => onStartIdea(example.text, example.changes.length ? example.changes : undefined)}
-                  className="flex items-center gap-1.5 rounded-full border border-input bg-background/40 px-3 py-1 text-[13px] backdrop-blur transition-colors hover:border-foreground/50 focus-visible:outline-2 focus-visible:outline-primary">
-                  {example.needsModel && <Hammer className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}{example.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+    <div className="min-w-0">
+      <p className="flex flex-wrap items-baseline gap-x-2 leading-none">
+        <span className="start-title text-[2.6rem] tabular-nums sm:text-6xl">{shown}</span>
+        <span className="text-base font-extrabold sm:text-2xl">{t(side)}</span>
+      </p>
+      <p className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs font-semibold sm:text-sm">
+        {GROUPS.filter(group => votes[group.id] === side).map(group => (
+          <span key={group.id} className="inline-flex items-center gap-1 whitespace-nowrap"><span className="h-2.5 w-2.5 rounded-full" style={{ background: `var(${group.token})` }} aria-hidden="true" />{group.label} <span className={cn(narrow && 'max-sm:sr-only')}>{group.seats}</span></span>
+        ))}
+        {note && <span className="whitespace-nowrap font-medium">{note}</span>}
+      </p>
+    </div>
+  );
+}
+
+/** The full term, chosen as every voter knows it: a ballot paper, one circle per party, one cross. */
+function Ballot({ onStartGame }: { onStartGame: (party: Party) => void }) {
+  const t = useTranslations('LandingPage');
+  const [party, setParty] = useState<Party>('SPD');
+  return (
+    <section id="partei" aria-labelledby="campaign-title" className="scroll-mt-2 mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16 lg:py-24">
+      <div className="min-w-0">
+        <h2 id="campaign-title" className="start-title text-[2.1rem] sm:text-5xl">{t('campaignTitle')}</h2>
+        <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">{t('sub')}</p>
+        <CollectionCard />
       </div>
-      {/* The doors (concept art board 1): the game in progress or the full term, and the two dailies. */}
-      <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:mt-20 lg:grid-cols-3">
-        <ContinuePanel fallback={<FullGameDoor />} />
-        {onStartDaily && <DailyCard onStart={onStartDaily} />}
-        {onStartWedge && <WedgeCard onStart={onStartWedge} />}
+      <div className="start-paper min-w-0 bg-card px-4 pb-5 pt-5 text-card-foreground shadow-[0_24px_60px_-20px_rgb(0_0_0/0.7)] sm:-rotate-1 sm:px-8 sm:pb-8 sm:pt-7">
+        <p className="flex items-baseline justify-between gap-4 border-b-2 border-foreground pb-3">
+          <span className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t('ballot.title')}</span>
+          <span className="text-sm font-semibold">{t('ballot.sub')}</span>
+        </p>
+        <div role="radiogroup" aria-label={t('partyLabel')}>
+          {CHOICES.map((choice, index) => {
+            const chosen = party === choice;
+            return (
+              <button key={choice} type="button" role="radio" aria-checked={chosen} onClick={() => setParty(choice)}
+                className="group flex w-full items-center gap-4 border-b border-foreground/35 py-3 text-left focus-visible:outline-3 focus-visible:outline-foreground">
+                <span className="w-4 shrink-0 text-sm font-semibold tabular-nums" aria-hidden="true">{index + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-lg font-extrabold leading-tight sm:text-xl">{t(`parties.${choice}.name`)}</span>
+                  {chosen && <span className="mt-1 block text-sm leading-snug text-muted-foreground">{t(`parties.${choice}.situation`)}</span>}
+                </span>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-foreground group-hover:bg-foreground/5" aria-hidden="true">
+                  {chosen && (
+                    <svg key={choice} viewBox="0 0 44 44" className="h-14 w-14 overflow-visible" fill="none" stroke="#1B3FA8" strokeWidth="3.6" strokeLinecap="round">
+                      <path className="start-pen" pathLength={1} d="M9 8c8 9 17 19 27 29" />
+                      <path className="start-pen start-pen-2" pathLength={1} d="M36 7C27 16 17 26 7 36" />
+                    </svg>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" onClick={() => onStartGame(party)}
+          className="start-press mt-6 inline-flex min-h-14 w-full items-center justify-center gap-3 bg-foreground px-7 text-lg font-extrabold text-card focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-foreground">
+          {t(`parties.${party}.start`)}<ArrowRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+        </button>
+        <p className="mt-3 text-center text-xs text-muted-foreground">{t('reassure')}</p>
       </div>
     </section>
   );

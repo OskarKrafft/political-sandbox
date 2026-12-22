@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo } from 'react';
-import { ArrowRight, Flame } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { streakOf } from '@/lib/game-engine/daily';
 import { OUTCOME_WORDS } from '@/lib/game-engine/wedge';
 import { wedgeChallenge, wedgeNumber, WEDGE_NAMES, type WedgeChallenge } from '@/lib/game-engine/wedge-daily';
 import { loadWedgeResults, todayParts } from '@/lib/daily-results';
+import { CalendarHead } from './CalendarHead';
 
 /**
  * The opposition's daily on the start page (December 14, 2026), beside the
@@ -21,15 +22,14 @@ export function WedgeCard({ onStart }: { onStart: (challenge: WedgeChallenge) =>
   const party = WEDGE_NAMES[challenge.party] ?? challenge.party;
   return (
     <button type="button" onClick={() => onStart(challenge)}
-      className="group flex h-full w-full flex-col rounded-2xl border border-border bg-card p-4 text-left transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:hover:-translate-y-0.5">
-      <span className="flex items-center justify-between gap-3 text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-        <span>Keil des Tages · Nr. {challenge.number}</span>
-        {streak > 0 ? <span className="inline-flex items-center gap-1 normal-case tracking-normal"><Flame className="h-3.5 w-3.5" aria-hidden="true" />Serie {streak}</span> : <span className="normal-case tracking-normal font-medium">Opposition</span>}
-      </span>
-      <span className="mt-2 block font-serif text-[1.35rem] leading-tight">{party} gegen Schwarz-Rot <span className="italic text-primary">spalten</span></span>
-      <span className="mt-1.5 block flex-1 text-[13px] leading-snug text-muted-foreground">{played ? `Gespielt: ${played.score} Punkte – ${OUTCOME_WORDS[played.outcome]}. Morgen führst du die nächste Opposition.` : 'Du bist in der Opposition. Ein Antrag, eine Abstimmung: Stimmt die SPD mit dir – oder gegen den eigenen Wunsch?'}</span>
-      <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-        {played ? 'Nochmal spielen' : 'Keil treiben'}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      className="start-sheet start-paper flex h-full w-full flex-col bg-card text-left text-card-foreground focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-foreground">
+      <CalendarHead className="bg-[#16120A] text-[#FFF6DF]" title={`Keil des Tages · Nr. ${challenge.number}`} streak={streak} />
+      <span className="flex flex-1 flex-col px-5 pb-5 pt-4">
+        <span className="start-title block text-[1.75rem] sm:text-3xl">{party} gegen Schwarz-Rot</span>
+        <span className="mt-3 block flex-1 text-sm leading-snug text-muted-foreground">{played ? `Gespielt: ${played.score} Punkte – ${OUTCOME_WORDS[played.outcome]}. Morgen führst du die nächste Opposition.` : 'Du bist in der Opposition. Ein Antrag, eine Abstimmung: Stimmt die SPD mit dir – oder gegen den eigenen Wunsch?'}</span>
+        <span className="mt-5 inline-flex items-center gap-2 text-base font-extrabold">
+          {played ? 'Nochmal spielen' : 'Keil treiben'}<ArrowRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+        </span>
       </span>
     </button>
   );

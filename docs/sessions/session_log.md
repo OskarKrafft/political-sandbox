@@ -128,3 +128,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/media-firewall` → PR, merged on green CI.
 *   **Current State**: every self-play run changes, none breaks (AfD over the term 27.8 instead of 31.5 %); reward test: best 22.8, first 19.1, worst 17.9, passive 12.7 (before 22.7, 18.8, 17.4, 12.6).
 *   **Next Step**: social media cheer every moderate reform (G55); Art. 67 switch (G13); the formation reads what parties remember (G13).
+
+## Session 121: The Start Page Votes (December 22, 2026)
+**Status**: ACTIVE
+**Goal**: Playtest note #88, second half: a start page that breaks with the generic look, and more tangible ways to show things.
+### Work Log
+*   Three colour directions (`feat/own-look`) set aside: the owner wants structure and interaction, not new colours.
+*   Start page as a vote of 630 figures, dailies as calendar sheets, party choice as a ballot paper (`design_system.md`, *The start page*).
+### Context Handoff
+*   **Branch**: `feat/living-start-page` → PR.
+*   **Current State**: unit tests for the page, the crowd and the votes; all ten browser tests pass locally.
+*   **Next Step**: Lage: the decision as something you move, „Dein Gesetz“ as rooms (`now.md`, *More tangible screens*).

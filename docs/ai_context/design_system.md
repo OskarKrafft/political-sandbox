@@ -135,13 +135,23 @@ The owner before the playtest: "this game looks great, it feels great, animation
 - **Language:** the advisers' cards say "Ihr Monatszug", the negotiation says "Die CDU/CSU prägt Wirtschaft, Arbeit & Finanzen stark" instead of "führt (hoch)", the mandate's rest reads as a sentence, a goal's measure is labelled "Messlatte".
 - **The playtest note** is a slim tab at the left edge (no longer a button over the bottom bars).
 
+### The start page (December 22, 2026)
+
+The owner: the design *"schreit zu sehr: made by claude"*; not new colours and fonts again and again, but *"kreativere und interaktivere darstellungen"*, and the start page above all should *"mit dem erwarteten Claude design brechen und modern kreativ sein ohne dabei die zielgruppe zu verfehlen"*. It replaces the dimmed photo hero with the serif title, the three equal cards and the list of facts.
+
+- **The first screen is a vote.** An idea stands in the field (type your own, or turn to the next). The 630 members, drawn as game figures in their group's colour (`components/landing/VoteCrowd.tsx`, places in `crowd.ts`), sit in the chamber, then run to the side they vote for and stand there as high as they are many. The black line is the votes needed; empty outlines are the votes missing („Es fehlen 46 Stimmen.“ → „Hol sie dir“). With a majority the yes camp cheers. A pointer parts the crowd.
+- **The votes are the world's own** (`lib/game-data/opening-ideas.ts`): each group's judgement, recomputed by a test. An idea in the visitor's own words gets no invented vote: the chamber sits down and waits.
+- **Things from a voter's life instead of cards:** the two dailies are sheets of a tear-off calendar (`CalendarHead`), the party choice is a ballot paper with one cross, „Weiterspielen“ is a strip above everything.
+- **A ground of its own:** the majority line's gold, black, one paper white, in both themes (`.start-gold`, `.start-ink`, `.start-paper`, `.start-title` in `globals.css`). Titles in the logo's wide Archivo. This is the start page's exception; the game's screens keep their tokens.
+- **Everything the picture says is also text** (counts, groups with their seats, the verdict); the canvas is `aria-hidden`. Reduced motion shows the figures in place.
+
 ### A start that explains itself (December 16, 2026)
 
 The owner: *"es muss den Weg nicht aktiv zeigen sondern es sollte so gut sein das man es direkt versteht … Intuitiv design"* (vision 9.4). The rules for every screen from the start page to the end:
 
 - **No layer over the game.** No welcome dialog, no tour that starts by itself, no step-by-step card, no locked tabs, no course of interface hints. A new game starts at the simple detail level; the level is a setting. What the chief of staff still says on her own explains the world (a shock, a fight over the rules), never the buttons (`lib/game-engine/onboarding.ts`).
 - **One obvious next action per screen,** named by what it does: „Als SPD beginnen“, „Delegation schicken“ / „Selbst verhandeln“, „Regierung vereidigen“ / „Team ändern“, „Regierungsarbeit beginnen“, „Monat beenden“. The alternative stands beside it as a secondary button, never behind a dialog. On a phone the action stays in reach at the foot of a long screen (sticky bar).
-- **The start page is doors, not a manual** (board 1): the idea field with three examples, then three cards side by side — the game in progress („Weiterspielen“) or, before the first game, the full term; Mehrheit des Tages; Keil des Tages. „Ganze Wahlperiode spielen“ in the header leads to the party choice from anywhere.
+- **The start page plays the game's one question** (see *The start page*, December 22, below). „Ganze Wahlperiode spielen“ in the header leads to the party choice from anywhere.
 - **Proposals are defaults you can accept in one tap:** the delegation's mandate, the leadership's team on the signed contract. Changing them is the second way, not a required step.
 - **If a screen needs a text to be understood, fix the screen.**
 - **Money for people, in euros, with its cause** (Analyse, December 16): gains per household in sage, losses in muted red, the amount in text colour beside the bar; bars start at a middle line only when some gain and some lose, otherwise at the left edge. A card about a bill names the bill and, if it moves no income, says what it does instead (the problem it eases, when it works in full). Budget room is the stricter of this year's and next year's, as the parties judge it.
