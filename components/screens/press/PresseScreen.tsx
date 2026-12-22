@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, Radio, Sparkles, Tv } from 'lucide-react';
 import type { AssignmentTask, InterviewAnswer, PersonId, World } from '@/lib/types/world';
 import { cn } from '@/lib/utils';
 import {
-  lineOfTheWeek, mediaClimate, mediaStrength, ownAppearances, pressItems, pressTopics, responders, TV_SHOW, tvSlot,
+  billPole, lineOfTheWeek, mediaClimate, mediaStrength, ownAppearances, pressItems, pressTopics, responders, TV_SHOW, tvSlot,
   type OutletClimate, type PressItem, type Responder,
 } from '@/lib/game-engine/press-screen';
 import { answerLine } from '@/lib/game-engine/world/people';
@@ -69,12 +69,15 @@ function ResponseChoices({ world, item, actions, onDismiss }: { world: World; it
     actions.onAssign(responder.person.id, { kind: 'statement', issue, line });
   };
   const course = answerLine(world, { issue, line: 'course' });
-  const pole = course.stance >= 0.5 ? world.issues[issue].highPole : world.issues[issue].lowPole;
+  // With the player's own bill on the issue the statement stands by the bill, in the direction it moves.
+  const courseHint = course.bill
+    ? `Zum Gesetz stehen: „${course.bill.title}“ geht Richtung ${billPole(world, issue, course.bill.direction)}.`
+    : `Kurs erklären: ${course.stance >= 0.5 ? world.issues[issue].highPole : world.issues[issue].lowPole}.`;
   return (
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
       <NumberedChoice index={1} disabled={!voice || !!voice.blocked}
         title={voice ? `Statement: ${voice.person.name}` : 'Statement'}
-        hint={voice?.blocked ?? `Kurs erklären: ${pole}.`}
+        hint={voice?.blocked ?? courseHint}
         detail={voice && !voice.blocked ? `${voice.role} · Presse, eine Stufe unter dem Fernsehen` : undefined}
         onClick={() => statement(voice, 'course')} />
       <NumberedChoice index={2} disabled={!expert || !!expert.blocked}
