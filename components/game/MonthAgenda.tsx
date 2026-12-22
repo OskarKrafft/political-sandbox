@@ -56,7 +56,7 @@ export function MonthAgenda({ state, month }: { state: GameState; month: string 
               <>
                 <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', waits ? 'text-warning' : 'text-muted-foreground')} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <span className="text-sm font-medium">{decision.title}</span>
+                  <span className="block text-sm font-medium leading-snug">{decision.title}</span>
                   <span className="block text-xs text-muted-foreground"><GlossaryText text={decision.note} /></span>
                 </span>
                 <span className={cn('shrink-0 text-xs font-medium', waits ? 'text-warning' : 'text-muted-foreground')}>
