@@ -12,7 +12,7 @@ describe('the map of Germany', () => {
     const map = screen.getByRole('group', { name: 'Bundesrat nach Regierungen' });
     const lands = within(map).getAllByRole('img');
     expect(lands).toHaveLength(16);
-    expect(within(map).getByRole('img', { name: 'Hessen: 5 Stimmen, CDU/CSU, SPD – nur Koalitionsparteien' })).toBeInTheDocument();
+    expect(within(map).getByRole('img', { name: 'Hessen: 5 Stimmen, CDU, SPD – nur Koalitionsparteien' })).toBeInTheDocument();
     // The legend sums the votes of each group; focusing a Land replaces it with the Land's details.
     expect(screen.getByText('Nur Koalition 22')).toBeInTheDocument();
     fireEvent.focus(within(map).getByRole('img', { name: /^Niedersachsen/ }));
@@ -24,8 +24,8 @@ describe('the map of Germany', () => {
     render(<GermanyMap lands={landsView(world, record)} mode="vote" label="Bundesrat heute" />);
     const yes = record.votes!.yes;
     expect(screen.getByText(`Ja ${yes}`)).toBeInTheDocument();
-    const bavaria = screen.getByRole('img', { name: /^Bayern: 6 Stimmen, CDU\/CSU – (Ja|Nein|Enthaltung) \(/ });
+    const bavaria = screen.getByRole('img', { name: /^Bayern: 6 Stimmen, CSU – (Ja|Nein|Enthaltung) \(/ });
     fireEvent.mouseEnter(bavaria);
-    expect(screen.getByText('Bayern').closest('figcaption')?.textContent).toMatch(/Bayern · 6 Stimmen · CDU\/CSU · (Ja|Nein|Enthaltung)/);
+    expect(screen.getByText('Bayern').closest('figcaption')?.textContent).toMatch(/Bayern · 6 Stimmen · CSU · (Ja|Nein|Enthaltung)/);
   });
 });

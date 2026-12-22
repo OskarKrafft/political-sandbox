@@ -58,7 +58,7 @@ function ResponseChoices({ world, item, actions, onDismiss }: { world: World; it
     return (
       <div className="grid gap-2 sm:grid-cols-2">
         <NumberedChoice index={1} title="Nicht reagieren" hint="Die Debatte läuft ohne dich weiter." onClick={onDismiss} />
-        <GmMove index={2} title="Eigener Zug" hint="Gastbeitrag, Hintergrund, eine Geste: in deinen Worten." onSubmit={text => actions.onOwnMove(`Zur Meldung „${item.title}“: ${text}`)} />
+        <GmMove index={2} title="Eigener Zug" hint="Gastbeitrag, Hintergrund, eine Geste: in deinen Worten." onSubmit={text => actions.onOwnMove(`Zur Meldung „${item.fact}“: ${text}`)} />
       </div>
     );
   }
@@ -87,7 +87,7 @@ function ResponseChoices({ world, item, actions, onDismiss }: { world: World; it
         onClick={() => statement(expert, 'bridge')} />
       <NumberedChoice index={3} title="Nicht reagieren" hint="Die Debatte läuft ohne dich weiter." onClick={onDismiss} />
       <GmMove index={4} title="Eigener Zug" hint="Gastbeitrag, Hintergrund, eine Geste: in deinen Worten." compact
-        onSubmit={text => actions.onOwnMove(`Zur Meldung „${item.title}“ (${item.issueLabel}): ${text}`)} />
+        onSubmit={text => actions.onOwnMove(`Zur Meldung „${item.fact}“ (${item.issueLabel}): ${text}`)} />
     </div>
   );
 }
@@ -101,7 +101,9 @@ function Headlines({ world, items, actions }: { world: World; items: PressItem[]
       <ul className="divide-y divide-border">
         {items.map(item => {
           const expanded = open === item.id;
-          const text = item.headline ?? item.title;
+          // The narrator's headline when a model wrote one; otherwise the lead outlet's, in its voice (press-headlines.ts).
+          const text = item.headline ?? item.lead.headline;
+          const others = item.readings.filter(reading => reading.id !== item.lead.id);
           return (
             <li key={item.id}>
               {/* A phone puts the outlet and its voice on one line and the headline below at full width (concept board 2f,
@@ -119,11 +121,24 @@ function Headlines({ world, items, actions }: { world: World; items: PressItem[]
               {expanded && (
                 <div className="space-y-4 px-4 pb-5 sm:px-5 sm:pl-[3.25rem]">
                   <p className="font-serif text-2xl leading-snug">{text}</p>
-                  <p className="text-xs text-muted-foreground">
-                    So lesen es: {item.readings.map((reading, index) => (
-                      <span key={reading.id}>{index > 0 && ' · '}<span className={cn(reading.tone <= -0.2 ? 'text-destructive' : reading.tone >= 0.2 ? 'text-primary' : '')}>{reading.name} {reading.voice}</span></span>
-                    ))}
-                  </p>
+                  {item.sides && <p className="text-sm text-muted-foreground">{item.sides}</p>}
+                  {others.length > 0 && (
+                    <div>
+                      <p className="eyebrow mb-2 text-muted-foreground">So titeln die anderen</p>
+                      {/* One story, every paper's spin: the outlet and its voice, then its headline (second audit, Presse). */}
+                      <ul className="space-y-2.5">
+                        {others.map(reading => (
+                          <li key={reading.id} className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-x-3">
+                            <span className="text-[11px] font-bold uppercase leading-tight tracking-[0.12em] text-muted-foreground">
+                              {reading.name}
+                              <span className={cn('block font-normal normal-case tracking-normal', reading.tone <= -0.2 ? 'text-destructive' : reading.tone >= 0.2 ? 'text-primary' : '')}>{reading.voice}</span>
+                            </span>
+                            <span className="text-sm leading-snug">{reading.headline}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   {!dismissed.includes(item.id) ? (
                     <div>
                       <p className="eyebrow mb-2 text-muted-foreground">Wie reagierst du?</p>

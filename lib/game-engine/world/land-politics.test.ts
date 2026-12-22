@@ -10,6 +10,7 @@ import { rebuildWorld } from './counterfactual';
 import { normaliseShares } from './elections';
 import { campaignEffects, campaigner, landElectionToday, landShares } from './laender';
 import { model } from './settings';
+import { landPartyName } from './party-names';
 
 /*
  * Land politics of their own (G38): the head of government's personal vote and
@@ -128,7 +129,8 @@ describe('Land politics of their own (G38)', () => {
       const stories = march.narratives.filter(narrative => narrative.id.startsWith(`landtag-story:${land}:14:`));
       const success = stories.find(story => story.frame === 'achievement')!;
       expect(success, land).toBeDefined();
-      expect(success.title).toMatch(new RegExp(`(gewinnt|verteidigt) ${march.actors[land].displayName}$`));
+      // „Die Grünen verteidigen Baden-Württemberg“: the party with its article and the verb in its number.
+      expect(success.title).toMatch(new RegExp(`^(Die|Das) .+ (gewinnt|verteidigt|gewinnen|verteidigen) ${march.actors[land].displayName}$`));
       // Outlets disagree about whom they celebrate: the tone follows each outlet's agreement with the party.
       expect(new Set(Object.values(success.tones).map(tone => tone.toFixed(3))).size).toBeGreaterThan(1);
       const entry = march.log.find(item => item.id === `landtag:${land}:14`)!;
@@ -162,5 +164,14 @@ describe('Land politics of their own (G38)', () => {
     expect(world.actors['land.bw'].head!.name).not.toBe('Gottfried Reinhold');
     const rebuilt = rebuildWorld(world, SCENARIO_2025)!;
     for (const land of ['land.bw', 'land.mv', 'land.st']) expect(rebuilt.actors[land].head).toEqual(world.actors[land].head);
+    // A Land names the Union as it runs there: the CDU, in Bavaria the CSU, never „CDU/CSU“ (second audit, Presse).
+    const landTexts = [
+      ...world.log.filter(entry => entry.id.startsWith('landtag:')).flatMap(entry => (entry.kind === 'decision' ? [entry.title, entry.description] : [])),
+      ...world.narratives.filter(story => story.id.startsWith('landtag-story:')).map(story => story.title),
+    ];
+    expect(landTexts.length).toBeGreaterThan(5);
+    expect(landTexts.filter(text => text.includes('CDU/CSU'))).toEqual([]);
+    expect(landTexts.some(text => /\bCDU\b/.test(text))).toBe(true);
+    expect([landPartyName('CDU/CSU', 'land.by'), landPartyName('CDU/CSU', 'be'), landPartyName('Grüne', 'land.by')]).toEqual(['CSU', 'CDU', 'Grüne']);
   }, 120_000);
 });

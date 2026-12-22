@@ -33,6 +33,9 @@ describe('the press screen (concept art round 5)', () => {
     expect(items).toHaveLength(1);
     expect(items[0].title).toMatch(/^Verbände zu „Vermögensteuer der Linken“: (dafür .+, dagegen .+|dafür .+|dagegen .+)$/);
     expect(items[0]).toMatchObject({ subject: 'LINKE', about: 'other' });
+    // The papers say what the groups do; who is for and who against stays as the detail.
+    expect(items[0].fact).toMatch(/^Verbände (streiten über|machen mobil für|laufen Sturm gegen) „Vermögensteuer der Linken“$/);
+    expect(items[0].sides).toMatch(/^(Dafür|Dagegen) /);
     const weight = campaigns.reduce((sum, story) => sum + story.intensity, 0);
     const bild = campaigns.reduce((sum, story) => sum + story.intensity * story.tones.bild, 0) / weight;
     expect(items[0].readings.find(reading => reading.id === 'bild')!.tone).toBeCloseTo(bild, 2);

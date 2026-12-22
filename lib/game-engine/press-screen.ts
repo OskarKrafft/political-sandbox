@@ -15,6 +15,7 @@ import { model } from './world/settings';
 import { listed } from '../text/list';
 import { toneWord, type ToneWord } from '@/lib/text/tone';
 import { ownPending } from './team-screen';
+import { logIndex, outletHeadlines } from './press-headlines';
 
 /** The fictional prime-time interview and its host (owner's decision of December 15: no real people). */
 export const TV_SHOW = { name: 'Klartext', accent: 'um zehn', host: 'Nina Brückner', time: '21:45' } as const;
@@ -62,10 +63,17 @@ export function pressTopics(world: World, limit = 4): PressTopic[] {
 }
 
 export interface OutletReading { id: string; name: string; tone: number; voice: string }
+/** An outlet's reading of a story with its headline in the outlet's voice (`press-headlines.ts`). */
+export interface PressReading extends OutletReading { headline: string }
 
 export interface PressItem {
   id: string;
+  /** The story's title as the world wrote it. */
   title: string;
+  /** What it says, in a neutral register ("SPD will höhere Beiträge großer Vermögen fordern"). */
+  fact: string;
+  /** Who is for and who against, when several groups campaign on one bill. */
+  sides?: string;
   issue: IssueId | null;
   issueLabel: string;
   subject: string;
@@ -74,9 +82,9 @@ export interface PressItem {
   frame: string;
   round: number;
   intensity: number;
-  /** The outlet that writes it loudest (the largest tone either way). */
-  lead: OutletReading;
-  readings: OutletReading[];
+  /** The outlet that writes it loudest (the largest tone either way), with its headline. */
+  lead: PressReading;
+  readings: PressReading[];
   /** A headline the narrator wrote for this outlet this month, when there is one. */
   headline?: string;
 }
@@ -126,17 +134,20 @@ export function pressItems(world: World, narrated: { outlet: string; text: strin
     return true;
   }).sort((a, b) => b.intensity - a.intensity || b.round - a.round || a.id.localeCompare(b.id)).slice(0, limit);
   const used = new Set<string>();
+  const log = logIndex(world);
   return unique.map(story => {
+    const { fact, headlines } = outletHeadlines(world, story, log);
     const readings = outlets.filter(outlet => story.tones[outlet.id] !== undefined)
-      .map(outlet => ({ id: outlet.id, name: outlet.displayName, tone: story.tones[outlet.id], voice: outletVoice(outlet.id, story.tones[outlet.id]) }));
+      .map(outlet => ({ id: outlet.id, name: outlet.displayName, tone: story.tones[outlet.id], voice: outletVoice(outlet.id, story.tones[outlet.id]), headline: headlines[outlet.id] }));
     const lead = [...readings].sort((a, b) => Math.abs(b.tone) - Math.abs(a.tone) || a.name.localeCompare(b.name))[0]
-      ?? { id: 'oer', name: 'ARD/ZDF', tone: 0, voice: 'sachlich' };
+      ?? { id: 'oer', name: 'ARD/ZDF', tone: 0, voice: 'sachlich', headline: fact.topic ? `${fact.topic}: ${fact.text}` : fact.text };
     const about = mine.has(story.subject) ? 'player' as const : 'other' as const;
     const match = about === 'player' && story.round === world.meta.round
       ? narrated.find(entry => !used.has(entry.outlet) && entry.outlet.toLowerCase() === lead.name.toLowerCase()) : undefined;
     if (match) used.add(match.outlet);
     return {
-      id: story.id, title: story.title, issue: story.issue, issueLabel: story.issue ? world.issues[story.issue]?.label ?? story.issue : 'Allgemein',
+      id: story.id, title: story.title, fact: fact.text, ...(fact.sides ? { sides: fact.sides } : {}),
+      issue: story.issue, issueLabel: story.issue ? world.issues[story.issue]?.label ?? story.issue : 'Allgemein',
       subject: story.subject, subjectName: subjectName(world, story.subject), about, frame: FRAME_WORDS[story.frame], round: story.round,
       intensity: story.intensity, lead, readings, ...(match ? { headline: match.text } : {}),
     };

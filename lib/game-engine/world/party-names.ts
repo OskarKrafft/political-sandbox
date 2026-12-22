@@ -30,3 +30,11 @@ export const subjectName = (name: string): string => {
   const phrase = withArticle(name, 'nominative');
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 };
+
+/**
+ * A party as a Land names it: the Union runs as the CDU in fifteen Länder and
+ * as the CSU in Bavaria ("Die CDU verliert die Regierung in Berlin", never
+ * "die CDU/CSU"). `land` is the Land's id, with or without "land.".
+ */
+export const landPartyName = (name: string, land: string): string =>
+  name === 'CDU/CSU' ? (land.replace(/^land\./, '') === 'by' ? 'CSU' : 'CDU') : name;

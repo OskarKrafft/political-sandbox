@@ -33,8 +33,7 @@ import { model } from './settings';
 import { allocateSeats, normaliseShares } from './elections';
 import { monthLabel } from './fiscal';
 import { officesOf } from './people-core';
-import { partyDative } from './legislation';
-import { partyAccusative } from './parties';
+import { landPartyName, subjectName, verbFor, withArticle } from './party-names';
 
 const direct = (world: World): Getter => id => world.variables[id] ?? 0;
 const LAND_SEATS = 100;
@@ -237,7 +236,9 @@ function nextHead(world: World, land: string, result: { government: LandCoalitio
 
 const pct = (value: number) => `${value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
 const points = (value: number) => `${value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Punkte`;
-const names = (world: World, parties: string[]) => parties.map(party => world.actors[party]?.displayName ?? party).join(', ').replace(/, ([^,]+)$/, ' und $1');
+/** A party as the Land names it (the CDU, in Bavaria the CSU). */
+const landName = (world: World, party: string, land: string) => landPartyName(world.actors[party]?.displayName ?? party, land);
+const names = (world: World, parties: string[], land: string) => parties.map(party => landName(world, party, land)).join(', ').replace(/, ([^,]+)$/, ' und $1');
 
 /**
  * A Landtag election as national news (owner, October 27: "Landtag results feed
@@ -252,21 +253,21 @@ export function electionStories(world: World, land: Actor, before: string[], sha
   const top = Object.keys(shares).sort((a, b) => shares[b] - shares[a] || a.localeCompare(b))[0];
   const weight = 0.25 * land.weight / 6;
   const stories: Narrative[] = [];
-  const name = (party: string) => world.actors[party]?.displayName ?? party;
+  const name = (party: string) => landName(world, party, land.id);
   const winner = world.actors[top];
   if (winner) {
     const salience = winner.preferences.salience;
     const issue = Object.keys(salience).sort((a, b) => (salience[b] ?? 0) - (salience[a] ?? 0))[0] ?? null;
     const base = { issue, stance: issue ? winner.preferences.ideal[issue] ?? null : null, frame: 'achievement' as const };
     stories.push({
-      id: `landtag-story:${land.id}:${round}:${top}`, round, title: `${name(top)} ${before[0] === top ? 'verteidigt' : 'gewinnt'} ${land.displayName}`, issue, subject: top, frame: 'achievement',
+      id: `landtag-story:${land.id}:${round}:${top}`, round, title: `${subjectName(name(top))} ${before[0] === top ? verbFor(name(top), 'verteidigt', 'verteidigen') : verbFor(name(top), 'gewinnt', 'gewinnen')} ${land.displayName}`, issue, subject: top, frame: 'achievement',
       stance: base.stance, channel: 'tv', intensity: weight, tones: Object.fromEntries(outlets.map(outlet => [outlet.id, outletTone(outlet, base)])),
     });
   }
   const lost = before[0];
   if (lost && lost !== leader && world.actors[lost]) {
     stories.push({
-      id: `landtag-story:${land.id}:${round}:${lost}:lost`, round, title: `${name(lost)} verliert die Regierung in ${land.displayName}`, issue: null, subject: lost, frame: 'accountability',
+      id: `landtag-story:${land.id}:${round}:${lost}:lost`, round, title: `${subjectName(name(lost))} ${verbFor(name(lost), 'verliert', 'verlieren')} die Regierung in ${land.displayName}`, issue: null, subject: lost, frame: 'accountability',
       stance: null, channel: 'tv', intensity: weight, tones: Object.fromEntries(outlets.map(outlet => [outlet.id, -Math.min(1, 0.2 + 0.2 * (outlet.traits.candour ?? 0))])),
     });
   }
@@ -274,14 +275,14 @@ export function electionStories(world: World, land: Actor, before: string[], sha
 }
 
 /** What the Land's own politics did, in a sentence or two ending with a space (empty when nothing). */
-export function campaignSentence(world: World, campaign: CampaignEffects): string {
+export function campaignSentence(world: World, campaign: CampaignEffects, land: string): string {
   const head = campaign.campaigner;
   if (!head) return '';
-  const party = world.actors[head.party]?.displayName ?? head.party;
+  const party = landName(world, head.party, land);
   const who = head.name ?? `Ein neues Gesicht (${party})`;
   const parts: string[] = [];
-  if (campaign.personal >= 0.05) parts.push(`${who} (Zustimmung ${Math.round(head.standing)} %${head.role === 'successor' ? ', Nachfolge' : ''}) brachte ${partyDative(world, head.party)} ${points(campaign.personal)}.`);
-  if (campaign.rally && campaign.rally.points >= 0.05) parts.push(`Wähler anderer Parteien sammelten sich hinter ${partyDative(world, head.party)}, um ${partyAccusative(world, campaign.rally.against)} zu verhindern: ${points(campaign.rally.points)}.`);
+  if (campaign.personal >= 0.05) parts.push(`${who} (Zustimmung ${Math.round(head.standing)} %${head.role === 'successor' ? ', Nachfolge' : ''}) brachte ${withArticle(party, 'dative')} ${points(campaign.personal)}.`);
+  if (campaign.rally && campaign.rally.points >= 0.05) parts.push(`Wähler anderer Parteien sammelten sich hinter ${withArticle(party, 'dative')}, um ${withArticle(landName(world, campaign.rally.against, land), 'accusative')} zu verhindern: ${points(campaign.rally.points)}.`);
   return parts.length ? `${parts.join(' ')} ` : '';
 }
 
@@ -331,11 +332,11 @@ export const laenderMechanic: MechanicDefinition = {
       ctx.set(`landElection.${land.id}`, round + Math.max(12, get(`landTerm.${land.id}`)));
       const order = Object.keys(result.shares).filter(party => result.shares[party] >= 0.5).sort((a, b) => result.shares[b] - result.shares[a]);
       const changed = before.length !== result.government.parties.length || before.some(party => !result.government.parties.includes(party));
-      const title = `Landtagswahl in ${land.displayName}: ${order.slice(0, 3).map(party => `${world.actors[party]?.displayName ?? party} ${pct(result.shares[party])}`).join(', ')}`;
-      const government = `${changed ? 'Regierungswechsel' : 'Die Regierung bleibt'}: ${names(world, result.government.parties)}${result.government.minority ? ' (ohne eigene Mehrheit)' : ''}, ${result.government.seats} von 100 Sitzen; Regierungschef${result.government.leader === before[0] ? ' bleibt bei' : ' kommt von'} ${world.actors[result.government.leader]?.displayName ?? result.government.leader}`;
+      const title = `Landtagswahl in ${land.displayName}: ${order.slice(0, 3).map(party => `${landName(world, party, land.id)} ${pct(result.shares[party])}`).join(', ')}`;
+      const government = `${changed ? 'Regierungswechsel' : 'Die Regierung bleibt'}: ${names(world, result.government.parties, land.id)}${result.government.minority ? ' (ohne eigene Mehrheit)' : ''}, ${result.government.seats} von 100 Sitzen; Regierungschef${result.government.leader === before[0] ? ' bleibt bei' : ' kommt von'} ${withArticle(landName(world, result.government.leader, land.id), 'dative')}`;
       ctx.appendLog({
         id: `landtag:${land.id}:${round}`, round, kind: 'decision', actor: 'electorate', title,
-        description: `${order.map(party => `${world.actors[party]?.displayName ?? party} ${pct(result.shares[party])}`).join(' · ')}. ${campaignSentence(world, result.campaign)}${government}. Bisher: ${names(world, before)}. Im Bundesrat stimmt ${land.displayName} (${land.weight} Stimmen) künftig nach dieser Regierung. Die nächste Landtagswahl: ${monthLabel(world, get(`landElection.${land.id}`))}.`,
+        description: `${order.map(party => `${landName(world, party, land.id)} ${pct(result.shares[party])}`).join(' · ')}. ${campaignSentence(world, result.campaign, land.id)}${government}. Bisher: ${names(world, before, land.id)}. Im Bundesrat stimmt ${land.displayName} (${land.weight} Stimmen) künftig nach dieser Regierung. Die nächste Landtagswahl: ${monthLabel(world, get(`landElection.${land.id}`))}.`,
         tone: 'neutral', shares: { ...result.shares },
       });
       const stories = electionStories(world, land, before, result.shares, result.government.leader, round);

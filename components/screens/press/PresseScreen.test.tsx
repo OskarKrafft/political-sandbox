@@ -3,6 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { stepWorld } from '@/lib/game-engine/world/engine';
+import { pressItems } from '@/lib/game-engine/press-screen';
 import { PresseScreen } from './PresseScreen';
 
 describe('the press screen (concept art round 5, "Was über dich berichtet wird")', () => {
@@ -15,7 +16,11 @@ describe('the press screen (concept art round 5, "Was über dich berichtet wird"
     expect(screen.getByRole('region', { name: 'Thema der Woche' })).toBeInTheDocument();
     expect(within(screen.getByRole('list', { name: 'Ton der Medien gegenüber deiner Seite' })).getAllByRole('listitem')).toHaveLength(5);
     const stories = screen.getByRole('region', { name: 'Schlagzeilen' });
-    expect(within(stories).getByText(/So lesen es/)).toBeInTheDocument();
+    // The first story is open: its headline in the lead outlet's voice, then how the other papers title it.
+    const first = pressItems(world)[0];
+    expect(within(stories).getByText(first.headline ?? first.lead.headline, { selector: 'p' })).toBeInTheDocument();
+    expect(within(stories).getByText('So titeln die anderen')).toBeInTheDocument();
+    for (const reading of first.readings.filter(entry => entry.id !== first.lead.id)) expect(within(stories).getAllByText(reading.headline).length).toBeGreaterThan(0);
     const statement = within(stories).queryByRole('button', { name: /^01\s*Statement/ });
     if (statement && !(statement as HTMLButtonElement).disabled) {
       fireEvent.click(statement);
