@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { Mark } from '@/components/common/Mark';
+import { Logo } from '@/components/common/Mark';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -42,8 +42,7 @@ export function CoalitionFrame({ step, onReset, children, title = 'Regierungsbil
       <header className="border-b border-border bg-card/90 backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <Mark className="h-6 w-9" />
-            <span className="font-display text-lg font-semibold">Mehrheiten</span>
+            <Logo />
             <span className="hidden rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground sm:inline">{title}</span>
           </div>
           <ol ref={steps} aria-label="Regierungsbildung" className="order-3 flex w-full items-center gap-x-4 gap-y-1 overflow-x-auto text-sm lg:order-2 lg:w-auto">

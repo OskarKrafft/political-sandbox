@@ -11,7 +11,7 @@ import { LAND_SHAPES } from '@/lib/game-data/geo/laender';
 import { seatLayout } from '@/components/landing/MajorityHemicycle';
 import { GermanyMap } from '@/components/map/GermanyMap';
 import { FORMATION_STEPS } from '@/components/modules/coalition/CoalitionFrame';
-import { Mark } from '@/components/common/Mark';
+import { Logo, Mark } from '@/components/common/Mark';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -185,8 +185,8 @@ export function ElectionNight({ night, kicker, continueLabel, onContinue, note, 
       <header className="border-b border-border bg-card/90 backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8 lg:px-12">
           <div className="flex items-center gap-3">
-            <Mark className="h-6 w-9" />
-            <span className="hidden font-display text-lg font-semibold sm:inline">Mehrheiten</span>
+            <Mark className="h-5 w-9 text-foreground sm:hidden" />
+            <Logo className="hidden sm:inline-flex" />
             <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground">{night.title} · {kicker}</span>
           </div>
           {opening && (

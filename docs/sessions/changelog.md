@@ -1,5 +1,12 @@
 # Changelog
 
+## Das erste Logo ist zurück (22. Dez. 2026)
+
+- **Warum:** Oskars Notiz aus dem Spiel (#88): Das Logo hat ihm früher besser gefallen, „liegt es vielleicht am neuen design?“ Seit dem 15. Dezember saß die Marke in Schwarz-Rot-Gold auf einer beigen Kachel, neben einem kleineren Schriftzug.
+- **Gebaut:** Das Logo vom 13. Oktober: zwei ganze Bögen frei in der Schriftfarbe, die goldene Mehrheitslinie, der Name in breiter Archivo. Überall dieselbe `Logo`-Komponente (Startseite, Spiel, Ideen-Modus, Keil, Koalition, Wahlabend); neues Symbol im Browser-Tab, auch statt des Next.js-Standards in `favicon.ico`.
+- **Offen:** Der zweite Teil der Notiz („schreit zu sehr: made by claude“) ist eine Geschmacksfrage: Oskar bekommt Richtungen auf echten Spielscreens zur Wahl, vorher wird nichts umgestaltet.
+- **Entschieden (Lead):** keine Vertragsänderung.
+
 ## Zeitungen urteilen über die Richtung eines Gesetzes (22. Dez. 2026)
 
 - **Warum:** Kündigte die SPD 2025 eine Vermögensteuer an (1 %, 5 Mio. € Freibetrag), lobten sie BILD (+0,51) und die FAZ (+0,18), während die taz kaum reagierte (+0,06). Der Ton einer Zeitung las nur, wo ein Gesetz den Kurs hinführt (auf der Achse Steuern & Haushalt von 0,40 auf 0,505), nicht, wohin es ihn bewegt; bei den niedrigen Steuern von 2025 endet auch ein Schritt nach links nahe am Ideal von BILD (0,35) und FAZ (0,2). Zeitungen mit einer Linie urteilen aber über die Richtung: „ein Schritt in die richtige Richtung“, „der falsche Weg“ (G55; Vision 5: Medien handeln nach ihrer Linie).

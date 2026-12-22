@@ -13,7 +13,7 @@ import { MajorityHemicycle, type HemicycleParty } from '@/components/landing/Maj
 import { ELECTION_2025 } from '@/lib/game-data/election-2025';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { AiSettingsButton } from '@/components/settings/AiSettings';
-import { Mark } from '@/components/common/Mark';
+import { Logo } from '@/components/common/Mark';
 import { ArrowDown, ArrowRight, Hammer } from 'lucide-react';
 import type { WorldChange } from '@/lib/types/world';
 import { IDEA_EXAMPLES } from '@/lib/game-data/idea-examples';
@@ -79,10 +79,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
         </div>
       )}
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
-        <span className="flex items-center gap-2.5 font-sans text-[17px] font-bold tracking-tight">
-          <Mark className="h-[26px] w-10" />
-          {t('name')}
-        </span>
+        <Logo name={t('name')} />
         <nav className="flex items-center gap-1 sm:gap-3" aria-label={t('navLabel')}>
           <span className="hidden sm:inline-flex"><ThemeSwitch /></span>
           <AiSettingsButton />

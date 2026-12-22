@@ -37,7 +37,7 @@ The owner approved concept art round 5 (`docs/concept-art/`, target UI in `docs/
 
 **Shape.** Panels radius 16 with one hairline (`rounded-2xl border bg-card`); buttons radius 10, the primary button sage with dark ink; segmented switches with a sage-tinted active segment.
 
-**Logo.** The abstract Bundestag of the first mark, now in Schwarz-Rot-Gold on a small paper tile: two whole arcs (black outer, red inner) and the gold majority line (`components/common/Mark.tsx`, `Logo`; favicon `app/icon.svg`). The owner asked for whole arcs, not a chamber cut into seats.
+**Logo.** The first mark (October 13, 2026): two whole arcs of the chamber and the gold majority line, drawn freely in the text's own ink (inner arc at 45 %), beside the name in wide semibold Archivo (`components/common/Mark.tsx`, `Logo`; favicon `app/icon.svg`). No tile, no flag colours: the Schwarz-Rot-Gold tile of December 15 was reverted after the owner's playtest note #88. Whole arcs, never a chamber cut into seats.
 
 **The app frame.** Desktop: a top bar with the logo, six tabs (Lage · Kalender · Vorhaben · Analyse · Team · Presse), the own-party dot, the month and a gear for Einstellungen. Phone: the same six tabs as a bottom bar, the gear in the top bar. TV interview and Parteitag stay their own event screens. The building blocks are in `components/shell/` (see `docs/sessions/now.md` for the API): `Eyebrow`, `Accent`, `PageHeader`, `Panel`, `PanelLink`, `Segmented`, `Meter`, `GateIcon`, `GmMove`.
 
