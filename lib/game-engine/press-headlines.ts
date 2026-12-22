@@ -166,6 +166,13 @@ function actionFact(world: World, story: Narrative, entry: ActionEntry | undefin
   return want ? `${subject} ${plural ? 'wollen' : 'will'} ${want}` : `${subject}: ${title}`;
 }
 
+/** Where a bill fails, as a headline says it (by the procedure stage's kind). */
+const STAGE_WHERE: Record<string, string> = {
+  coalition: 'im Koalitionsausschuss', cabinet: 'im Kabinett', bundestag: 'im Bundestag', bundesrat: 'im Bundesrat',
+  party_conference: 'auf dem Parteitag', member_states: 'bei den EU-Staaten', commission: 'in Brüssel',
+  european_parliament: 'im Europaparlament', council: 'im EU-Ministerrat',
+};
+
 /** What a story says, in a neutral register (the facts every outlet starts from). */
 export function storyFact(world: World, story: Narrative, log?: Map<string, LogEntry>): StoryFact {
   const fact = factOf(world, story, log);
@@ -205,6 +212,15 @@ function factOf(world: World, story: Narrative, log?: Map<string, LogEntry>): St
     }
     return { topic, text: story.title };
   }
+  if (kind === 'law' || kind === 'defeat') {
+    // The bill's fate (`world/law-stories.ts`): „SPD setzt „Mietpreisbremse“ durch“, „SPD scheitert mit „…“ im Bundesrat“.
+    const parts = story.id.match(kind === 'law' ? /^law:(.+):\d+$/ : /^defeat:(.+):\d+:([a-z_]+)$/);
+    const bill = world.proposals?.find(proposal => proposal.id === parts?.[1])?.title ?? story.title.replace(/^(?:Beschlossen|Gescheitert \(.*\)): /, '');
+    const name = headName(world, story.subject);
+    if (kind === 'law') return { topic, text: `${name} ${verb(world, story.subject, 'setzt', 'setzen')} „${billName(bill)}“ durch` };
+    const where = STAGE_WHERE[parts?.[2] ?? ''];
+    return { topic, text: `${name} ${verb(world, story.subject, 'scheitert', 'scheitern')} mit „${billName(bill)}“${where ? ` ${where}` : ''}` };
+  }
   // Papers drop the article: „Linke gewinnt Berlin“, „Grüne verteidigen Baden-Württemberg“.
   if (kind === 'landtag-story') return { topic: 'Landtagswahl', text: story.title.replace(/^Die Grünen /, 'Grüne ').replace(/^(?:Die|Das) /, '') };
   return { topic, text: story.title };
@@ -227,9 +243,13 @@ function pick<T>(options: T[], key: string): T {
  * the partner) is called a hit or cheap, any other move (a bill, a line) is
  * sound or risky.
  */
-type Move = 'claim' | 'attack' | 'move';
+type Move = 'claim' | 'attack' | 'move' | 'defeat';
 const CLAIMS = new Set(['promise', 'achievement', 'unity', 'listening']);
 function moveOf(story: Narrative, fact: StoryFact): Move {
+  // A law that passed is judged as a done move, not doubted as a claim; a bill that failed is its author's defeat.
+  const kind = story.id.split(':')[0];
+  if (kind === 'law') return 'move';
+  if (kind === 'defeat') return 'defeat';
   if (story.frame === 'conflict' || story.id.endsWith(':campaign') || / (greift|greifen) die Regierung| Front gegen| (blockiert|blockieren) /.test(fact.text)) return 'attack';
   return CLAIMS.has(story.frame) ? 'claim' : 'move';
 }
@@ -238,6 +258,7 @@ const BILD_WORDS: Record<Move, Record<ToneWord, string[]>> = {
   move: { kritisch: ['ZOFF', 'WIRBEL', 'ÄRGER', 'HAMMER'], neutral: ['KNALL', 'WIRBEL', 'DEBATTE'], positiv: ['JUBEL', 'ERFOLG', 'HOFFNUNG'] },
   claim: { kritisch: ['WIRBEL', 'ÄRGER', 'HAMMER'], neutral: ['KNALL', 'DEBATTE'], positiv: ['JUBEL', 'ERFOLG', 'HOFFNUNG'] },
   attack: { kritisch: ['ZOFF', 'KRACH', 'STREIT'], neutral: ['ATTACKE', 'ZOFF', 'KRACH'], positiv: ['ATTACKE', 'KAMPFANSAGE'] },
+  defeat: { kritisch: ['PLEITE', 'KLATSCHE', 'SCHLAPPE'], neutral: ['PLEITE', 'SCHLAPPE'], positiv: ['SCHLAPPE'] },
 };
 /** The kickers of the taz, the FAZ and the networks by what the move is and the tone it meets. */
 const KICKERS: Record<'taz' | 'faz' | 'social', Record<Move, Record<ToneWord, string[]>>> = {
@@ -245,16 +266,19 @@ const KICKERS: Record<'taz' | 'faz' | 'social', Record<Move, Record<ToneWord, st
     move: { kritisch: ['Auch das noch', 'Na dann', 'Ach was'], neutral: ['Mal sehen', 'Nun also', 'Abwarten'], positiv: ['Geht doch', 'Immerhin', 'Na endlich', 'Schau an'] },
     claim: { kritisch: ['Wer’s glaubt', 'Schöne Worte', 'Na dann'], neutral: ['Mal sehen', 'Nun also', 'Abwarten'], positiv: ['Geht doch', 'Immerhin', 'Na endlich', 'Schau an'] },
     attack: { kritisch: ['Billig', 'Na dann', 'Ach was'], neutral: ['Mal sehen', 'Nun also'], positiv: ['Recht so', 'Gut so', 'Treffer'] },
+    defeat: { kritisch: ['Das war wohl nix', 'Tja', 'Pech gehabt'], neutral: ['Schade eigentlich', 'Tja'], positiv: ['Schade eigentlich'] },
   },
   faz: {
     move: { kritisch: ['Fragwürdig', 'Mit Risiken', 'Zweifel am Kurs'], neutral: [], positiv: ['Mit Augenmaß', 'Ein vernünftiger Schritt', 'Solide'] },
     claim: { kritisch: ['Wenig Substanz', 'Fragwürdig', 'Zweifel am Kurs'], neutral: [], positiv: ['Mit Augenmaß', 'Ein vernünftiger Schritt', 'Solide'] },
     attack: { kritisch: ['Wohlfeile Kritik', 'Durchsichtig', 'Fragwürdig'], neutral: [], positiv: ['Berechtigte Kritik', 'Nicht ohne Grund', 'Ein Treffer'] },
+    defeat: { kritisch: ['Eine Niederlage', 'Handwerklich schwach', 'Ein Rückschlag'], neutral: ['Ein Rückschlag'], positiv: ['Ein Rückschlag'] },
   },
   social: {
     move: { kritisch: ['Empörung im Netz', 'Sturm der Entrüstung', 'Viel Wut im Netz'], neutral: ['Das Netz streitet', 'Geteilte Reaktionen'], positiv: ['Viral', 'Im Netz gefeiert', 'Applaus im Netz'] },
     claim: { kritisch: ['Spott im Netz', 'Empörung im Netz'], neutral: ['Das Netz streitet', 'Geteilte Reaktionen'], positiv: ['Viral', 'Im Netz gefeiert', 'Applaus im Netz'] },
     attack: { kritisch: ['Empörung im Netz', 'Viel Wut im Netz'], neutral: ['Das Netz streitet'], positiv: ['Applaus im Netz', 'Viral'] },
+    defeat: { kritisch: ['Spott im Netz', 'Häme im Netz'], neutral: ['Das Netz streitet', 'Geteilte Reaktionen'], positiv: ['Mitgefühl im Netz'] },
   },
 };
 
@@ -274,7 +298,7 @@ export function outletHeadline(world: World, story: Narrative, fact: StoryFact, 
   const topical = fact.topic && !hasColon(text) && !text.includes(fact.topic) ? `${fact.topic}: ${text}` : text;
   const election = story.id.startsWith('landtag-story:');
   const kind = story.id.split(':')[0];
-  const straight = story.frame === 'crisis' || (kind !== 'action' && kind !== 'party');
+  const straight = story.frame === 'crisis' || (kind !== 'action' && kind !== 'party' && kind !== 'law' && kind !== 'defeat');
   const move = moveOf(story, fact);
   if (outlet === 'bild') {
     const stem = election ? 'WAHL' : words?.bild ?? (story.frame === 'crisis' ? 'KRISEN' : story.subject === 'government' && story.frame === 'conflict' ? 'KOALITIONS' : null);
