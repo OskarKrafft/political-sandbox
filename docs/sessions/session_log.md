@@ -122,3 +122,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/presse-gauge` (on top of `feat/one-tv-door`) → PR, merged on green CI.
 *   **Current State**: display and log text only; no game state, no mechanic.
 *   **Next Step**: the daily builder's desktop layout; authored headline templates for Presse without a model.
+
+## Session 107: Daily Challenges on a Desktop (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The second audit's open item: on a desktop the daily builder's right column stood empty and its levers began below the fold.
+### Work Log
+*   `MajorityBuilder` and `WedgeBuilder` (daily and in-game wedge): from `lg` two columns, header and track (or the coalition) left and sticky, levers, score and side panels right; the bottom bar as wide as the content. Phones unchanged.
+*   The share control speaks in words (`shareLabel` via `describeBillWords`); the wedge's index rules say today's level as a word (`levelWord`, shared with the goals).
+### Context Handoff
+*   **Branch**: `feat/builder-desktop` (on top of `feat/presse-gauge`) → PR, merged on green CI.
+*   **Current State**: layout and display text only; no game state, no mechanic.
+*   **Next Step**: authored headline templates for Presse without a model; Atlas tile contrast; a vacant party chair; a late-game pass.

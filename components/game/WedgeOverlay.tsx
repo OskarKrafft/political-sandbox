@@ -31,12 +31,12 @@ export function WedgeOverlay({ state, onTable, onClose }: {
   return (
     <div role="dialog" aria-modal="true" aria-label="Spaltantrag bauen" className="fixed inset-0 z-[60] overflow-y-auto bg-background">
       <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[860px] items-center justify-between gap-3 px-4 py-2.5">
+        <div className="mx-auto flex max-w-[860px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:max-w-[1200px]">
           <Button variant="ghost" size="sm" className="gap-1.5" onClick={onClose}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Zurück zum Cockpit</Button>
           <p className="text-sm font-semibold text-muted-foreground">Dein Zug im {state.round.number}. Monat</p>
         </div>
       </header>
-      <main className="mx-auto max-w-[860px] px-4 py-6">
+      <main className="mx-auto max-w-[860px] px-4 py-6 sm:px-6 lg:max-w-[1200px]">
         <WedgeBuilder world={world} kicker="Spaltantrag" title="Treib einen Keil in die Koalition" actionLabel="Antrag stellen" scored={false}
           onTable={(board, talks) => {
             const change = board.changes[0];

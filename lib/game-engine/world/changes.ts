@@ -25,6 +25,15 @@ export function parameterChangeText(label: string, unit: string, from: number, t
   return scale ? `${label} ${value(from)} → ${value(to)} (${unit})` : `${label} ${value(from)} → ${value(to)}${unit && unit !== 'Jahr' ? ` ${unit}` : ''}`;
 }
 
+/** How far a setting is turned up, in words, from its place in the range (0 = the minimum, 1 = the maximum): "mittel". */
+export function levelWord(share: number): string {
+  if (share <= 0.2) return 'sehr gering';
+  if (share <= 0.4) return 'gering';
+  if (share <= 0.6) return 'mittel';
+  if (share <= 0.8) return 'hoch';
+  return 'sehr hoch';
+}
+
 /**
  * "Restriktivität deutlich höher (0,5 → 0,75, Index 0–1)": the change in words,
  * the numbers on tap (owner's ballot, Dec 3 2026). Switches and years stay as

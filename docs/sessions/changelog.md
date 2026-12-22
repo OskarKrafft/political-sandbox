@@ -1,5 +1,12 @@
 # Changelog
 
+## Tagesrätsel auf dem Desktop: Hebel neben der Strecke (22. Dez. 2026)
+
+- **Warum:** Offener Punkt des zweiten Audits: Auf dem Desktop stand in der „Mehrheit des Tages“ die rechte Spalte leer, und die Hebel (Anteil der Idee, Angebote, Gespräche) begannen unter dem sichtbaren Bereich; wer einen Hebel zog, sah nicht, was er an den Stationen änderte. Der „Keil des Tages“ und der Spaltantrag der Opposition im Spiel hatten dasselbe Problem mit der Koalitionsanzeige. Dazu nannte der Anteil-Regler Modellwerte („Verbindlichkeit 0,3 → 0,8 (Index 0–1)“), während die Angebote daneben in Worten sprachen, und die Antragskarte der Mietpreisbremse sagte „heute 0,4 (Index 0–1)“.
+- **Gebaut:** Ab Desktopbreite stehen Überschrift und Strecke (bzw. die Koalition mit der Bruchkante) links und bleiben beim Scrollen im Blick; rechts stehen die Hebel, die Punkte und die Seitenfelder (wer gewinnt und zahlt, wie die Idee gelesen wurde). Die untere Leiste mit Urteil, Punkten und Knopf ist so breit wie der Inhalt. Auf dem Handy bleibt alles eine Spalte in der bisherigen Reihenfolge. Der Anteil-Regler sagt die Regel in Worten, die Zahlen auf Antippen („Personalstandards in der Pflege: Verbindlichkeit viel höher“). Ein Index sagt seinen heutigen Stand als Stufe („Regulierungsstärke · heute gering“); die Stufen sind dieselben wie bei den Zielen.
+- **Ergebnis:** Desktop 1440 × 900: alle Hebel der Mehrheit des Tages bis zu den Gesprächen ohne Scrollen sichtbar, die Strecke daneben; beim Keil Antrag, Weite und Gespräche neben der Koalition. Typen, Lint, Vitest, Build, Playwright grün. Keine Änderung an Spielzustand oder Mechanik.
+- **Entschieden (Lead):** `MajorityBuilder` nimmt `side` (die Felder neben dem Paket); die Stufenwörter für einen Index (`levelWord` in `lib/game-engine/world/changes.ts`, bisher privat in `goals.ts`) gelten jetzt auch für die Antragskarten des Keils; `shareLabel` über `describeBillWords`.
+
 ## Presse: Medienklima als Anzeige, Anträge der Parteien in Worten (22. Dez. 2026)
 
 - **Warum:** Zwei Funde des zweiten Audits auf dem Handy: Das Medienklima sah aus wie Schieberegler (ein Griff auf einem Farbverlauf), ließ sich aber nicht bewegen; und die Anträge der anderen Parteien nannten in der Monatsbilanz Modellwerte („Asyl- und Grenzpolitik: Restriktivität 0,5 → 1 (Index 0–1)“).

@@ -198,11 +198,8 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
   const payers = [...(drafted?.preview.distribution ?? [])].filter(entry => Math.abs(entry.euros) >= 0.5).sort((a, b) => a.euros - b.euros).slice(0, 8);
   const widest = Math.max(1, ...payers.map(entry => Math.abs(entry.euros)));
   return (
-    <main className="mx-auto grid w-full max-w-[1200px] flex-1 items-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <div className="space-y-6">
-        <MajorityBuilder run={run} />
-      </div>
-      <aside className="space-y-6 lg:sticky lg:top-6 lg:pb-32">
+    <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6">
+      <MajorityBuilder run={run} side={<aside className="space-y-6">
         {payers.length > 0 && (
           <Panel title="Wer gewinnt, wer zahlt?">
             <p className="text-xs text-muted-foreground">Euro pro Haushalt und Monat, Durchschnitt der Gruppe, wenn deine ganze Idee voll wirkt.</p>
@@ -232,7 +229,7 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
           )}
           {reading?.fallback && <p className="text-sm text-warning">Stichwortsuche statt KI: {reading.fallback}</p>}
         </section>
-      </aside>
+      </aside>} />
     </main>
   );
 }

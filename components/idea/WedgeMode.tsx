@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Mark } from '@/components/common/Mark';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import type { GameState } from '@/lib/types/game-state';
@@ -34,7 +35,8 @@ export function WedgeMode({ onLeave, onContinue }: { onLeave: () => void; onCont
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-[860px] px-4 py-6">
+      {/* The builder spreads over two columns on a desktop; the result stays a readable single column. */}
+      <main className={cn('mx-auto max-w-[860px] px-4 py-6 sm:px-6', !(challenge && play && plan) && 'lg:max-w-[1200px]')}>
         {busy && (
           <p role="status" className="mb-4 flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</p>
         )}

@@ -38,6 +38,11 @@ describe('the wedge menu', () => {
       }
     }
     expect(valueChip(world, menu[0], 15)).toBe('15 €/h');
+    // An index is said in words: today's level, and a value against it (second audit: "heute 0,4 (Index 0–1)").
+    const rent = { institution: 'rent_regulation', parameter: 'strictness' };
+    const today = world.institutions.rent_regulation.parameters.strictness;
+    expect(valueChip(world, rent, today)).toMatch(/^(sehr gering|gering|mittel|hoch|sehr hoch)$/);
+    expect(valueChip(world, rent, Math.min(1, today + 0.3))).toMatch(/^(etwas|deutlich|viel) höher$/);
   });
 
   it('is empty for a government (no coalition to press)', () => {

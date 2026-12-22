@@ -60,83 +60,89 @@ export function WedgeBuilder({ world, kicker, title, intro, actionLabel, onTable
   }
 
   return (
-    <div className="space-y-6 pb-32">
-      <header className="space-y-2">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{kicker}</p>
-        <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">{title}</h1>
-        <p className="text-sm text-muted-foreground">{intro(board)}</p>
-      </header>
+    // On a desktop the coalition stands beside the levers and stays in view, so each lever's pull on the junior partner
+    // shows at once (as in the majority builder; second audit). On a phone: one column, the same order.
+    <div className="pb-32 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <div className="space-y-6 lg:sticky lg:top-20 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto">
+        <header className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{kicker}</p>
+          <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">{title}</h1>
+          <p className="text-sm text-muted-foreground">{intro(board)}</p>
+        </header>
 
-      <section aria-label="Die Koalition" className="rounded-[28px] border border-border bg-card p-4 sm:p-6">
-        <CoalitionRift board={board} player={world.meta.player} />
-        <EdgeMeter board={board} />
-      </section>
+        <section aria-label="Die Koalition" className="rounded-[28px] border border-border bg-card p-4 sm:p-6">
+          <CoalitionRift board={board} player={world.meta.player} />
+          <EdgeMeter board={board} />
+        </section>
+      </div>
 
-      <section aria-labelledby="rule-title" className="space-y-3">
-        <h2 id="rule-title" className="flex items-center gap-2 font-display text-lg font-bold"><Gavel className="h-5 w-5 text-primary" aria-hidden="true" />Welcher Antrag?</h2>
-        <div role="radiogroup" aria-labelledby="rule-title" className="grid gap-2 sm:grid-cols-2">
-          {menu.map(entry => (
-            <RuleCard key={entry.id} rule={entry} selected={entry.id === rule.id} onSelect={() => setRuleId(entry.id)} today={valueChip(world, entry, entry.current)} />
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="value-title" className="space-y-2">
-        <h2 id="value-title" className="flex items-center gap-2 font-display text-lg font-bold"><Scale className="h-5 w-5 text-primary" aria-hidden="true" />Wie weit gehst du?</h2>
-        <p className="text-sm text-muted-foreground">{rule.measure}, heute {valueChip(world, rule, rule.current)}. Weiter lockt {withArticle(board.juniorName, 'accusative')} mehr – oder verliert deine eigenen Flügel.</p>
-        <div role="radiogroup" aria-labelledby="value-title" className="flex flex-wrap gap-1.5 rounded-2xl bg-muted p-1.5">
-          {rule.values.map(entry => (
-            <button key={entry} type="button" role="radio" aria-checked={entry === value} onClick={() => setValues(current => ({ ...current, [rule.id]: entry }))}
-              className={cn('min-w-[4.5rem] flex-1 rounded-xl px-2 py-2.5 font-numeric text-sm font-bold transition-all focus-visible:outline-2 focus-visible:outline-primary',
-                entry === value ? 'bg-card text-foreground shadow-md' : 'text-muted-foreground hover:text-foreground')}>
-              {valueChip(world, rule, entry)}
-            </button>
-          ))}
-        </div>
-        {board.wingsAgainst.length > 0 && (
-          <p className="flex items-start gap-1.5 text-sm font-medium text-warning"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />So weit geht dir {board.wingsAgainst.length === 1 ? 'ein eigener Flügel' : 'mehr als ein eigener Flügel'} nicht mit: {board.wingsAgainst.join(', ')}.</p>
-        )}
-      </section>
-
-      {talks.length > 0 && (
-        <section aria-labelledby="wedge-talks-title" className="space-y-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id="wedge-talks-title" className="flex items-center gap-2 font-display text-lg font-bold"><MessagesSquare className="h-5 w-5 text-primary" aria-hidden="true" />Wen schickst du zur {board.juniorName}?</h2>
-            <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosenTalks.length} von {MAX_TALKS}</span>
+      <div className="mt-6 space-y-6 lg:mt-0">
+        <section aria-labelledby="rule-title" className="space-y-3">
+          <h2 id="rule-title" className="flex items-center gap-2 font-display text-lg font-bold"><Gavel className="h-5 w-5 text-primary" aria-hidden="true" />Welcher Antrag?</h2>
+          <div role="radiogroup" aria-labelledby="rule-title" className="grid gap-2 sm:grid-cols-2">
+            {menu.map(entry => (
+              <RuleCard key={entry.id} rule={entry} selected={entry.id === rule.id} onSelect={() => setRuleId(entry.id)} today={valueChip(world, entry, entry.current)} />
+            ))}
           </div>
-          <p className="text-sm text-muted-foreground">Vor der Abstimmung redet dein Team mit Abgeordneten {withArticle(board.juniorName, 'genitive')}. Ein gutes Gespräch bringt sie näher an die Bruchkante – es kostet aber Zeit und Vertrauen.</p>
-          <ul className="space-y-2.5">
-            {talks.map(talk => (
-              <li key={talk.id}>
-                <TalkButton talk={talk} junior={board.juniorName} color={partyColor(board.junior)} effect={talkEffects[talk.id] ?? null} selected={chosenTalks.includes(talk.id)} full={chosenTalks.length >= MAX_TALKS}
-                  onToggle={() => setChosenTalks(current => (current.includes(talk.id) ? current.filter(id => id !== talk.id) : current.length >= MAX_TALKS ? current : [...current, talk.id]))} />
-              </li>
+        </section>
+
+        <section aria-labelledby="value-title" className="space-y-2">
+          <h2 id="value-title" className="flex items-center gap-2 font-display text-lg font-bold"><Scale className="h-5 w-5 text-primary" aria-hidden="true" />Wie weit gehst du?</h2>
+          <p className="text-sm text-muted-foreground">{rule.measure}, heute {valueChip(world, rule, rule.current)}. Weiter lockt {withArticle(board.juniorName, 'accusative')} mehr – oder verliert deine eigenen Flügel.</p>
+          <div role="radiogroup" aria-labelledby="value-title" className="flex flex-wrap gap-1.5 rounded-2xl bg-muted p-1.5">
+            {rule.values.map(entry => (
+              <button key={entry} type="button" role="radio" aria-checked={entry === value} onClick={() => setValues(current => ({ ...current, [rule.id]: entry }))}
+                className={cn('min-w-[4.5rem] flex-1 rounded-xl px-2 py-2.5 font-numeric text-sm font-bold transition-all focus-visible:outline-2 focus-visible:outline-primary',
+                  entry === value ? 'bg-card text-foreground shadow-md' : 'text-muted-foreground hover:text-foreground')}>
+                {valueChip(world, rule, entry)}
+              </button>
+            ))}
+          </div>
+          {board.wingsAgainst.length > 0 && (
+            <p className="flex items-start gap-1.5 text-sm font-medium text-warning"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />So weit geht dir {board.wingsAgainst.length === 1 ? 'ein eigener Flügel' : 'mehr als ein eigener Flügel'} nicht mit: {board.wingsAgainst.join(', ')}.</p>
+          )}
+        </section>
+
+        {talks.length > 0 && (
+          <section aria-labelledby="wedge-talks-title" className="space-y-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="wedge-talks-title" className="flex items-center gap-2 font-display text-lg font-bold"><MessagesSquare className="h-5 w-5 text-primary" aria-hidden="true" />Wen schickst du zur {board.juniorName}?</h2>
+              <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosenTalks.length} von {MAX_TALKS}</span>
+            </div>
+            <p className="text-sm text-muted-foreground">Vor der Abstimmung redet dein Team mit Abgeordneten {withArticle(board.juniorName, 'genitive')}. Ein gutes Gespräch bringt sie näher an die Bruchkante – es kostet aber Zeit und Vertrauen.</p>
+            <ul className="space-y-2.5">
+              {talks.map(talk => (
+                <li key={talk.id}>
+                  <TalkButton talk={talk} junior={board.juniorName} color={partyColor(board.junior)} effect={talkEffects[talk.id] ?? null} selected={chosenTalks.includes(talk.id)} full={chosenTalks.length >= MAX_TALKS}
+                    onToggle={() => setChosenTalks(current => (current.includes(talk.id) ? current.filter(id => id !== talk.id) : current.length >= MAX_TALKS ? current : [...current, talk.id]))} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section aria-labelledby="vote-title" className="space-y-2 rounded-[28px] border border-border bg-card p-4 sm:p-6">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="vote-title" className="flex items-center gap-2 font-display text-lg font-bold"><Landmark className="h-5 w-5 text-primary" aria-hidden="true" />Der Bundestag heute</h2>
+            <span className="shrink-0 font-numeric text-xs text-muted-foreground">{board.gate.yes} Ja, {board.gate.no} Nein</span>
+          </div>
+          <SeatBar gate={board.gate} />
+          <p className="text-xs text-muted-foreground">{board.passes ? 'Dein Antrag hätte heute eine Mehrheit.' : 'Eine Mehrheit hat die Opposition allein nicht – darum geht es auch nicht: Es zählt, wie die Koalition abstimmt.'}</p>
+        </section>
+
+        {scored && <details className="rounded-2xl border border-border bg-card px-4 py-3 text-sm">
+          <summary className="cursor-pointer font-semibold">So zählen die Punkte</summary>
+          <ul className="mt-2 space-y-1">
+            {board.score.lines.map((line, index) => (
+              <li key={`${index}:${line.label}`} className="flex justify-between gap-3"><span className="text-muted-foreground"><GlossaryText text={line.label} /></span><span className={cn('font-numeric font-bold', line.points < 0 ? 'text-destructive' : line.points > 0 ? 'text-success' : 'text-muted-foreground')}>{signed(line.points)}</span></li>
             ))}
           </ul>
-        </section>
-      )}
+          <p className="mt-2 text-xs text-muted-foreground">Wechselnde Mehrheit 70, Koalitionszwang 40, eine Koalition, die steht, 0. Wird dein Antrag angenommen, 30 mehr. Ein Gespräch kostet 3, ein eigener Flügel, der nicht mitgeht, 15. Gezählt wird nach der echten Abstimmung; die Punkte ändern nichts an der Welt.</p>
+        </details>}
+      </div>
 
-      <section aria-labelledby="vote-title" className="space-y-2 rounded-[28px] border border-border bg-card p-4 sm:p-6">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id="vote-title" className="flex items-center gap-2 font-display text-lg font-bold"><Landmark className="h-5 w-5 text-primary" aria-hidden="true" />Der Bundestag heute</h2>
-          <span className="shrink-0 font-numeric text-xs text-muted-foreground">{board.gate.yes} Ja, {board.gate.no} Nein</span>
-        </div>
-        <SeatBar gate={board.gate} />
-        <p className="text-xs text-muted-foreground">{board.passes ? 'Dein Antrag hätte heute eine Mehrheit.' : 'Eine Mehrheit hat die Opposition allein nicht – darum geht es auch nicht: Es zählt, wie die Koalition abstimmt.'}</p>
-      </section>
-
-      {scored && <details className="rounded-2xl border border-border bg-card px-4 py-3 text-sm">
-        <summary className="cursor-pointer font-semibold">So zählen die Punkte</summary>
-        <ul className="mt-2 space-y-1">
-          {board.score.lines.map((line, index) => (
-            <li key={`${index}:${line.label}`} className="flex justify-between gap-3"><span className="text-muted-foreground"><GlossaryText text={line.label} /></span><span className={cn('font-numeric font-bold', line.points < 0 ? 'text-destructive' : line.points > 0 ? 'text-success' : 'text-muted-foreground')}>{signed(line.points)}</span></li>
-          ))}
-        </ul>
-        <p className="mt-2 text-xs text-muted-foreground">Wechselnde Mehrheit 70, Koalitionszwang 40, eine Koalition, die steht, 0. Wird dein Antrag angenommen, 30 mehr. Ein Gespräch kostet 3, ein eigener Flügel, der nicht mitgeht, 15. Gezählt wird nach der echten Abstimmung; die Punkte ändern nichts an der Welt.</p>
-      </details>}
-
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(8_15_28/0.45)] backdrop-blur-lg">
-        <div className="mx-auto flex w-full max-w-[860px] items-center gap-3">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(8_15_28/0.45)] backdrop-blur-lg sm:px-6">
+        <div className="mx-auto flex w-full max-w-[860px] items-center gap-3 lg:max-w-[1152px]">
           <div className="min-w-0 flex-1" aria-live="polite">
             <OutcomeLine outcome={board.outcome} />
             {scored

@@ -11,6 +11,7 @@ import type { Goal, GoalCondition, GoalEvaluation, GoalMeasure, World } from '..
 import { definitionFor, issueIds, partyIds, wingsOf } from './world/model';
 import { householdSegments } from './world/distribution';
 import { calendarYear } from './world/fiscal';
+import { levelWord } from './world/changes';
 import { numbers } from '../text/model-numbers';
 
 /** One quantity a goal can be set on, with its current value. */
@@ -166,15 +167,6 @@ export function pressureWord(value: number): string {
 const points = (value: number) => Math.round(value * 100);
 const decimal = (value: number) => (Math.round(value * 100) / 100).toLocaleString('de-DE');
 
-/** How strongly a rule's 0–1 setting is turned up, in words ("Strenge: mittel"). */
-function scaleWord(value: number): string {
-  if (value <= 0.2) return 'sehr gering';
-  if (value <= 0.4) return 'gering';
-  if (value <= 0.6) return 'mittel';
-  if (value <= 0.8) return 'hoch';
-  return 'sehr hoch';
-}
-
 /** Where a government's course on an issue stands between its two poles. */
 function courseWords(low: string, high: string, value: number): string {
   if (value >= 0.8) return `klar bei „${high}“`;
@@ -214,7 +206,7 @@ export function measureWords(world: World, option: Pick<GoalMeasureOption, 'ref'
     if (issue) return `${courseWords(issue.lowPole, issue.highPole, value)} ${numbers(`${decimal(value)} zwischen 0 und 1`)}`;
   }
   if (option.unit === 'Index 0–100') return `${Math.round(value)} von 100`;
-  if (/0–1$/.test(option.unit) && !isYesNo(option.unit)) return `${scaleWord(value)} ${numbers(decimal(value))}`;
+  if (/0–1$/.test(option.unit) && !isYesNo(option.unit)) return `${levelWord(value)} ${numbers(decimal(value))}`;
   if (option.ref.startsWith('income.')) {
     const amount = Math.round(value);
     return `${amount > 0 ? '+' : amount < 0 ? '−' : '±'}${Math.abs(amount).toLocaleString('de-DE')} € im Monat`;
