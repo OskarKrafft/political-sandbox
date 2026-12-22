@@ -5,6 +5,7 @@
 - **Warum:** Beim Prüfen des Kontrasts im Atlas (offener Punkt des zweiten Audits; auf Handy und Desktop gut lesbar, keine Änderung nötig) fiel auf: Ein Einspruchsgesetz zeigte „69/35“, gemeint waren Stimmen ohne Einspruch gegen die 35, die es dafür braucht. Gelesen wird das als „69 von 35 nötigen“, also als Rechenfehler.
 - **Gebaut:** Ein Einspruchsgesetz zählt die Stimmen für einen Einspruch: „0/35 Stimmen für Einspruch“, die Kästchen füllen sich rot, und unter der Zahl steht, was gezählt wird. Dasselbe in der Karte „Atlas“ der Übersicht und in der Leiste über der Karte („0 von 35 Stimmen für Einspruch“).
 - **Ergebnis:** Typen, Lint, Vitest grün (neuer Test: ein Mindestlohngesetz im Bundesrat zählt seinen Einspruch). Keine Änderung an Spielzustand oder Mechanik.
+- **Nachtrag zur Presse-Änderung (Belohnungstest):** SPD, 46 Monate, vier Seeds, Umfrage am Ende: gut regiert 21,9 %, erste Option 18,8, schlecht 18,0, passiv 12,0 (vor der Änderung 22,5 / 19,0 / 18,3 / 12,2); Zustimmung am Ende gut 36, schlecht 19, passiv 15. Die Reihenfolge hält, alle 16 Läufe ohne Fehler.
 - **Entschieden (Lead):** `AtlasSummary.tally.against` (die gezählten Stimmen wirken gegen den Spieler; unter der Schwelle bleiben ist gut).
 
 ## Presse: Schlagzeilen auf dem Handy, eine Geschichte je Antrag, Kampagnen beim Urheber (22. Dez. 2026)
