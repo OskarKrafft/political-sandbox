@@ -280,6 +280,9 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     expect(secretary.wing).toBe(month.people!.persons[month.people!.offices.party_chair.holder!].wing);
     expect(officesOf(month.people!, secretary.id)).toHaveLength(1);
     expect(vacancyCandidates(month, month.people!.offices.general_secretary).every(person => !officesOf(month.people!, person.id).length)).toBe(true);
+    // A head of a Land government may chair the party, but runs neither its headquarters nor its group.
+    const landHead = month.actors['land.mv'].head!.person!;
+    expect(vacancyCandidates(month, month.people!.offices.general_secretary).map(person => person.id)).not.toContain(landHead);
     expect(month.log.some(item => item.kind === 'decision' && /^Vorstand beruft .+ ins Generalsekretariat$/.test(item.title))).toBe(true);
     expect(month.log.some(item => item.kind === 'decision' && /^Fraktion: .+ führt die SPD im Bundestag$/.test(item.title))).toBe(true);
   });

@@ -632,17 +632,20 @@ const RESIGNED_MONTHS = 24;
 /**
  * Who could take a vacant party office without opening another: a member of
  * the player's party who holds none (for the group: with a seat in the
- * Bundestag), and for the chair also a minister or the group's leader where the
- * party's statute lets them keep that office.
+ * Bundestag; a head of a Land government may chair the party but runs neither
+ * its headquarters nor its group), and for the chair also a minister or the
+ * group's leader where the party's statute lets them keep that office.
  */
 export function vacancyCandidates(world: World, office: Office): Person[] {
   const people = world.people;
   if (!people) return [];
   const player = world.meta.player;
   const round = world.meta.round;
+  const landHeads = new Set(actorsOfKind(world, 'land_government').map(land => land.head?.person).filter(Boolean));
   return Object.values(people.persons).filter(person => {
     if (person.party !== player || person.left) return false;
     if (office.kind === 'group_leader' && !person.seat) return false;
+    if (office.kind !== 'party_chair' && landHeads.has(person.id)) return false;
     if (person.history.some(entry => entry.text.startsWith(RESIGNED) && round - entry.round < RESIGNED_MONTHS)) return false;
     const held = officesOf(people, person.id);
     if (!held.length) return true;
