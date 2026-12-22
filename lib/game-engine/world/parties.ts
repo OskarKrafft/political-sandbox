@@ -411,7 +411,7 @@ export const partiesMechanic: MechanicDefinition = {
         const where = isGoverning(world, party.id)
           ? isGoverning(world, world.meta.player) ? `Sie geht in den Koalitionsausschuss; ${withArticle(playerName(world), 'nominative')} ${verbFor(playerName(world), 'muss', 'müssen')} antworten.` : 'Sie geht in den Koalitionsausschuss der Regierung.'
           : `Der Antrag geht direkt in den ${procedure.stages[stage]?.label ?? 'Bundestag'}; du bestimmst, wie ${withArticle(playerName(world), 'nominative')} ${verbFor(playerName(world), 'abstimmt', 'abstimmen')}.`;
-        ctx.appendLog({ id, round, kind: 'decision', actor: party.id, title: `${subjectName(party.displayName)} ${verbFor(party.displayName, 'bringt', 'bringen')} ein: ${title}`, description: `${describeBill(world, action)}. ${where}${why}`, tone: 'neutral' });
+        ctx.appendLog({ id, round, kind: 'decision', actor: party.id, title: `${subjectName(party.displayName)} ${verbFor(party.displayName, 'bringt', 'bringen')} ein: ${title}`, description: `${describeBillWords(world, action)}. ${where}${why}`, tone: 'neutral' });
         const institution = world.institutions[action.institution];
         narratives.push(story(world, {
           id, round, title: `${party.displayName}: ${title}`, issue: institution?.issue ?? null, subject: party.id as Party, frame: 'profile',
