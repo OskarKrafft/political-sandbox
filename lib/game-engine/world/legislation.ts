@@ -1431,11 +1431,14 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
       }
     }
     const counts = tally(byActor);
-    const required = stage.rule === 'majority_cast' ? counts.no + 1 : ruleRequired(stage.rule, total, stage.share);
+    // A simple majority: more yes than no, abstentions not counted. The votes it takes are half of the yes and no votes
+    // cast, plus one (the same pass or fail as yes > no). Until December 22 this said "no + 1": 481 needed against 480
+    // no votes, a number no vote could reach, and "481 missing" where 166 members changing sides would carry it.
+    const required = stage.rule === 'majority_cast' ? Math.floor((counts.yes + counts.no) / 2) + 1 : ruleRequired(stage.rule, total, stage.share);
     const passed = counts.yes >= required;
     return {
       ...base, passed,
-      note: `${counts.yes} Ja, ${counts.no} Nein, ${abstentions(counts.abstain)}; nötig: ${required}${stage.rule === 'two_thirds_members' ? ` (${shareWords(stage.share)} der Mitglieder)` : stage.rule === 'absolute_majority' ? ' (Mehrheit der Mitglieder)' : ''}.${groupsByVote(world, byActor)}`,
+      note: `${counts.yes} Ja, ${counts.no} Nein, ${abstentions(counts.abstain)}; nötig: ${required}${stage.rule === 'two_thirds_members' ? ` (${shareWords(stage.share)} der Mitglieder)` : stage.rule === 'absolute_majority' ? ' (Mehrheit der Mitglieder)' : stage.rule === 'majority_cast' ? ' (mehr Ja als Nein)' : ''}.${groupsByVote(world, byActor)}`,
       votes: { byActor, ...counts, required, total },
     };
   }

@@ -26,6 +26,15 @@ describe('the Ämter board (screen audit 2: every warning and every empty seat l
     expect(onAppoint).toHaveBeenCalledWith('party_chair', expect.any(String));
   });
 
+  it('puts a vacant party chair before the other vacancies, since only two warnings show (month-40 save)', () => {
+    const world = structuredClone(governmentState(2, 4).world!);
+    for (const id of ['party_chair', 'general_secretary']) world.people!.offices[id].holder = null;
+    const ministry = Object.values(world.people!.offices).find(office => office.kind === 'minister')!;
+    world.people!.offices[ministry.id].holder = null;
+    const vacancies = teamWarnings(world).filter(warning => warning.office).map(warning => warning.office);
+    expect(vacancies).toEqual(['party_chair', ministry.id, 'general_secretary']);
+  });
+
   it('keeps the person on a warning about them, so the board can lead there', () => {
     const world = structuredClone(governmentState(2, 4).world!);
     const person = Object.values(world.people!.persons).find(entry => !Object.values(world.people!.offices).some(office => office.holder === entry.id))!;

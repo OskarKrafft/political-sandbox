@@ -1,0 +1,41 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { renderWithI18n } from '@/lib/test-utils';
+import { GameLoop } from '@/lib/game-engine/GameLoop';
+import { governmentState } from '@/lib/game-engine/test-helpers';
+import { ACTION_DECKS } from '@/lib/game-data/action-cards';
+import type { Proposal } from '@/lib/types/world';
+import { PlansScreen } from './PlansScreen';
+
+/** The SPD's minimum wage in the procedure, and twelve drafts decided before it (late in a term). */
+function lateTerm() {
+  const card = ACTION_DECKS.government.find(entry => entry.id === 'gov-minimum-wage')!;
+  const state = new GameLoop().resolveAction(governmentState(4), card);
+  const world = state.world!;
+  const bill = world.proposals!.find(proposal => proposal.status === 'pending' && proposal.author === world.meta.player)!;
+  const decided: Proposal[] = Array.from({ length: 12 }, (_, index) => ({
+    ...bill, id: `old-${index}`, title: `Alter Entwurf ${index + 1}`, status: index % 3 ? 'failed' : 'enacted', createdRound: 1,
+    record: [{ stage: 2, kind: 'bundestag', round: 2 + (index % 3), passed: index % 3 === 0, note: '' }],
+  }));
+  return { ...state, world: { ...world, proposals: [...world.proposals!, ...decided] } };
+}
+
+describe('Vorhaben late in a term (month-40 pass, December 22)', () => {
+  it('lists what is in the procedure and the latest eight decisions, the older ones on request', () => {
+    renderWithI18n(<PlansScreen state={lateTerm()} onGameMaster={vi.fn()} onWorkshop={vi.fn()} />);
+    const list = screen.getByRole('region', { name: 'Gesetzgebung' });
+    const rows = () => within(list).getAllByRole('button', { expanded: false }).length + within(list).queryAllByRole('button', { expanded: true }).length;
+    expect(rows()).toBe(1 + 8);
+    fireEvent.click(within(list).getByRole('button', { name: '4 ältere Entwürfe zeigen' }));
+    expect(rows()).toBe(1 + 12);
+    expect(within(list).queryByRole('button', { name: /ältere/ })).toBeNull();
+  });
+
+  it('puts a stage\'s rule under its body, so four stages fit a phone', () => {
+    renderWithI18n(<PlansScreen state={lateTerm()} onGameMaster={vi.fn()} onWorkshop={vi.fn()} />);
+    const stages = screen.getAllByRole('list', { name: 'Verfahrensstufen' })[0];
+    const bundesrat = within(stages).getByRole('listitem', { name: /^Bundesrat \((Einspruch|Zustimmung)\): / });
+    expect(within(bundesrat).getByText('Bundesrat')).toBeDefined();
+    expect(within(bundesrat).getByText(/^(Einspruch|Zustimmung)$/)).toBeDefined();
+  });
+});
