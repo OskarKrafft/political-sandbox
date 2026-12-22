@@ -139,6 +139,33 @@ describe('headlines without a model (second audit, Presse)', () => {
     }
   }, 60000);
 
+  it('tells a law that passed as its author getting it through and a failed bill as a defeat where it failed (December 22, 2026)', () => {
+    const state = new GameLoop().introduceBill(governmentState(4), { changes: [{ institution: 'minimum_wage', parameter: 'hourlyEur', value: 14 }] });
+    const world = state.world!;
+    const bill = world.proposals!.find(proposal => proposal.author === 'SPD')!;
+    const law = story(world, { id: `law:${bill.id}:9`, title: `Beschlossen: ${bill.title}`, subject: 'SPD', issue: 'labour', frame: 'achievement', tones: { bild: 0.8, taz: 0.6, faz: -0.4, oer: 0.5, social: 0.5 } });
+    expect(storyFact(world, law).text).toBe(`SPD setzt „${bill.title}“ durch`);
+    const passed = outletHeadlines(world, law).headlines;
+    // A done move: judged as sound or risky, never doubted as a mere claim.
+    expect(passed.bild).toMatch(/^LOHN-(JUBEL|ERFOLG|HOFFNUNG)! SPD setzt/);
+    expect(passed.taz).toMatch(/^(Geht doch|Immerhin|Na endlich|Schau an): SPD setzt/);
+    expect(passed.faz).toMatch(/^(Fragwürdig|Mit Risiken|Zweifel am Kurs): SPD setzt/);
+    expect(passed.oer).toBe(`Löhne: SPD setzt „${bill.title}“ durch`);
+
+    const defeat = story(world, { id: `defeat:${bill.id}:9:bundesrat`, title: `Gescheitert (Bundesrat): ${bill.title}`, subject: 'SPD', issue: 'labour', frame: 'conflict', tones: { bild: -0.4, taz: -0.25, faz: -0.45, oer: -0.3, social: -0.35 } });
+    expect(storyFact(world, defeat).text).toBe(`SPD scheitert mit „${bill.title}“ im Bundesrat`);
+    const failed = outletHeadlines(world, defeat).headlines;
+    expect(failed.bild).toMatch(/^LOHN-(PLEITE|KLATSCHE|SCHLAPPE)! SPD scheitert/);
+    expect(failed.taz).toMatch(/^(Das war wohl nix|Tja|Pech gehabt): SPD scheitert/);
+    expect(failed.faz).toMatch(/^(Eine Niederlage|Handwerklich schwach|Ein Rückschlag): SPD scheitert/);
+    expect(failed.social).toMatch(/^(Spott im Netz|Häme im Netz): SPD scheitert/);
+    for (const headline of [...Object.values(passed), ...Object.values(failed)]) expect(colons(headline), headline).toBeLessThanOrEqual(1);
+    // The partner's initiative fails in the coalition committee under its own name; a stage without a place is left out.
+    const partner = story(world, { id: 'defeat:initiative:defence:8:coalition', title: 'Gescheitert (Koalitionsausschuss): Verteidigungsausgaben', subject: 'CDU', issue: 'security_defence', frame: 'conflict' });
+    expect(storyFact(world, partner).text).toBe('Union scheitert mit „Verteidigungsausgaben“ im Koalitionsausschuss');
+    expect(storyFact(world, { ...defeat, id: `defeat:${bill.id}:9:body` }).text).toBe(`SPD scheitert mit „${bill.title}“`);
+  });
+
   it('names a situation\'s bills as bills, not after the option that tables them', () => {
     for (const dilemma of CAMPAIGN_DILEMMAS) {
       for (const choice of dilemma.choices) {
