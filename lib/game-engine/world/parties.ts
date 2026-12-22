@@ -26,7 +26,8 @@ import type {
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { coalitionPair } from './formation';
-import { actorsOfKind, issueIds, outletAgreement, outletTone, wingsOf } from './model';
+import { actorsOfKind, issueIds, outletAgreement, wingsOf } from './model';
+import { coverageTone, toneCeiling } from './media-norm';
 import { changeImpact, coalitionAssessment, firstStageFor, governsLand, isCourtCase, LAND_PROCEDURES, partyDative, policyGain, powerStake, procedureFor, refusesCooperation } from './legislation';
 import { parameterChangeText, parameterChangeWords } from './changes';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
@@ -370,7 +371,7 @@ export function validPartyChoices(world: World, round: number, choices: PartyCho
 }
 
 function story(world: World, base: Omit<Narrative, 'tones'>): Narrative {
-  return { ...base, tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, outletTone(outlet, base)])) };
+  return { ...base, tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, coverageTone(world, outlet, base)])) };
 }
 
 /**
@@ -537,7 +538,7 @@ export function voteConsequences(ctx: MechanicContext, world: World, proposal: P
       const id = `blockade:${proposal.id}:${round}`;
       ctx.setNarratives([...ctx.world.narratives, {
         id, round, title: `${playerName(world)} ${verbFor(playerName(world), 'blockiert', 'blockieren')} im Bundesrat: ${proposal.title}`, issue, subject: player, frame: 'conflict', stance, from, channel: 'press', intensity: 0.25, sourceLogId: id,
-        tones: Object.fromEntries(outlets.map(outlet => [outlet.id, Math.max(-1, Math.min(1, -0.2 - 0.3 * outletAgreement(outlet, { issue, stance, from })))])),
+        tones: Object.fromEntries(outlets.map(outlet => [outlet.id, Math.max(-1, Math.min(toneCeiling(world, outlet, player), -0.2 - 0.3 * outletAgreement(outlet, { issue, stance, from })))])),
       }]);
     }
     return;

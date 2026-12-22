@@ -65,6 +65,8 @@ export interface SelfPlayConfig {
   strategy: Strategy;
   /** Called after every month played (diagnostics: drivers, records). */
   onMonth?: (state: GameState) => void;
+  /** Play on from this state (a game saved on an earlier build) instead of opening a new one. */
+  from?: GameState;
 }
 
 export interface Stop { round: number; reason: StopReason | 'dilemma'; text: string; choice?: string }
@@ -176,7 +178,7 @@ export function selfPlay(config: SelfPlayConfig): SelfPlayResult {
   let hash = 0x811c9dc5;
   let state: GameState;
   try {
-    state = openGame(config.party, config.seed);
+    state = config.from ?? openGame(config.party, config.seed);
   } catch (error) {
     result.errors.push(`opening: ${(error as Error).message}`);
     return result;

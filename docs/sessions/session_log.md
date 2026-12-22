@@ -1,21 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 109) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 110) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
 
 ---
-
-## Session 110: Late Game on a Phone (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The late-game pass of the second audit: month 40 and the second term on a 390 px phone.
-### Work Log
-*   Swept every tab of the month-40 and month-70 self-play saves (screenshots, text, overflow, console): no errors.
-*   `MonthAgenda` lists decisions with a default (muted, „Standard gilt“); `stateWithMotion` moved to `test-helpers.ts`.
-*   `legislation.ts`: a simple Bundestag majority's `required` is half of the yes and no votes plus one; `bargains.ts` keeps its calibrated no + 1 (`target`). Fingerprints identical on three runs.
-*   Vorhaben: the latest eight decisions, „ältere Entwürfe zeigen“; `StageTrack` puts a rule under its body; household names wrap; `teamWarnings` orders vacancies by weight.
-### Context Handoff
-*   **Branch**: `fix/late-game-pass` → PR, merged on green CI.
-*   **Current State**: display and contract fixes; no world behaviour changed.
-*   **Next Step**: G59, the 2029 election in March (round 50) instead of September (round 56), with self-play and reward checks.
 
 ## Session 111: The 2029 Election in March (December 22, 2026)
 **Status**: COMPLETED
@@ -128,6 +115,19 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: every self-play run changes, none breaks; reward test: best 22.7, first 18.8, worst 17.4, passive 12.6 (before 22.1, 19.0, 18.1, 12.6).
 *   **Next Step**: an outlet's stance towards a party as such, e.g. the papers' norm towards parties behind the firewall (G55, a contested assumption with sources); Art. 67 switch (G13).
 
+## Session 120: Newsrooms Keep Their Distance; Old Saves Play On (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: G55: BILD covered an AfD win in a Landtag as „jubelnd“ because it shares the AfD's line on migration; edited media keep their distance to a party all others exclude.
+### Work Log
+*   `world/media-norm.ts`: `exclusion` (the other parties' seat-weighted refusal, read through the firewall assumption, from half of their seats on), `toneCeiling` (trait `gatekeeping`, assumption `media_firewall`), `coverageTone` (every story about a party); `distanceWords` in `press-screen.ts` (the press screen's sentence).
+*   Scenario: assumption `media_firewall` with three steps and sources (Hallin 1986; HORIZONT's review of the Saxony-Anhalt election, September 2026; Media Tenor 2025; CRISP 2024 on Belgium's cordon); `gatekeeping` 1 for BILD, taz, FAZ, ARD/ZDF, 0 for social media.
+*   Press screen: the sentence under a story about an excluded party and under the media climate when the player is one; `PressItem.distance`.
+*   Tests: exclusion, ceiling, sentence; multi-round: an AfD win in Mecklenburg-Vorpommern (BILD −0.2 instead of +0.71) and playing the AfD (no newsroom „wohlwollend“). Two lever tests that read a fixed quiet month now look for a month with a pull.
+*   Old saves (the owner asked whether playtesting is safe while agents merge): 14 saves of December 16 and of this morning play 14 months on with main and this branch, three on a phone through every tab, 0 errors. `lib/store/old-saves.test.ts` with two saves of December 16 as fixtures; `selfPlay({ from })`; the rule in AGENTS.md.
+### Context Handoff
+*   **Branch**: `feat/media-firewall` → PR, merged on green CI.
+*   **Current State**: every self-play run changes, none breaks (AfD over the term 27.8 instead of 31.5 %); reward test: best 22.8, first 19.1, worst 17.9, passive 12.7 (before 22.7, 18.8, 17.4, 12.6).
+*   **Next Step**: social media cheer every moderate reform (G55); Art. 67 switch (G13); the formation reads what parties remember (G13).
 
 ## Session 121: The Start Page Votes (December 22, 2026)
 **Status**: ACTIVE

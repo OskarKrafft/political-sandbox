@@ -20,7 +20,8 @@
 import type { Actor, ConferenceMotion, ConferenceMove, Narrative, PeopleState, Person, PersonId, Proposal, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import { model } from './settings';
-import { actorsOfKind, outletTone, wingsOf } from './model';
+import { actorsOfKind, wingsOf } from './model';
+import { coverageTone } from './media-norm';
 import { changeImpact, policyGain, previewEveryStage } from './legislation';
 import { officesOf, freeSlots } from './people-core';
 
@@ -162,7 +163,7 @@ export function dativeWing(name: string): string {
 }
 
 function story(world: World, base: Omit<Narrative, 'tones'>): Narrative {
-  return { ...base, tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, outletTone(outlet, base)])) };
+  return { ...base, tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, coverageTone(world, outlet, base)])) };
 }
 
 /**

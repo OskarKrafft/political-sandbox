@@ -14,6 +14,7 @@ import {
   actorsOfKind, approvalGroups, issueIds, issueResponsibility, memoryWeight, partyIds, partyUtilityGroups,
   outletTone, lawAuthors, partyView, perceivedStance, redLineValue, beyondRedLine, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
 } from './model';
+import { coverageTone } from './media-norm';
 import { changeImpact, decideStage, isCourtCase, mediationCompromise, newCourtCases, powerStake } from './legislation';
 import { campaignStances, householdIncomes, householdSegments, RULES_OF_COMPETITION } from './distribution';
 import {
@@ -1055,12 +1056,12 @@ const lobbying: MechanicDefinition = {
         // The papers read the bill's direction as well as where it would end (G55).
         const from = issue ? ctx.get(`policy.${issue}`) : null;
         const position = from !== null ? clamp(from + (impact.course[issue!] ?? 0)) : null;
-        const base = { issue, stance: position, from, frame: stance === 'for' ? 'mobilisation' as const : 'conflict' as const };
         const subject = (world.meta.governingParties as string[]).includes(proposal.author) ? 'government' : proposal.author;
+        const base = { issue, stance: position, from, frame: stance === 'for' ? 'mobilisation' as const : 'conflict' as const, subject };
         narratives.push({
-          id, round, title: `${group.displayName} ${stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`, subject, channel: 'press',
+          id, round, title: `${group.displayName} ${stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`, channel: 'press',
           intensity: model(ctx.world).lobby.intensity + model(ctx.world).lobby.intensityPerStrength * group.weight, sourceLogId: id, ...base,
-          tones: Object.fromEntries(outlets.map(outlet => [outlet.id, outletTone(outlet, base)])),
+          tones: Object.fromEntries(outlets.map(outlet => [outlet.id, coverageTone(world, outlet, base)])),
         });
         changed = true;
       }

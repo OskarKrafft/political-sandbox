@@ -321,22 +321,27 @@ export function wingActors(player: Party = 'SPD'): Actor[] {
  * to objectivity, impartiality and balance (§ 26 Abs. 2 MStV) and social
  * media have no editor, so both judge only the end point. Authored estimates
  * (December 22, 2026).
+ *
+ * `gatekeeping` (0–1): how far a newsroom keeps a party that all others
+ * exclude outside the legitimate debate (`toneCeiling`, assumption
+ * `media_firewall`). Every outlet with a newsroom does; social media have
+ * none, and the excluded parties reach their voters there.
  */
-interface OutletSpec { id: string; name: string; identity: string; ideal: number[]; engagement: number; skepticism: number; candour: number; editorialLine: number }
+interface OutletSpec { id: string; name: string; identity: string; ideal: number[]; engagement: number; skepticism: number; candour: number; editorialLine: number; gatekeeping: number }
 
 const OUTLETS: OutletSpec[] = [
-  { id: 'bild', name: 'BILD', identity: 'Boulevard: emotional, populistisch, nah am „kleinen Mann“.', ideal: [0.6, 0.8, 0.6, 0.2, 0.5, 0.35, 0.55, 0.2, 0.8, 0.5, 0.7, 0.3, 0.15], engagement: 0.8, skepticism: 0.6, candour: -0.2, editorialLine: 0.7 },
-  { id: 'taz', name: 'taz', identity: 'Links-alternativ, ironisch, sozial- und klimapolitisch fordernd.', ideal: [0.9, 0.8, 0.9, 0.95, 0.7, 0.9, 0.8, 0.9, 0.2, 0.9, 0.85, 0.95, 0.55], engagement: 0.4, skepticism: 0.5, candour: 0.1, editorialLine: 0.7 },
-  { id: 'faz', name: 'FAZ', identity: 'Konservativ-liberal, ordnungspolitisch, nüchtern.', ideal: [0.3, 0.4, 0.3, 0.5, 0.3, 0.2, 0.6, 0.4, 0.7, 0.6, 0.4, 0.55, 0.05], engagement: 0.2, skepticism: 0.7, candour: 0.2, editorialLine: 0.7 },
-  { id: 'oer', name: 'ARD/ZDF', identity: 'Öffentlich-rechtlich, ausgewogen, Nachrichtenwert vor Zuspitzung.', ideal: [0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.3], engagement: 0.1, skepticism: 0.3, candour: 0.4, editorialLine: 0 },
-  { id: 'social', name: 'Soziale Medien', identity: 'Plattformlogik: Reichweite durch Zuspitzung, Konflikt und Emotion.', ideal: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], engagement: 1, skepticism: 0.5, candour: -0.1, editorialLine: 0 },
+  { id: 'bild', name: 'BILD', identity: 'Boulevard: emotional, populistisch, nah am „kleinen Mann“.', ideal: [0.6, 0.8, 0.6, 0.2, 0.5, 0.35, 0.55, 0.2, 0.8, 0.5, 0.7, 0.3, 0.15], engagement: 0.8, skepticism: 0.6, candour: -0.2, editorialLine: 0.7, gatekeeping: 1 },
+  { id: 'taz', name: 'taz', identity: 'Links-alternativ, ironisch, sozial- und klimapolitisch fordernd.', ideal: [0.9, 0.8, 0.9, 0.95, 0.7, 0.9, 0.8, 0.9, 0.2, 0.9, 0.85, 0.95, 0.55], engagement: 0.4, skepticism: 0.5, candour: 0.1, editorialLine: 0.7, gatekeeping: 1 },
+  { id: 'faz', name: 'FAZ', identity: 'Konservativ-liberal, ordnungspolitisch, nüchtern.', ideal: [0.3, 0.4, 0.3, 0.5, 0.3, 0.2, 0.6, 0.4, 0.7, 0.6, 0.4, 0.55, 0.05], engagement: 0.2, skepticism: 0.7, candour: 0.2, editorialLine: 0.7, gatekeeping: 1 },
+  { id: 'oer', name: 'ARD/ZDF', identity: 'Öffentlich-rechtlich, ausgewogen, Nachrichtenwert vor Zuspitzung.', ideal: [0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.3], engagement: 0.1, skepticism: 0.3, candour: 0.4, editorialLine: 0, gatekeeping: 1 },
+  { id: 'social', name: 'Soziale Medien', identity: 'Plattformlogik: Reichweite durch Zuspitzung, Konflikt und Emotion.', ideal: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], engagement: 1, skepticism: 0.5, candour: -0.1, editorialLine: 0, gatekeeping: 0 },
 ];
 
 export function outletActors(): Actor[] {
   return OUTLETS.map(spec => ({
     id: spec.id, kind: 'media_outlet', displayName: spec.name, identity: spec.identity, weight: 1,
     preferences: { ideal: byIssue(spec.ideal), salience: byIssue(new Array(13).fill(1)) },
-    traits: { engagement: spec.engagement, skepticism: spec.skepticism, candour: spec.candour, editorialLine: spec.editorialLine },
+    traits: { engagement: spec.engagement, skepticism: spec.skepticism, candour: spec.candour, editorialLine: spec.editorialLine, gatekeeping: spec.gatekeeping },
     memory: [],
   }));
 }

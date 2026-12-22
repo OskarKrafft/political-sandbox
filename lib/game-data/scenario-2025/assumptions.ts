@@ -177,6 +177,19 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // December 22, 2026 (G55): how edited media cover a party every other party keeps out is contested; the player decides.
+      // The value is the highest tone a newsroom gives such a party (`toneCeiling` in world/media-norm.ts); social media have no newsroom.
+      id: 'media_firewall',
+      question: 'Wie berichten Zeitungen und Sender über eine Partei, mit der alle anderen die Zusammenarbeit ausschließen?',
+      usedBy: ['narratives'],
+      defaultOption: 'distance',
+      options: [
+        { id: 'like_any', label: 'Wie über jede Partei', value: 1, rationale: 'Die Redaktionen messen die Partei an ihren Positionen und Erfolgen wie jede andere; wer ihre Linie teilt, feiert auch ihre Siege.', sources: ['Gedankenexperiment'] },
+        { id: 'distance', label: 'Mit kritischer Distanz', value: -0.2, rationale: 'Was alle Parteien ablehnen, liegt für Redaktionen außerhalb der legitimen Debatte: Sie berichten über die Partei und ihre Erfolge, aber nie wohlwollend, auch wo sie ihre Linie teilen. Nach dem Rekordergebnis der AfD in Sachsen-Anhalt schrieb BILD von einer „Implosion der politischen bürgerlichen Mitte“, die taz „Sie wächst und wächst“.', sources: ['Hallin (1986): The „Uncensored War“, Oxford University Press, S. 116–118 (Sphären von Konsens, legitimer Kontroverse und Abweichung)', 'HORIZONT, 7. September 2026: Medienschau zur Landtagswahl in Sachsen-Anhalt', 'Media Tenor, berichtet von der Frankfurter Rundschau, 4. September 2025: Von Mai bis August 2025 erhielt keine relevante Oppositionspartei mehr positive als negative Berichte'] },
+        { id: 'cordon', label: 'Keine Bühne ohne Warnung', value: -0.6, rationale: 'Die Redaktionen grenzen die Partei aus: kein Auftritt ohne Einordnung, jede Meldung über sie gerät zur Warnung. Vorbild ist der „cordon sanitaire médiatique“ der französischsprachigen Sender in Belgien seit 1991 (keine Live-Auftritte rechtsextremer Parteien).', sources: ['Biard (2024): Le cordon sanitaire : une réalité unique en Europe, Les @nalyses du CRISP en ligne'] },
+      ],
+    },
+    {
       // Level 5 (October 27): a contested reading of the constitution decides whether the court guards the rule for changing it.
       id: 'eternity_scope',
       question: 'Schützt die Ewigkeitsklausel (Art. 79 Abs. 3 GG) auch die Zweidrittelmehrheit für Grundgesetzänderungen?',

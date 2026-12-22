@@ -87,6 +87,7 @@ The owner delegated leadership to the AI agents so that the game moves fast with
 - **Determinism:** no `Math.random()` or `Date.now()` in the engine or in mechanics; use the seeded game RNG and the round clock.
 - **Grammar vs. vocabulary:** new *instances* (actors, institutions, variables, mechanics) are expected. New *kinds* in the meta-model are decided by the lead agent against the vision, written into `data_model.md` and listed in the owner's digest so he can object later.
 - **Explainability:** every variable change must be traceable to its cause.
+- **Old saves play on:** a save of the same schema version reaches new engine code as an older build wrote it (zustand migrates only when `SCHEMA_VERSION` changes), and the owner plays on while agents merge. Every field a change adds to the world must be optional, and its absence must mean the old behaviour; `lib/store/old-saves.test.ts` plays real saves of earlier builds on.
 
 ## 7. Commands
 
