@@ -28,7 +28,8 @@ import type { Actor, LandHead, Narrative, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import type { MechanicDefinition } from './context';
 import type { Getter } from './model';
-import { actorsOfKind, issueIds, outletTone, partyIds } from './model';
+import { actorsOfKind, issueIds, partyIds } from './model';
+import { coverageTone } from './media-norm';
 import { model } from './settings';
 import { allocateSeats, normaliseShares } from './elections';
 import { monthLabel } from './fiscal';
@@ -258,10 +259,11 @@ export function electionStories(world: World, land: Actor, before: string[], sha
   if (winner) {
     const salience = winner.preferences.salience;
     const issue = Object.keys(salience).sort((a, b) => (salience[b] ?? 0) - (salience[a] ?? 0))[0] ?? null;
-    const base = { issue, stance: issue ? winner.preferences.ideal[issue] ?? null : null, frame: 'achievement' as const };
+    // The papers see the winner on its most salient issue, and keep their distance to a party all others exclude (`coverageTone`).
+    const base = { issue, stance: issue ? winner.preferences.ideal[issue] ?? null : null, frame: 'achievement' as const, subject: top };
     stories.push({
       id: `landtag-story:${land.id}:${round}:${top}`, round, title: `${subjectName(name(top))} ${before[0] === top ? verbFor(name(top), 'verteidigt', 'verteidigen') : verbFor(name(top), 'gewinnt', 'gewinnen')} ${land.displayName}`, issue, subject: top, frame: 'achievement',
-      stance: base.stance, channel: 'tv', intensity: weight, tones: Object.fromEntries(outlets.map(outlet => [outlet.id, outletTone(outlet, base)])),
+      stance: base.stance, channel: 'tv', intensity: weight, tones: Object.fromEntries(outlets.map(outlet => [outlet.id, coverageTone(world, outlet, base)])),
     });
   }
   const lost = before[0];

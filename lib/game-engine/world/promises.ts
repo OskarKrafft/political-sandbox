@@ -13,7 +13,8 @@
 import type { Actor, Narrative, Proposal, RedLine, World, WorldChange } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import type { Getter } from './model';
-import { actorsOfKind, outletTone, partyIds } from './model';
+import { actorsOfKind, partyIds } from './model';
+import { coverageTone } from './media-norm';
 import { changeImpact, crossedRedLines, type ChangeImpact } from './legislation';
 import { enactedParameters } from './power';
 import { model } from './settings';
@@ -54,11 +55,11 @@ export function promisesAt(world: World, party: string, changes: WorldChange[]):
 /** The media's story of a broken promise: the promise frame, each outlet as sceptical as it is, critical of the party. */
 function brokenPromiseStory(world: World, party: string, label: string, issue: string | null, round: number, id: string): Narrative {
   const name = world.actors[party]?.displayName ?? party;
-  const base = { issue, stance: null, frame: 'promise' as const };
+  const base = { issue, stance: null, frame: 'promise' as const, subject: party };
   return {
     id, round, title: `${name} bricht ein Versprechen: ${label}`, issue, subject: party, frame: 'promise', stance: null, channel: 'press', intensity: 0.3, sourceLogId: id,
     // A broken promise is never good news for the party: as sceptical as the outlet, never warmer than neutral.
-    tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, Math.min(0, outletTone(outlet, base)) - 0.3])),
+    tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, Math.min(0, coverageTone(world, outlet, base)) - 0.3])),
   };
 }
 
