@@ -5,6 +5,7 @@ import { GameLoop } from './GameLoop';
 import { governmentState } from './test-helpers';
 import { cockpitKpis, deskCounts, monthVerdict, type Kpi } from './cockpit';
 import { chiefOfStaffLine, monthFacts, monthReport } from './briefing';
+import { exitLine } from './world/coalition-mood';
 
 const loop = new GameLoop();
 const month = (state: GameState): GameState => { const next = loop.advanceRound(state); return { ...next, campaign: { ...next.campaign, pendingDilemma: null } }; };
@@ -16,7 +17,8 @@ describe('the cockpit: the numbers that matter, with trends only where there is 
     expect(first.map(kpi => kpi.label)).toEqual(['SPD in Umfragen', 'Zustimmung zur Regierung', 'Parteibasis', 'Koalition', 'CDU/CSU zufrieden']);
     // Each reads in a word; the gauges carry the lines the world acts on (the actors' own thresholds) and the last election.
     expect(first.every(kpi => kpi.status.word.length > 0)).toBe(true);
-    expect(first.find(kpi => kpi.id === 'coalition.stability')!.meter.danger?.at).toBe(state.world!.actors.CDU.traits.exitThreshold);
+    // The partner's line, lower while an early election would cost it seats by today's polls (G13, December 22, 2026).
+    expect(first.find(kpi => kpi.id === 'coalition.stability')!.meter.danger?.at).toBe(Math.round(exitLine(state.world!, 'CDU').value));
     expect(first.find(kpi => kpi.id === 'members.SPD')!.meter.danger?.at).toBe(state.world!.actors.SPD.traits.leadershipThreshold ?? 20);
     expect(first[0].meter.reference).toMatchObject({ at: 16.4, label: 'Wahl 2025: 16,4 %' });
     expect(first[0].value).toBe(state.world!.variables['poll.SPD']);

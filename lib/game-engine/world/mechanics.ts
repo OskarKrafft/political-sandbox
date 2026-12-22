@@ -4,7 +4,7 @@
  * member approval, coalition stability) are written only here.
  */
 
-import { subjectName, verbFor, withArticle } from './party-names';
+import { partyPronoun, subjectName, verbFor, withArticle } from './party-names';
 import type { Driver, Narrative, ProcedureStage, Proposal, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import type { MechanicDefinition } from './context';
@@ -38,7 +38,7 @@ import { geopoliticsMechanic } from './geopolitics';
 import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
 import { coalitionPair } from './formation';
-import { coalitionMemory, courtingPull } from './coalition-mood';
+import { coalitionMemory, courtingPull, exitLine, seatsAtStake } from './coalition-mood';
 
 /**
  * The assumptions rules the world grew bring with them (M4, second slice):
@@ -860,7 +860,7 @@ const LEGITIMACY = {
 
 const coalition: MechanicDefinition = {
   id: 'coalition', label: 'Koalitionspartner und Stabilität', phase: 100,
-  reads: ['policy.*', 'stance.*', 'poll.*', 'members.*', 'reference.*', 'calibration.*', 'macro.*', 'budget.*'],
+  reads: ['policy.*', 'stance.*', 'poll.*', 'members.*', 'reference.*', 'calibration.*', 'macro.*', 'budget.*', 'seats.*'],
   writes: ['satisfaction.*', 'trust.*', 'coalition.stability'],
   assumptions: ['opinion_inertia'], capabilities: ['trace', 'termCache', 'meta', 'log', 'memory'],
   run(ctx) {
@@ -952,7 +952,9 @@ const coalition: MechanicDefinition = {
     // After an election the outgoing government only stays in office until the new one is formed (Art. 69 Abs. 3 GG):
     // nobody bargains in its coalition committee or leaves it, and no early election follows the new government.
     const caretaker = !!world.meta.formationPending;
-    if (!own && !caretaker && satisfaction < p.conciliateBelow && stability >= (actor.traits.exitThreshold ?? 0)) {
+    // The partner's line: lower while the early election its exit would cause costs it seats by today's polls (G13).
+    const line = exitLine(world, partner);
+    if (!own && !caretaker && satisfaction < p.conciliateBelow && stability >= line.value) {
       const senior = world.actors[counterpart];
       const last = actor.memory.filter(entry => entry.from === counterpart && entry.kind === 'concession').reduce((latest, entry) => Math.max(latest, entry.round), -Infinity);
       if (senior && world.meta.round - last >= p.conciliateCooldown) {
@@ -972,17 +974,20 @@ const coalition: MechanicDefinition = {
     // Between two other parties, nobody leaves in the last months of the term: the regular election comes anyway.
     const regular = world.meta.electionRound;
     const waits = !own && regular !== undefined && regular - world.meta.round <= p.exitHorizon;
-    if (stability < (actor.traits.exitThreshold ?? 0) && !waits && !caretaker) {
+    if (stability < line.value && !waits && !caretaker) {
       // The government loses its majority: the vote of confidence fails and the Bundestag is dissolved (Art. 68 GG).
       const early = world.meta.round + EARLY_ELECTION_MONTHS;
       ctx.endCoalition(partner, early);
       const seniorName = world.actors[counterpart]?.displayName ?? counterpart;
+      // It leaves although the election costs it seats: say so, it is why it held on so long.
+      const stake = seatsAtStake(line);
+      const fear = stake > 0 ? ` Selbst die Neuwahl schreckt ${withArticle(actor.displayName, 'accusative')} nicht mehr, obwohl ${partyPronoun(actor.displayName)} nach heutigen Umfragen ${stake} ${stake === 1 ? 'Sitz' : 'Sitze'} verlöre.` : '';
       ctx.appendLog({
         id: `decision:exit:${world.meta.round}`, round: world.meta.round, kind: 'decision', actor: partner,
         title: own ? `${actor.displayName} beendet die Koalition` : `${actor.displayName} ${verbFor(actor.displayName, 'verlässt', 'verlassen')} die Regierung`,
         description: own
-          ? `Die Koalitionsstabilität ist unter die Schwelle gefallen, bei der der Partner das Bündnis verlässt. ${subjectName(seniorName)} ${verbFor(seniorName, 'regiert', 'regieren')} bis zur vorgezogenen Neuwahl allein ohne Mehrheit; gewählt wird im ${monthLabel(world, world.meta.electionRound ?? early)}.`
-          : `Die Koalition ist zerbrochen: Die Stabilität fiel unter die Schwelle, bei der ${withArticle(actor.displayName, 'nominative')} das Bündnis ${verbFor(actor.displayName, 'verlässt', 'verlassen')}. ${subjectName(seniorName)} ${verbFor(seniorName, 'regiert', 'regieren')} ohne Mehrheit weiter; die Vertrauensfrage scheitert, gewählt wird im ${monthLabel(world, world.meta.electionRound ?? early)}.`,
+          ? `Die Koalitionsstabilität ist unter die Schwelle gefallen, bei der der Partner das Bündnis verlässt.${fear} ${subjectName(seniorName)} ${verbFor(seniorName, 'regiert', 'regieren')} bis zur vorgezogenen Neuwahl allein ohne Mehrheit; gewählt wird im ${monthLabel(world, world.meta.electionRound ?? early)}.`
+          : `Die Koalition ist zerbrochen: Die Stabilität fiel unter die Schwelle, bei der ${withArticle(actor.displayName, 'nominative')} das Bündnis ${verbFor(actor.displayName, 'verlässt', 'verlassen')}.${fear} ${subjectName(seniorName)} ${verbFor(seniorName, 'regiert', 'regieren')} ohne Mehrheit weiter; die Vertrauensfrage scheitert, gewählt wird im ${monthLabel(world, world.meta.electionRound ?? early)}.`,
         ...(own ? {} : { tone: 'positive' as const }),
       });
     }

@@ -25,6 +25,9 @@ export const pluralName = (name: string): boolean => name === 'Grüne';
 /** The verb for a party as the subject: `verbFor('Grüne', 'geht', 'gehen')` → "gehen". */
 export const verbFor = (name: string, singular: string, plural: string): string => (pluralName(name) ? plural : singular);
 
+/** The pronoun for a party: "sie" (die SPD, die Grünen), "es" (das BSW, das Bündnis …). */
+export const partyPronoun = (name: string): string => (name === 'BSW' || name === 'SSW' || name.startsWith('Bündnis ') ? 'es' : 'sie');
+
 /** "Die SPD", "Die Grünen", "Das BSW": the party at the start of a sentence. */
 export const subjectName = (name: string): string => {
   const phrase = withArticle(name, 'nominative');

@@ -20,7 +20,7 @@ import { actorsOfKind, partyIds, wingsOf } from './model';
 import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
 import { relation, rivals, shiftRelation } from './relations';
 import { conferenceBlockReason, genitiveWing } from './conference';
-import { alternativeFor, alternativeWords } from './coalition-mood';
+import { alternativeFor, alternativeWords, exitLine } from './coalition-mood';
 
 /**
  * Parties the player's party does not negotiate with: those it refuses to
@@ -557,7 +557,7 @@ export function groupTalkOutcome(world: World, party: string, person: string, si
   if (juniorPartner(world) === party) {
     const satisfaction = world.variables[`satisfaction.${party}`];
     const stability = world.variables['coalition.stability'];
-    const exit = world.actors[party]?.traits.exitThreshold ?? 20;
+    const exit = exitLine(world, party).value;
     const state = satisfaction !== undefined && stability !== undefined
       ? ` Heute: Zufriedenheit ${Math.round(satisfaction)} von 100, die Regierung hält mit ${Math.round(stability)} (unter ${Math.round(exit)} geht ${name}).`
       : '';

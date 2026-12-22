@@ -572,6 +572,15 @@ export const MODEL = {
     conciliateCooldown: 4,
     /** A partner in a government without the player does not leave in the last months before a regular election (the election comes anyway). */
     exitHorizon: 6,
+    /**
+     * A partner's fear of the early election its exit would cause (G13, December 22, 2026): its exit threshold falls by
+     * this much per relative loss of its seat share by today's polls (0.2 fewer seats lower the line by 30 % at 1.5).
+     * Only a loss counts: a partner polling above its result gains no office by an election, and a popular government
+     * must not lose its partner for being popular. Estimate of the lead, adjustable.
+     */
+    electionFear: 1.5,
+    /** … but never below this share of the threshold: a coalition grown unbearable breaks whatever the election costs. */
+    exitFloor: 0.5,
   },
   /**
    * Trade, the exchange rate and energy prices (L6, G8; October 26): estimates in the spirit of small open-economy
