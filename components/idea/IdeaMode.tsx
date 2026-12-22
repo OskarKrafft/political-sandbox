@@ -5,7 +5,7 @@ import { ArrowLeft, Check, ChevronRight, Circle, CircleDot, FastForward, Hammer,
 import type { GameState } from '@/lib/types/game-state';
 import type { WorldChange } from '@/lib/types/world';
 import { Button } from '@/components/ui/button';
-import { Mark } from '@/components/common/Mark';
+import { Logo } from '@/components/common/Mark';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
@@ -49,8 +49,7 @@ export function IdeaMode({ onLeave, onContinue }: { onLeave: () => void; onConti
       <header className="border-b border-border bg-card/80 backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <Mark className="h-6 w-9" />
-            <span className="font-display text-lg font-semibold">Mehrheiten</span>
+            <Logo />
             <span className="hidden rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground sm:inline">Eine Idee durchspielen</span>
           </div>
           <ol aria-label="Ablauf" className="order-3 flex w-full items-center gap-4 text-sm sm:order-2 sm:w-auto">

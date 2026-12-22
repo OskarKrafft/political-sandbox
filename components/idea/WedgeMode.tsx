@@ -3,7 +3,7 @@
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Mark } from '@/components/common/Mark';
+import { Logo } from '@/components/common/Mark';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import type { GameState } from '@/lib/types/game-state';
 import { useWedgeStore } from '@/lib/store/wedgeStore';
@@ -25,8 +25,7 @@ export function WedgeMode({ onLeave, onContinue }: { onLeave: () => void; onCont
       <header className="sticky top-0 z-20 border-b border-border bg-card/80 backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <Mark className="h-6 w-9" />
-            <span className="font-display text-lg font-semibold">Mehrheiten</span>
+            <Logo />
             <span className="hidden rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground sm:inline">Keil des Tages · Opposition</span>
           </div>
           <div className="flex items-center gap-2">
