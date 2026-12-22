@@ -19,6 +19,7 @@ import { GlossaryText } from '@/components/game/GlossaryText';
 import { GermanyMap } from '@/components/map/GermanyMap';
 import { Figure } from '@/components/common/Figure';
 import { VoteCrowd } from '@/components/landing/VoteCrowd';
+import { useWalk, WalkSlider } from '@/components/landing/WalkSlider';
 import { crowdColumns, type Side } from '@/components/landing/crowd';
 import { StageTrack } from './PlansScreen';
 import { useCountUp } from '@/lib/motion';
@@ -85,17 +86,17 @@ function Room({ world, record, title }: { world: World; record: StageRecord; tit
   );
 }
 
-/** The Bundestag: every member a figure, who run to their side once the room is on screen. */
+/** The Bundestag: every member a figure, who walk to their side once the room is on screen, and back again by hand. */
 function Chamber({ world, votes }: { world: World; votes: Votes }) {
   const stage = useRef<HTMLDivElement>(null);
-  const [called, setCalled] = useState(typeof IntersectionObserver === 'undefined');
+  const { walk, send, push, onProgress, handle } = useWalk();
   useEffect(() => {
-    if (called || !stage.current) return;
+    if (!stage.current || typeof IntersectionObserver === 'undefined') return;
     let timer = 0;
-    const watch = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { watch.disconnect(); timer = window.setTimeout(() => setCalled(true), 450); } }, { threshold: 0.6 });
+    const watch = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { watch.disconnect(); timer = window.setTimeout(() => send(1), 450); } }, { threshold: 0.6 });
     watch.observe(stage.current);
     return () => { watch.disconnect(); window.clearTimeout(timer); };
-  }, [called]);
+  }, [send]);
   const { groups, sides } = useMemo(() => {
     // A free vote or members who break ranks split a group: each part is counted where it stands.
     const entries = Object.entries(votes.byActor).filter(([, vote]) => vote.weight > 0).map(([actor, vote]) => ({ actor, vote, party: partyOf(world, actor) }));
@@ -111,7 +112,8 @@ function Chamber({ world, votes }: { world: World; votes: Votes }) {
   return (
     <>
       <Verdict votes={votes} passed={votes.yes >= votes.required} />
-      <div ref={stage} className="room-stage relative mt-1 h-56 border-b-[3px] border-foreground/70 sm:h-64"><VoteCrowd parties={groups} votes={called ? sides : null} tally={tally} needed={votes.required} className="absolute inset-0 h-full w-full" /></div>
+      <div ref={stage} className="room-stage relative mt-1 h-56 border-b-[3px] border-foreground/70 sm:h-64"><VoteCrowd parties={groups} votes={sides} tally={tally} needed={votes.required} walk={walk} onProgress={onProgress} className="absolute inset-0 h-full w-full" /></div>
+      <WalkSlider handle={handle} onPush={push} onSend={send} label="Abgeordnete zwischen Sitzplan und Abstimmung verschieben" seats="Sitzplan" vote="Abstimmung" />
       <div className="mt-2 grid" style={{ gridTemplateColumns: columns.map(share => `${share}fr`).join(' ') }}>
         {camp('yes')}<span />{columns.length > 3 && <>{camp('abstain')}<span /></>}{camp('no')}
       </div>
