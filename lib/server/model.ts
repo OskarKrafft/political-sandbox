@@ -14,9 +14,11 @@
  *
  * Cost (December 4): every call names a `prompt_cache_key` per task (OpenAI
  * routes calls with the same key together, which is what caching needs).
- * Measured: cached input stays at zero for our calls, because the Game
- * Master's requests share only their system prompt and differ after it; the
- * cost lever is the size of the request, not the cache. `MODEL_USAGE_LOG` (a
+ * The provider caches a request's longest prefix that an earlier one shared,
+ * so a prompt puts what stays the same first and what varies last: the
+ * persons' turn has 7,808 of 7,909 input tokens cached, the interpreter
+ * (its intent last since December 23, 2026) 10,368 of 10,526 from the second
+ * reading in a state on (December 4 both were at zero). `MODEL_USAGE_LOG` (a
  * file path, set by the persona playtest) appends each call's token usage as
  * one JSON line, so a run can count what the Game Master cost it.
  */

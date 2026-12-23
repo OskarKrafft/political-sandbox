@@ -175,7 +175,9 @@ describe('the Game Master interpreter contract', () => {
 
   it('gives the model the intent, the situation and every reference with its range and status', () => {
     const prompt = gmInterpretUserPrompt('Ich möchte eine Vermögensteuer', VOCABULARY);
-    expect(prompt).toContain('Ich möchte eine Vermögensteuer');
+    // The intent comes last: everything before it is the same for every reading in one state, a prefix the provider caches.
+    expect(prompt.endsWith('Absicht des Spielers:\nIch möchte eine Vermögensteuer')).toBe(true);
+    expect(gmInterpretUserPrompt('Etwas anderes', VOCABULARY).startsWith(prompt.slice(0, prompt.indexOf('Absicht des Spielers:')))).toBe(true);
     expect(prompt).toContain('Mai 2025 · Monat 5 von 50');
     expect(prompt).toContain('rule:wealth_tax.ratePct | Vermögensteuer: Steuersatz | % | 0–3 | aktuell 0 | Steuern | Zustimmungsgesetz');
     expect(prompt).toContain('card:party-summit | Parteigipfel | Partei | Die Flügel einbinden | gesperrt: Ab Oktober 2025 wieder verfügbar.');
