@@ -4,7 +4,7 @@ import type { GameState } from '../types/game-state';
 import { GameLoop } from './GameLoop';
 import { governmentState } from './test-helpers';
 import { cockpitKpis, deskCounts, monthVerdict, type Kpi } from './cockpit';
-import { chiefOfStaffLine, monthFacts, monthReport } from './briefing';
+import { chiefOfStaffLine, monthFacts, monthReport, type ReportLine } from './briefing';
 import { exitLine } from './world/coalition-mood';
 
 const loop = new GameLoop();
@@ -41,6 +41,14 @@ describe('the cockpit: the numbers that matter, with trends only where there is 
     const report = monthReport(state)!;
     expect(monthFacts(report).length).toBeGreaterThan(0);
     expect(chiefOfStaffLine(report).length).toBeGreaterThan(10);
+    // A law the month enacted is a law, not a bill that comes along (persona quick check, December 23, 2026).
+    const enacted: ReportLine = { tone: 'positive', text: 'Beschlossen: Mietpreisbremse', bill: 'Mietpreisbremse' };
+    const failed: ReportLine = { tone: 'negative', text: 'Gescheitert im Bundesrat: Steueränderungsgesetz 2026', bill: 'Steueränderungsgesetz 2026' };
+    const passed: ReportLine = { tone: 'positive', text: 'Rentengesetz: Kabinett passiert', bill: 'Rentengesetz' };
+    const said = (laws: ReportLine[]) => chiefOfStaffLine({ ...report, decisions: [], laws });
+    expect(said([passed, enacted])).toBe('„Mietpreisbremse“ ist beschlossen. Genieß den Abend – ab morgen fragen alle, ob es wirkt.');
+    expect(said([failed, enacted])).toBe('„Mietpreisbremse“ ist beschlossen, „Steueränderungsgesetz 2026“ gescheitert. Heute anstoßen, ab morgen fragen alle, ob es wirkt.');
+    expect(said([passed])).toBe('„Rentengesetz“ kommt voran. Genieß den Abend – morgen will die Fraktion das Nächste.');
   });
 
   it('reads the month in one line from how the key numbers moved together, and names the biggest mover', () => {

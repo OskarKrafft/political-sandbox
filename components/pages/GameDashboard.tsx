@@ -10,7 +10,7 @@ import { PollTrendChart } from '@/components/game/PollTrendChart';
 import { RealityComparison } from '@/components/game/RealityComparison';
 import { RecordPanel } from '@/components/screens/analysis/RecordPanel';
 import { AtlasCard, BudgetCard, EconomyCard, GainsCard } from '@/components/screens/analysis/Overview';
-import { forming, monthsUntilElection, playerGoverns, termNumber } from '@/lib/game-engine/Campaign';
+import { forming, monthsUntilElection, nextElectionRound, playerGoverns, termNumber } from '@/lib/game-engine/Campaign';
 import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { DecidedCard, DilemmaPanel, GameRules, ImplementationQueue, type DecidedView } from '@/components/game/CampaignPanel';
 import { CampaignEnd } from './CampaignSummary';
@@ -47,6 +47,8 @@ import { stagePhrase } from '@/lib/game-engine/world/legislation';
 import { FilePen, Sparkles } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MonthBriefing } from '@/components/game/MonthBriefing';
+import { LawEffectsPanel } from '@/components/game/LawEffects';
+import { lawsTakingEffect } from '@/lib/game-engine/law-effects';
 import { Lesson } from '@/components/game/Lesson';
 import { lessonMonth } from '@/lib/game-engine/onboarding';
 import { OppositionMoves } from '@/components/game/OppositionMoves';
@@ -606,6 +608,8 @@ export const GameDashboard = () => {
               <section aria-label="Das läuft gerade" className="space-y-4">
                 <Eyebrow tone="muted">Das läuft gerade</Eyebrow>
                 {world && <MonthVoice state={state} />}
+                {/* The player's laws while they take effect: what each does once it works, and how far it is (persona quick check, December 23, 2026). */}
+                {world && lawsTakingEffect(world).slice(0, 2).map(effects => <LawEffectsPanel key={effects.proposal} world={world} effects={effects} electionRound={nextElectionRound(state)} compact />)}
                 <Lesson state={state} anchor="briefing" />
                 <MonthBriefing state={state} onShowReport={() => setReportOpen(true)} compact />
               </section>

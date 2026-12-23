@@ -23,6 +23,9 @@ import { Portrait } from '@/components/people/Portrait';
 import { GrowWorld } from '@/components/game/RuleSmith';
 import { Narrator, PressReview } from '@/components/press/PressReview';
 import { landsView } from '@/lib/game-engine/laender-view';
+import { lawEffects } from '@/lib/game-engine/law-effects';
+import { nextElectionRound } from '@/lib/game-engine/Campaign';
+import { LawEffectsPanel } from '@/components/game/LawEffects';
 import { IDEA_EXAMPLES as EXAMPLES } from '@/lib/game-data/idea-examples';
 
 
@@ -601,6 +604,8 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
   const voided = run.court?.voided === true;
   const enacted = run.outcome === 'enacted' && !voided;
   const top = [...result.effects].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 3);
+  // What the law does once it works, and from when, before the way on (persona quick check, December 23, 2026).
+  const effects = enacted && bill ? lawEffects(world, bill) : null;
   return (
     <main className="mx-auto w-full max-w-[1200px] flex-1 space-y-6 px-4 py-8 sm:px-6">
       {/* The day's challenge opens with its score and share card: that is what the player came for. */}
@@ -627,6 +632,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
           </ul>
         )}
       </section>
+      {effects && <LawEffectsPanel world={world} effects={effects} electionRound={nextElectionRound(run.state)} className="max-w-3xl" />}
       {/* Your majority's score, when your package is the bill the story ended with (not after a route of the office). */}
       {plan && !plan.daily && (!plan.bill || plan.bill === run.proposals.at(-1)) && <DailyResultCard run={run} plan={plan} />}
       <Narrator text={epilogue.text} by={epilogue.by} className="max-w-3xl" />

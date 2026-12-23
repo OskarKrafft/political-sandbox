@@ -2,7 +2,7 @@
 
 import { playerRole } from '@/lib/game-engine/world/parties';
 import { aiOptions, clientTimeoutMs } from '@/lib/store/aiSettings';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CoalitionFrame, NEW_TERM_STEPS } from '@/components/modules/coalition/CoalitionFrame';
@@ -67,6 +67,10 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
   const later = (world.meta.elections?.length ?? 0) > 0;
   const year = calendarYear(world, world.meta.electionRound ?? 56);
   const governs = world.meta.governingParties.includes(world.meta.player);
+  // A game carried on from an idea arrives here after months in office, not before the first one (persona quick check,
+  // December 23, 2026: „plötzlich schon im nächsten Abschnitt“), and from the foot of the debrief: the page starts at its top.
+  const inOffice = world.meta.round - (world.meta.governmentSince ?? world.meta.startRound);
+  useEffect(() => { window.scrollTo?.({ top: 0 }); }, []);
   const [text, setText] = useState('');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   // The first suggestion is taken already, so the way to the first month is one tap (quick check 14: 13 steps before
@@ -104,7 +108,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
       stepsShown={governs ? (later ? NEW_TERM_STEPS : undefined) : ['Wahlabend', 'Ziele']}>
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="space-y-3">
-          <p className="eyebrow">{later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur · ${governs ? 'in der Regierung' : 'in der Opposition'}` : 'Vor dem ersten Regierungsmonat'}</p>
+          <p className="eyebrow">{later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur · ${governs ? 'in der Regierung' : 'in der Opposition'}` : governs && inOffice > 1 ? `Nach ${inOffice} Monaten im Amt` : 'Vor dem ersten Regierungsmonat'}</p>
           <h1 className="font-serif text-[clamp(2rem,4.5vw,3rem)] leading-[1.05]">Deine Ziele bis zur <em className="text-primary">Wahl {year}</em></h1>
           <p className="max-w-2xl text-muted-foreground">
             Schreib in eigenen Worten, was {governs ? 'deine Regierung' : 'deine Partei in der Opposition'} erreichen soll. Die KI übersetzt jedes Ziel in prüfbare Bedingungen;
