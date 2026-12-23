@@ -590,7 +590,7 @@ describe('the builder\'s work done ahead by the engine worker (December 23, 2026
     const world = run.state.world!;
     adoptBuilderAhead(world, ahead);
     expect(builderAhead(world, MINIMUM_WAGE)).toBe(ahead);
-    expect(builderAhead(world, [{ ...MINIMUM_WAGE[0], value: 14 }])).toBeNull();
+    expect(builderAhead(world, [{ kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 14 }])).toBeNull();
     const reading = { actor: 'CDU', line: 'Mindestlohn', factor: 1.3, reason: 'Test', model: 'test' } as unknown as RedLineJudgement;
     expect(builderAhead(world, MINIMUM_WAGE, [reading])).toBeNull();
     // A run past its first package gets nothing worked out ahead.
