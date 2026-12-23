@@ -47,10 +47,10 @@ export function SubTabs<T extends string>({ value, onChange, items, label }: {
 }) {
   return (
     // On a phone the tabs wrap instead of scrolling sideways, where the last ones went unseen (screen audit 2).
-    <div role="tablist" aria-label={label} className="flex flex-wrap gap-x-1 border-b border-border sm:flex-nowrap sm:overflow-x-auto">
+    <div role="tablist" aria-label={label} className="flex flex-wrap border-b border-border sm:flex-nowrap sm:gap-x-1 sm:overflow-x-auto">
       {items.map(item => (
         <button key={item.value} type="button" role="tab" aria-selected={value === item.value} onClick={() => onChange(item.value)}
-          className={cn('relative shrink-0 px-2.5 py-2.5 text-sm transition-colors sm:px-3', value === item.value ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+          className={cn('relative shrink-0 px-1.5 py-2.5 text-[13px] transition-colors sm:px-3 sm:text-sm', value === item.value ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
           {item.label}
           {item.badge ? <span aria-hidden="true" className="ml-1.5 text-xs tabular-nums text-primary">{item.badge}</span> : null}
           {value === item.value && <span aria-hidden="true" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" />}
@@ -138,7 +138,7 @@ export function GmMove({ index, title = 'Eigener Zug', hint, suggestion, onSubmi
 export function ShareBar({ parts, className, height = 'h-1.5' }: { parts: { share: number; className: string; label?: string }[]; className?: string; height?: string }) {
   return (
     <div className={cn('flex w-full gap-0.5 overflow-hidden rounded-full', height, className)} role="img" aria-label={parts.filter(part => part.label).map(part => `${part.label}: ${Math.round(part.share * 100)} %`).join(', ')}>
-      {parts.filter(part => part.share > 0).map((part, index) => <span key={index} className={cn('h-full', part.className)} style={{ width: `${part.share * 100}%` }} />)}
+      {parts.filter(part => part.share > 0).map((part, index) => <span key={part.label ?? index} className={cn('h-full transition-[width] duration-700', part.className)} style={{ width: `${part.share * 100}%` }} />)}
     </div>
   );
 }

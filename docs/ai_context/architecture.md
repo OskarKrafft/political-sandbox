@@ -68,7 +68,7 @@ components/
                                price)
   screens/                     The concept-art screens (round 5), one per tab, on shared parts (parts.tsx: ScreenHeader,
                                Panel, SubTabs, Segmented, NumberedChoice, GmMove, ShareBar). team/TeamScreen: Ämter
-                               (board with links and their actions, the person, RoleDialog), Struktur (government,
+                               (faces on seats with links, a reshuffle tried first: TeamBoard, TrialPanel), Struktur (government,
                                group, party, youth × Bund, Länder, Kommunen; the Länder detail), Flügel, Beziehungen,
                                Nachwuchs; projection in lib/game-engine/team-screen.ts. press/PresseScreen: theme of
                                the week, the running stories with every outlet's reading and reactions (statement,
