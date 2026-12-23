@@ -41,6 +41,7 @@ import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
 import { coalitionPair } from './formation';
 import { organisationsMechanic } from './organisations';
+import { housingMechanic, isDelivery, problemUnits } from './housing';
 import { coalitionMemory, courtingPull, exitLine, seatsAtStake } from './coalition-mood';
 
 /**
@@ -93,6 +94,8 @@ const implementation: MechanicDefinition = {
     const discretionary = new Set(world.fiscal?.lines.filter(line => line.discretionary).map(line => line.id) ?? []);
     for (const institution of Object.values(world.institutions)) {
       for (const [parameter, ramp] of Object.entries(institution.ramps)) {
+        // Money that builds homes is spent as the projects are paid (housing.ts).
+        if (isDelivery(world, institution, parameter)) continue;
         if (provisional && ramp.to !== ramp.from) {
           const extra = institution.costs
             .filter(cost => cost.parameter === parameter && discretionary.has(cost.line ?? 'other'))
@@ -452,11 +455,11 @@ const problems: MechanicDefinition = {
     let costs = 0;
     for (const institution of Object.values(world.institutions)) {
       for (const effect of institution.problemEffects) {
-        const units = institution.effective[effect.parameter] - institution.parameterDefinitions[effect.parameter].reference;
+        const { active: units, full } = problemUnits(world, institution, effect.parameter);
         const scale = effect.assumption ? ctx.assumption(effect.assumption) : 1;
         change[effect.issue] = (change[effect.issue] ?? 0) + effect.perUnit * units * scale;
         // Enacted but not yet in effect: voters credit part of what the law promises (credit claiming at enactment).
-        const announced = institution.parameters[effect.parameter] - institution.effective[effect.parameter];
+        const announced = full - units;
         byLaw[effect.issue] = (byLaw[effect.issue] ?? 0) + effect.perUnit * (units + model(world).record.announcedShare * announced) * scale;
       }
       for (const cost of institution.costs) {
@@ -1228,5 +1231,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, shocks, geopoliticsMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, organisationsMechanic, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, organisationsMechanic, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

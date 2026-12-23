@@ -9,6 +9,7 @@
 import type { World } from '@/lib/types/world';
 import { actorsOfKind, issueIds, issueResponsibility, lawAuthors } from './world/model';
 import { model } from './world/settings';
+import { problemUnits } from './world/housing';
 
 export interface RecordLaw {
   /** The rule as the player knows it ("Gemeinnütziger und kommunaler Wohnungsbau"). */
@@ -61,12 +62,10 @@ function lawsOn(world: World, issue: string, party: string): RecordLaw[] {
     let phasing = false;
     for (const effect of institution.problemEffects) {
       if (effect.issue !== issue) continue;
-      const reference = institution.parameterDefinitions[effect.parameter]?.reference ?? 0;
-      const target = institution.parameters[effect.parameter] - reference;
-      const active = institution.effective[effect.parameter] - reference;
+      const { active, full: target } = problemUnits(world, institution, effect.parameter);
       if (Math.abs(target) < 1e-9 && Math.abs(active) < 1e-9) continue;
       size += Math.abs(effect.perUnit * (Math.abs(active) > 1e-9 ? active : target));
-      phasing ||= Math.abs(institution.effective[effect.parameter] - institution.parameters[effect.parameter]) > 1e-9;
+      phasing ||= Math.abs(active - target) > 1e-9;
       const last = institution.history.findLast(entry => entry.parameter === effect.parameter);
       author = (last && authorOf.get(last.sourceLogId)) ?? author;
     }

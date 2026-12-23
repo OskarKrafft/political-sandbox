@@ -4,14 +4,14 @@
  * (data model, Section 2.6).
  */
 
-import type { ElectionRecord, LandHead, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
+import type { ElectionRecord, HousingState, LandHead, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import { nextRandom } from './rng';
 import { definitionFor } from './model';
 import { applyChange } from './changes';
 import { addParty, type PartyFounding } from './founding';
 
-export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors';
+export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors' | 'housing';
 
 export interface MechanicContext {
   readonly world: World;
@@ -46,6 +46,8 @@ export interface MechanicContext {
   remember(actor: string, entry: MemoryEntry): void;
   /** Replaces the squad (careers and moods of the player's people). */
   setPeople(people: PeopleState): void;
+  /** Replaces the housing projects and what they are funded at. */
+  setHousing(housing: HousingState): void;
 }
 
 export interface MechanicDefinition {
@@ -162,6 +164,7 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
       target.memory = [...target.memory, entry];
     },
     setPeople(people) { allowed('people'); world.people = people; },
+    setHousing(housing) { allowed('housing'); world.housing = housing; },
   };
   mechanic.run(ctx);
 }

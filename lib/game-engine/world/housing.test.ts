@@ -22,6 +22,8 @@ const set = (parameter: string, value: number, institution = PROGRAMME): WorldCh
 /** Budgets for the coming years, so that no provisional budget holds new spending back. */
 const budgets = set('enactedForYear', 2060, 'budget_law');
 const enact = (world: World, ...changes: WorldChange[]) => enactChanges(world, changes, { id: `law:${world.meta.round}`, title: 'Gesetz' }).world;
+/** A month after the budget law, so that the provisional budget the talks left behind is over. */
+const ready = (world: World = base()): World => stepWorld(enact(world, budgets));
 const months = (world: World, count: number, each?: (world: World, before: World) => void): World => {
   let next = world;
   for (let i = 0; i < count; i++) { const before = next; next = stepWorld(next); each?.(next, before); }
@@ -34,7 +36,7 @@ const spending = (world: World) => world.institutions[PROGRAMME].effective.bnPer
 
 describe('money becomes homes, once (L10, T2)', () => {
   it('multi-round: 4 bn € a year is paid as before, and the homes stand after the building time, not half-finished on the way', () => {
-    const start = enact(base(), budgets, set('bnPerYear', 4));
+    const start = enact(ready(), set('bnPerYear', 4));
     let paid = 0;
     const seen: { completed: number; occupied: number; spending: number }[] = [];
     const end = months(start, 48, world => {
@@ -61,7 +63,7 @@ describe('money becomes homes, once (L10, T2)', () => {
   });
 
   it('changes nothing without money: stocks, spending and rents stay where they were', () => {
-    const start = enact(base(), budgets);
+    const start = ready();
     const end = months(start, 24);
     for (const id of ['homes.private', 'homes.public', 'homes.cooperative', 'bound', 'completed', 'building']) expect(v(end, id), id).toBe(v(start, id));
     expect(end.housing!.projects).toEqual([]);
@@ -69,7 +71,7 @@ describe('money becomes homes, once (L10, T2)', () => {
   });
 
   it('a repeal stops new projects; those begun are finished and paid, and the homes stay', () => {
-    const start = months(enact(base(), budgets, set('bnPerYear', 4)), 24);
+    const start = months(enact(ready(), set('bnPerYear', 4)), 24);
     const repealed = enact(start, set('bnPerYear', 0));
     const begun = v(start, 'completed') + v(start, 'building');
     const end = months(repealed, 30, world => expect(v(world, 'completed') + v(world, 'building')).toBeCloseTo(begun, 9));
@@ -97,7 +99,7 @@ describe('money becomes homes, once (L10, T2)', () => {
   it('beyond the building capacity the money buys fewer homes, how many fewer is contested; all of it is spent', () => {
     const built = (option: string) => {
       const world = setAssumption(base(), 'construction_capacity', option);
-      return months(enact(world, budgets, set('bnPerYear', 20)), 30);
+      return months(enact(ready(world), set('bnPerYear', 20)), 30);
     };
     const [elastic, partly, fixed] = ['elastic', 'partly', 'fixed'].map(built);
     expect(v(elastic, 'completed')).toBeGreaterThan(v(partly, 'completed') * 1.2);
@@ -110,8 +112,8 @@ describe('money becomes homes, once (L10, T2)', () => {
 
 describe('what the homes do (L10, T2)', () => {
   it('eases the housing problem when homes are finished, not when money is granted, and names it', () => {
-    const plain = enact(base(), budgets);
-    const funded = enact(base(), budgets, set('bnPerYear', 4));
+    const plain = ready();
+    const funded = enact(ready(), set('bnPerYear', 4));
     const gap = (count: number) => months(funded, count).variables['problem.housing'] - months(plain, count).variables['problem.housing'];
     expect(gap(LAG - 1)).toBeCloseTo(0, 9);
     expect(gap(LAG + 12)).toBeLessThan(-0.02);
@@ -121,7 +123,7 @@ describe('what the homes do (L10, T2)', () => {
   });
 
   it('lets tenants pay less once they live there: those with the largest share of tenants gain most', () => {
-    const world = months(enact(base(), budgets, set('bnPerYear', 10)), 48);
+    const world = months(enact(ready(), set('bnPerYear', 10)), 48);
     const without = { ...world, housing: { projects: [], funding: {} } };
     const incomes = (of: World) => householdIncomes(of, institution => institution.effective, of.variables['macro.gdp'], () => 1);
     const gain = (segment: string) => incomes(world)[segment] - incomes(without)[segment];
@@ -130,7 +132,7 @@ describe('what the homes do (L10, T2)', () => {
   });
 
   it('a home leaves its binding when the years are over: it still stands, its rent is no longer bound; longer bindings cost homes', () => {
-    const start = enact(base(), budgets, set('bnPerYear', 4), set('bindingYears', 10));
+    const start = enact(ready(), set('bnPerYear', 4), set('bindingYears', 10));
     const bound = v(start, 'bound');
     const oneYear = enact(months(start, 12), set('bnPerYear', 0));
     const built = months(oneYear, 24);
@@ -144,12 +146,12 @@ describe('what the homes do (L10, T2)', () => {
   }, 60_000);
 
   it('says how far a programme is: funded, finished, lived in and still affordable', () => {
-    const world = months(enact(base(), budgets, set('bnPerYear', 4)), 24);
+    const world = months(enact(ready(), set('bnPerYear', 4)), 24);
     const progress = housingProgress(world, PROGRAMME)!;
     expect(progress.funded).toBeCloseTo(progress.building + progress.completed, 9);
     expect(progress.completed).toBeGreaterThan(progress.occupied);
     expect(progress.affordable).toBeCloseTo(progress.completed, 9);
-    expect(progress.firstDone).toBe(2 + LAG);
+    expect(progress.firstDone).toBe(3 + LAG);
     expect(housingProgress(base(), PROGRAMME)).toBeNull();
   });
 });
@@ -170,9 +172,9 @@ describe('older games and replay (L10, T2)', () => {
       const world = months(applyActs(start, 'SPD', [{ kind: 'propose', changes: [set('bnPerYear', 4)], title: 'Wohnen' }], { id: 'w', title: 'Wohnen' }).world, 12);
       const rebuilt = rebuildWorld(world, scenario2025('SPD'))!;
       expect(rebuilt.variables).toEqual(world.variables);
-      const funded = months(enact(start, budgets, set('bnPerYear', 4)), 9);
+      const funded = months(enact(ready(start), set('bnPerYear', 4)), 9);
       expect(funded.institutions[PROGRAMME].effective.bnPerYear).toBeCloseTo(2, 9);
-      expect(funded.variables['problem.housing']).toBeLessThan(months(enact(start, budgets), 9).variables['problem.housing']);
+      expect(funded.variables['problem.housing']).toBeLessThan(months(ready(start), 9).variables['problem.housing']);
     }
   });
 

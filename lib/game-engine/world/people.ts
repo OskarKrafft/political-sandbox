@@ -13,6 +13,7 @@ import { partyPronoun, verbFor, withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
 import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Intensity, InterviewAnswer, NarrativeFrame, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
+import { hasOpenProjects, hastenProjects, isDelivery } from './housing';
 import { applyActs, makeNarrative } from './engine';
 import { changeImpact, decideStage, euHoldouts, inComingMonth, judgeProposal, policyGain, refusesCooperation, ruleRequired, scaleChanges, withReactions } from './legislation';
 import { parameterChangeText } from './changes';
@@ -238,7 +239,9 @@ export function implementationsInProgress(world: World, office: Office): { insti
   return Object.values(world.institutions).flatMap(institution => {
     if (!issues.has(institution.issue) || institution.implementationLag <= 0) return [];
     return Object.entries(institution.ramps)
-      .filter(([, ramp]) => ramp.to !== ramp.from && (round - ramp.startRound) / institution.implementationLag < 1)
+      .filter(([parameter, ramp]) => isDelivery(world, institution, parameter)
+        ? parameter === institution.delivery!.parameter && hasOpenProjects(world, institution.id)
+        : ramp.to !== ramp.from && (round - ramp.startRound) / institution.implementationLag < 1)
       .map(([parameter]) => ({ institution: institution.id, parameter, label: `${institution.label}: ${institution.parameterDefinitions[parameter]?.label ?? parameter}` }));
   });
 }
@@ -587,6 +590,10 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     const pushed: string[] = [];
     for (const entry of implementationsInProgress(next, office)) {
       const institution = next.institutions[entry.institution];
+      if (isDelivery(next, institution, entry.parameter)) {
+        if (hastenProjects(next, institution.id, p2.ministryPush)) pushed.push(entry.label);
+        continue;
+      }
       const ramp = institution.ramps[entry.parameter];
       const earliest = round - institution.implementationLag;
       const startRound = Math.max(earliest, ramp.startRound - p2.ministryPush);

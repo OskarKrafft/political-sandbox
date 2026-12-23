@@ -8,6 +8,7 @@ import type { Actor, MediaChannel, Narrative, NarrativeFrame, RedLine, VariableD
 import type { Party } from '@/lib/types/enums';
 import { MODEL } from './constants';
 import { model } from './settings';
+import { problemUnits } from './housing';
 import { clamp, decayFactor, normalise } from './math';
 import { pocketbookWeight } from './situation';
 
@@ -342,9 +343,8 @@ export function lawAuthors(world: World): Record<string, Record<string, number>>
   const totals: Record<string, number> = {};
   for (const institution of Object.values(world.institutions)) {
     for (const effect of institution.problemEffects) {
-      const definition = institution.parameterDefinitions[effect.parameter];
-      const announced = model(world).record.announcedShare * (institution.parameters[effect.parameter] - institution.effective[effect.parameter]);
-      const size = Math.abs(effect.perUnit * (institution.effective[effect.parameter] - (definition?.reference ?? 0) + announced));
+      const { active, full } = problemUnits(world, institution, effect.parameter);
+      const size = Math.abs(effect.perUnit * (active + model(world).record.announcedShare * (full - active)));
       if (size < 1e-12) continue;
       totals[effect.issue] = (totals[effect.issue] ?? 0) + size;
       const last = institution.history.findLast(entry => entry.parameter === effect.parameter);

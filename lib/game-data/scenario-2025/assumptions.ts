@@ -77,6 +77,18 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // L10, T2 (December 23, 2026): what a large programme can build is contested between supply-side and demand-side readings.
+      id: 'construction_capacity',
+      question: 'Wie viele Wohnungen entstehen, wenn der Staat mehr Geld gibt, als die Bauwirtschaft freie Kapazität hat?',
+      usedBy: ['housing'],
+      defaultOption: 'partly',
+      options: [
+        { id: 'elastic', label: 'So viele wie bezahlt', value: 0, rationale: 'Verlässliche Aufträge holen Betriebe, Beschäftigte und serielles Bauen zurück; die Kapazität wächst mit der Nachfrage.', sources: ['Autorenschätzung'] },
+        { id: 'partly', label: 'Etwa die Hälfte', value: 0.5, rationale: 'Ein Teil des Geldes treibt Baupreise oder verdrängt privaten Neubau, der Rest schafft zusätzliche Wohnungen.', sources: ['Autorenschätzung zwischen beiden Positionen'] },
+        { id: 'fixed', label: 'Kaum mehr', value: 0.9, rationale: 'Fachkräfte, Bauland und Genehmigungen sind der Engpass; mehr Geld verteuert vor allem das Bauen.', sources: ['Autorenschätzung'] },
+      ],
+    },
+    {
       id: 'rent_control_supply',
       question: 'Bremst strengere Mietregulierung den Wohnungsneubau?',
       usedBy: ['problems'],
