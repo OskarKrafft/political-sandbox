@@ -140,7 +140,9 @@ function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: Worl
         <div className="flex items-stretch border-[3px] border-foreground bg-card has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-foreground">
           <button type="button" onClick={() => turn(-1)} aria-label={t('vote.previous')} className="grid w-12 shrink-0 place-items-center text-card-foreground hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none"><ArrowLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" /></button>
           <label htmlFor="idea-text" className="sr-only">{t('ideaLabel')}</label>
-          <input id="idea-text" key={own === null ? idea.id : 'own'} value={own ?? idea.label} onChange={event => { setOwn(event.target.value); send(0); }} autoFocus={own !== null}
+          {/* One field per suggestion (it slides in), kept while the visitor types: a new field after the first letter lost
+              the focus a phone's keyboard holds (persona quick check after PR 112: the typed idea did not go in). */}
+          <input id="idea-text" key={idea.id} value={own ?? idea.label} onChange={event => { setOwn(event.target.value); send(0); }}
             onFocus={event => { if (own === null) event.target.select(); }} onBlur={() => { if (own !== null && !own.trim()) setOwn(null); }}
             autoComplete="off" enterKeyHint="go" placeholder={t('ideaPlaceholder')}
             className="start-slide h-13 min-w-0 flex-1 bg-transparent text-center text-base font-bold text-card-foreground max-[380px]:tracking-tight max-[380px]:text-sm outline-none placeholder:font-medium placeholder:text-muted-foreground sm:h-15 sm:text-xl" />

@@ -727,11 +727,12 @@ export interface FixOptions {
 
 /**
  * What carries the package through the first gate where it fails for certain:
- * one lever more (a smaller share of the idea, one offer, one talk); when no
- * single lever does, a package that carries the whole procedure (the search's,
- * `carrierSteps`), else one of the office's packages. Of the single levers that
- * pass that gate, the one that leaves the most points; a later gate then shows
- * its own. Null when nothing within reach passes it (persona run, December 22,
+ * one lever more (a smaller share of the idea, one offer, one talk), or a
+ * package that carries the whole procedure (the search's, `carrierSteps`) where
+ * no single lever does or where the package is worth more (expected points),
+ * else one of the office's packages. Of the single levers that pass that gate,
+ * the one that leaves the most points; a later gate then shows its own. Null
+ * when nothing within reach passes it (persona run, December 22,
  * 2026: the gate's remedy named a lever several screens further down, and for a
  * red line „weniger deiner Idee“ never helped: any wealth tax crosses it).
  */
@@ -775,13 +776,18 @@ export function gateFix(world: World, idea: WorldChange[], board: Board, current
   }
   const best = (list: GateFix[]) => list.reduce<GateFix | null>((top, fix) => (!top || fix.score > top.score ? fix : top), null);
   const single = best(fixes);
-  if (single) return single;
-  // No single lever: the package the search found carries every gate (persona quick check, December 23, 2026: over the
-  // Union's red line the gate said only "combine offers", and the player left the idea for dead).
-  if (carrier && !sameLevers(carrier, current)) {
-    const next = boardOf(carrier.share, carrier.offers, carrier.talks);
-    if (next && next.chance > 0) return { kind: 'package', levers: carrier, score: next.score.total, chance: next.chance };
+  // The package the search found carries every gate (persona quick check, December 23, 2026: over the Union's red line
+  // the gate said only "combine offers", and the player left the idea for dead). Where a single lever also passes this
+  // gate, the package wins when it is worth more: one lever can leave a later gate failing or the day a long shot, and the
+  // best single lever for the pension level kept a quarter of the idea at 16 % chance, where two concessions carried all
+  // of it (the same quick check after PR 112: the persona took „25 % nehmen“).
+  const carried = carrier && !sameLevers(carrier, current) ? boardOf(carrier.share, carrier.offers, carrier.talks) : null;
+  const pack: GateFix | null = carrier && carried && carried.chance > 0 ? { kind: 'package', levers: carrier, score: carried.score.total, chance: carried.chance } : null;
+  if (single) {
+    const after = boardOf(single.levers.share, single.levers.offers, single.levers.talks);
+    return pack && carried && (!after || worthMore(carried, after)) ? pack : single;
   }
+  if (pack) return pack;
   return best(presets.flatMap(preset => {
     const levers = { share: preset.share, offers: preset.offers, talks: current.talks };
     const score = sameLevers(levers, current) ? null : through(levers);

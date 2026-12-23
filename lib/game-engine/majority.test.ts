@@ -398,6 +398,36 @@ describe('a package that carries, where no single lever does (persona quick chec
     }
   });
 
+  it('takes the package over a single lever where the package is worth more, and keeps the lever where it is worth as much (persona quick check after PR 112)', () => {
+    const idea = (id: string) => DAILY_IDEAS.find(entry => entry.id === id)!.changes;
+    const judged = (changes: WorldChange[]) => {
+      const offers = offersFor(world, changes);
+      const talks = talksFor(world, changes);
+      const boardOf = boardMemo(world, changes, offers, talks);
+      const pure = boardOf(1, [])!;
+      const single = gateFix(world, changes, pure, bare, offers, talks, { boardOf })!;
+      const carrier = findCarrier(world, changes, offers, talks, boardOf)!;
+      const after = (levers: Levers) => boardOf(levers.share, levers.offers, levers.talks)!;
+      return { single, carrier, after, fix: gateFix(world, changes, pure, bare, offers, talks, { boardOf, carrier }) };
+    };
+    // The pension level: the best single lever is a quarter of the idea, and the day stays a long shot; two concessions
+    // carry all of it for certain.
+    const pension = judged(idea('pension-level'));
+    expect(pension.single).toMatchObject({ kind: 'share', levers: { share: 0.25 } });
+    expect(pension.after(pension.single.levers).chance).toBeLessThan(0.5);
+    expect(pension.fix).toEqual({ kind: 'package', levers: pension.carrier, score: pension.after(pension.carrier).score.total, chance: 1 });
+    expect(pension.after(pension.carrier).expected).toBeGreaterThan(pension.after(pension.single.levers).expected);
+    // The climate dividend: a talk turns the committee into a long shot; one concession carries it.
+    const climate = judged(idea('climate-dividend'));
+    expect(climate.single.kind).toBe('talk');
+    expect(climate.fix?.kind).toBe('package');
+    // The minimum wage: one concession carries it the whole way, and the package is that concession.
+    const wage = judged(MINIMUM_WAGE);
+    expect(wage.single.kind).toBe('offer');
+    expect(wage.after(wage.single.levers).chance).toBe(1);
+    expect(wage.fix).toEqual(wage.single);
+  });
+
   it('where none carries, it says so, and what bringing it in anyway costs at that gate', () => {
     const idea = [tax('ratePct', 3)];
     const offers = offersFor(world, idea);

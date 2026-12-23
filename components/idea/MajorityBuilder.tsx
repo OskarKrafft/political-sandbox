@@ -89,8 +89,13 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
   // Where the package fails, what carries it through: the lever stands at the gate, one tap sets it (persona run,
   // December 22, 2026: the remedy named a lever several screens further down, and players tapped the gate itself).
   // While the search runs, the office's packages wait, so that the gate's answer does not change under the player's eyes.
-  const fix = useMemo(() => (board?.failsAt ? gateFix(world, idea, board, { share, offers: chosen, talks: chosenTalks }, offers, talks, { presets: searching ? [] : presets, boardOf, carrier: carrier.value }) : null),
-    [world, idea, board, share, chosen, chosenTalks, offers, talks, presets, boardOf, searching, carrier.value]);
+  const fix = useMemo(() => {
+    if (!board?.failsAt) return null;
+    const found = gateFix(world, idea, board, { share, offers: chosen, talks: chosenTalks }, offers, talks, { presets: searching ? [] : presets, boardOf, carrier: carrier.value });
+    // A lever that would not carry the whole way for certain waits for the search as well: the package may be worth more.
+    const after = found && searching ? boardOf(found.levers.share, found.levers.offers, found.levers.talks) : null;
+    return found && searching && (!after || after.chance < 1) ? null : found;
+  }, [world, idea, board, share, chosen, chosenTalks, offers, talks, presets, boardOf, searching, carrier.value]);
   // Nothing carries: what bringing it in anyway costs, and the other way out (no promise the office cannot keep).
   const noFix = daily ? 'Kein einzelner Hebel trägt es heute. Kombiniere Angebote und Gespräche.'
     : searching ? 'Deine Büroleiterin sucht ein Paket, das trägt …'
@@ -343,6 +348,12 @@ const VERDICT_STYLE: Record<Gate['verdict'], string> = {
 
 function GateRow({ gate, fix, onFix, noFix, offers, talks }: { gate: Gate; /** What carries the package through, when this is the gate where it fails (null: nothing within reach). */ fix?: GateFix | null; onFix: (levers: Levers) => void; noFix: string; offers: Offer[]; talks: TalkCard[] }) {
   const [open, setOpen] = useState(false);
+  // An opened gate shows its reasons in view, not behind the bar at the foot of the screen (persona quick check after
+  // PR 112: the Bundesrat's row opened beneath the bar, and the tap seemed to do nothing).
+  const reasons = useRef<HTMLUListElement | null>(null);
+  useEffect(() => {
+    if (open) reasons.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [open]);
   const odds = gate.chance > 0 && gate.chance < 1;
   const Icon = gate.verdict === 'fail' ? X : odds ? Dices : gate.verdict === 'tight' ? AlertTriangle : Check;
   const deciders = gate.seats.filter(seat => seat.reason && seat.reason !== 'eigener Vorschlag' && seat.reason !== 'hat bereits zugestimmt').map(seat => seat.name);
@@ -377,7 +388,7 @@ function GateRow({ gate, fix, onFix, noFix, offers, talks }: { gate: Gate; /** W
           : odds ? <OddsLine chance={gate.chance} yes={gate.verdict === 'tight'} who={who} />
           : gate.verdict === 'tight' ? <p className="mt-1.5 text-xs font-medium text-warning">Nur knapp: Bis zur Abstimmung kann es kippen.</p> : null}
         {open && (
-          <ul className="mt-2 space-y-1 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
+          <ul ref={reasons} className="mt-2 scroll-mb-40 space-y-1 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
             {gate.seats.filter(seat => seat.reason).slice(0, 6).map(seat => <li key={seat.id}><strong className="text-foreground">{seat.name}</strong>: <GlossaryText text={seat.reason} /></li>)}
             {(gate.kind === 'court' || !gate.seats.some(seat => seat.reason)) && <li><GlossaryText text={gate.note} /></li>}
           </ul>

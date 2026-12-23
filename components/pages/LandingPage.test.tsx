@@ -61,6 +61,18 @@ describe('the start page', () => {
     expect(screen.getByLabelText('Your idea')).toHaveValue('Eine Vermögensteuer einführen');
   });
 
+  it('keeps the field while the visitor types: the same field, still focused (persona quick check after PR 112)', () => {
+    renderWithI18n(<LandingPage onStartGame={vi.fn()} onStartIdea={vi.fn()} />);
+    const field = screen.getByLabelText('Your idea');
+    field.focus();
+    fireEvent.change(field, { target: { value: 'B' } });
+    expect(screen.getByLabelText('Your idea')).toBe(field);
+    expect(field).toHaveFocus();
+    fireEvent.change(field, { target: { value: 'Bus und Bahn' } });
+    expect(screen.getByLabelText('Your idea')).toBe(field);
+    expect(field).toHaveValue('Bus und Bahn');
+  });
+
   it('starts the full term with one cross on the ballot paper', () => {
     const start = vi.fn();
     renderWithI18n(<LandingPage onStartGame={start} />);
