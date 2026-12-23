@@ -49,6 +49,12 @@ describe('the idea mode on screen', () => {
     // offer. While the player reads, the chief of staff finds a package of several levers that carries the whole way,
     // in the words of its cards; one tap sets it (persona quick check, December 23, 2026: "combine offers" read as dead).
     expect(await within(path).findByText(/^Deine Büroleiterin findet ein Paket, das trägt \(\d+ Punkte\):$/, {}, { timeout: 10_000 })).toBeInTheDocument();
+    // The bar beneath offers the same package, not the defeat: its button sets it, bringing it in as it is stays a quiet
+    // second tap (persona quick check, December 23, 2026: both players brought the failing package in and lost).
+    const bar = screen.getByRole('region', { name: 'Dein Paket' });
+    expect(bar).toHaveTextContent(/Was hilft: das Paket deiner Büroleiterin · \d+ Punkte/);
+    expect(within(bar).getByRole('button', { name: 'Übernehmen' })).toBeEnabled();
+    expect(within(bar).queryByRole('button', { name: 'Einbringen' })).toBeNull();
     expect(within(path).getByText('Deine ganze Idee')).toBeInTheDocument();
     expect(within(path).getByText(/^Preis der CDU\/CSU: /)).toBeInTheDocument();
     fireEvent.click(within(path).getByRole('button', { name: 'Übernehmen' }));
@@ -64,7 +70,7 @@ describe('the idea mode on screen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pur' }));
     expect(screen.getByText('Scheitert im Koalitionsausschuss')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
+    fireEvent.click(within(bar).getByRole('button', { name: 'Trotzdem einbringen' }));
     expect(screen.getByRole('region', { name: 'Was geschieht' })).toHaveTextContent('Die SPD bringt „Gesetz zur Änderung: Vermögensteuer“ ein');
     // Over the Union's red line no talk moves it: nothing is asked before the committee votes ("let it vote" was clicked
     // out of duty, persona run Dec 22). The vote stands in the story, and the defeat's card comes with the ways on.
@@ -191,11 +197,18 @@ describe('the idea mode on screen', () => {
     renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
     const path = screen.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ });
     expect(path).toHaveTextContent('Was hilft: Deine Büroleiterin sucht ein Paket, das trägt …');
+    // The bar says so too, and its button waits for the office's answer; bringing it in as it is stays possible.
+    const bar = screen.getByRole('region', { name: 'Dein Paket' });
+    expect(bar).toHaveTextContent('Deine Büroleiterin sucht ein Paket …');
+    expect(within(bar).getByRole('button', { name: 'Übernehmen' })).toBeDisabled();
+    expect(within(bar).getByRole('button', { name: 'Trotzdem einbringen' })).toBeEnabled();
     const honest = await within(path).findByText(/^Deine Büroleiterin findet heute kein Paket, das trägt\./, {}, { timeout: 10_000 });
     expect(honest).toHaveTextContent('Deine Büroleiterin findet heute kein Paket, das trägt. Bringst du es so ein, sagt die CDU/CSU im Koalitionsausschuss Nein – das merkt sie sich, und die Presse schreibt von deiner Niederlage. Oder versuch eine andere Idee.');
     expect(within(path).queryByRole('button', { name: 'Übernehmen' })).toBeNull();
+    expect(within(bar).queryByRole('button', { name: 'Übernehmen' })).toBeNull();
     // No points for a package that fails (it read „0 Punkte, wenn es so Gesetz wird“), and the other idea is one tap away.
-    expect(screen.getByText(/Punkte, solange es scheitert/)).toBeInTheDocument();
+    expect(bar).toHaveTextContent(/Punkte, solange es scheitert/);
+    expect(within(bar).getByRole('button', { name: 'Trotzdem einbringen' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Andere Idee' })).toBeInTheDocument();
   }, 30_000);
 
@@ -239,7 +252,7 @@ describe('the idea mode on screen', () => {
     expect(useIdeaStore.getState().run!.judgedAhead?.lines).toHaveLength(1);
 
     // The player may still put it in: no second question, the bill takes the reading, and the month's judge does not ask again.
-    fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Trotzdem einbringen' }));
     expect(await screen.findByRole('region', { name: 'Was geschieht' })).toBeInTheDocument();
     useIdeaStore.setState({ paused: true });
     const run = useIdeaStore.getState().run!;

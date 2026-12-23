@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { useIdeaStore } from '@/lib/store/ideaStore';
 import { dailyChallenge } from '@/lib/game-engine/daily';
@@ -22,9 +22,10 @@ describe('the best package behind the builder', () => {
     const world = run.state.world!;
     const best = bestBoard(world, run.changes, offersFor(world, run.changes), talksFor(world, run.changes))!;
     renderWithI18n(<MajorityBuilder run={run} />);
-    // The search runs in slices after the screen renders; a tap before its end finishes the rest.
+    // The search runs in slices after the screen renders; a tap before its end finishes the rest. The day's idea as it
+    // stands fails in the coalition committee: the bar's button sets what carries it, and the package goes in anyway.
     await new Promise(resolve => setTimeout(resolve, 30));
-    fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Trotzdem einbringen' }));
     expect(useIdeaStore.getState().plan?.best).toEqual({ score: best.score.total, share: best.share, offers: best.offers, chance: best.chance, talks: best.talks });
   });
 
@@ -33,7 +34,7 @@ describe('the best package behind the builder', () => {
     const run = startIdea(quickGovernment(42), idea.text, idea.changes);
     useIdeaStore.setState({ ...EMPTY, run });
     renderWithI18n(<MajorityBuilder run={run} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Trotzdem einbringen' }));
     const plan = useIdeaStore.getState().plan;
     expect(plan).not.toBeNull();
     expect(plan!.best).toBeNull();
@@ -71,5 +72,41 @@ describe('the concession cards', () => {
     renderWithI18n(<MajorityBuilder run={run} />);
     for (const price of screen.getAllByRole('button', { name: /^Preis der CDU\/CSU/ })) expect(price).toHaveTextContent(/rückt (deutlich |ein Stück )?näher – allein reicht es nicht/);
     expect(card(/Preis der Grünen/)).toHaveTextContent('Ändert heute an keiner Station etwas');
+  });
+});
+
+// Persona quick check, December 23, 2026: a package that failed for certain offered „Einbringen“ in the bar while the
+// gate's remedy stood out of view; both players brought it in, lost, and looped through defeats.
+describe('the bar beneath the builder', () => {
+  beforeEach(() => useIdeaStore.setState(EMPTY));
+  const MINIMUM_WAGE = [{ kind: 'set_parameter' as const, institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 }];
+
+  it('offers what carries a package that fails for certain, one tap away, and bringing it in anyway as a quiet second tap', () => {
+    const run = startIdea(quickGovernment(42), 'Ich möchte den Mindestlohn auf 15 Euro erhöhen.', MINIMUM_WAGE);
+    useIdeaStore.setState({ ...EMPTY, run });
+    renderWithI18n(<MajorityBuilder run={run} />);
+    const bar = screen.getByRole('region', { name: 'Dein Paket' });
+    expect(bar).toHaveTextContent('Scheitert im Koalitionsausschuss');
+    expect(bar).toHaveTextContent('Was hilft: Preis der CDU/CSU – Asyl- und Grenzpolitik · 95 Punkte');
+    expect(within(bar).queryByRole('button', { name: 'Einbringen' })).toBeNull();
+    expect(within(bar).getByRole('button', { name: 'Trotzdem einbringen' })).toBeEnabled();
+    // The bar's button sets the gate's remedy: the card is chosen, the package carries, and the bar's button puts it in.
+    fireEvent.click(within(bar).getByRole('button', { name: 'Übernehmen' }));
+    expect(screen.getByRole('button', { name: /Preis der CDU\/CSU.*Asyl/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(bar).toHaveTextContent(/Trägt heute/);
+    expect(bar).toHaveTextContent('95 Punkte, wenn es so Gesetz wird');
+    expect(within(bar).queryByRole('button', { name: 'Übernehmen' })).toBeNull();
+    fireEvent.click(within(bar).getByRole('button', { name: 'Einbringen' }));
+    expect(useIdeaStore.getState().run!.proposals).toHaveLength(1);
+  });
+
+  it('puts a package that fails in when the player wants the defeat', () => {
+    const run = startIdea(quickGovernment(42), 'Ich möchte den Mindestlohn auf 15 Euro erhöhen.', MINIMUM_WAGE);
+    useIdeaStore.setState({ ...EMPTY, run });
+    renderWithI18n(<MajorityBuilder run={run} />);
+    fireEvent.click(within(screen.getByRole('region', { name: 'Dein Paket' })).getByRole('button', { name: 'Trotzdem einbringen' }));
+    const after = useIdeaStore.getState().run!;
+    expect(after.proposals).toHaveLength(1);
+    expect(after.decisions.at(-1)?.label).toMatch(/^Dein Paket: 100 % deiner Idee/);
   });
 });

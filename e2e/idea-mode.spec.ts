@@ -19,9 +19,12 @@ test('an idea is played through the world, debriefed, and the full game continue
   await expect(page.getByText('Scheitert im Koalitionsausschuss')).toBeVisible();
   await expect(page.getByRole('button', { name: /Preis der CDU\/CSU/ }).first()).toBeVisible();
 
-  // As drafted, over the Union's red line: no talk moves it, so nothing is asked before the committee votes
-  // (persona run, December 22, 2026: "let it vote" was clicked out of duty). The story's head names the month.
-  await page.getByRole('button', { name: 'Einbringen' }).click();
+  // As drafted, over the Union's red line: the bar's button sets the package the office finds, and bringing the idea in as
+  // it is stays a quiet second tap (persona quick check, December 23, 2026). No talk moves the Union, so nothing is asked
+  // before the committee votes (persona run, December 22, 2026: "let it vote" was clicked out of duty).
+  const bar = page.getByRole('region', { name: 'Dein Paket' });
+  await expect(bar.getByRole('button', { name: 'Übernehmen' })).toBeEnabled({ timeout: 30_000 });
+  await bar.getByRole('button', { name: 'Trotzdem einbringen' }).click();
   await expect(page.getByRole('region', { name: 'Was geschieht' }).getByRole('heading', { level: 2 })).toHaveText(/^Was geschieht · \S+ 20\d\d$/);
 
   // The defeat: the votes as cards, then a new start: a ready route, or the player's own package in the builder.
@@ -37,7 +40,7 @@ test('an idea is played through the world, debriefed, and the full game continue
   await expect(page.getByText(/^Gescheitert im Koalitionsausschuss: CDU\/CSU sagt Nein/)).toBeVisible();
   await page.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ }).getByRole('button', { name: 'Übernehmen' }).click();
   await expect(page.getByText(/^Trägt heute/)).toBeVisible();
-  await page.getByRole('button', { name: 'Einbringen' }).click();
+  await bar.getByRole('button', { name: 'Einbringen', exact: true }).click();
 
   // The autopilot plays on to the end. Where the preview, which counts the voices and campaigns the bill will draw, says a
   // stage would still fail today, it stops before that stage; let it vote (the partner judges on the day, a month later).
@@ -81,7 +84,7 @@ test('the daily challenge is built, played and scored, and the start page rememb
   // One concession the Union wants carries it today; the gates turn and the score shows what it cost.
   await page.getByRole('button', { name: /Preis der CDU\/CSU.*Asyl/ }).click();
   await expect(page.getByText(/Trägt heute/)).toBeVisible();
-  await page.getByRole('button', { name: 'Einbringen' }).click();
+  await page.getByRole('region', { name: 'Dein Paket' }).getByRole('button', { name: 'Einbringen', exact: true }).click();
   const score = page.getByRole('region', { name: 'Deine Punkte' });
   for (let step = 0; step < 30 && !(await score.isVisible()); step++) {
     const vote = page.getByRole('button', { name: /^Abstimmen lassen/ });
