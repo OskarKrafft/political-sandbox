@@ -10,9 +10,15 @@ import { useIdeaStore } from '@/lib/store/ideaStore';
 import { failureSentence, knownReadings, optionBlock, type IdeaRun } from '@/lib/game-engine/idea';
 import { percent } from '@/lib/game-engine/daily';
 import { withArticle } from '@/lib/game-engine/world/party-names';
-import { MAX_TALKS, SHARES, bestBoardSteps, boardMemo, builderAhead, carrierSteps, defeatWords, gateFix, leverEffect, maxOffers, offersFor, officePackages, packageLines, readingNotes, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type LeverEffect, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
+import { MAX_TALKS, SHARES, bestBoardSteps, boardMemo, builderAhead, carriedBefore, carrierSteps, defeatWords, gateFix, leverEffect, maxOffers, offersFor, officePackages, packageLines, readingNotes, rememberCarrier, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type LeverEffect, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
 import { useIdleSteps } from '@/hooks/use-idle-steps';
 import { searchDailyBest } from '@/lib/idea-prepare';
+
+/**
+ * How long a package stands on screen before the Game Master is asked about its red lines: long enough that a quick
+ * pass through the levers asks nothing, short enough that the reading is usually in before the player taps.
+ */
+const READ_AHEAD_MS = 800;
 
 /**
  * The majority builder (December 13, 2026): the routes phase as a puzzle the
@@ -28,6 +34,9 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
   const reset = useIdeaStore(store => store.reset);
   const daily = useIdeaStore(store => store.daily);
   const busy = useIdeaStore(store => store.busy);
+  const readAhead = useIdeaStore(store => store.readAhead);
+  const readingAhead = useIdeaStore(store => store.readingAhead);
+  const turned = useIdeaStore(store => store.turned);
   const world = run.state.world!;
   const idea = run.changes;
   // How the parties read their red lines, once the Game Master judged them (before "Einbringen" or on a bill so far):
@@ -48,10 +57,14 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
   const board = useMemo(() => boardOf(share, chosen, chosenTalks), [boardOf, share, chosen, chosenTalks]);
   const notes = useMemo(() => (board ? readingNotes(world, board.changes, board.title, readings) : []), [world, board, readings]);
   // A reading that came with "Einbringen" and turned the verdict: the player sees it where it is said, not only the bar.
+  // One read ahead while the player builds stays where it is said: the page does not move under the player's finger.
   const readingRef = useRef<HTMLDivElement | null>(null);
+  const seenTurn = useRef(turned);
   useEffect(() => {
-    if (run.judgedAhead) readingRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-  }, [run.judgedAhead]);
+    if (turned === seenTurn.current) return;
+    seenTurn.current = turned;
+    readingRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [turned]);
   // What each talk would change, against the package without it.
   const talkEffects = useMemo(() => Object.fromEntries(talks.map(talk => {
     const without = chosenTalks.filter(id => id !== talk.id);
@@ -85,10 +98,15 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
   // lever carries a gate, it is the gate's answer (persona quick check, December 23, 2026: over the Union's red line the
   // gate said only "combine offers", and the player left the idea for dead). The day's puzzle keeps its answer to itself.
   // For the start page's idea the engine worker found it while the visitor read (December 23, 2026): nothing to search.
+  // A reading of a red line that arrives while the builder is open starts a new search, from the package that carried
+  // before: a softer line never makes the office's package worth less.
   const ahead = useMemo(() => builderAhead(world, idea, readings), [world, idea, readings]);
-  const startCarrier = useMemo(() => (daily || ahead?.carrier !== undefined ? null : () => carrierSteps(world, idea, offers, talks, boardOf)), [daily, ahead, world, idea, offers, talks, boardOf]);
+  const startCarrier = useMemo(() => (daily || ahead?.carrier !== undefined ? null : () => carrierSteps(world, idea, offers, talks, boardOf, carriedBefore(world, idea))), [daily, ahead, world, idea, offers, talks, boardOf]);
   const carrier = useIdleSteps(startCarrier);
   const carried = ahead?.carrier !== undefined ? ahead.carrier : carrier.value;
+  useEffect(() => {
+    if (carried) rememberCarrier(world, idea, carried);
+  }, [world, idea, carried]);
   const searching = !!startCarrier && !carrier.done;
   // Where the package fails, what carries it through: the lever stands at the gate, one tap sets it (persona run,
   // December 22, 2026: the remedy named a lever several screens further down, and players tapped the gate itself).
@@ -100,6 +118,15 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
     const after = found && searching ? boardOf(found.levers.share, found.levers.offers, found.levers.talks) : null;
     return found && searching && (!after || after.chance < 1) ? null : found;
   }, [world, idea, board, share, chosen, chosenTalks, offers, talks, presets, boardOf, searching, carried]);
+  // The Game Master reads the red lines of the package on screen and of the gate's remedy while the player builds, so that
+  // the verdict, the office's suggestions and "Einbringen" know the reading before the tap (persona quick check, December
+  // 23, 2026: the office's package for the wealth tax carried, and turned at "Einbringen"). The day's puzzle asks no model.
+  const remedyBoard = useMemo(() => (fix ? boardOf(fix.levers.share, fix.levers.offers, fix.levers.talks) : null), [fix, boardOf]);
+  useEffect(() => {
+    if (daily || !board) return;
+    const timer = setTimeout(() => readAhead([board, ...(remedyBoard ? [remedyBoard] : [])]), READ_AHEAD_MS);
+    return () => clearTimeout(timer);
+  }, [daily, board, remedyBoard, readAhead]);
   // Nothing carries: what bringing it in anyway costs, and the other way out (no promise the office cannot keep).
   const noFix = daily ? 'Kein einzelner Hebel trägt es heute. Kombiniere Angebote und Gespräche.'
     : searching ? 'Deine Büroleiterin sucht ein Paket, das trägt …'
@@ -163,7 +190,7 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
           {/* Another idea without leaving: the start page's idea is read at once, the player's own may be another. */}
           {!daily && <button type="button" onClick={reset} className="text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary">Andere Idee</button>}
           {lastFailure && <p className="rounded-xl border border-warning/40 bg-signal-surface px-3 py-2 text-sm"><GlossaryText text={daily ? `${lastFailure} Für den Tag zählt dein erstes Paket.` : lastFailure} /></p>}
-          {notes.length > 0 && <div ref={readingRef} className="space-y-2">{notes.map(note => (
+          {(notes.length > 0 || readingAhead) && <div ref={readingRef} className="space-y-2">{notes.map(note => (
             <p key={note.actor + note.text} className={cn('rounded-xl border px-3 py-2 text-sm', note.harder ? 'border-warning/40 bg-signal-surface' : 'border-border bg-card')}>
               <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 align-[1px] text-[11px] font-bold text-primary" title={`Von der KI eingeschätzt (${note.model})`}>
                 <Sparkles className="h-3 w-3" aria-hidden="true" /><span aria-hidden="true">KI</span><span className="sr-only">von der KI eingeschätzt:</span>
@@ -171,7 +198,17 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
               <GlossaryText text={`${note.text}.`} />
               {note.reason && <span className="mt-1 block text-muted-foreground">„{note.reason}“</span>}
             </p>
-          ))}</div>}
+          ))}
+          {/* Where the reading will stand, in its words, while the Game Master reads: nothing waits for it. */}
+          {readingAhead && (
+            <p className="flex items-center gap-1.5 rounded-xl border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-bold text-primary">
+                <Sparkles className="h-3 w-3" aria-hidden="true" /><span aria-hidden="true">KI</span><span className="sr-only">Die KI schätzt ein:</span>
+              </span>
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+              <span className="min-w-0">{readingAhead.text}</span>
+            </p>
+          )}</div>}
           <p className="text-sm text-muted-foreground">Schnür ein Paket, das durch alle Stationen kommt – mit so viel von deiner Idee und so wenig Zugeständnissen wie möglich. Jede Station rechnet sofort neu, nach heutigem Stand.</p>
         </header>
 
@@ -411,7 +448,9 @@ function FixLine({ fix, gate, onFix, offers, talks }: { fix: GateFix; gate: Gate
   const [text, action] = fix.kind === 'share' ? [`Mit ${share} deiner Idee geht es ${gate.phrase} durch.`, `${share} nehmen`]
     : fix.kind === 'offer' ? [`${fix.offer.head} – ${withoutNumbers(fix.offer.label)} (−${fix.offer.cost} Punkte).`, 'Anbieten']
     : fix.kind === 'talk' ? [`${fix.talk.personName} spricht vorher mit ${withArticle(fix.talk.actorName, 'dative')}.`, 'Gespräch einplanen']
-    : fix.kind === 'package' ? [fix.chance >= 1 ? `Deine Büroleiterin findet ein Paket, das trägt (${signed(fix.score)} Punkte):` : `Deine Büroleiterin findet ein Paket mit Chance (${percent(fix.chance)} % Chance, ${signed(fix.score)} Punkte):`, 'Übernehmen']
+    // A package that carries only at a loss says so (live check, December 23, 2026: after the Union's reading the office's
+    // package stood at −19 points, under the same words as one that pays).
+    : fix.kind === 'package' ? [fix.chance >= 1 ? `Deine Büroleiterin findet ein Paket, das trägt${fix.score < 0 ? ', aber mehr kostet, als deine Idee bringt' : ''} (${signed(fix.score)} Punkte):` : `Deine Büroleiterin findet ein Paket mit Chance (${percent(fix.chance)} % Chance, ${signed(fix.score)} Punkte):`, 'Übernehmen']
     : [`Der Vorschlag deiner Büroleiterin: ${fix.label}.`, 'Übernehmen'];
   // A package of several levers reads as the cards it takes, one line each (on a phone a sentence of four concessions
   // and two talks ran over five lines).

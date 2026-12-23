@@ -366,6 +366,39 @@ describe('a package that carries, where no single lever does (persona quick chec
     expect(findCarrier(world, IDEAS.drafted, offers, talksFor(world, IDEAS.drafted))!.share).toBe(1);
   });
 
+  it('starts from the package that carried before a softer reading of a red line: the office\'s package is never worth less (December 23, 2026)', () => {
+    const idea = IDEAS.drafted;
+    const offers = offersFor(world, idea);
+    const talks = talksFor(world, idea);
+    const before = findCarrier(world, idea, offers, talks)!;
+    const reading = (factor: number): RedLineJudgement[] => [{ actor: 'CDU', line: 'Keine Wiedereinführung der Vermögensteuer', factor, reason: '', round: world.meta.round, ruleFirmness: 1, model: 'test' }];
+    const soft = boardMemo(world, idea, offers, talks, reading(0.6));
+    const worth = (levers: Levers) => soft(levers.share, levers.offers, levers.talks)!;
+    // The search's own first find under the softer line is half the idea, worth less than the package that carried before.
+    const fresh = findCarrier(world, idea, offers, talks, soft)!;
+    expect(worth(fresh).expected).toBeLessThan(worth(before).expected);
+    // From that package it keeps at least its worth, and takes back what the package now does without.
+    const seeded = findCarrier(world, idea, offers, talks, soft, before)!;
+    expect(worth(seeded).chance).toBe(1);
+    expect(worth(seeded).expected).toBeGreaterThanOrEqual(worth(before).expected);
+    expect(seeded.offers.length + seeded.talks.length).toBeLessThanOrEqual(before.offers.length + before.talks.length);
+    // A slightly harder line turns the package, which carried only just: the search mends it before it looks afresh (live
+    // check, December 23, 2026: the Union's line ×1,08; afresh the office offered half the idea at −19 points, mended it
+    // offers three quarters at +20).
+    const firmer = boardMemo(world, idea, offers, talks, reading(1.08));
+    const firm = (levers: Levers) => firmer(levers.share, levers.offers, levers.talks)!;
+    expect(firm(before).chance).toBe(0);
+    const mended = findCarrier(world, idea, offers, talks, firmer, before)!;
+    expect(firm(mended).chance).toBe(1);
+    expect(firm(mended).expected).toBeGreaterThan(firm(findCarrier(world, idea, offers, talks, firmer)!).expected);
+    // Under a hard line nothing carries, with or without the old package.
+    const hard = boardMemo(world, idea, offers, talks, reading(2));
+    expect(findCarrier(world, idea, offers, talks, hard, before)).toBeNull();
+    expect(findCarrier(world, idea, offers, talks, hard)).toBeNull();
+    // A package from another idea's cards is no start.
+    expect(findCarrier(world, idea, offers, talks, soft, { ...before, offers: ['nobody|nothing'] })).toEqual(fresh);
+  });
+
   it('the package goes in and becomes law, month by month, and every month reaches the narrator', () => {
     for (const [name, idea] of Object.entries(IDEAS)) {
       const offers = offersFor(world, idea);
