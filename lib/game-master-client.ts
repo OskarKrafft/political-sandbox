@@ -121,17 +121,6 @@ function local(state: GameState, text: string, fallback: string): GmAnswer {
   return { reading: localReading(state, text), provenance: { model: 'local', hash: requestHash('local', text) }, source: 'local', fallback };
 }
 
-/**
- * The reading of an example, which brings its own rule: the model is not
- * asked, and nothing failed, so there is no fallback to report (persona quick
- * check, December 23, 2026: three of five waits were an example being read,
- * five to twenty-five seconds each). The keyword search records what the
- * words name; the Game Master reads the player's own words.
- */
-export function exampleAnswer(state: GameState, text: string): GmAnswer {
-  return { reading: localReading(state, text), provenance: { model: 'local', hash: requestHash('local', text) }, source: 'local' };
-}
-
 /** Asks the GM to read an intent; falls back to the keyword search. */
 export async function askGameMaster(state: GameState, text: string, fetcher: typeof fetch = fetch): Promise<GmAnswer> {
   if (!(await checkGameMaster(fetcher))) return local(state, text, noModel ? failureText('no_key') : 'Der Spielserver hat nicht gesagt, ob eine KI eingerichtet ist.');

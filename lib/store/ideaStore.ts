@@ -6,13 +6,13 @@ import type { GameState } from '../types/game-state';
 import type { GmProvenance, GmReading, RuleDraft, WorldChange } from '../types/world';
 import { GameLoop } from '../game-engine/GameLoop';
 import { quickGovernment } from '../game-engine/quick-start';
-import { draftChanges } from '../game-engine/bills';
-import { readingsDue, resolveReading } from '../game-engine/game-master';
-import { nextIntentId } from '../game-engine/world/gm-records';
+import { readingsDue } from '../game-engine/game-master';
 import { choose, debriefNarration, introducePackage, knownReadings, monthNarration, narratedFeed, nextFork, startIdea, stepMonth, withJudgedAhead, withWords, type IdeaRun, type NarrationAnswer } from '../game-engine/idea';
 import { buildBoard, startValues, type Board, type Offer, type TalkCard } from '../game-engine/majority';
 import type { DailyChallenge } from '../game-engine/daily';
-import { askGameMaster, checkGameMaster, decidePersons, exampleAnswer, gameMasterAvailable, judgeDueBills, judgeLines, narrate } from '../game-master-client';
+import { askGameMaster, checkGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, judgeLines, narrate } from '../game-master-client';
+import { beginIdea, exampleAnswer, type IdeaReading } from '../game-engine/idea-start';
+import { takePreparedExample } from '../idea-prepare';
 import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { chooseSeed } from './gameStore';
 
@@ -79,16 +79,7 @@ export interface IdeaPlan {
   bill?: string;
 }
 
-export interface IdeaReading {
-  text: string;
-  summary: string;
-  note?: string;
-  level?: string;
-  gaps: string[];
-  source: 'model' | 'local';
-  /** Why the keyword search answered instead of the model. */
-  fallback?: string;
-}
+export type { IdeaReading } from '../game-engine/idea-start';
 
 interface IdeaStore {
   open: boolean;
@@ -208,24 +199,21 @@ export const useIdeaStore = create<IdeaStore>()(
         set({ ...INITIAL, open: true, pending: words, busy: example ? BUILDING : READING });
         // Let the busy state paint before the world is built.
         await new Promise(resolve => setTimeout(resolve, 20));
-        let state: GameState = quickGovernment(chooseSeed());
-        // The Game Master reads the player's own words. An example starts on its own rule at once (December 23, 2026);
-        // its rule also stands in when only the keyword search answers.
-        const answer = example ? exampleAnswer(state, words) : await askGameMaster(state, words);
-        const id = nextIntentId(state.world!);
-        state = loop.recordIntent(state, words, answer.reading, answer.provenance);
-        const intent = { id, text: words };
-        const reading: IdeaReading = { text: words, summary: answer.reading.summary, note: answer.reading.note, level: answer.reading.level, gaps: answer.reading.gaps ?? [], source: answer.source, ...(answer.fallback ? { fallback: answer.fallback } : {}) };
-        const bill = resolveReading(state, answer.reading).find(move => move.move.kind === 'bill' && move.draft);
-        const read = bill?.draft ? draftChanges(state.world!, bill.draft) : [];
-        const changes: WorldChange[] = preset && (answer.source === 'local' || !read.length) ? preset : read;
-        if (!changes.length) {
+        // The start page's example, prepared in the engine worker while the visitor read, opens at once (December 23, 2026).
+        let begun = example ? await takePreparedExample(words, preset) : null;
+        if (!begun) {
+          const state = quickGovernment(chooseSeed());
+          // The Game Master reads the player's own words. An example starts on its own rule at once (December 23, 2026);
+          // its rule also stands in when only the keyword search answers.
+          const answer = example ? exampleAnswer(state, words) : await askGameMaster(state, words);
+          begun = beginIdea(state, words, answer, preset);
+        }
+        if (begun.kind === 'unruled') {
           // The world has no rule for it: the rule smith can draft one (with a model), the run then starts on it.
-          set({ busy: null, pending: null, reading, problem: noBill(answer.reading), unruled: { state, text: words, intent, gap: (answer.reading.gaps ?? []).join(' ') || answer.reading.summary } });
+          set({ busy: null, pending: null, reading: begun.reading, problem: noBill(begun.gm), unruled: { state: begun.state, text: words, intent: begun.intent, gap: (begun.gm.gaps ?? []).join(' ') || begun.gm.summary } });
           return;
         }
-        const run = startIdea(state, words, changes, intent);
-        set({ run, reading, phase: 'routes', busy: null, pending: null, paused: false, narrations: {}, narrating: null, epilogue: null });
+        set({ run: begun.run, reading: begun.reading, phase: 'routes', busy: null, pending: null, paused: false, narrations: {}, narrating: null, epilogue: null });
       },
 
       growIdea: (draft, provenance) => {
