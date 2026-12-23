@@ -1,22 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 122) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md), [Session 119](https://github.com/OskarKrafft/political-sandbox/blob/2b5b50b780bc27eddac37aed70c10503358d56fb/docs/sessions/session_log.md), [Session 120](https://github.com/OskarKrafft/political-sandbox/blob/e4aeab53c89d8eb1638ce05fc8025674154c8cfb/docs/sessions/session_log.md), [Session 121](https://github.com/OskarKrafft/political-sandbox/blob/d905478cef7e79b61ced35b0652e559e873e040f/docs/sessions/session_log.md), [Session 122](https://github.com/OskarKrafft/political-sandbox/blob/7b477b148b0148718daa212026048798737d9d06/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 123) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md), [Session 119](https://github.com/OskarKrafft/political-sandbox/blob/2b5b50b780bc27eddac37aed70c10503358d56fb/docs/sessions/session_log.md), [Session 120](https://github.com/OskarKrafft/political-sandbox/blob/e4aeab53c89d8eb1638ce05fc8025674154c8cfb/docs/sessions/session_log.md), [Session 121](https://github.com/OskarKrafft/political-sandbox/blob/d905478cef7e79b61ced35b0652e559e873e040f/docs/sessions/session_log.md), [Session 122](https://github.com/OskarKrafft/political-sandbox/blob/7b477b148b0148718daa212026048798737d9d06/docs/sessions/session_log.md), [Session 123](https://github.com/OskarKrafft/political-sandbox/blob/06892926f48c9ca40febe618e5146e53ba70028b/docs/sessions/session_log.md).
 
 ---
-
-## Session 123: The Press Reports What Becomes of a Bill (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: G58: in the first year good and bad governing polled alike (reward test, month 12: 21.5 against 21.1 %), because the papers reported a bill's announcement but never its passage or failure.
-### Work Log
-*   `world/law-stories.ts`: `lawStory` (frame `achievement`, tone by agreement alone through `Narrative.toneRule`) and `defeatStory` (governing authors only, frame `conflict`, milder where the outlet wanted the bill), written in `decideDueStage`; model values `legislation.lawStory` 0.2, `lawToneAgreement` 0.8, `defeatStory` 0.3, `defeatTone` −0.3, `defeatToneAgreement` 0.15 (labels under Einstellungen › Medien).
-*   `press-headlines.ts`: „SPD setzt „…“ durch“, „SPD scheitert mit „…“ im Bundesrat“ (`STAGE_WHERE`), a `defeat` move with its own kickers.
-*   `briefing.ts`: a draft to a goal is forecast like a card (with law stories it lost to every forecast card and showed no forecast).
-*   Calibration: 0.45 lifted good governing by six points in the first year; three variants with the reward test over 12 months (`REWARD_TAG=cal-*`) chose 0.2 with the tone by agreement alone.
-*   Tests: `world/law-stories.test.ts` (tones by line, defeats only for governing authors, no story for an opposition failure or a statute, saturation, multi-round: a passed law lifts the SPD, a failed bill costs it); headline facts and kickers; the draft's forecast.
-### Context Handoff
-*   **Branch**: `feat/law-stories` → PR, merged on green CI.
-*   **Current State**: reward test, month 12: best 23.5, first 21.7, worst 21.0, passive 15.9 (before 21.5, 20.9, 21.1, 16.9); end 22.8, 19.2, 17.5, 11.8 (before 23.1, 19.7, 18.4, 12.8). Self-play 20/20, 0 errors; bench p50 574 ms.
-*   **Next Step**: the advisers' „heute mehrheitsfähig“ against a coalition committee that blocks the bill a month later (quick start, seed 42, card „Gemeinnütziger Wohnungsbau“); Art. 67 switch (G13); the formation reads what parties remember (G13).
 
 ## Session 124: Previews Anticipate the Pushback (December 22, 2026)
 **Status**: COMPLETED
@@ -139,3 +125,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/progress-in-view` → PR, merged on green CI.
 *   **Current State**: projections and texts only; no world field, no change to self-play or saves.
 *   **Next Step**: a persona quick check of the play-through (~$0.10); Art. 67 GG (G13); formation memory (G13); withdrawing a doomed draft (G24).
+
+## Session 133: No Dead End at the First Builder (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: Murat's quick check on PR 107 ($0.12, 6/10), finding 3: over the Union's red line the start page's wealth tax said only „Kein einzelner Hebel trägt es heute. Kombiniere Angebote – oder bring es ein: Nach einer Niederlage zeigt dir deine Büroleiterin neue Wege“ („Sieht gerade tot aus“); which combination, nobody said, and the promise was empty.
+### Work Log
+*   `majority.ts`: `carrierSteps`/`findCarrier` (beam search from the bare idea, three packages per round by the bargain search's measure, then pruned; compared with the exhaustive search on the 18 daily ideas and the model-read wealth tax, seeds 42 and 7: a carrier wherever it found one, ≤ ~140 boards); `gateFix(…, FixOptions)` with kind `package` (chance) between single levers and presets; `packageLines`; `defeatWords`. `bargains.ts`: `PackageJudgement.distance`, `Board.distance` optional.
+*   `MajorityBuilder.tsx`: the search in idle slices from the builder's start (`hooks/use-idle-steps.ts`), „sucht …“ meanwhile with the presets held back, the package as card lines with „Übernehmen“, the honest text where none carries, „0 Punkte, solange es scheitert“; none of it in the daily.
+*   Talk labels with articles (`idea.ts`, `ideaStore.ts`).
+*   Tests: engine (red line: no single lever, the carrier carries, keeps no idle lever, precedence over presets, determinism, card lines; the model-read package becomes law over months; 3 % wealth tax: none, and the defeat words at the committee and the Bundesrat); screen (the found package and its lines, „Übernehmen“ → „Trägt heute“; „sucht …“ then the honest text). Related 856/856, build, E2E 10/10. Phone check at CPU ×4: found after 1.9 s, taken, „Beschlossen nach 5 Monaten“, no errors.
+### Context Handoff
+*   **Branch**: `feat/carrying-package` → PR, merged on green CI.
+*   **Current State**: projections and UI; no world field, no change to self-play or saves.
+*   **Next Step**: the quick check's findings 1 and 2 (waits and interruptions: the start page's vote, the idea reading, the grey screen before the next idea); the daily's best counts three concessions, the builder allows four (G49); Art. 67 GG (G13); withdrawing a doomed draft (G24).
