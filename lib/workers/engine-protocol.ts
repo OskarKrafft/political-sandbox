@@ -8,6 +8,7 @@ import type { WorldChange } from '../types/world';
 import type { Recommendation } from '../game-engine/briefing';
 import type { adviserMoves, DelegationPolicy } from '../game-engine/delegation';
 import type { IdeaStart } from '../game-engine/idea-start';
+import type { IdeaRun } from '../game-engine/idea';
 import type { BargainSearch } from '../game-engine/bargains';
 
 type Moves = ReturnType<typeof adviserMoves>;
@@ -16,12 +17,15 @@ export type EngineRequest =
   | { id: number; kind: 'recommendations'; state: GameState; limit: number }
   | { id: number; kind: 'moves'; state: GameState; policy: DelegationPolicy }
   /** An example's start on a fresh government, and the default deal it was negotiated with. */
-  | { id: number; kind: 'example'; seed: number; text: string; changes: WorldChange[] };
+  | { id: number; kind: 'example'; seed: number; text: string; changes: WorldChange[] }
+  /** The day's challenge by its number (`dailyStart`), with the default deal and the searches behind its offers. */
+  | { id: number; kind: 'daily'; number: number };
 
 export type EngineResponse =
   | { id: number; ok: true; kind: 'recommendations'; value: Recommendation[] }
   | { id: number; ok: true; kind: 'moves'; value: Moves }
   | { id: number; ok: true; kind: 'example'; value: PreparedExample }
+  | { id: number; ok: true; kind: 'daily'; value: PreparedDaily }
   | { id: number; ok: false; error: string };
 
 /**
@@ -31,6 +35,13 @@ export type EngineResponse =
  */
 export interface PreparedExample {
   start: IdeaStart;
+  deal: CoalitionAgreement;
+  searches: [string, BargainSearch][];
+}
+
+/** The day's challenge as the worker prepared it: its run, the deal and the searches, as for an example. */
+export interface PreparedDaily {
+  run: IdeaRun;
   deal: CoalitionAgreement;
   searches: [string, BargainSearch][];
 }

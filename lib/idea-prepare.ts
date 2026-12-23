@@ -1,6 +1,6 @@
 /**
- * The start page's example, prepared off the screen's thread while the
- * visitor reads (December 23, 2026; UI layer). „Hol sie dir“ used to build a
+ * The start page's example and the day's challenge, prepared off the screen's
+ * thread while the visitor reads (December 23, 2026; UI layer). „Hol sie dir“ used to build a
  * government and play the idea's first routes on the screen's thread: about
  * three seconds of a frozen phone before the builder. The engine worker now
  * does it ahead with the very same functions (`exampleStart`), and the tap
@@ -12,6 +12,7 @@
  */
 import type { WorldChange } from './types/world';
 import type { IdeaStart } from './game-engine/idea-start';
+import type { IdeaRun } from './game-engine/idea';
 import { adoptQuickGovernmentDeal, prepareQuickGovernment } from './game-engine/quick-start';
 import { adoptBargainSearches } from './game-engine/bargains';
 import { askEngine, engineWorkerAvailable, engineWorkerReady } from './engine-worker';
@@ -86,8 +87,49 @@ export async function takePreparedExample(text: string, changes: WorldChange[]):
   return value;
 }
 
+/** The day's challenge, prepared after the example (the main door gets the worker first). */
+let daily: { number: number; settled: boolean; value: IdeaRun | null } | null = null;
+
+/**
+ * Prepares the day's challenge in the engine worker, for a start page with
+ * time to spare (December 23, 2026: the tap on the day's sheet froze a slow
+ * phone for about two seconds). It waits for an example in flight. Without a
+ * worker nothing happens: the tap computes it, as before.
+ */
+export function prepareDaily(number: number): void {
+  if (daily?.number === number || !engineWorkerAvailable()) return;
+  const entry: { number: number; settled: boolean; value: IdeaRun | null } = { number, settled: false, value: null };
+  daily = entry;
+  const before = current && !current.settled ? current.promise : Promise.resolve(null);
+  void before
+    .catch(() => null)
+    .then(() => askEngine({ kind: 'daily', number }))
+    .then(answer => {
+      if (!answer?.ok || answer.kind !== 'daily') return null;
+      const { run, deal, searches } = answer.value;
+      adoptQuickGovernmentDeal(deal);
+      adoptBargainSearches(run.state.world!, searches);
+      return run;
+    })
+    .catch(() => null)
+    .then(value => { entry.settled = true; entry.value = value; });
+}
+
+/**
+ * The day's challenge as the worker prepared it, or null: none prepared, not
+ * finished yet, or failed (the tap computes it then; waiting would be no
+ * sooner). Taken once.
+ */
+export function takePreparedDaily(number: number): IdeaRun | null {
+  const entry = daily;
+  if (!entry || entry.number !== number || !entry.settled || !entry.value) return null;
+  daily = null;
+  return entry.value;
+}
+
 /** Forgets what was prepared (tests). */
 export function resetPreparedExamples(): void {
   current = null;
   waiting = null;
+  daily = null;
 }

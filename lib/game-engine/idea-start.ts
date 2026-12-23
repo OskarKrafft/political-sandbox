@@ -16,6 +16,7 @@ import { draftChanges } from './bills';
 import { localReading, resolveReading } from './game-master';
 import { startIdea, type IdeaRun } from './idea';
 import { quickGovernment } from './quick-start';
+import type { DailyChallenge } from './daily';
 import { nextIntentId } from './world/gm-records';
 import { requestHash } from '../modules/game-master';
 
@@ -78,4 +79,14 @@ export function beginIdea(state: GameState, words: string, answer: IdeaAnswer, p
 export function exampleStart(seed: number, words: string, changes: WorldChange[]): IdeaStart {
   const state = quickGovernment(seed);
   return beginIdea(state, words, exampleAnswer(state, words), changes);
+}
+
+/**
+ * The day's challenge on its own world (December 13, 2026): the same government
+ * and idea for everyone, no model asked. The idea store starts it on a tap, and
+ * the engine worker prepares it while the start page is idle (December 23,
+ * 2026: the tap froze a slow phone for about two seconds).
+ */
+export function dailyStart(challenge: DailyChallenge): IdeaRun {
+  return startIdea(quickGovernment(challenge.seed), challenge.idea.text, challenge.idea.changes);
 }
