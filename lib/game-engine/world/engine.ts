@@ -33,7 +33,7 @@ import { withArticle } from './party-names';
 import { geoVariables } from './geopolitics';
 import { addIssue } from './grown-issues';
 import { ORGANISATIONS_SINCE } from './organisations';
-import { HOME_OWNERS, HOUSING_SINCE, OWNER_LABELS } from './housing';
+import { HOME_OWNERS, HOUSING_SINCE, OWNER_LABELS, OWNERSHIP_SINCE } from './housing';
 
 export interface ScenarioDefinition {
   id: string;
@@ -144,6 +144,11 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   if ((start.model ?? 1) < ORGANISATIONS_SINCE) {
     for (const group of actorsOfKind(world, 'interest_group')) delete group.organisation;
     delete world.assumptions.membership_power;
+  }
+  // Before homes changed owner and tenants had a say, there was no rule for either.
+  if ((start.model ?? 1) < OWNERSHIP_SINCE) {
+    for (const institution of Object.values(world.institutions)) if (institution.transfer || institution.participation) delete world.institutions[institution.id];
+    delete world.assumptions.tenant_say;
   }
   // Before homes were a stock, a housing programme's effect phased in like any other rule's.
   if ((start.model ?? 1) < HOUSING_SINCE) {
@@ -373,6 +378,10 @@ function defineHousing(world: World, setup: HousingSetup) {
   stock('building', 'Geförderte Wohnungen im Bau', 0);
   stock('completed', 'Geförderte Wohnungen, seit dem Start fertig', 0);
   stock('occupied', 'Geförderte Wohnungen, seit dem Start bezogen', 0);
+  if (Object.values(world.institutions).some(institution => institution.transfer)) {
+    stock('bought', 'Wohnungen, seit dem Start von der öffentlichen Hand gekauft', 0);
+    stock('sold', 'Wohnungen, seit dem Start von der öffentlichen Hand verkauft', 0);
+  }
 }
 
 /** Greenhouse gas emissions at the start (October 28): each sector at its starting rate, the year's account so far, the projection. */

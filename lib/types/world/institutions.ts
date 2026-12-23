@@ -6,7 +6,7 @@
 import type { DecisionRule } from './procedures';
 import type { AssumptionId, InstitutionId, IssueId } from './core';
 import type { EmissionsEffect } from './emissions';
-import type { HousingDelivery } from './housing';
+import type { HousingDelivery, HousingTransfer, ParticipationRight } from './housing';
 
 export type LegalLevel =
   | 'party_statute'
@@ -84,7 +84,7 @@ export interface RevenueEffect {
   factors?: EffectFactor[];
   /** Households who bear the tax (a distribution channel). */
   channel?: string;
-  /** Revenue from enforcing existing law rather than from a higher tax (parties do not count it as a tax increase). */
+  /** Revenue that is no higher tax, from enforcing existing law or from selling property (parties do not count it as a tax increase). */
   enforcement?: boolean;
 }
 
@@ -176,6 +176,10 @@ export interface Institution {
   emissions?: EmissionsEffect[];
   /** The rule's money builds homes (L10, T2); absent: its effect phases in over the implementation lag, as in older saves. */
   delivery?: HousingDelivery;
+  /** Homes change owner by this rule (L10, T2). */
+  transfer?: HousingTransfer;
+  /** The rule gives people a say where they live (L10, T2). */
+  participation?: ParticipationRight;
   /** Constitutional limits the court enforces. */
   review?: ReviewRule[];
   history: InstitutionChange[];

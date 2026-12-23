@@ -8,6 +8,7 @@ import {
 } from '@/lib/game-engine/world/fiscal';
 import { formatRate, mandateInForce } from '@/lib/game-engine/world/monetary';
 import { HOME_OWNERS, OWNER_LABELS } from '@/lib/game-engine/world/housing';
+import { groupSay } from '@/lib/game-engine/world/organisations';
 import { DEFENCE_ESCAPE, euDeficit, hasEuRules } from '@/lib/game-engine/world/eu-fiscal';
 import { AlertTriangle, CheckCircle2, Landmark, TrendingUp, Users } from 'lucide-react';
 import { Sparkline } from '@/components/cockpit/KpiStrip';
@@ -76,6 +77,8 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
   const history = world.history;
   const first = (id: string) => history[id]?.[0] ?? v[id];
   const year = calendarYear(world);
+  const tenants = world.actors.mieterbund?.organisation;
+  const tenantSay = tenants ? groupSay(world, 'mieterbund') : null;
   const lines = world.fiscal?.lines ?? [];
   const programmes = useMemo(() => programmeBudget(world, institution => institution.effective, v['macro.gdp'], worldAssumptions(world)), [world, v]);
   const projection = useMemo(() => projectBudget(world, monthsToNextBudgetYear(world)), [world]);
@@ -184,6 +187,8 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
             <Tile label="Mit bezahlbarer Bindung" value={millions(v['housing.bound'])} start={millions(v['reference.housing.bound'])} hint="Sozialwohnungen Ende 2024; läuft eine Bindung aus, bleibt die Wohnung stehen, aber ihre Miete steigt auf Marktniveau" />
           </div>
           {v['housing.completed'] + v['housing.building'] > 0.05 && <p className="text-xs mt-2">Aus neuen Mitteln: {v['housing.completed'] > 0.05 ? `${thousands(v['housing.completed'])} fertig, davon ${thousands(v['housing.occupied'])} bezogen; ${thousands(v['housing.building'])} im Bau.` : `${thousands(v['housing.building'])} im Bau, noch keine fertig.`}</p>}
+          {(v['housing.bought'] ?? 0) + (v['housing.sold'] ?? 0) > 0.05 && <p className="text-xs mt-2">Eigentümer gewechselt: {thousands(v['housing.bought'])} von der öffentlichen Hand gekauft, {thousands(v['housing.sold'])} von ihr verkauft.</p>}
+          {tenants && tenantSay && <p className="text-xs mt-2">Mieterräte gibt es in {millions(tenantSay.homes)} Wohnungen{tenantSay.level < 0.995 ? `, mit ${Math.round(tenantSay.level * 100)} % der vollen Rechte` : ''}. Der Mieterbund hat {millions(v['organisation.members.mieterbund'])} Mitgliedshaushalte; beim Start waren es {millions(tenants.members)}.</p>}
         </div>
       )}
 

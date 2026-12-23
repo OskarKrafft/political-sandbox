@@ -89,6 +89,18 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // L10, T2 (December 23, 2026): whether a say in one's home builds organised power, or replaces it, is contested.
+      id: 'tenant_say',
+      question: 'Was bringen Mieterräte der Organisation der Mieterinnen und Mieter?',
+      usedBy: ['organisations'],
+      defaultOption: 'partly',
+      options: [
+        { id: 'token', label: 'Nichts', value: 0, rationale: 'Die Räte sind Beteiligung ohne Macht: Sie binden Engagierte in die Verwaltung ein, statt sie zu organisieren.', sources: ['Arnstein (1969): A Ladder of Citizen Participation'] },
+        { id: 'partly', label: 'Einiges', value: 0.5, rationale: 'Räte kennen ihre Nachbarschaft und senken die Schwelle, sich zu organisieren; wie weit, hängt an den Aktiven vor Ort.', sources: ['Autorenschätzung zwischen beiden Positionen'] },
+        { id: 'strong', label: 'Viel', value: 1, rationale: 'Wer mitentscheidet, erlebt, dass Organisation etwas bewirkt; Rechte geben Verbänden Zugang, wie Betriebsräte den Gewerkschaften.', sources: ['Rogers und Streeck (1995): Works Councils', 'Wright (2010): Envisioning Real Utopias'] },
+      ],
+    },
+    {
       id: 'rent_control_supply',
       question: 'Bremst strengere Mietregulierung den Wohnungsneubau?',
       usedBy: ['problems'],
