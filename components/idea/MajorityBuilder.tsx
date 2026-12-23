@@ -12,6 +12,7 @@ import { percent } from '@/lib/game-engine/daily';
 import { withArticle } from '@/lib/game-engine/world/party-names';
 import { MAX_TALKS, SHARES, bestBoardSteps, boardMemo, carrierSteps, defeatWords, gateFix, leverEffect, maxOffers, offersFor, officePackages, packageLines, readingNotes, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type LeverEffect, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
 import { useIdleSteps } from '@/hooks/use-idle-steps';
+import { searchDailyBest } from '@/lib/idea-prepare';
 
 /**
  * The majority builder (December 13, 2026): the routes phase as a puzzle the
@@ -101,11 +102,14 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
     : searching ? 'Deine Büroleiterin sucht ein Paket, das trägt …'
     : board?.failsAt ? `Deine Büroleiterin findet heute kein Paket, das trägt. ${defeatWords(board.failsAt)} Oder versuch eine andere Idee.` : '';
   const applyFix = (levers: Levers) => { setShare(levers.share); setChosen(levers.offers); setChosenTalks(levers.talks); };
-  // Only the daily's result compares with the best package. Its search (seconds of boards for the wealth tax) runs in
-  // small slices while the player builds, so "Einbringen" no longer freezes a phone (persona run, December 22).
+  // Only the day's first package compares with the best package, on the result card. The engine worker searches it
+  // while the player builds, and nothing waits for it (December 23, 2026: on five of eighteen days the search takes
+  // seconds on a phone, and "Einbringen" finished it here). Without a worker it runs here in small slices (persona run,
+  // December 22), and "Einbringen" finishes the rest.
+  const firstOfDay = useIdeaStore(store => !!store.daily && !store.plan);
   const search = useRef<{ steps: Generator<void, Board | null, void>; done: boolean; value: Board | null } | null>(null);
   useEffect(() => {
-    if (!daily) { search.current = null; return; }
+    if (!daily || !firstOfDay || searchDailyBest(daily.number)) { search.current = null; return; }
     const entry = { steps: bestBoardSteps(world, idea, offers, talks), done: false, value: null as Board | null };
     search.current = entry;
     let timer: ReturnType<typeof setTimeout>;
@@ -119,7 +123,7 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
     };
     timer = setTimeout(slice, 0);
     return () => clearTimeout(timer);
-  }, [daily, world, idea, offers, talks]);
+  }, [daily, firstOfDay, world, idea, offers, talks]);
   const finishBest = (): Board | null => {
     const entry = search.current;
     if (!entry) return null;
