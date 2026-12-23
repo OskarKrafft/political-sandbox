@@ -269,4 +269,4 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 ### Context Handoff
 *   **Branch**: `feat/three-paths` → PR, merge on green CI after PR 153.
 *   **Current State**: T1–T4 done; the rent law stays blocked on every housing path at the default assumptions.
-*   **Next Step**: T5, worker representation, with members and a fund for employers and unions, as described in `now.md`.
+*   **Next Step**: T5, worker representation: a law that changes how unions and employers organise, as described in `now.md`.
