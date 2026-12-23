@@ -1,5 +1,11 @@
 # Changelog
 
+## Mehr Vielfalt in Gesichtern und Szenen (23. Dez. 2026)
+
+- **Warum:** Oskar: „ein bisschen mehr Diversität wäre vielleicht ganz cool … nicht übertrieben“. Von 96 Gesichtern waren eines schwarz und eines ostasiatisch, in den Sälen sah man fast nur graue und blonde Hinterköpfe.
+- **Gebaut:** 15 Porträts neu (SPD 5, Union 4, Grüne 3, Linke 3), in Ämtern wie beim Nachwuchs, darunter die Fraktionsvorsitzende der Grünen, der Arbeitsminister und die Entwicklungsministerin; auch ein Kopftuch und ein Hörgerät. Etwa drei von zehn Gesichtern haben damit Wurzeln außerhalb Deutschlands, wie im Land selbst. Sechs Szenen neu: Wahlabend, Koalitionsverhandlung, Pressekonferenz, Bürgeramt, Kabinett, Parteitag. Namen, Lebensläufe und Werte bleiben, laufende Spiele zeigen die neuen Gesichter sofort.
+- **Entschieden (Lead):** Ein deutscher Name sagt nichts über ein Gesicht, darum keine Umbenennungen. Die AfD-Porträts bleiben, wie sie sind. Der Anteil steht als Regel in `scripts/images/cast.py`; der Prompt des Parteitagsbilds liegt jetzt bei den Szenen (`events/parteitag`).
+
 ## Das Team zum Anfassen (23. Dez. 2026)
 
 - **Warum:** Oskars Richtung („kreativere und interaktivere darstellungen … mit effekten“), nach Startseite, Lage, Monatsbilanz und Vorhaben. Die Ämter waren eine Liste von Kacheln; auf dem Handy fast 3.000 Pixel lang, und wer jemanden antippte, landete weit unter dem Team. Umbesetzen hieß, in einem Dialog aus einer Liste zu wählen, ohne die anderen zu sehen.

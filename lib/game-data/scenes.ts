@@ -48,7 +48,7 @@ const ALT: Record<SceneKey, string> = {
   wohnungsbau: 'Eine Baustelle für Sozialwohnungen mit Kränen und Gerüsten in einer deutschen Stadt',
   klima: 'Windräder und ein Solarpark auf Feldern in Norddeutschland, ein Dorf mit Kirchturm am Horizont',
   wirtschaft: 'Eine Fabrikhalle, in der Wärmepumpen montiert werden, von einer Galerie aus gesehen',
-  sozialpolitik: 'Wartende in einem Bürgeramt, darunter eine Mutter mit Kinderwagen und ein Rentner mit Stock',
+  sozialpolitik: 'Wartende in einem Bürgeramt, darunter eine Frau mit Kinderwagen, ein Mann im Rollstuhl und ein Rentner mit Stock',
   sicherheit: 'Bundespolizei auf Streife in einer großen Bahnhofshalle am Abend, Reisende ziehen vorbei',
   europa: 'Der Plenarsaal des Europäischen Parlaments von oben, blaue Sitzreihen im Halbrund',
   landtag: 'Der Plenarsaal eines Landtags mit Holzvertäfelung und hohen Fenstern',

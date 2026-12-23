@@ -144,3 +144,13 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/tangible-team` → PR, merged on green CI.
 *   **Current State**: looked at on 390 and 360 px and desktop, in month 10, month 41 and in opposition.
 *   **Next Step**: the owner's reaction (`now.md`, *More tangible screens*).
+
+## Session 141: More Diverse Faces and Scenes (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: The owner's note: the pictures are a little too uniform; more diversity, not overdone.
+### Work Log
+*   Counted the cast (96 faces: one Black, one East Asian). Fifteen new portraits and six new scenes with the existing scripts; looks in `cast.py`, prompts in `generate-scenes.py` (`CROWD`, `events/parteitag`).
+### Context Handoff
+*   **Branch**: `feat/diverse-faces` → PR, merged on green CI.
+*   **Current State**: pictures only; names, biographies, values and saves unchanged.
+*   **Next Step**: the owner's reaction; Kalender and Presse to handle (`now.md`, *More tangible screens*).
