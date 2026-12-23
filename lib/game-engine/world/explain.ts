@@ -4,6 +4,7 @@
  */
 
 import type { Driver, MetricExplanation, World } from '@/lib/types/world';
+import { problemUnits } from './housing';
 
 /** Assumptions that scale a driver directly; the mechanics declare them in their contracts. */
 const DRIVER_ASSUMPTIONS: Record<string, string[]> = {
@@ -39,7 +40,7 @@ export function driverAssumptions(world: World, driverId: string): DriverAssumpt
     for (const institution of Object.values(world.institutions)) {
       for (const effect of institution.problemEffects) {
         if (effect.issue !== issue || !effect.assumption) continue;
-        const active = Math.abs(institution.effective[effect.parameter] - institution.parameterDefinitions[effect.parameter].reference) > 1e-9;
+        const active = Math.abs(problemUnits(world, institution, effect.parameter).active) > 1e-9;
         if (active) ids.add(effect.assumption);
       }
     }

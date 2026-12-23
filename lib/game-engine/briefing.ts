@@ -50,6 +50,7 @@ import { model } from './world/settings';
 import { exitLine } from './world/coalition-mood';
 import { listed } from '../text/list';
 import { narrationFact } from '../modules/game-master';
+import { deliveryFullRound, isDelivery } from './world/housing';
 import { lawEffectLines, lawsTakingEffect, lawTiming, weightiestLines } from './law-effects';
 import { parameterChangeText } from './world/changes';
 
@@ -427,6 +428,8 @@ function takingLines(world: World, round: number): { lines: ReportLine[]; rules:
   const lines: ReportLine[] = [];
   const rules = new Set<string>();
   for (const effects of lawsTakingEffect(world)) {
+    // Money for homes builds before anything works: the month report says how far, from the first project on.
+    const building = !!effects.building && effects.building.funded > 0;
     if (effects.enactedRound >= round - 1 && effects.progress < 1e-9) continue;
     const done = effects.progress >= 1 - 1e-9;
     if (done && effects.fullRound !== round) continue;
@@ -434,10 +437,11 @@ function takingLines(world: World, round: number): { lines: ReportLine[]; rules:
     // The largest budget and the household group most affected, as Lage's card picks them; a law without money
     // effects names its weightiest other effect once it works in full (while it phases in, only money says „jetzt“).
     const all = lawEffectLines(effects);
-    const money = weightiestLines(all.filter(line => line.kind === 'budget' || line.kind === 'households'), 2);
+    const money = weightiestLines(all.filter(line => line.kind === 'budget' || line.kind === 'households' || line.kind === 'homes'), 2);
     const named = money.length || !done ? money : all.slice(0, 1);
     // „Bundeshaushalt kostet jetzt 23 Mrd. € von 96 Mrd. € im Jahr“; in full, what it does.
-    const said = started ? named.map(line => {
+    const said = started || building ? named.map(line => {
+      if (line.kind === 'homes' && line.now !== undefined) return `${line.label}: ${line.now}`;
       const verb = line.text.match(/^(kostet|bringt) (.+)$/);
       if (line.now === undefined) return verb ? `${line.label} ${line.text}` : `${line.label}: ${line.text}`;
       return verb ? `${line.label} ${verb[1]} jetzt ${line.now} von ${verb[2]}` : `${line.label}: jetzt ${line.now} von ${line.text}`;
@@ -446,7 +450,7 @@ function takingLines(world: World, round: number): { lines: ReportLine[]; rules:
     if (done) for (const rule of effects.rules) rules.add(`${rule.institution}.${rule.parameter}`);
     lines.push({
       tone: 'neutral', bill: effects.title,
-      text: done ? `Wirkt jetzt voll: ${effects.title}` : started ? `Wirkt zu ${Math.round(effects.progress * 100)} %: ${effects.title}` : `Wirkt noch nicht: ${effects.title}`,
+      text: done ? `Wirkt jetzt voll: ${effects.title}` : started ? `Wirkt zu ${Math.round(effects.progress * 100)} %: ${effects.title}` : building ? `Im Bau: ${effects.title}` : `Wirkt noch nicht: ${effects.title}`,
       detail: [said.length ? `${said.join('; ')}.` : '', done ? '' : `Voll ab ${monthLabel(world, effects.fullRound)}.`, timing.waiting ?? '']
         .filter(Boolean).join(' '),
     });
@@ -459,7 +463,10 @@ function inForceLines(world: World, round: number, except: Set<string> = new Set
   for (const institution of Object.values(world.institutions)) {
     for (const [parameter, ramp] of Object.entries(institution.ramps)) {
       if (Math.abs(ramp.to - ramp.from) < 1e-9 || except.has(`${institution.id}.${parameter}`)) continue;
-      const complete = institution.implementationLag <= 0 ? ramp.startRound === round : round - ramp.startRound === institution.implementationLag;
+      const building = isDelivery(world, institution, parameter);
+      // How long homes stay bound says nothing on its own.
+      if (building && institution.delivery!.parameter !== parameter) continue;
+      const complete = building ? deliveryFullRound(world, institution) === round : institution.implementationLag <= 0 ? ramp.startRound === round : round - ramp.startRound === institution.implementationLag;
       if (!complete) continue;
       const definition = institution.parameterDefinitions[parameter];
       // What changed, in words with the numbers on tap („Umstellungstempo deutlich niedriger (0,7 → 0,45, Index 0–1)“);

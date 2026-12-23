@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import type { WorldChange } from '../types/world';
+import type { Proposal, World, WorldChange } from '../types/world';
 import type { GameState } from '../types/game-state';
 import { GameLoop } from './GameLoop';
 import { quickGovernment } from './quick-start';
@@ -9,7 +9,9 @@ import { lagWords, lawEffectLines, lawEffects, lawsTakingEffect, lawTiming, prob
 import { draftChanges } from './bills';
 import { monthLabel } from './world/fiscal';
 import { applyChange } from './world/changes';
-import { nextElectionRound } from './Campaign';
+import { nextElectionRound, roundDate } from './Campaign';
+import { enactChanges, stepWorld } from './world/engine';
+import { governmentState } from './test-helpers';
 import { monthReport } from './briefing';
 
 const WEALTH_TAX: WorldChange[] = [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
@@ -196,5 +198,62 @@ describe('what a package would do, before it is chosen', () => {
     // Decided at the usual pace only a year before the election, it would still be phasing in when people vote.
     const late = election - world.meta.round - 6;
     expect(projectedTiming(world, projected, late, election).afterElection).toBe(true);
+  });
+});
+
+describe('a law that builds homes (L10, T2)', () => {
+  const start = (): World => {
+    const budget = enactChanges(governmentState(2, 4).world!, [{ kind: 'set_parameter', institution: 'budget_law', parameter: 'enactedForYear', value: 2030 }], { id: 'budget', title: 'Haushalt' }).world;
+    return stepWorld(budget);
+  };
+  const law = (world: World, bnPerYear: number): World => {
+    const changes: WorldChange[] = [{ kind: 'set_parameter', institution: 'public_housing', parameter: 'bnPerYear', value: bnPerYear }];
+    const next = enactChanges(world, changes, { id: 'homes', title: 'Wohnungsbau' }).world;
+    const sourceLogId = next.institutions.public_housing.history.at(-1)!.sourceLogId;
+    const bill = { id: 'bill:homes', title: 'Wohnungsbau', author: next.meta.player, changes, status: 'enacted', record: [{ round: next.meta.round }], createdRound: next.meta.round, sourceLogId } as unknown as Proposal;
+    return { ...next, proposals: [...(next.proposals ?? []), bill] };
+  };
+  const bill = (world: World) => world.proposals!.find(proposal => proposal.id === 'bill:homes')!;
+  const homes = (world: World) => lawEffectLines(lawEffects(world, bill(world))!).find(line => line.kind === 'homes')!;
+
+  it('promises homes a year before the vote, and fewer per euro beyond what builders can add', () => {
+    const lines = (value: number) => lawEffectLines(projectedEffects(start(), [{ kind: 'set_parameter', institution: 'public_housing', parameter: 'bnPerYear', value }])!);
+    expect(lines(4).find(line => line.kind === 'homes')).toMatchObject({ label: 'Neue bezahlbare Wohnungen', text: '40.000 im Jahr', tone: 'gain' });
+    expect(lines(20).find(line => line.kind === 'homes')!.text).toBe('125.000 im Jahr');
+    expect(weightiestLines(lines(4)).map(line => line.kind)).toContain('homes');
+  });
+
+  it('says month by month what is funded, finished and lived in, and claims no effect before a home stands (multi-round)', () => {
+    let world = law(start(), 4);
+    let started = 0;
+    for (let month = 1; month <= 20; month++) {
+      world = stepWorld(world);
+      const effects = lawEffects(world, bill(world))!;
+      const line = homes(world);
+      const { funded, building, completed } = effects.building!;
+      expect(funded).toBeCloseTo(building + completed, 9);
+      if (month < 18) {
+        started = month;
+        expect(effects.progress).toBe(0);
+        expect(line.now).toMatch(/^[\d.]+ im Bau$/);
+        expect(lawTiming(world, effects, 50).text).toBe('Gebaut wird schon, die ersten Wohnungen sind im Oktober 2026 fertig');
+        // The money flows already; the problem has not eased yet.
+        expect(effects.now!.federal!).toBeLessThan(0);
+        expect(effects.now!.problems.every(problem => Math.abs(problem.push) < 1e-9)).toBe(true);
+      } else {
+        expect(effects.progress).toBe(1);
+        expect(line.now).toMatch(/^[\d.]+ fertig, [\d.]+ im Bau$/);
+      }
+    }
+    expect(started).toBe(17);
+  });
+
+  it('reports a building site in the month report, not a law that does nothing', () => {
+    let world = law(start(), 4);
+    for (let month = 0; month < 5; month++) world = stepWorld(world);
+    const state = { ...governmentState(2, 4), world, round: roundDate(world.meta.round) };
+    const line = monthReport(state)!.taking!.find(entry => entry.bill === 'Wohnungsbau')!;
+    expect(line.text).toBe('Im Bau: Wohnungsbau');
+    expect(line.detail).toContain('Neue bezahlbare Wohnungen: 17.000 im Bau');
   });
 });

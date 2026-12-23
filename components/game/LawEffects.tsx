@@ -26,7 +26,7 @@ export function LawEffectsPanel({ world, effects, electionRound, compact = false
     <section aria-label={compact ? `Dein Gesetz wirkt: ${effects.title}` : 'Was dein Gesetz bewirkt'} className={cn('rounded-2xl border border-border bg-card p-4 sm:p-5', className)}>
       {compact
         ? <>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">{effects.progress >= 1 - 1e-9 ? 'Dein Gesetz wirkt jetzt voll' : 'Dein Gesetz wirkt'}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">{effects.progress >= 1 - 1e-9 ? 'Dein Gesetz wirkt jetzt voll' : effects.building && effects.progress < 1e-9 ? 'Dein Gesetz wird umgesetzt' : 'Dein Gesetz wirkt'}</p>
             <p className="mt-1 line-clamp-2 font-serif text-[17px] leading-snug">„{effects.title}“</p>
           </>
         : <h2 className="font-display text-lg font-semibold">Was dein Gesetz bewirkt</h2>}

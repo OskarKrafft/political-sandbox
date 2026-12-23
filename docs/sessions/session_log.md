@@ -184,3 +184,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/organised-power` → PR, merge on green CI after PR 145.
 *   **Current State**: T1 done; L10 itself is open (G60). The player reads it only in a campaign's text and the new assumption.
 *   **Next Step**: T2 as described in `now.md`.
+
+## Session 170: Money Becomes Homes (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: T2, first part (L10): homes as a stock by owner, starting from a failing multi-round test.
+### Work Log
+*   PR 146 (T1) merged on green CI.
+*   `world/housing.ts`: the `housing` mechanic (phase 11), `problemUnits` for every reader of a rule's problem effect, `housingProgress`, `hastenProjects` for a minister who pushes implementation; `bindingYears`; the assumption `construction_capacity`.
+*   `law-effects.ts`: homes a year before the vote; under construction, finished and still bound afterwards. No effect is claimed before a home stands.
+*   Analyse › Haushalte: rented homes in Germany by owner, with the note that the model knows no single city.
+### Context Handoff
+*   **Branch**: `feat/housing-stock` → PR, merge on green CI.
+*   **Current State**: T2 half done; sources and estimates are named in the changelog.
+*   **Next Step**: T2, second part, as described in `now.md`.
