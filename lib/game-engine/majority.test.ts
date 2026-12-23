@@ -4,7 +4,7 @@ import type { WorldChange } from '../types/world';
 import { quickGovernment } from './quick-start';
 import { choose, introducePackage, nextFork, startIdea, stepMonth, type IdeaRun } from './idea';
 import { coalitionChance, dayForm, decideStage, draftProposal, previewActs, procedureFor, withProcedure, withReactions, yesChance } from './world/legislation';
-import { MAX_TALKS, NO_EFFECT, TALK_COST, bestBoard, boardMemo, buildBoard, enactedShare, gateFix, leverEffect, maxOffers, offersFor, officePackages, scorePackage, shareLabel, startValues, talksFor, toggleOffer, type Board } from './majority';
+import { MAX_TALKS, NO_EFFECT, SHARES, TALK_COST, bestBoard, boardMemo, buildBoard, defeatWords, enactedShare, findCarrier, gateFix, leverEffect, maxOffers, offersFor, officePackages, packageLines, scorePackage, shareLabel, startValues, talksFor, toggleOffer, type Board, type Levers } from './majority';
 import { splitNumbers, withoutNumbers } from '../text/model-numbers';
 import { dailyChallenge, dailyNumber, gateMarks, percent, shareText, streakOf } from './daily';
 import { DAILY_IDEAS } from '../game-data/daily-challenges';
@@ -298,9 +298,91 @@ describe('what carries a package through the gate where it fails (persona run, D
     expect(pure.failsAt?.kind).toBe('coalition');
     expect(gateFix(world, WEALTH_TAX, pure, { share: 1, offers: [], talks: [] }, offers, talks)).toBeNull();
     const packages = officePackages(startIdea(state, 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX), offers);
-    const fix = gateFix(world, WEALTH_TAX, pure, { share: 1, offers: [], talks: [] }, offers, talks, packages)!;
+    const fix = gateFix(world, WEALTH_TAX, pure, { share: 1, offers: [], talks: [] }, offers, talks, { presets: packages })!;
     expect(fix).toMatchObject({ kind: 'preset', label: expect.stringMatching(/^Tausch:/) });
     expect(throughGate(WEALTH_TAX, fix, pure.failsAt!.stage).gate.verdict).not.toBe('fail');
+  });
+});
+
+describe('a package that carries, where no single lever does (persona quick check, December 23, 2026)', () => {
+  const state = quickGovernment(42);
+  const world = state.world!;
+  const tax = (parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution: 'wealth_tax', parameter, value });
+  // The start page's wealth tax, and as the Game Master read it on the persona's phone (a lower allowance, less relief for business assets).
+  const IDEAS: Record<string, WorldChange[]> = { drafted: [tax('ratePct', 1)], read: [tax('ratePct', 0.75), tax('exemptionMEur', 1), tax('businessRelief', 0.3)] };
+  const bare: Levers = { share: 1, offers: [], talks: [] };
+  const lessOf = (levers: Levers): Levers[] => [
+    ...levers.offers.map(id => ({ ...levers, offers: levers.offers.filter(other => other !== id) })),
+    ...levers.talks.map(id => ({ ...levers, talks: levers.talks.filter(other => other !== id) })),
+    ...(levers.share < 1 ? [{ ...levers, share: SHARES[SHARES.indexOf(levers.share) - 1] }] : []),
+  ];
+
+  it('over the Union\'s red line: finds one, keeps no lever it can do without, and the gate offers it before the office\'s packages', () => {
+    for (const [name, idea] of Object.entries(IDEAS)) {
+      const offers = offersFor(world, idea);
+      const talks = talksFor(world, idea);
+      const boardOf = boardMemo(world, idea, offers, talks);
+      const pure = boardOf(1, [])!;
+      expect(pure.failsAt?.kind, name).toBe('coalition');
+      expect(gateFix(world, idea, pure, bare, offers, talks, { boardOf }), name).toBeNull();
+      const carrier = findCarrier(world, idea, offers, talks, boardOf)!;
+      const board = boardOf(carrier.share, carrier.offers, carrier.talks)!;
+      expect(board.failsAt, name).toBeNull();
+      expect(board.chance, name).toBe(1);
+      expect(board.expected, name).toBeGreaterThan(0);
+      // Each lever pulls its weight: without any one of them the package fails or is worth no more.
+      for (const less of lessOf(carrier)) {
+        const other = boardOf(less.share, less.offers, less.talks);
+        expect(!other || other.chance === 0 || other.expected <= board.expected, `${name}: ${JSON.stringify(less)}`).toBe(true);
+      }
+      const presets = officePackages(startIdea(state, 'Ich möchte die Vermögensteuer wieder einführen.', idea), offers);
+      expect(gateFix(world, idea, pure, bare, offers, talks, { presets, boardOf })?.kind, name).toBe('preset');
+      expect(gateFix(world, idea, pure, bare, offers, talks, { presets, boardOf, carrier }), name).toEqual({ kind: 'package', levers: carrier, score: board.score.total, chance: 1 });
+      // Once taken, the package needs nothing more.
+      expect(gateFix(world, idea, board, carrier, offers, talks, { presets, boardOf, carrier }), name).toBeNull();
+      // The same package however the boards were built before, and in the words of its cards.
+      expect(findCarrier(world, idea, offers, talks), name).toEqual(carrier);
+      const lines = packageLines(carrier, offers, talks);
+      expect(lines[0], name).toMatch(/^(Deine ganze Idee|Drei Viertel deiner Idee|Die Hälfte deiner Idee|Ein Viertel deiner Idee)$/);
+      expect(lines.some(line => /^Preis der CDU\/CSU: [^:]+$/.test(line)), name).toBe(true);
+      expect(lines.join(' '), name).not.toMatch(/\d/);
+    }
+    // The drafted tax: the office's package halves the idea; the search's keeps all of it.
+    const offers = offersFor(world, IDEAS.drafted);
+    expect(findCarrier(world, IDEAS.drafted, offers, talksFor(world, IDEAS.drafted))!.share).toBe(1);
+  });
+
+  it('the package goes in and becomes law, month by month', () => {
+    const idea = IDEAS.read;
+    const offers = offersFor(world, idea);
+    const talks = talksFor(world, idea);
+    const carrier = findCarrier(world, idea, offers, talks)!;
+    const board = buildBoard(world, idea, carrier.share, offers, carrier.offers, talks, carrier.talks)!;
+    const held = carrier.talks.map(id => talks.find(talk => talk.id === id)!).map(talk => ({ actor: talk.actor, person: talk.person, label: `${talk.personName} spricht mit ${talk.actorName}` }));
+    const run = playOut(introducePackage(startIdea(state, 'Ich möchte die Vermögensteuer wieder einführen.', idea), board.changes, board.title, 'Dein Paket', held));
+    const bill = run.state.world!.proposals!.find(proposal => proposal.id === run.proposals[0])!;
+    expect(bill.record.map(record => `${record.kind}:${record.passed}`)).toEqual(['coalition:true', 'cabinet:true', 'bundestag:true', 'bundesrat:true']);
+    expect(bill.status).toBe('enacted');
+    expect(run.outcome).toBe('enacted');
+    expect(() => checkInvariants(run.state.world!)).not.toThrow();
+  });
+
+  it('where none carries, it says so, and what bringing it in anyway costs at that gate', () => {
+    const idea = [tax('ratePct', 3)];
+    const offers = offersFor(world, idea);
+    const talks = talksFor(world, idea);
+    const pure = buildBoard(world, idea, 1, offers, [], talks, [])!;
+    expect(pure.failsAt?.kind).toBe('coalition');
+    expect(findCarrier(world, idea, offers, talks)).toBeNull();
+    expect(gateFix(world, idea, pure, bare, offers, talks, { carrier: null })).toBeNull();
+    expect(defeatWords(pure.failsAt!)).toBe('Bringst du es so ein, sagt die CDU/CSU im Koalitionsausschuss Nein – das merkt sie sich, und die Presse schreibt von deiner Niederlage.');
+    // Past the committee, the Länder: no partner to remember it, only the press.
+    const read = IDEAS.read;
+    const readOffers = offersFor(world, read);
+    const readTalks = talksFor(world, read);
+    const later = buildBoard(world, read, 1, readOffers, ['CDU|migration_policy.strictness', 'CDU|defence_budget.pctGdp'], readTalks, ['CDU|spd-lorenz'])!;
+    expect(later.failsAt?.kind).toBe('bundesrat');
+    expect(defeatWords(later.failsAt!)).toBe(`Bringst du es so ein, scheitert es ${later.failsAt!.phrase}, und die Presse schreibt von deiner Niederlage.`);
   });
 });
 
@@ -398,6 +480,6 @@ describe('what a concession does, on its card before it is chosen (persona run, 
     expect(first).toEqual(buildBoard(world, MINIMUM_WAGE, 1, offers, [offers[0].id], talks, []));
     const pure = boardOf(1, [])!;
     const levers = { share: 1 as const, offers: [], talks: [] };
-    expect(gateFix(world, MINIMUM_WAGE, pure, levers, offers, talks, [], boardOf)).toEqual(gateFix(world, MINIMUM_WAGE, pure, levers, offers, talks));
+    expect(gateFix(world, MINIMUM_WAGE, pure, levers, offers, talks, { boardOf })).toEqual(gateFix(world, MINIMUM_WAGE, pure, levers, offers, talks));
   });
 });
