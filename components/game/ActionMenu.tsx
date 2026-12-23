@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from 'react';
-import { BarChart3, Coins, FileText, Landmark, Play, Radio, Users } from 'lucide-react';
+import { BarChart3, Coins, FileText, Landmark, Lock, Play, Radio, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
 import type { ActionDeckId } from '@/lib/game-data/action-cards';
@@ -79,6 +79,10 @@ function ActionRow({ entry, state, onPlay }: { entry: MenuEntry; state: GameStat
   const procedures = useMemo(() => (world && !blocked ? previewActs(world, world.meta.player, acts) : []), [world, blocked, acts]);
   const [forecast, setForecast] = useState<string[] | null>(null);
   const done = reform === 'enacted' || reform === 'pending';
+  // Why it is closed, right under its name (persona quick check, December 23, 2026: the reason stood below the card's facts,
+  // off a phone's screen, and the player tapped the grey button twice); a bill in its procedure says where and when it is
+  // voted; a waiting card's button says it all.
+  const why = blocked && reform !== 'enacted' && !entry.waiting ? blocked : null;
   return (
     <li className={cn('flex flex-col gap-2 p-4 sm:flex-row sm:items-start', blocked && 'bg-muted/30')} aria-label={`Aktion: ${card.name}`}>
       <div className="min-w-0 flex-1">
@@ -86,6 +90,7 @@ function ActionRow({ entry, state, onPlay }: { entry: MenuEntry; state: GameStat
           <h4 className={cn('font-semibold', blocked && 'text-muted-foreground')}>{card.name}</h4>
           {reform && <span className="text-xs text-muted-foreground">{REFORM_LABEL[reform]}</span>}
         </div>
+        {why && <p className={cn('text-xs font-medium mt-0.5', done ? 'text-muted-foreground' : 'text-warning')}>{why}</p>}
         <p className="text-sm text-muted-foreground mt-0.5">{card.description}</p>
         {card.preview.length > 0 && !done && (
           <div className="mt-2 flex flex-wrap gap-1.5">{card.preview.map(fact => <span key={fact} className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{fact}</span>)}</div>
@@ -99,15 +104,16 @@ function ActionRow({ entry, state, onPlay }: { entry: MenuEntry; state: GameStat
             </p>
           );
         })}
-        {blocked && !done && !entry.waiting && <p className="text-xs text-warning mt-2">{blocked}</p>}
         {forecast && <ForecastChips items={forecast} className="mt-3" />}
       </div>
       {!done && (
         <div className="flex shrink-0 gap-2 sm:flex-col sm:items-stretch">
-          {/* Once the month's card is played, the button says when it opens again (persona run, December 22: a greyed
-              „Spielen“ without a word read as broken). */}
-          <Button size="sm" className="gap-1.5" disabled={!!blocked} onClick={() => onPlay(card)} aria-label={entry.waiting ? `${card.name}: nächsten Monat wieder` : `${card.name} spielen`}>
-            {entry.waiting ? 'Nächsten Monat' : <><Play className="w-3.5 h-3.5" aria-hidden="true" />Spielen</>}
+          {/* A closed card's button never says „Spielen“: once the month's card is played it says when it opens again (persona
+              run, December 22: a greyed „Spielen“ without a word read as broken), otherwise that it is locked, its reason
+              under its name (quick check, December 23). */}
+          <Button size="sm" className="gap-1.5" disabled={!!blocked} onClick={() => onPlay(card)}
+            aria-label={entry.waiting ? `${card.name}: nächsten Monat wieder` : blocked ? `${card.name}: gesperrt` : `${card.name} spielen`}>
+            {entry.waiting ? 'Nächsten Monat' : blocked ? <><Lock className="w-3.5 h-3.5" aria-hidden="true" />Gesperrt</> : <><Play className="w-3.5 h-3.5" aria-hidden="true" />Spielen</>}
           </Button>
           {!blocked && !forecast && card.execution.kind === 'immediate' && world && (
             <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setForecast(formatForecast(forecastAlternatives(world, world.meta.player, [acts])[0]))} aria-label={`Prognose für ${card.name}`}>

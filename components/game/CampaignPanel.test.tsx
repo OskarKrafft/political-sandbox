@@ -9,6 +9,9 @@ import { governmentState } from '@/lib/game-engine/test-helpers';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import { DilemmaPanel, GameRules, ImplementationQueue } from './CampaignPanel';
 import { ActionMenu } from './ActionMenu';
+import { findCard } from '@/lib/game-engine/action-availability';
+import { createInitialState } from '@/lib/game-engine/GameState';
+import { openingState } from '@/lib/game-engine/government';
 import { CampaignEnd, CampaignSummary } from '../pages/CampaignSummary';
 import { setGoals } from '@/lib/game-engine/goals';
 import type { GameState } from '@/lib/types/game-state';
@@ -70,8 +73,12 @@ describe('campaign decisions and review', () => {
     expect(finance).toBeEnabled();
     fireEvent.click(finance);
     expect(play).toHaveBeenCalledWith(expect.objectContaining({ id: 'reform-fair-tax' }));
-    expect(screen.getByRole('button', { name: 'Gemeinnütziger Wohnungsbau spielen' })).toBeDisabled();
-    expect(screen.getByRole('listitem', { name: 'Aktion: Gemeinnütziger Wohnungsbau' })).toHaveTextContent(/Benötigt das Ministerium Wohnen in deiner Hand/);
+    // A closed card says it is locked, and why right under its name (December 23).
+    const housing = screen.getByRole('button', { name: 'Gemeinnütziger Wohnungsbau: gesperrt' });
+    expect(housing).toBeDisabled();
+    expect(housing).toHaveTextContent('Gesperrt');
+    const housingRow = screen.getByRole('listitem', { name: 'Aktion: Gemeinnütziger Wohnungsbau' });
+    expect(housingRow).toHaveTextContent(/^Gemeinnütziger WohnungsbauReform aus dem KoalitionsvertragBenötigt das Ministerium Wohnen in deiner Hand/);
     // The adviser forecast is computed on request.
     fireEvent.click(screen.getByRole('button', { name: 'Prognose für Steuergerechtigkeitsreform' }));
     expect(screen.getByRole('listitem', { name: 'Aktion: Steuergerechtigkeitsreform' })).toHaveTextContent(/Beraterprognose/);
@@ -97,14 +104,36 @@ describe('campaign decisions and review', () => {
     const played = loop.resolveAction({ ...base, hand: [reform] }, reform);
     expect(played.actionPlayed).toBe(true);
     renderWithI18n(<ActionMenu state={played} onPlay={vi.fn()} />);
-    // A reform in its procedure says so in its own label; other cards name the bill (Campaign.test.ts).
-    expect(screen.getByRole('listitem', { name: 'Aktion: Steuergerechtigkeitsreform' })).toHaveTextContent('Im Verfahren');
+    // A reform in its procedure says so in its own label, and where and when it is voted; other cards name the bill
+    // (Campaign.test.ts).
+    const fairTax = screen.getByRole('listitem', { name: 'Aktion: Steuergerechtigkeitsreform' });
+    expect(fairTax).toHaveTextContent('Im Verfahren');
+    expect(fairTax).toHaveTextContent('liegt noch im Koalitionsausschuss; abgestimmt wird zum Monatsende.');
     const waiting = screen.getAllByRole('button', { name: /: nächsten Monat wieder$/ });
     expect(waiting.length).toBeGreaterThan(0);
     for (const button of waiting) {
       expect(button).toBeDisabled();
       expect(button).toHaveTextContent('Nächsten Monat');
     }
+    // A waiting card carries no warning: its button says when (the reason „schon eine Karte gespielt“ would repeat it).
+    expect(within(waiting[0].closest('li')!).queryByText(/schon eine Karte gespielt/)).toBeNull();
+  });
+
+  // Persona quick check, December 23: after her wedge a Green player opened next month's cards, tapped the grey „Spielen“
+  // of the next wedge twice and gave up; its reason stood at the card's foot, off the phone's screen, and named no way on.
+  it('puts a locked card\'s reason under its name, with when it opens again', () => {
+    const opening = loop.formOpposition(openingState(createInitialState(), 'GRUNE', 42));
+    const wedged = loop.resolveAction(opening, findCard('opposition-wedge', opening.world)!);
+    renderWithI18n(<ActionMenu state={wedged} onPlay={vi.fn()} />);
+    const wedge = screen.getAllByRole('listitem').find(item => /^Aktion: Spaltantrag: /.test(item.getAttribute('aria-label') ?? ''))!;
+    const button = within(wedge).getByRole('button', { name: /: gesperrt$/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent('Gesperrt');
+    expect(button).not.toHaveTextContent('Spielen');
+    // Name, then why and when, then what the card does.
+    const reason = within(wedge).getByText(/liegt noch im Bundestag; abgestimmt wird Ende März 2025\.$/);
+    expect(reason.previousElementSibling).toHaveTextContent(/^Spaltantrag: /);
+    expect(reason).toHaveTextContent(/^„Antrag der Grünen: /);
   });
 
   it('presents the annual budget with amounts from the world\'s projection and the procedures of each bill', () => {

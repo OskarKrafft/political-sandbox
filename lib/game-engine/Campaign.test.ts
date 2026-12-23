@@ -8,7 +8,7 @@ import { getAvailableCards, getCardBlockReason } from './action-availability';
 import { ACTION_DECKS } from '../game-data/action-cards';
 import { CAMPAIGN_DILEMMAS, DILEMMAS_BY_ID, PARTNER_AGENDA, dilemmaFor } from '../game-data/campaign-events';
 import { BUDGET_DRAFT, BUDGET_PARTNER } from '../game-data/budget-events';
-import { projectBudget } from './world/fiscal';
+import { monthLabel, projectBudget } from './world/fiscal';
 import type { GameState } from '../types/game-state';
 import { applyActs } from './world/engine';
 import { governmentState } from './test-helpers';
@@ -172,7 +172,8 @@ describe('campaign rules', () => {
     const state = governmentState(2);
     const action = ACTION_DECKS.party[0];
     const played = loop.resolveAction({ ...state, hand: [action] }, action);
-    expect(getCardBlockReason(played, action)).toContain('Runde 6');
+    // The month it opens again, as the calendar names it (round 6 is July 2025).
+    expect(getCardBlockReason(played, action)).toBe('Ab Juli 2025 wieder verfügbar.');
     expect(getCardBlockReason({ ...played, round: roundDate(6), actionPlayed: false }, action)).toBeNull();
     const reform = ACTION_DECKS.government.find(card => card.id === 'reform-fair-tax')!;
     const withoutFinance = { ...state, coalition: { ...state.coalition!, ministryAllocation: {} }, agreement: null };
@@ -182,13 +183,15 @@ describe('campaign rules', () => {
     // The reform is a bill now: a consent law that the coalition, the Bundestag and the Bundesrat must pass.
     expect(reformed.world!.institutions.wealth_tax.parameters.ratePct).toBe(0);
     expect(reformed.world!.proposals!.at(-1)).toMatchObject({ procedure: 'consent_law', status: 'pending', author: 'SPD', stage: 0 });
-    expect(getCardBlockReason({ ...reformed, round: roundDate(30) }, reform)).toBe('„Steuergerechtigkeitsreform“ liegt noch im Gesetzgebungsverfahren: Koalitionsausschuss.');
+    // Where it is and when that stage votes: the one thing that opens the card again (December 23).
+    expect(getCardBlockReason({ ...reformed, round: roundDate(30) }, reform)).toBe('„Steuergerechtigkeitsreform“ liegt noch im Koalitionsausschuss; abgestimmt wird zum Monatsende.');
     // The Union blocks the tax reform in the coalition committee; after a cooling-off period it can be introduced again.
     const blocked = loop.advanceRound(reformed);
     const bill = blocked.world!.proposals!.find(proposal => proposal.title === 'Steuergerechtigkeitsreform')!;
     expect(bill).toMatchObject({ status: 'failed', record: [expect.objectContaining({ kind: 'coalition', passed: false })] });
     const again = bill.record[0].round + 4;
-    expect(getCardBlockReason({ ...blocked, campaign: { ...blocked.campaign, pendingDilemma: null } }, reform)).toBe(`Gescheitert im Koalitionsausschuss; ab Runde ${again} erneut einbringbar.`);
+    // The month it opens again, as the calendar names it (December 23: „ab Runde 9“ named a count the game shows nowhere).
+    expect(getCardBlockReason({ ...blocked, campaign: { ...blocked.campaign, pendingDilemma: null } }, reform)).toBe(`Gescheitert im Koalitionsausschuss; ab ${monthLabel(blocked.world!, again)} erneut einbringbar.`);
     const later = { ...blocked, round: roundDate(again), actionPlayed: false, campaign: { ...blocked.campaign, pendingDilemma: null } };
     expect(getCardBlockReason(later, reform)).toBeNull();
     const reintroduced = loop.resolveAction({ ...later, hand: [reform] }, reform);

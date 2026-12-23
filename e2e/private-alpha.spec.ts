@@ -301,7 +301,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(report).toHaveCount(0);
     await expect(page.getByRole('banner')).toContainText('April 2025');
     await openActions(page);
-    await expect(page.getByRole('button', { name: 'Mindestlohn-Paket einbringen spielen' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Mindestlohn-Paket einbringen: gesperrt' })).toBeDisabled();
     const afterAction = await savedGame(page);
     expect(afterAction.round.number).toBe(3);
     // A bill, not a decree: the coalition committee has decided its first stage, nothing is enacted yet.
@@ -611,7 +611,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   await test.step('The contract unlocks a reform; an introduced reform stays in its procedure', async () => {
     // The default mandate leaves the Environment Ministry to the Union: the climate fund stays locked.
     await openActions(page);
-    await expect(page.getByRole('button', { name: 'Sozialer Klimafonds spielen' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Sozialer Klimafonds: gesperrt' })).toBeDisabled();
     await expect(page.getByRole('listitem', { name: 'Aktion: Sozialer Klimafonds' })).toContainText('Benötigt das Ministerium Umwelt in deiner Hand');
     await page.getByRole('button', { name: 'Bildungschancen-Gesetz spielen' }).click();
     expect((await savedGame(page)).discardedActionIds).toContain('reform-education');
