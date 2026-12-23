@@ -440,7 +440,7 @@ function takingLines(world: World, round: number): { lines: ReportLine[]; rules:
     // The largest budget and the household group most affected, as Lage's card picks them; a law without money
     // effects names its weightiest other effect once it works in full (while it phases in, only money says „jetzt“).
     const all = lawEffectLines(effects);
-    const money = weightiestLines(all.filter(line => line.kind === 'budget' || line.kind === 'households' || line.kind === 'homes'), 2);
+    const money = weightiestLines(all.filter(line => line.kind === 'budget' || line.kind === 'households' || line.kind === 'homes' || (line.kind === 'control' && (done || line.now !== undefined))), 2);
     const named = money.length || !done ? money : all.slice(0, 1);
     // „Bundeshaushalt kostet jetzt 23 Mrd. € von 96 Mrd. € im Jahr“; in full, what it does.
     const said = started || building ? named.map(line => {

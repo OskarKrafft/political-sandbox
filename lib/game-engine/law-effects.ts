@@ -14,6 +14,7 @@ import { distributionImpact, type DistributionEntry } from './world/distribution
 import { assumptionValue, fiscalImpact, monthLabel } from './world/fiscal';
 import { climateImpact } from './world/emissions';
 import { voteRound } from './world/legislation';
+import { joinsBySay } from './world/organisations';
 import { deliveredUnits, deliveryFullRound, homesPerYear, housingProgress, isDelivery, unitsAt, type HousingProgress } from './world/housing';
 
 export interface LawRule {
@@ -51,6 +52,10 @@ export interface ChangeEffects {
   climateMt: number | null;
   /** Homes a year it builds more or fewer at the amount granted (thousands; L10, T2); absent for a law that builds none. */
   homes?: number;
+  /** Homes a year that become public, or private (negative), without one being built (thousands; L10, T2). */
+  transferred?: number;
+  /** A say for tenants: the homes it newly covers (negative: no longer; thousands), and who can win how many more members a year with it (thousands). */
+  say?: { homes: number; group: string; joins: number };
 }
 
 export interface LawEffects extends ChangeEffects {
@@ -220,6 +225,30 @@ function homesOf(before: World, rules: RuleChange[]): { homes?: number } {
   return Math.abs(change) < 0.05 ? {} : { homes: change };
 }
 
+/** Homes a year the changes move from private to public owners, less those they sell (thousands). */
+function transferredOf(before: World, rules: RuleChange[]): { transferred?: number } {
+  const change = rules.reduce((sum, rule) => {
+    const transfer = before.housing && before.institutions[rule.institution].transfer;
+    if (!transfer) return sum;
+    return sum + (rule.parameter === transfer.purchase ? transfer.homesPerBn : rule.parameter === transfer.sale ? -1 : 0) * (rule.to - rule.from);
+  }, 0);
+  return Math.abs(change) < 0.05 ? {} : { transferred: change };
+}
+
+/** What a right for tenants covers, and what it lets their association win. */
+function sayOf(before: World, rules: RuleChange[]): { say?: ChangeEffects['say'] } {
+  const rule = rules.find(entry => before.housing && before.institutions[entry.institution].participation?.parameter === entry.parameter);
+  if (!rule) return {};
+  const institution = before.institutions[rule.institution];
+  const { owners, group } = institution.participation!;
+  const covered = owners.reduce((sum, owner) => sum + before.variables[`housing.homes.${owner}`], 0);
+  return { say: {
+    homes: ((rule.to > 1e-9 ? 1 : 0) - (rule.from > 1e-9 ? 1 : 0)) * covered,
+    group: before.actors[group]?.displayName ?? group,
+    joins: joinsBySay(before, institution, rule.from, rule.to, id => assumptionValue(before, id)),
+  } };
+}
+
 /**
  * The projection both use: `before` is the world without the changes, each change at full effect against it, through
  * the projections the bill workshop shows before a vote (households, budget, emissions) and the rules' problem effects.
@@ -236,6 +265,8 @@ function effectsOf(before: World, rules: RuleChange[], exact = false): ChangeEff
     problems: problemsOf(before, rules, exact ? 0 : NOTICEABLE),
     climateMt: climate && (exact || Math.abs(climate.changeMt) >= 0.5) ? climate.changeMt : null,
     ...homesOf(before, rules),
+    ...transferredOf(before, rules),
+    ...sayOf(before, rules),
   };
 }
 
@@ -303,9 +334,10 @@ export function lawTiming(world: World, effects: LawEffects, electionRound: numb
 export interface LawEffectLine {
   label: string;
   text: string;
-  tone: 'gain' | 'loss';
-  /** What the line measures: a budget, a household group, a problem, the emissions. */
-  kind: 'budget' | 'households' | 'homes' | 'problem' | 'climate';
+  /** Good or bad for whom it names; neutral for a shift of ownership or power, which is a gain or a loss depending on where one stands. */
+  tone: 'gain' | 'loss' | 'neutral';
+  /** What the line measures: a budget, a household group, homes, who controls them, a problem, the emissions. */
+  kind: 'budget' | 'households' | 'homes' | 'control' | 'problem' | 'climate';
   /** Its size, for ranking lines of a kind (€ bn, € a month, homes, the push, Mt). */
   size: number;
   /** While the law phases in: how much of it works already, 0–1 (the same measure today against at full effect). */
@@ -370,6 +402,17 @@ export function lawEffectLines(effects: ChangeEffects & { now?: ChangeEffects; b
       ...(building && building.funded > 0 ? { now: buildingWords(building) } : {}),
     });
   }
+  if (effects.transferred !== undefined) {
+    const { transferred } = effects;
+    const share = partly(transferred, now ? now.transferred ?? 0 : undefined, value => homeCount(Math.abs(value)));
+    lines.push({ label: 'Öffentliche Wohnungen', text: `${homeCount(Math.abs(transferred))} ${transferred > 0 ? 'mehr' : 'weniger'} im Jahr`, tone: 'neutral', kind: 'control', size: Math.abs(transferred), ...share });
+  }
+  if (effects.say) {
+    const { homes, group, joins } = effects.say;
+    if (Math.abs(homes) > 0.05) lines.push({ label: 'Wohnungen mit Mieterrat', text: `${(Math.abs(homes) / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mio. ${homes > 0 ? 'mehr' : 'weniger'}`, tone: 'neutral', kind: 'control', size: 0 });
+    const words = (value: number) => homeCount(Math.abs(value));
+    if (Math.abs(joins) > 0.05) lines.push({ label: group, text: `${words(joins)} Eintritte ${joins > 0 ? 'mehr' : 'weniger'} im Jahr`, tone: 'neutral', kind: 'control', size: Math.abs(joins), ...partly(joins, now ? now.say?.joins ?? 0 : undefined, words) });
+  }
   for (const problem of effects.problems.slice(0, 2)) {
     // Today's push on the problem, counted even below the noticeable share (problemsOf leaves those out).
     const today = now ? pushOf(now, problem.issue) : undefined;
@@ -386,11 +429,11 @@ const pushOf = (effects: ChangeEffects, issue: string): number => effects.proble
 
 /**
  * Three lines, one of each kind where it can: the largest budget, the household group most affected, the homes it
- * builds, the largest problem; then the rest in order. Kept in the order of `lawEffectLines` (Lage's card, the builder, a route's option).
+ * builds, who controls them, the largest problem; then the rest in order. Kept in the order of `lawEffectLines` (Lage's card, the builder, a route's option).
  */
 export function weightiestLines(lines: LawEffectLine[], count = 3): LawEffectLine[] {
   const largest = (kind: LawEffectLine['kind']) => lines.filter(line => line.kind === kind).sort((a, b) => b.size - a.size)[0];
-  const first = [largest('budget'), largest('households'), largest('homes'), largest('problem')].filter((line): line is LawEffectLine => !!line).slice(0, count);
+  const first = [largest('budget'), largest('households'), largest('homes'), largest('control'), largest('problem')].filter((line): line is LawEffectLine => !!line).slice(0, count);
   return [...first, ...lines.filter(line => !first.includes(line))].slice(0, count).sort((a, b) => lines.indexOf(a) - lines.indexOf(b));
 }
 

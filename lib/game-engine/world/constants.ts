@@ -190,6 +190,10 @@ export const MODEL = {
     maxFactor: 2,
     /** Below this share of a full campaign's cost a group sits a bill out. */
     minFunding: 0.25,
+    /** With a full say, how many times more households the same outreach reaches: a council knows its neighbours. Authored estimate. */
+    sayReach: 3,
+    /** With a full say, by how much taking part costs less in time and dues. Authored estimate. */
+    sayCostCut: 0.5,
   },
 
   /** Homes as a stock (housing.ts; L10, T2). */

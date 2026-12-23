@@ -51,7 +51,7 @@ export function LawEffectsPanel({ world, effects, electionRound, compact = false
  * changes while the player builds pops in, so that the lever's effect shows where it lands.
  */
 export function EffectLines({ lines, inline = false, className }: { lines: LawEffectLine[]; inline?: boolean; className?: string }) {
-  const tone = (line: LawEffectLine) => cn('shrink-0 text-right text-sm font-semibold tabular-nums animate-scale-in', line.tone === 'gain' ? 'text-success' : 'text-destructive');
+  const tone = (line: LawEffectLine) => cn('shrink-0 text-right text-sm font-semibold tabular-nums animate-scale-in', line.tone === 'gain' ? 'text-success' : line.tone === 'loss' ? 'text-destructive' : 'text-foreground');
   if (inline) {
     return (
       <span className={cn('block divide-y divide-border/60', className)}>
@@ -75,7 +75,7 @@ export function EffectLines({ lines, inline = false, className }: { lines: LawEf
             {line.share !== undefined && (
               // One length for every line, so the bars compare at a glance (the label's width varies with the value beside it).
               <span className="mt-1.5 block h-1 w-full max-w-36 rounded-full bg-muted" role="img" aria-label={`Wirkt schon zu ${Math.round(line.share * 100)} %`}>
-                <span className={cn('block h-1 rounded-full transition-[width] duration-700', line.tone === 'gain' ? 'bg-success' : 'bg-destructive')} style={{ width: `${Math.round(line.share * 100)}%` }} />
+                <span className={cn('block h-1 rounded-full transition-[width] duration-700', line.tone === 'gain' ? 'bg-success' : line.tone === 'loss' ? 'bg-destructive' : 'bg-foreground/60')} style={{ width: `${Math.round(line.share * 100)}%` }} />
               </span>
             )}
           </dt>

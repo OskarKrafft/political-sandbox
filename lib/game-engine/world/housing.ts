@@ -16,6 +16,11 @@
  * distribution). Building capacity is limited; how many homes the money
  * loses beyond it is contested (`construction_capacity`).
  *
+ * A rule with a `transfer` moves homes between private and public owners, one
+ * for one: nothing is built, and tenants of public homes pay a little less.
+ * Who owns the homes also decides whom a tenants' right reaches
+ * (`organisations.ts`).
+ *
  * The starting stock stays as it was: homes built and lost without a
  * programme are in the problem's own trend, not here. A game begun before
  * has no `World.housing`, and its programme works as it did.
@@ -27,6 +32,8 @@ import { model } from './settings';
 
 /** The model version (`WorldStart.model`) from which homes are a stock; games begun earlier are rebuilt without it. */
 export const HOUSING_SINCE = 3;
+/** The model version from which homes change owner and tenants can be given a say. */
+export const OWNERSHIP_SINCE = 4;
 
 export const HOME_OWNERS: readonly HomeOwner[] = ['private', 'public', 'cooperative'];
 export const OWNER_LABELS: Record<HomeOwner, string> = {
@@ -35,6 +42,7 @@ export const OWNER_LABELS: Record<HomeOwner, string> = {
 
 const EPS = 1e-9;
 const deliveries = (world: World): Institution[] => world.housing ? Object.values(world.institutions).filter(institution => institution.delivery) : [];
+const transfers = (world: World): Institution[] => world.housing ? Object.values(world.institutions).filter(institution => institution.transfer) : [];
 /** Whether this parameter's effect is built rather than phased in. */
 export const isDelivery = (world: World, institution: Institution, parameter: string): boolean =>
   !!world.housing && !!institution.delivery && (institution.delivery.parameter === parameter || institution.delivery.binding === parameter);
@@ -92,9 +100,13 @@ export function deliveredUnits(world: World, institution: Institution): number {
   return 12 * (finished - model(world).housing.affordableShare * expired) / institution.delivery!.homesPerBn;
 }
 
-/** € bn a year that households in the bound homes built since the start pay less in rent. */
-export function boundRents(world: World): number {
-  return deliveries(world).reduce((sum, institution) =>
+/** Homes (thousands) bought by public owners since the start, less those they sold. */
+const netBought = (world: World): number => (world.variables['housing.bought'] ?? 0) - (world.variables['housing.sold'] ?? 0);
+
+/** € bn a year that tenants pay less in rent: those in the bound homes built since the start, and those whose home became public (less those whose home was sold). */
+export function rentsSaved(world: World): number {
+  const transferred = transfers(world).reduce((sum, institution) => sum + netBought(world) * 1000 * institution.transfer!.rentReliefEur * 12 / 1e9, 0);
+  return transferred + deliveries(world).reduce((sum, institution) =>
     sum + count(world, institution.id, project => project.done < world.meta.round && project.boundUntil > world.meta.round) * 1000 * institution.delivery!.rentReliefEur * 12 / 1e9, 0);
 }
 
@@ -212,6 +224,21 @@ export const housingMechanic: MechanicDefinition = {
       for (const [owner, share] of Object.entries(delivery.owners)) add(`homes.${owner}`, `built:${institution.id}`, `Fertiggestellt: ${institution.label}`, finished * share);
       add('bound', `built:${institution.id}`, `Fertiggestellt: ${institution.label}`, finished);
       add('bound', `expired:${institution.id}`, `Bindung ausgelaufen: ${institution.label}`, -expired);
+    }
+
+    for (const institution of transfers(world)) {
+      const { purchase, sale, homesPerBn } = institution.transfer!;
+      // Nobody buys or sells more homes than there are; money and proceeds follow the homes that really change hands.
+      const bought = Math.min(ctx.get('housing.homes.private'), institution.effective[purchase] * homesPerBn / 12);
+      const sold = Math.min(ctx.get('housing.homes.public'), institution.effective[sale] / 12);
+      ctx.setEffective(institution.id, purchase, bought * 12 / homesPerBn);
+      ctx.setEffective(institution.id, sale, sold * 12);
+      add('homes.public', 'bought', 'Angekauft', bought);
+      add('homes.public', 'sold', 'Verkauft', -sold);
+      add('homes.private', 'sold', 'Von der öffentlichen Hand gekauft', sold);
+      add('homes.private', 'bought', 'An die öffentliche Hand verkauft', -bought);
+      ctx.set('housing.bought', ctx.get('housing.bought') + bought);
+      ctx.set('housing.sold', ctx.get('housing.sold') + sold);
     }
 
     ctx.setHousing({ projects, funding });
