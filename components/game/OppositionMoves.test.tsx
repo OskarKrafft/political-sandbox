@@ -76,6 +76,23 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).toHaveTextContent('Dein Zug für diesen Monat ist gespielt.');
   });
 
+  // Persona quick check, December 23: a closed move's reason stood dimmed at the card's foot and named no month.
+  it('says under a closed move\'s name why, and when it opens again', () => {
+    const loop = new GameLoop();
+    const base = opposition();
+    const wedged = loop.resolveAction(base, findCard('opposition-wedge', base.world)!);
+    const next = loop.advanceRound(wedged);
+    renderWithI18n(<OppositionMoves state={{ ...next, campaign: { ...next.campaign, pendingDilemma: null } }} onPlay={vi.fn()} />);
+    const moves = screen.getByRole('list', { name: 'Deine Oppositionszüge' });
+    const wedge = within(moves).getAllByRole('button').find(button => /^Spielen: Spaltantrag: /.test(button.getAttribute('aria-label') ?? ''))!;
+    expect(wedge).toBeDisabled();
+    const reason = within(wedge).getByText(/liegt noch im Bundestag; abgestimmt wird zum Monatsende\.$/);
+    expect(reason.previousElementSibling).toHaveTextContent(/^Spaltantrag: /);
+    expect(reason).toHaveClass('text-warning');
+    // The open moves stay open.
+    expect(within(moves).getByRole('button', { name: 'Spielen: Gesprächsangebot an die SPD' })).toBeEnabled();
+  });
+
   it('says right after a move what it sets off in the coalition: the vote today and the Koalitionszwang (quick checks 9–13)', () => {
     const base = opposition();
     const played = new GameLoop().resolveAction(base, findCard('opposition-wedge', base.world)!);

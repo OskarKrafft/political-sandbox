@@ -103,15 +103,17 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
             const facts = build ? ['Im Baukasten: welcher Antrag, wie weit, wen du zur Fraktion schickst'] : card.preview.filter(line => !LEVERS.has(line));
             return (
               <li key={card.id}>
+                {/* A closed move says why right under its name, at full strength, as in „Alle Aktionen“ (persona quick check,
+                    December 23, 2026: a dimmed reason at a card's foot was missed); the rest of it recedes. */}
                 <button type="button" onClick={() => (build ? onWedge!() : onPlay(card))} disabled={closed} aria-label={build ? 'Spaltantrag bauen' : `Spielen: ${card.name}`}
-                  className={cn('flex w-full items-center gap-3 rounded-xl border-2 bg-card p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary',
-                    closed ? 'cursor-not-allowed border-border opacity-60' : 'border-primary/40 hover:border-primary')}>
-                  <Icon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
+                  className={cn('flex w-full items-center gap-3 rounded-xl border-2 p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary',
+                    closed ? 'cursor-not-allowed border-border bg-muted/30' : 'border-primary/40 bg-card hover:border-primary')}>
+                  <Icon className={cn('h-6 w-6 shrink-0', closed ? 'text-muted-foreground' : 'text-primary')} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold leading-snug">{build ? 'Spaltantrag bauen' : card.name}</span>
-                    {facts.length > 0 && <span className="mt-0.5 block text-xs text-muted-foreground">{facts.join(' · ')}</span>}
-                    {lever && <span className="mt-1 block text-xs font-medium text-primary">{lever}</span>}
-                    {reason && <span className="mt-1 block text-xs text-muted-foreground">{reason}</span>}
+                    <span className={cn('block font-semibold leading-snug', closed && 'text-muted-foreground')}>{build ? 'Spaltantrag bauen' : card.name}</span>
+                    {reason && <span className="mt-0.5 block text-xs font-medium text-warning">{reason}</span>}
+                    {facts.length > 0 && <span className={cn('mt-0.5 block text-xs text-muted-foreground', closed && 'opacity-70')}>{facts.join(' · ')}</span>}
+                    {lever && <span className={cn('mt-1 block text-xs font-medium', closed ? 'text-muted-foreground opacity-70' : 'text-primary')}>{lever}</span>}
                   </span>
                   {!closed && <ChevronRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />}
                 </button>

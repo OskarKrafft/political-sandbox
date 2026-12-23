@@ -4,8 +4,9 @@ import { POLICY_CLUSTER_DISPLAY_NAMES } from '../types/enums';
 import type { Proposal, World } from '../types/world';
 import { oppositionCards } from '../game-data/opposition-cards';
 import { forming } from './Campaign';
-import { decidedRound, governmentOnlyReason, procedureFor, proposalsFromSource, stageLabel, stagePhrase } from './world/legislation';
+import { decidedRound, governmentOnlyReason, procedureFor, proposalsFromSource, stageLabel, stagePhrase, stageVoteRound } from './world/legislation';
 import { decisionFirst } from './decision-first';
+import { monthLabel } from './world/fiscal';
 
 export const HAND_LIMIT = 5;
 export const CARD_COOLDOWN = 4;
@@ -28,14 +29,21 @@ export function getCardBlockReason(state: GameState, card: ActionCard): string |
   const played = state.discardedActionIds.includes(card.id);
   const bill = cardBill(state, card);
   // The bill by name: the card may show another motion by now (persona run, December 22: a wedge card on education read
-  // „Liegt im Gesetzgebungsverfahren“ while the player's earlier wedge motion on the minimum wage was the one in the Bundestag).
-  if (bill?.status === 'pending') return `„${bill.title}“ liegt noch im Gesetzgebungsverfahren: ${stageLabel(state.world!, bill)}.`;
+  // „Liegt im Gesetzgebungsverfahren“ while the player's earlier wedge motion on the minimum wage was the one in the Bundestag);
+  // and when its stage votes, the one thing that opens the card again (quick check, December 23).
+  if (bill?.status === 'pending') {
+    const world = state.world!;
+    const where = stagePhrase(world, bill);
+    if (!where) return `„${bill.title}“ liegt noch im Gesetzgebungsverfahren: ${stageLabel(world, bill)}.`;
+    const vote = stageVoteRound(world, bill);
+    return `„${bill.title}“ liegt noch ${where}; abgestimmt wird ${vote <= world.meta.round ? 'zum Monatsende' : `Ende ${monthLabel(world, vote)}`}.`;
+  }
   if (card.once && played) {
     if (!bill) return 'Diese Reform ist bereits umgesetzt.';
     if (bill.status === 'enacted') return 'Bereits beschlossen.';
     // A failed bill can be introduced again once the coalition has had time to move.
     const again = decidedRound(bill) + CARD_COOLDOWN;
-    if (state.round.number < again) return `Gescheitert ${stagePhrase(state.world!, bill)}; ab Runde ${again} erneut einbringbar.`;
+    if (state.round.number < again) return `Gescheitert ${stagePhrase(state.world!, bill)}; ${whenAgain(state, again)} erneut einbringbar.`;
   }
   if (card.requirement) {
     const { ministry, policyCluster } = card.requirement;
@@ -47,9 +55,17 @@ export function getCardBlockReason(state: GameState, card: ActionCard): string |
   }
   if (played && !card.once) {
     const lastRound = state.events.filter(event => event.sourceActionId === card.id).reduce((last, event) => Math.max(last, event.round), 1);
-    if (state.round.number < lastRound + CARD_COOLDOWN) return `Ab Runde ${lastRound + CARD_COOLDOWN} wieder verfügbar.`;
+    if (state.round.number < lastRound + CARD_COOLDOWN) { const when = whenAgain(state, lastRound + CARD_COOLDOWN); return `${when[0].toUpperCase()}${when.slice(1)} wieder verfügbar.`; }
   }
   return null;
+}
+
+/** The month a card opens again, as the calendar names it („Mai 2025“; persona quick check, December 23, 2026: „ab Runde 9“
+ *  named a count the game shows nowhere); a game without a world counts the months. */
+function whenAgain(state: GameState, round: number): string {
+  if (state.world) return `ab ${monthLabel(state.world, round)}`;
+  const months = round - state.round.number;
+  return months === 1 ? 'nächsten Monat' : `in ${months} Monaten`;
 }
 
 export function getAvailableCards(state: GameState, deck: ActionDeckId): ActionCard[] {

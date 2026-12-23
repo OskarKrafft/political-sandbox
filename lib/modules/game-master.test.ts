@@ -14,7 +14,7 @@ const VOCABULARY: GmVocabulary = {
   ],
   cards: [
     { ref: 'card:media-press-release', name: 'Pressemitteilung', description: 'Eine Botschaft setzen', deck: 'Medien', press: true },
-    { ref: 'card:party-summit', name: 'Parteigipfel', description: 'Die Flügel einbinden', deck: 'Partei', blocked: 'Ab Runde 9 wieder verfügbar.' },
+    { ref: 'card:party-summit', name: 'Parteigipfel', description: 'Die Flügel einbinden', deck: 'Partei', blocked: 'Ab Oktober 2025 wieder verfügbar.' },
   ],
   persons: [
     { ref: 'person:pistorius', name: 'Torsten Becker', office: 'office:minister:Verteidigung', officeLabel: 'Bundesminister der Verteidigung', free: 1, skills: 'Auftritt stark', fields: 'Außen & Verteidigung' },
@@ -178,7 +178,7 @@ describe('the Game Master interpreter contract', () => {
     expect(prompt).toContain('Ich möchte eine Vermögensteuer');
     expect(prompt).toContain('Mai 2025 · Monat 5 von 50');
     expect(prompt).toContain('rule:wealth_tax.ratePct | Vermögensteuer: Steuersatz | % | 0–3 | aktuell 0 | Steuern | Zustimmungsgesetz');
-    expect(prompt).toContain('card:party-summit | Parteigipfel | Partei | Die Flügel einbinden | gesperrt: Ab Runde 9 wieder verfügbar.');
+    expect(prompt).toContain('card:party-summit | Parteigipfel | Partei | Die Flügel einbinden | gesperrt: Ab Oktober 2025 wieder verfügbar.');
     expect(prompt).toContain('person:talent-1 | Mira Talent | ohne Amt | 0');
     expect(prompt).toContain('bill:proposal:4:0 | Gesetz zur Änderung: Vermögensteuer | Koalitionsausschuss | actor:CDU (CDU/CSU)');
   });

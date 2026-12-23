@@ -1663,6 +1663,16 @@ export function remainingMonths(world: World, proposal: Proposal): number {
   return Math.max(0, current.months - elapsed) + stages.slice(proposal.stage + 1).reduce((sum, stage) => sum + stage.months, 0);
 }
 
+/**
+ * The month whose end decides a pending proposal's current stage (the month turn decides a stage once its months have run;
+ * 0 = this month). The player reads the month of the vote, as in the Kalender.
+ */
+export function stageVoteRound(world: World, proposal: Proposal): number {
+  const stage = world.procedures?.[proposal.procedure]?.stages[proposal.stage];
+  const left = stage ? stage.months - (world.meta.round - proposal.stageStartedRound) : 1;
+  return world.meta.round + Math.max(1, left) - 1;
+}
+
 /** How a proposal in a set of acts would fare if every stage were decided today. */
 export interface ProcedurePreview {
   title: string;
