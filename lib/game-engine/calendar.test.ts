@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { GameLoop } from './GameLoop';
 import { governmentState } from './test-helpers';
 import { monthCalendar, stageRound, termProgress, upcoming } from './calendar';
+import type { GameState } from '../types/game-state';
 import { bundesratDays, sittingWeeks } from '../game-data/parliament-calendar';
 
 const loop = new GameLoop();
@@ -59,5 +60,25 @@ describe('the calendar: the world\'s months laid on the real sitting calendar', 
     expect(monthCalendar(withMotion, 10).entries.some(entry => entry.title === 'Klartext um zehn' || entry.title === 'Bundesparteitag')).toBe(false);
     expect(october.entries.find(entry => entry.title === 'Deutsche Einheit')?.background).toBe(true);
     expect(upcoming(withMotion, 2).some(entry => entry.background)).toBe(false);
+  });
+
+  it('keeps a vote in the month it was announced for once it is behind us, and lays the stages ahead on later months', () => {
+    let state = loop.introduceBill(governmentState(9, 4), { changes: [{ institution: 'minimum_wage', parameter: 'hourlyEur', value: 14 }] });
+    const id = state.world!.proposals!.at(-1)!.id;
+    const stages = state.world!.procedures![state.world!.proposals!.at(-1)!.procedure].stages.length;
+    const all = (from: GameState) => Array.from({ length: 12 }, (_, at) => monthCalendar(from, 9 + at).entries.filter(entry => entry.proposal === id)).flat();
+    const planned = all(state);
+    // Every stage once, the last one settles it; nothing of it reaches the list of what is coming on Lage.
+    expect(planned.map(entry => entry.stage)).toEqual(Array.from({ length: stages }, (_, at) => at));
+    expect(planned.map(entry => !!entry.expected)).toEqual([false, ...Array(stages - 1).fill(true)]);
+    expect(planned.at(-1)!.final).toBe(true);
+    expect(upcoming(state, 12).filter(entry => entry.proposal === id)).toHaveLength(1);
+    const first = planned[0];
+    for (let at = 0; at < 3; at++) state = loop.advanceRound({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
+    const past = all(state).find(entry => entry.stage === first.stage)!;
+    expect(past).toMatchObject({ round: first.round, date: first.date });
+    expect(['passed', 'failed']).toContain(past.result);
+    expect(past.record?.stage).toBe(first.stage);
+    expect(upcoming(state, 3).some(entry => entry.result)).toBe(false);
   });
 });

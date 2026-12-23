@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ActorId, ActorVote, Proposal, StageRecord, World } from '@/lib/types/world';
 import { PARTY_COLORS } from '@/lib/types/enums';
-import { previewEveryStage, type previewProcedure } from '@/lib/game-engine/world/legislation';
+import { previewEveryStage, voteRound, type previewProcedure } from '@/lib/game-engine/world/legislation';
 import { findPerson } from '@/lib/game-engine/world/persons';
 import { landsView } from '@/lib/game-engine/laender-view';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
@@ -47,23 +47,25 @@ export function BillRooms({ world, proposal, preview }: { world: World; proposal
         <div key={at} role="region" aria-label={stage.label} className="tab-in mt-3 rounded-xl bg-background/60 p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <p className="font-semibold">{stage.label}</p>
-            <p className="text-xs text-muted-foreground">{past ? `So ging es aus, ${monthLabel(world, past.round)}` : 'Würde heute abgestimmt'}</p>
+            <p className="text-xs text-muted-foreground">{past ? `So ging es aus, ${monthLabel(world, voteRound(past))}` : 'Würde heute abgestimmt'}</p>
           </div>
-          <Room world={world} record={record} title={proposal.title} />
+          <Room world={world} record={record} title={proposal.title} objection={stage.rule === 'objection'} />
         </div>
       )}
     </div>
   );
 }
 
-function Room({ world, record, title }: { world: World; record: StageRecord; title: string }) {
+function Room({ world, record, title, objection }: { world: World; record: StageRecord; title: string; /** The Länder vote on an objection: the no votes count, not the yes votes. */ objection: boolean }) {
   const votes = record.votes;
   if (votes && record.kind === 'bundestag') return <Chamber world={world} votes={votes} />;
   if (votes && record.kind === 'bundesrat') return (
     <div className="grid items-center gap-x-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,240px)]">
       <div>
-        <Verdict votes={votes} passed={record.passed} />
-        <Measure votes={votes} />
+        {objection
+          ? <p className={cn('mt-1 text-lg font-semibold', votes.no < votes.required ? 'text-success' : 'text-warning')}>{votes.no < votes.required ? 'Kein Einspruch' : 'Einspruch'}: {votes.no} Nein, nötig wären {votes.required}.</p>
+          : <Verdict votes={votes} passed={record.passed} />}
+        <Measure votes={votes} objection={objection} />
       </div>
       <GermanyMap className="mx-auto mt-2 w-full max-w-[230px] sm:row-span-2" lands={landsView(world, record)} mode="vote" label={`Bundesrat: ${title}`} />
       <div>
@@ -141,13 +143,13 @@ function Verdict({ votes, passed }: { votes: Votes; passed: boolean }) {
   return <p className={cn('mt-1 text-lg font-semibold', passed ? 'text-success' : 'text-warning')}>{passed || !missing ? `Reicht: ${votes.yes} Ja, nötig sind ${votes.required}.` : missing === 1 ? 'Es fehlt 1 Stimme.' : `Es fehlen ${missing} Stimmen.`}</p>;
 }
 
-/** The Länder's votes against the majority: filled to the yes votes, the line at the votes needed. */
-function Measure({ votes }: { votes: Votes }) {
+/** The Länder's votes against the majority: filled to the yes votes (to the no votes for an objection), the line at the votes needed. */
+function Measure({ votes, objection }: { votes: Votes; objection: boolean }) {
   const share = (value: number) => `${(value / votes.total) * 100}%`;
   return (
     <div className="relative mt-3 h-6" aria-hidden="true">
       <span className="absolute inset-x-0 top-1.5 h-3 rounded-sm bg-muted" />
-      <span className="room-fill absolute left-0 top-1.5 h-3 rounded-sm bg-success" style={{ width: share(votes.yes) }} />
+      <span className="room-fill absolute left-0 top-1.5 h-3 rounded-sm" style={{ width: share(objection ? votes.no : votes.yes), background: objection ? 'var(--color-destructive)' : 'var(--color-success)' }} />
       <span className="absolute top-0 h-6 w-[3px] -translate-x-1/2 bg-majority" style={{ left: share(votes.required) }} />
     </div>
   );

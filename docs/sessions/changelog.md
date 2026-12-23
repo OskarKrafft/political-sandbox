@@ -1,5 +1,13 @@
 # Changelog
 
+## Der Kalender zum Anfassen (23. Dez. 2026)
+
+- **Warum:** Oskars Richtung („kreativere und interaktivere darstellungen“), nach Lage, Monatsbilanz, Vorhaben und Team. Auf dem Handy war der Kalender eine Liste ohne Kalender, zurück zeigte er leere Monate, und die Wahlperiode war eine Tabelle mit sieben Terminen.
+- **Gebaut:** Der Monat ist ein Abreißblatt, auch auf dem Handy: Wischen oder die Pfeile reißen es ab oder legen das vorige zurück. Darüber liegt die ganze Wahlperiode als Leiste mit Griff und den Wahlen als Marken, „Heute“ führt zurück. Gesetze liegen als Blätter auf dem Tag, an dem abgestimmt wird; gekippt heißt gescheitert, gestrichelt heißt: erst wenn alles davor durchgeht. Die Tage stehen darunter als Karten mit Stimmen und Mehrheitsstrich, ein Tipp führt zum Entwurf in Vorhaben oder zur Presse. „Wahlperiode“ ist eine Wand aus allen Monatsblättern.
+- **Neu zu sehen:** vergangene Abstimmungen, Landtagswahlen mit Ergebnis, Parteitage und Fernsehauftritte in ihrem Monat; für laufende Entwürfe auch die Stufen, die noch kommen.
+- **Berichtigt:** Eine Abstimmung steht überall in dem Monat, in dem sie stattfindet (`voteRound`): Vorhaben, Verlauf, Werkstatt und Schlussbilanz nannten den Monat danach, der Kalender den richtigen. Bei Einspruchsgesetzen zählt der Bundesrat in „Dein Gesetz“ und Vorhaben jetzt die Nein-Stimmen; dort stand „Reicht: 26 Ja, nötig sind 35“. Die bekannten Tage der Landtagswahlen 2026 erscheinen auf dem Blatt (die Kürzel passten nicht zusammen).
+- **Entschieden (Lead):** neue Felder an `CalendarEntry` (`stage`, `final`, `expected`, `result`, `record`, `short`), eine Projektion, nicht im Spielzustand. `upcoming` (Lage) zeigt weiter nur, was ansteht. Die Listen der zwei Folgemonate entfallen, der Griff und „Was ansteht“ auf der Lage zeigen sie.
+
 ## Mehr Vielfalt in Gesichtern und Szenen (23. Dez. 2026)
 
 - **Warum:** Oskar: „ein bisschen mehr Diversität wäre vielleicht ganz cool … nicht übertrieben“. Von 96 Gesichtern waren eines schwarz und eines ostasiatisch, in den Sälen sah man fast nur graue und blonde Hinterköpfe.
