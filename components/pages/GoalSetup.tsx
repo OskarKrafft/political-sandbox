@@ -69,9 +69,10 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
   const governs = world.meta.governingParties.includes(world.meta.player);
   const [text, setText] = useState('');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
-  // In opposition the first suggestion is taken already, so the way to the first month is one tap (quick check 14:
-  // 13 steps before the first decision); the player can remove it or add others.
-  const [goals, setGoals] = useState<GoalDraft[]>(() => (!governs && !later && suggestions[0] ? [suggestions[0]] : []));
+  // The first suggestion is taken already, so the way to the first month is one tap (quick check 14: 13 steps before
+  // the first decision; since December 23, 2026 in government too: on a phone the start stood grey above suggestions
+  // below the screen); the player can remove it or add others. Not after an election: there the last term's goals lead.
+  const [goals, setGoals] = useState<GoalDraft[]>(() => (!later && suggestions[0] ? [suggestions[0]] : []));
 
   const submit = async () => {
     if (text.trim().length < 3) return;
@@ -194,7 +195,10 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
 
         {/* The way on stays in reach while the player scrolls through the suggestions (persona run 12: the start lay below the screen). */}
         <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-background/95 px-6 py-3 backdrop-blur">
-          {goals.length === 0 && <span className="text-sm text-muted-foreground">Übernimm ein Ziel, dann geht es los.</span>}
+          {/* What the start commits to, in view without scrolling to „Deine Ziele“ (a taken suggestion is no surprise). */}
+          {goals.length === 0
+            ? <span className="text-sm text-muted-foreground">Übernimm ein Ziel, dann geht es los.</span>
+            : <span className="min-w-0 basis-full truncate text-sm text-muted-foreground sm:flex-1 sm:basis-auto">{goals.length === 1 ? `Dein Ziel: ${goals[0].text}` : `${goals.length} Ziele`}</span>}
           <Button size="lg" disabled={goals.length === 0 || invalid} onClick={() => onConfirm(goals)}>{governs ? 'Regierungsarbeit beginnen' : 'Oppositionsarbeit beginnen'}</Button>
         </div>
       </div>

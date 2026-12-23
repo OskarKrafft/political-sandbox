@@ -84,4 +84,21 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es geht ohne dich');
     await expect(page.getByRole('button', { name: 'In die Opposition gehen' })).toBeInViewport({ ratio: 1 });
   });
+
+  // The same walk for the Union (December 23): the leading party's first coalition stood below the chamber.
+  test('puts the leading party\'s first coalition in view before the chamber', async ({ page }) => {
+    await page.route('**/api/game-master**', route => route.request().method() === 'GET'
+      ? route.fulfill({ json: { available: false } })
+      : route.fulfill({ status: 503, json: { error: 'no_model' } }));
+    await page.goto('/de?seed=42');
+    await page.getByRole('radiogroup', { name: 'Deine Partei' }).getByRole('radio', { name: /CDU\/CSU/ }).click();
+    await page.getByRole('button', { name: 'Als Union beginnen' }).click();
+    const toNumbers = page.getByRole('button', { name: 'Zu den Zahlen', exact: true });
+    if (await toNumbers.isVisible().catch(() => false)) await toNumbers.click();
+    const skip = page.getByRole('button', { name: 'Überspringen', exact: true });
+    if (await skip.isVisible().catch(() => false)) await skip.click();
+    await page.getByRole('button', { name: 'Wer regiert jetzt?' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Du hast den Auftrag');
+    await expect(page.getByRole('button', { name: /^Mit der SPD sondieren$/ })).toBeInViewport({ ratio: 1 });
+  });
 });

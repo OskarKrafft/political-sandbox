@@ -1,5 +1,12 @@
 # Changelog
 
+## Das erste Ziel ist schon übernommen, auch in der Regierung, und die Union sieht ihre Koalitionen vor dem Plenarsaal (23. Dez. 2026)
+
+- **Warum:** Beim Gang durch den Einstieg der SPD auf dem Handy (390 × 844, nach Jonas' Befund 5 „Die erste echte politische Entscheidung kommt zu spät“) lagen alle Knöpfe im Bild, bis auf einen: Auf „Deine Ziele bis zur Wahl 2029“ stand „Regierungsarbeit beginnen“ grau, daneben „Übernimm ein Ziel, dann geht es los“, und die Vorschläge lagen unter dem Bildschirmrand. In der Opposition ist der erste Vorschlag seit dem 7. Dezember schon übernommen (Schnellcheck 14), in der Regierung nicht. Derselbe Gang für die Union: Auf „Du hast den Auftrag“ lag „Mit der SPD sondieren“ unter dem Plenarsaal.
+- **Gebaut:** Der erste Vorschlag („Die SPD wird bei der Wahl 2029 deutlich stärker.“, für jede Partei ihr eigenes Ergebnis) ist auch in der Regierung schon übernommen; nach einer Wahl nicht, dort führen die offenen Ziele der letzten Wahlperiode. Neben dem Startknopf steht, worauf er sich festlegt: „Dein Ziel: …“ oder „2 Ziele“, auf dem Handy als eigene Zeile über dem Knopf (`components/pages/GoalSetup.tsx`). Nach der Wahl steht auf dem Handy die Entscheidung vor dem Plenarsaal, auch für die Partei, die die Gespräche führt (`NewTerm.tsx`; der Wahlabend hat die Sitze schon gezeigt, jede Koalition nennt ihre eigenen).
+- **Ergebnis:** Von der Vereidigung zum ersten Monat ein Tipp, wie in der Opposition; jeder Einstieg (SPD, Union, Grüne, Linke, AfD) kommt auf dem Handy ohne Scrollen nach dem nächsten Knopf aus. Tests: `GoalSetup.test.tsx` (neuer Test, drei angepasst), ein neuer Handy-E2E-Test für die Union, E2E angepasst.
+- **Entschieden (Lead):** Die Vorauswahl gilt für jede Rolle in der ersten Wahlperiode; die Spielerin entfernt sie mit einem Tipp. Keine Weltdaten, keine Speicheränderung.
+
 ## Was dein Zug bewirkt, steht auf den Anzeigen der Koalition (23. Dez. 2026)
 
 - **Warum:** Persona-Schnellcheck mit Jonas (Grüne, 7/10), Befund 4 „Oppositionsdruck und Spaltanträge brauchen sichtbarere Folgen“: Nach dem Spaltantrag wollte er wissen, „ob die SPD daran wirklich zerschellt oder nur kurz murrt“. Die Anzeigen „SPD zufrieden“ und „Die Koalition hält“ standen still, darüber „noch nichts – sie ist mit der Koalition im Reinen“, und die Zahlen der Prognose standen abseits als Chips („Unmut der SPD +1,7“).
