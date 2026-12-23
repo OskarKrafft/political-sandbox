@@ -1,23 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 120) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md), [Session 119](https://github.com/OskarKrafft/political-sandbox/blob/2b5b50b780bc27eddac37aed70c10503358d56fb/docs/sessions/session_log.md), [Session 120](https://github.com/OskarKrafft/political-sandbox/blob/e4aeab53c89d8eb1638ce05fc8025674154c8cfb/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 121) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md), [Session 119](https://github.com/OskarKrafft/political-sandbox/blob/2b5b50b780bc27eddac37aed70c10503358d56fb/docs/sessions/session_log.md), [Session 120](https://github.com/OskarKrafft/political-sandbox/blob/e4aeab53c89d8eb1638ce05fc8025674154c8cfb/docs/sessions/session_log.md), [Session 121](https://github.com/OskarKrafft/political-sandbox/blob/d905478cef7e79b61ced35b0652e559e873e040f/docs/sessions/session_log.md).
 
 ---
-
-## Session 121: The Start Page Votes (December 22, 2026)
-**Status**: ACTIVE
-**Goal**: Playtest note #88, second half: a start page that breaks with the generic look, and more tangible ways to show things.
-### Work Log
-*   Three colour directions (`feat/own-look`) set aside: the owner wants structure and interaction, not new colours.
-*   Start page as a vote of 630 figures, dailies as calendar sheets, party choice as a ballot paper (`design_system.md`, *The start page*).
-### Context Handoff
-*   **Branch**: `feat/living-start-page` → PR.
-*   **Current State**: unit tests for the page, the crowd and the votes; all ten browser tests pass locally.
-*   Then on `feat/tangible-lage`: decisions to try before taking them, a bill's rooms.
-*   Then on `fix/calmer-start-vote`, after the owner's note: the crowd moves at the visitor's pace, there and back by hand.
-*   Then on `feat/tangible-month-report`: the month report's numbers as figures on tracks, reasons behind a tap, a handle back through the months.
-*   Then on `feat/tangible-plans`: the bills as sheets at their stations on Vorhaben, with the same handle.
-*   **Next Step**: the owner's reaction, then Team (`now.md`, *More tangible screens*).
 
 ## Session 122: Social Media Speak With Their Users' Voice (December 22, 2026)
 **Status**: COMPLETED
@@ -141,3 +126,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/rebuild-after-defeat` → PR, merged on green CI.
 *   **Current State**: no world field, no change to the world or self-play; a saved run with an open defeat card has no rebuild option and plays as before; a saved plan without `bill` scores the last bill as before.
 *   **Next Step**: Art. 67 GG (G13); the formation reads what parties remember (G13); withdrawing a doomed draft (G24).
+
+## Session 131: „Trägt heute“ Holds What It Says (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: Murat's quick check on PR 105 (16 steps, $0.09, 6/10): the builder said „Trägt heute, mit Puffer“, and three steps later the coalition committee failed it: the live Game Master read the Union's line on the wealth tax ×1.3, asked only before the vote, after the player had committed. A promise the decision breaks makes every lever meaningless.
+### Work Log
+*   `game-master.ts`: `readingsDue` (the crossings of the bill a package would become, by the month's own test, less the lines with a reading that still holds) and `packageCrossings`.
+*   `ideaStore.ts`: „Einbringen“ asks first where a reading could decide a stage (never in the day's challenge, never without a model); busy text „Die CDU/CSU prüft deinen Entwurf …“; a reading that turns the verdict (carries → not, or the chance −5 points) keeps the builder open on the run (`IdeaRun.judgedAhead`), otherwise the bill goes in and takes it with its provenance.
+*   `idea.ts`: `knownReadings`, `withJudgedAhead`, and on introduction the asked reading is logged and the idea's earlier readings are carried to the new bill (`carryJudgements` in `gm-records.ts`, hash `carried:<bill ids>`); the defeat card's routes weigh them. `majority.ts`: `buildBoard`/`boardMemo`/`ideaRoutes` take `readings`; `readingNotes` in words, the factor on tap.
+*   `MajorityBuilder.tsx`: the reading as a note under the head (AI pill, reason in quotes, scrolled into view), the verdict waits with a spinner, the package holds still meanwhile (inert); after a defeat „Was hilft“ no longer sends the player back to the routes they just left.
+*   Tests: idea engine (multi-round, seed 42: a soft reading passes as the builder said; a hard one turns it, the bill takes it, the month's judge does not ask again, the committee fails it; after the defeat the reading is carried, logged, the committee fails it again; replay from the log); idea screen with a stubbed model (hard: busy, disabled, held, note and reason, second tap, no second question; soft: in at once). Related tests 852/852, E2E 10/10, build green. Live with the model on a phone build: the reading in 5.5 s, the package went in; after a defeat the builder named both Union readings with reasons and said „Scheitert“, and the committee decided so; one judge call fewer than before. Model cost of the live checks ≈ $0.10.
+### Context Handoff
+*   **Branch**: `fix/red-line-reading` → PR, merged on green CI.
+*   **Current State**: one optional run field (`IdeaRun.judgedAhead`); carried readings are ordinary `judgement` entries, so saves and replays play on; without a model nothing changes.
+*   **Next Step**: the persona's open findings (goal and progress visible sooner, feedback after a decision, actions that sound alike); Art. 67 GG (G13); formation memory (G13); withdrawing a doomed draft (G24).
