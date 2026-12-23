@@ -39,6 +39,8 @@ export function BillRooms({ world, proposal, preview }: { world: World; proposal
   const past = proposal.record.filter(entry => entry.stage === at).at(-1);
   const record = past ?? today.find(entry => entry.stage === at);
   const stage = world.procedures?.[proposal.procedure]?.stages[at];
+  // An opposition motion rarely finds a majority: the votes it lacks are a fact here, not a warning (its card reads the wedge).
+  const motion = !(world.meta.governingParties as string[]).includes(proposal.author);
   return (
     <div>
       <StageTrack world={world} proposal={proposal} preview={preview} open={at} onOpen={setOpen} />
@@ -49,22 +51,22 @@ export function BillRooms({ world, proposal, preview }: { world: World; proposal
             <p className="font-semibold">{stage.label}</p>
             <p className="text-xs text-muted-foreground">{past ? `So ging es aus, ${monthLabel(world, voteRound(past))}` : 'Würde heute abgestimmt'}</p>
           </div>
-          <Room world={world} record={record} title={proposal.title} objection={stage.rule === 'objection'} />
+          <Room world={world} record={record} title={proposal.title} objection={stage.rule === 'objection'} calm={motion} />
         </div>
       )}
     </div>
   );
 }
 
-function Room({ world, record, title, objection }: { world: World; record: StageRecord; title: string; /** The Länder vote on an objection: the no votes count, not the yes votes. */ objection: boolean }) {
+function Room({ world, record, title, objection, calm = false }: { world: World; record: StageRecord; title: string; /** The Länder vote on an objection: the no votes count, not the yes votes. */ objection: boolean; /** Missing votes without the warning colour (an opposition motion). */ calm?: boolean }) {
   const votes = record.votes;
-  if (votes && record.kind === 'bundestag') return <Chamber world={world} votes={votes} />;
+  if (votes && record.kind === 'bundestag') return <Chamber world={world} votes={votes} calm={calm} />;
   if (votes && record.kind === 'bundesrat') return (
     <div className="grid items-center gap-x-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,240px)]">
       <div>
         {objection
           ? <p className={cn('mt-1 text-lg font-semibold', votes.no < votes.required ? 'text-success' : 'text-warning')}>{votes.no < votes.required ? 'Kein Einspruch' : 'Einspruch'}: {votes.no} Nein, nötig wären {votes.required}.</p>
-          : <Verdict votes={votes} passed={record.passed} />}
+          : <Verdict votes={votes} passed={record.passed} calm={calm} />}
         <Measure votes={votes} objection={objection} />
       </div>
       <GermanyMap className="mx-auto mt-2 w-full max-w-[230px] sm:row-span-2" lands={landsView(world, record)} mode="vote" label={`Bundesrat: ${title}`} />
@@ -92,7 +94,7 @@ function Room({ world, record, title, objection }: { world: World; record: Stage
 }
 
 /** The Bundestag: every member a figure, who walk to their side once the room is on screen, and back again by hand. */
-function Chamber({ world, votes }: { world: World; votes: Votes }) {
+function Chamber({ world, votes, calm = false }: { world: World; votes: Votes; calm?: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
   const { walk, send, push, onProgress, handle } = useWalk();
   useEffect(() => {
@@ -116,7 +118,7 @@ function Chamber({ world, votes }: { world: World; votes: Votes }) {
   const camp = (side: Side) => <Camp world={world} side={side} count={tally[side]} voters={Object.entries(votes.byActor).filter(([, vote]) => vote.vote === side && vote.weight > 0)} />;
   return (
     <>
-      <Verdict votes={votes} passed={votes.yes >= votes.required} />
+      <Verdict votes={votes} passed={votes.yes >= votes.required} calm={calm} />
       <div ref={stage} className="room-stage relative mt-1 h-56 border-b-[3px] border-foreground/70 sm:h-64"><VoteCrowd parties={groups} votes={sides} tally={tally} needed={votes.required} walk={walk} onProgress={onProgress} className="absolute inset-0 h-full w-full" /></div>
       <WalkSlider handle={handle} onPush={push} onSend={send} label="Abgeordnete zwischen Sitzplan und Abstimmung verschieben" seats="Sitzplan" vote="Abstimmung" />
       <div className="mt-2 grid" style={{ gridTemplateColumns: columns.map(share => `${share}fr`).join(' ') }}>
@@ -138,9 +140,9 @@ function Camp({ world, side, count, voters }: { world: World; side: Side; count:
 }
 
 /** What it comes down to: the votes missing, or that they are there. */
-function Verdict({ votes, passed }: { votes: Votes; passed: boolean }) {
+function Verdict({ votes, passed, calm = false }: { votes: Votes; passed: boolean; calm?: boolean }) {
   const missing = Math.max(0, votes.required - votes.yes);
-  return <p className={cn('mt-1 text-lg font-semibold', passed ? 'text-success' : 'text-warning')}>{passed || !missing ? `Reicht: ${votes.yes} Ja, nötig sind ${votes.required}.` : missing === 1 ? 'Es fehlt 1 Stimme.' : `Es fehlen ${missing} Stimmen.`}</p>;
+  return <p className={cn('mt-1 text-lg font-semibold', passed ? 'text-success' : calm ? 'text-foreground/80' : 'text-warning')}>{passed || !missing ? `Reicht: ${votes.yes} Ja, nötig sind ${votes.required}.` : missing === 1 ? 'Es fehlt 1 Stimme.' : `Es fehlen ${missing} Stimmen.`}</p>;
 }
 
 /** The Länder's votes against the majority: filled to the yes votes (to the no votes for an objection), the line at the votes needed. */

@@ -180,7 +180,9 @@ export function OutcomeLine({ outcome }: { outcome: WedgeOutcome }) {
  * The coalition as two parties held by a bridge, and the player's party as
  * the wedge above it: the closer the junior partner comes to breaking ranks,
  * the deeper the wedge sits; a vote against its own wish cracks the bridge,
- * a split breaks it.
+ * a split breaks it. Names are in the card's colour: the party colours are
+ * light in the dark theme and dark in the light one (white was unreadable on
+ * the CDU/CSU's light grey).
  */
 export function CoalitionRift({ board, player }: { board: Pick<WedgeBoard, 'outcome' | 'want' | 'breakRanks' | 'chancellor' | 'chancellorName' | 'junior' | 'juniorName'>; player: string }) {
   const edge = Math.min(115, edgePercent(board));
@@ -205,11 +207,11 @@ export function CoalitionRift({ board, player }: { board: Pick<WedgeBoard, 'outc
       {bound && <polyline points="155,64 163,70 156,76 164,84" fill="none" stroke="var(--color-card)" strokeWidth="3" strokeLinejoin="round" />}
       <g style={{ transform: `translateX(${split ? -8 : 0}px)`, transition: move }}>
         <circle cx="60" cy="74" r="36" fill={partyColor(board.chancellor)} />
-        <text x="60" y="79" textAnchor="middle" fontSize="14" fontWeight="800" fill="#fff">{board.chancellorName}</text>
+        <text x="60" y="79" textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--color-card)">{board.chancellorName}</text>
       </g>
       <g style={{ transform: `translateX(${split ? 8 : 0}px)`, transition: move }}>
         <circle cx="260" cy="74" r="36" fill={partyColor(board.junior)} />
-        <text x="260" y="79" textAnchor="middle" fontSize="16" fontWeight="800" fill="#fff">{board.juniorName}</text>
+        <text x="260" y="79" textAnchor="middle" fontSize="16" fontWeight="800" fill="var(--color-card)">{board.juniorName}</text>
       </g>
     </svg>
   );

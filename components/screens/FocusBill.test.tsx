@@ -38,6 +38,8 @@ describe('„Dein Gesetz“ on the Lage tab (concept art round 5)', () => {
     expect(screen.getByRole('img', { name: 'CDU/CSU und SPD: Koalitionszwang' })).toBeDefined();
     expect(screen.getByRole('meter', { name: 'SPD: 52 % der Bruchkante' })).toBeDefined();
     expect(document.querySelector('section img')).toBeNull();
+    // The votes a motion lacks are a fact in its room, not a warning.
+    expect(screen.getByText(/^Es fehlen \d+ Stimmen\.$/).className).not.toContain('text-warning');
   });
 
   it('shows nothing without a bill of the player\'s own', () => {
