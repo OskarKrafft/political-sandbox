@@ -149,3 +149,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `fix/report-truth` (PR to main).
 *   **Current State**: tests pin each fix and fail on the old code; phone walk checked; screenshots in `/mnt/project-files/screens/2026-12-23/gespielt-*.png`.
 *   **Next Step**: the month report's headline („Ein Monat mit Licht und Schatten.“ every month) and the chief of staff's repeated line; then the items in `now.md`.
+
+## Session 167a: Building Majorities Across Terms (December 23, 2026, Codex)
+**Status**: COMPLETED (documentation)
+**Goal**: Carry the owner’s decision on long-term political change into the vision and roadmap.
+### Work Log
+*   Added §7.1, litmus scenario L10, the player task, implementation steps T1–T6, a three-path acceptance test plan and G60.
+*   Checked the existing campaign, housing, replay and foreign-policy paths. No gameplay or save changes.
+### Context Handoff
+*   **Branch**: Local patch prepared on `docs/majorities-over-time` against `6caca3f5`.
+*   **Current State**: L10 is planned. The existing L1–L9 suite and the previous handoff’s work remain in place.
+*   **Next Step**: At a clean branch boundary start [T1](../ai_context/roadmap.md#l10-implementation-plan). Cover draft, anticipated and live campaigns with one shared strength calculation. Keep old saves and L7 unchanged.
