@@ -183,12 +183,12 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
           <h3 className="text-sm font-semibold">Mietwohnungen in Deutschland</h3>
           <p className="text-xs text-muted-foreground mt-0.5">Wem die rund {de(HOME_OWNERS.reduce((sum, owner) => sum + v[`housing.homes.${owner}`], 0) / 1000)} Millionen vermieteten Wohnungen gehören und was deine Zeit daran ändert. Bundesweite Zahlen: Zwischen Stadt und Land unterscheidet das Modell nicht.</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
-            {HOME_OWNERS.map(owner => <Tile key={owner} label={OWNER_LABELS[owner]} value={millions(v[`housing.homes.${owner}`])} start={millions(v[`reference.housing.homes.${owner}`])} hint="Stand Zensus 2022; dazu kommt, was seit dem Start fertig wurde" />)}
+            {HOME_OWNERS.map(owner => <Tile key={owner} label={OWNER_LABELS[owner]} value={millions(v[`housing.homes.${owner}`])} start={millions(v[`reference.housing.homes.${owner}`])} hint="Stand Zensus 2022; dazu kommt, was seit dem Start fertig wurde oder den Eigentümer wechselte" />)}
             <Tile label="Mit bezahlbarer Bindung" value={millions(v['housing.bound'])} start={millions(v['reference.housing.bound'])} hint="Sozialwohnungen Ende 2024; läuft eine Bindung aus, bleibt die Wohnung stehen, aber ihre Miete steigt auf Marktniveau" />
           </div>
           {v['housing.completed'] + v['housing.building'] > 0.05 && <p className="text-xs mt-2">Aus neuen Mitteln: {v['housing.completed'] > 0.05 ? `${thousands(v['housing.completed'])} fertig, davon ${thousands(v['housing.occupied'])} bezogen; ${thousands(v['housing.building'])} im Bau.` : `${thousands(v['housing.building'])} im Bau, noch keine fertig.`}</p>}
           {(v['housing.bought'] ?? 0) + (v['housing.sold'] ?? 0) > 0.05 && <p className="text-xs mt-2">Eigentümer gewechselt: {thousands(v['housing.bought'])} von der öffentlichen Hand gekauft, {thousands(v['housing.sold'])} von ihr verkauft.</p>}
-          {tenants && tenantSay && <p className="text-xs mt-2">Mieterräte gibt es in {millions(tenantSay.homes)} Wohnungen{tenantSay.level < 0.995 ? `, mit ${Math.round(tenantSay.level * 100)} % der vollen Rechte` : ''}. Der Mieterbund hat {millions(v['organisation.members.mieterbund'])} Mitgliedshaushalte; beim Start waren es {millions(tenants.members)}.</p>}
+          {tenants && tenantSay && <p className="text-xs mt-2">Mieterräte gibt es in {millions(tenantSay.homes)} Wohnungen{tenantSay.level < 0.995 ? `, mit ${Math.round(tenantSay.level * 100)} % der vollen Rechte` : ''}. Im Mieterbund sind {thousands(v['organisation.members.mieterbund'])} Haushalte, beim Start waren es {thousands(tenants.members)}.</p>}
         </div>
       )}
 

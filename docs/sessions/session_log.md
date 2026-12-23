@@ -197,3 +197,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/housing-stock` → PR, merge on green CI.
 *   **Current State**: T2 half done; sources and estimates are named in the changelog.
 *   **Next Step**: T2, second part, as described in `now.md`.
+
+## Session 171: Who Owns the Homes, Who Has a Say (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: T2, second part (L10): transfers between owners and a tenants' right, starting from a failing multi-round test.
+### Work Log
+*   PR 147 (T2, first part) merged on green CI; self-play over all parties without errors.
+*   `public_home_trade` and `tenant_councils` in the 2025 library; the `housing` mechanic moves homes between owners; `groupSay` and `joinsBySay` in `world/organisations.ts`; the assumption `tenant_say`.
+*   `law-effects.ts`: lines of the kind `control`, in a neutral tone.
+*   Finding: the right alone adds about 4.5 % members in four years. Left as it is and handed to T3.
+### Context Handoff
+*   **Branch**: `feat/tenant-councils` → PR, merge on green CI.
+*   **Current State**: T1 and T2 done; sources and estimates are named in the changelog.
+*   **Next Step**: T3, as described in `now.md`.
