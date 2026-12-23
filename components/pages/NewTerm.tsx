@@ -200,9 +200,10 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
               <p className="mt-3 text-sm text-muted-foreground">Rechnerisch auch: {plan.ruledOut.slice(0, 3).map(entry => `${names(entry.parties)} (${entry.seats})`).join(', ')} – aber dort will eine Partei nicht mit der anderen regieren.</p>
             )}
           </Panel>
-          {/* Not needed, the one way on comes first on a phone, before the chamber (persona quick check, December 23, 2026: „In die
-              Opposition gehen“ lay below the chamber, and the player scrolled for the only thing to do). */}
-          <div className={cn('space-y-4', !leads && !invited && 'max-lg:order-first')}>
+          {/* On a phone the decision comes first, the chamber after it (persona quick check, December 23, 2026: „In die Opposition
+              gehen“ lay below the chamber, and the player scrolled for the only thing to do; the leading party's „Mit … sondieren“
+              lay there too). Election night has shown the seats already, and each option says its own. */}
+          <div className="space-y-4 max-lg:order-first">
             {(leads ? plan.player.choices : invited ? [chosen] : []).map((entry, index) => (
               <Panel key={entry.parties.join('+')} label={`Koalition: ${names(entry.parties)}`} className={cn(index === 0 && 'border-primary/50')}>
                 <p className="text-xs text-muted-foreground">{entry.seats} von {plan.totalSeats} Sitzen{short(entry)}{index === 0 && leads ? ' · am nächsten an deinem Kurs' : ''}</p>

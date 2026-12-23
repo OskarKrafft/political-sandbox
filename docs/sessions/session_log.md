@@ -109,13 +109,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: UI and a projection field only; no world field, no save change.
 *   **Next Step**: show the push before a move on the cards' gauges too, if players ask; the ~0.3 s block when a reading arrives; Art. 67 GG (G13), formation memory (G13), withdrawing a doomed draft (G24).
 
-## Session 150: The First Goal Is Taken in Government Too (December 23, 2026)
+## Session 150: Every Opening Without a Scroll (December 23, 2026)
 **Status**: COMPLETED
 **Goal**: Walk the SPD's opening on a phone after Jonas's finding 5 and take out what still needs a scroll.
 ### Work Log
 *   Scripted walk at 390 × 844 (ballot → election night → invitation → contract → swearing-in → goals): every primary button in view, except the goals screen's start, grey until a suggestion below the screen was taken.
 *   `GoalSetup`: the first suggestion is taken for every role in the first term (was opposition only); the footer says „Dein Ziel: …“ or „n Ziele“ beside the start.
-*   Tests: `GoalSetup.test.tsx` (one new, three adjusted), `e2e/private-alpha.spec.ts` adjusted.
+*   The same walk for the Union, Linke and AfD: the leading party's „Mit der SPD sondieren“ lay below the chamber; `NewTerm` now puts the decision first on a phone for every party.
+*   Tests: `GoalSetup.test.tsx` (one new, three adjusted), `e2e/private-alpha.spec.ts` adjusted, a phone E2E for the Union in `e2e/any-party.spec.ts`.
 ### Context Handoff
 *   **Branch**: `feat/goal-ready` (on `feat/move-push`, PR 125) → PR after PR 125, merge on green CI.
 *   **Current State**: UI only; no world field, no save change.
