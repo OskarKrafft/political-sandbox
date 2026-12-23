@@ -174,6 +174,18 @@ describe('the cockpit from the opposition\'s side', () => {
     // A falling government approval lifts the opposition's month.
     const verdict = monthVerdict([{ ...approval, delta: -6 }]);
     expect(verdict.tone).not.toBe('bad');
+    // The headline says it in the number's own words, from the opposition's side (month walk, December 23).
+    expect(verdict.headline).toBe('Ein guter Monat: Die Regierung verliert deutlich Zustimmung.');
+    expect(monthVerdict([{ ...approval, delta: -3 }]).headline).toBe('Ein guter Monat: Die Regierung verliert Zustimmung.');
+    const moved = (deltas: Record<string, number>, before: Record<string, number> = {}) =>
+      monthVerdict(kpis.map(kpi => ({ ...kpi, delta: deltas[kpi.id] ?? 0, deltaBefore: before[kpi.id] ?? null }))).headline;
+    expect(moved({ 'poll.GRUNE': -0.5, 'coalition.stability': -2 })).toBe('Die Regierung wackelt, die Grünen verlieren an Zuspruch.');
+    const junior = kpis.find(kpi => kpi.id.startsWith('satisfaction.'));
+    if (junior) {
+      expect(moved({ [junior.id]: -3 })).toMatch(/^Ein guter Monat: Die \S+ hadert mit der Koalition\.$/);
+      expect(moved({ [junior.id]: -3 }, { [junior.id]: -2 })).toMatch(/^Ein guter Monat: Die \S+ hadert weiter mit der Koalition\.$/);
+      expect(moved({ [junior.id]: -5 })).toMatch(/^Ein guter Monat: Die \S+ stellt die Koalition infrage\.$/);
+    }
   });
 });
 
