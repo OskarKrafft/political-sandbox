@@ -5,6 +5,9 @@ import { renderWithI18n } from '@/lib/test-utils';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
+import { ACTION_DECKS } from '@/lib/game-data/action-cards';
+import { monthReport } from '@/lib/game-engine/briefing';
+import type { GameState } from '@/lib/types/game-state';
 import { MonthReportDialog } from './MonthReportDialog';
 
 const finding = (id: string, title: string): Insight => ({ id, area: 'month', tone: 'warning', rank: 30, title, detail: 'Warum.', actions: [] });
@@ -31,6 +34,21 @@ describe('the month report', () => {
     expect(screen.getByRole('region', { name: 'Gesetzgebung' })).toBeInTheDocument();
     expect(screen.getByText('Erster Befund.')).toBeInTheDocument();
     expect(screen.queryByText('Zweiter Befund.')).toBeNull();
+  });
+
+  it('names the player\'s law while it takes effect, with what it does, at the simple level too (December 23, 2026)', () => {
+    const loop = new GameLoop();
+    const month = (state: GameState): GameState => { const next = loop.advanceRound(state); return { ...next, campaign: { ...next.campaign, pendingDilemma: null } }; };
+    const card = ACTION_DECKS.government.find(entry => entry.id === 'gov-minimum-wage')!;
+    let state = loop.resolveAction({ ...governmentState(1, 42), hand: [card] }, card);
+    for (let i = 0; i < 14 && !(monthReport(state)?.taking ?? []).length; i++) state = month(state);
+    const line = monthReport(state)!.taking![0];
+    expect(line.bill).toBe('Gesetz zur Erhöhung des Mindestlohns');
+    useUiPreferences.setState({ detailLevel: 'simple' });
+    renderWithI18n(<MonthReportDialog state={state} open onOpenChange={() => {}} />);
+    const section = screen.getByRole('region', { name: 'Dein Gesetz wirkt' });
+    expect(section).toHaveTextContent(line.text);
+    expect(section).toHaveTextContent(line.detail!);
   });
 
   it('takes the figures back through the months and forward again', () => {

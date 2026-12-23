@@ -60,6 +60,12 @@ export interface LawEffects extends ChangeEffects {
   /** How far it is in effect now, 0–1: its rules' progress, the mean. */
   progress: number;
   rules: LawRule[];
+  /**
+   * What it does already, with each rule where it stands today (December 23, 2026: Lage said only „Wirkt zu 13 %“, and
+   * a law's rules phase in at their own pace: a free ticket costs in full after two months, a tax brings in after a
+   * year). Absent before the first rule moves and once every rule works in full.
+   */
+  now?: ChangeEffects;
 }
 
 /**
@@ -124,7 +130,7 @@ function without(world: World, rules: LawRule[]): World {
   return { ...world, institutions };
 }
 
-function problemsOf(world: World, rules: RuleChange[]): LawProblem[] {
+function problemsOf(world: World, rules: RuleChange[], noticeable = NOTICEABLE): LawProblem[] {
   const push: Record<string, number> = {};
   for (const rule of rules) {
     for (const effect of world.institutions[rule.institution].problemEffects) {
@@ -137,7 +143,7 @@ function problemsOf(world: World, rules: RuleChange[]): LawProblem[] {
     const issue = world.issues[id];
     if (!issue) return [];
     const share = value / Math.max(Math.abs(issue.problemTrend), 0.001);
-    return Math.abs(share) >= NOTICEABLE ? [{ issue: id, label: issue.problemLabel ?? issue.label, push: share }] : [];
+    return Math.abs(share) >= noticeable ? [{ issue: id, label: issue.problemLabel ?? issue.label, push: share }] : [];
   }).sort((a, b) => Math.abs(b.push) - Math.abs(a.push));
 }
 
@@ -147,14 +153,20 @@ export function lawEffects(world: World, proposal: Proposal): LawEffects | null 
   const rules = lawRules(world, proposal);
   if (!rules.length) return null;
   const decided = proposal.record.at(-1);
+  const before = without(world, rules);
+  const progress = rules.reduce((sum, rule) => sum + rule.progress, 0) / rules.length;
+  // Each rule where it stands today: its effective value, between where the law found it and where it set it.
+  const today = rules.map(rule => ({ ...rule, to: world.institutions[rule.institution].effective[rule.parameter] ?? rule.from }));
+  const partly = progress > 1e-9 && progress < 1 - 1e-9;
   return {
     proposal: proposal.id,
     title: proposal.title,
     enactedRound: decided ? voteRound(decided) : world.meta.round,
     fullRound: Math.max(...rules.map(rule => rule.fullRound)),
-    progress: rules.reduce((sum, rule) => sum + rule.progress, 0) / rules.length,
+    progress,
     rules,
-    ...effectsOf(without(world, rules), rules),
+    ...effectsOf(before, rules),
+    ...(partly ? { now: effectsOf(before, today, true) } : {}),
   };
 }
 
@@ -162,16 +174,17 @@ export function lawEffects(world: World, proposal: Proposal): LawEffects | null 
  * The projection both use: `before` is the world without the changes, each change at full effect against it, through
  * the projections the bill workshop shows before a vote (households, budget, emissions) and the rules' problem effects.
  */
-function effectsOf(before: World, rules: RuleChange[]): ChangeEffects {
+function effectsOf(before: World, rules: RuleChange[], exact = false): ChangeEffects {
   const targets = rules.map(rule => ({ institution: rule.institution, parameter: rule.parameter, from: rule.from, to: rule.to }));
   const fiscal = fiscalImpact(before, targets);
   const climate = climateImpact(before, targets);
+  // `exact`: every problem and any emission change, for a share of the full effect (a part of a noticeable push may be small).
   return {
     households: distributionImpact(before, targets),
     federal: fiscal ? -fiscal.borrowing : null,
     laender: fiscal ? fiscal.laenderRevenue : null,
-    problems: problemsOf(before, rules),
-    climateMt: climate && Math.abs(climate.changeMt) >= 0.5 ? climate.changeMt : null,
+    problems: problemsOf(before, rules, exact ? 0 : NOTICEABLE),
+    climateMt: climate && (exact || Math.abs(climate.changeMt) >= 0.5) ? climate.changeMt : null,
   };
 }
 
@@ -239,11 +252,17 @@ export interface LawEffectLine {
   kind: 'budget' | 'households' | 'problem' | 'climate';
   /** Its size, for ranking lines of a kind (€ bn, € a month, the push, Mt). */
   size: number;
+  /** While the law phases in: how much of it works already, 0–1 (the same measure today against at full effect). */
+  share?: number;
+  /** While the law phases in: what works already, in the line's money („23 Mrd. €“, „−25 €“); problems have none. */
+  now?: string;
 }
 
 const de = (value: number, digits = 0) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const billions = (value: number) => `${de(Math.abs(value), Math.abs(value) < 10 ? 1 : 0)} Mrd. €`;
 const euros = (value: number) => `${value > 0 ? '+' : '−'}${de(Math.abs(Math.round(value)))} € im Monat`;
+/** What a household group gets or pays already: „−14 €“, „0 €“ before its rule begins. */
+const eurosNow = (value: number) => (Math.round(value) === 0 ? '0 €' : euros(value).replace(' im Monat', ''));
 
 /** "deutlich weniger Druck": the push against the problem's own drift, said in words. */
 export function problemWords(push: number): string {
@@ -255,27 +274,41 @@ export function problemWords(push: number): string {
  * What a law or a package does at full effect, one line each, the money first: the federal budget, the Länder, the
  * household group that gains most and the one that pays most (from 2 € a month), the problems it moves, the emissions.
  */
-export function lawEffectLines(effects: ChangeEffects): LawEffectLine[] {
+export function lawEffectLines(effects: ChangeEffects & { now?: ChangeEffects }): LawEffectLine[] {
   const lines: LawEffectLine[] = [];
-  const budget = (label: string, value: number | null) => {
-    if (value === null || Math.abs(value) < 0.1) return;
-    lines.push({ label, text: `${value < 0 ? 'kostet' : 'bringt'} ${billions(value)} im Jahr`, tone: value < 0 ? 'loss' : 'gain', kind: 'budget', size: Math.abs(value) });
+  const now = effects.now;
+  // How much of a line works already: today's value against the value at full effect, in the same measure.
+  const partly = (full: number, today: number | undefined, words?: (value: number) => string): Pick<LawEffectLine, 'share' | 'now'> => {
+    if (!now) return {};
+    const value = today ?? 0;
+    const share = Math.abs(full) < 1e-9 ? 1 : Math.min(1, Math.max(0, value / full));
+    return { share, ...(words ? { now: words(value) } : {}) };
   };
-  budget('Bundeshaushalt', effects.federal);
-  budget('Länderhaushalte', effects.laender);
+  const budget = (label: string, value: number | null, today: number | null | undefined) => {
+    if (value === null || Math.abs(value) < 0.1) return;
+    lines.push({ label, text: `${value < 0 ? 'kostet' : 'bringt'} ${billions(value)} im Jahr`, tone: value < 0 ? 'loss' : 'gain', kind: 'budget', size: Math.abs(value), ...partly(value, today ?? 0, billions) });
+  };
+  budget('Bundeshaushalt', effects.federal, now?.federal);
+  budget('Länderhaushalte', effects.laender, now?.laender);
   const sorted = [...effects.households].sort((a, b) => b.euros - a.euros);
   const gainer = sorted[0];
   const payer = sorted.at(-1);
-  if (gainer && gainer.euros >= 2) lines.push({ label: gainer.label, text: euros(gainer.euros), tone: 'gain', kind: 'households', size: Math.abs(gainer.euros) });
-  if (payer && payer !== gainer && payer.euros <= -2) lines.push({ label: payer.label, text: euros(payer.euros), tone: 'loss', kind: 'households', size: Math.abs(payer.euros) });
+  const group = (entry: DistributionEntry) => now?.households.find(other => other.segment === entry.segment)?.euros;
+  if (gainer && gainer.euros >= 2) lines.push({ label: gainer.label, text: euros(gainer.euros), tone: 'gain', kind: 'households', size: Math.abs(gainer.euros), ...partly(gainer.euros, group(gainer), eurosNow) });
+  if (payer && payer !== gainer && payer.euros <= -2) lines.push({ label: payer.label, text: euros(payer.euros), tone: 'loss', kind: 'households', size: Math.abs(payer.euros), ...partly(payer.euros, group(payer), eurosNow) });
   for (const problem of effects.problems.slice(0, 2)) {
-    lines.push({ label: problem.label, text: problemWords(problem.push), tone: problem.push < 0 ? 'gain' : 'loss', kind: 'problem', size: Math.abs(problem.push) });
+    // Today's push on the problem, counted even below the noticeable share (problemsOf leaves those out).
+    const today = now ? pushOf(now, problem.issue) : undefined;
+    lines.push({ label: problem.label, text: problemWords(problem.push), tone: problem.push < 0 ? 'gain' : 'loss', kind: 'problem', size: Math.abs(problem.push), ...partly(problem.push, today) });
   }
   if (effects.climateMt !== null) {
-    lines.push({ label: 'Treibhausgase', text: `${effects.climateMt < 0 ? '−' : '+'}${de(Math.abs(effects.climateMt))} Mio. t im Jahr`, tone: effects.climateMt < 0 ? 'gain' : 'loss', kind: 'climate', size: Math.abs(effects.climateMt) });
+    lines.push({ label: 'Treibhausgase', text: `${effects.climateMt < 0 ? '−' : '+'}${de(Math.abs(effects.climateMt))} Mio. t im Jahr`, tone: effects.climateMt < 0 ? 'gain' : 'loss', kind: 'climate', size: Math.abs(effects.climateMt), ...partly(effects.climateMt, now?.climateMt ?? 0) });
   }
   return lines;
 }
+
+/** A problem's push in a set of effects, 0 where it has none. */
+const pushOf = (effects: ChangeEffects, issue: string): number => effects.problems.find(problem => problem.issue === issue)?.push ?? 0;
 
 /**
  * Three lines, one of each kind where it can: the largest budget, the household group most affected, the largest
