@@ -226,6 +226,22 @@ export const MODEL = {
     delivery: 4,
   },
 
+  /** What people learn from public building (experience.ts; L10, T3). Authored estimates. */
+  experience: {
+    /** The share of the distance to what a month showed that a group touched like the average moves (× the assumption `lived_experience`). */
+    learning: 0.04,
+    /** Months until half of what was learnt has faded. */
+    halfLife: 96,
+    /** Months an announced amount is held against what is built. */
+    promiseMonths: 48,
+    /** With full trust or none, how far what a group wants moves on the issue's 0–1 scale. */
+    positionShift: 0.08,
+    /** With full trust or none, by how much joins change at the ends of the assumption `relief_organising`. */
+    joins: 0.5,
+    /** The log tells when average trust has moved this far from undecided. */
+    notice: 0.12,
+  },
+
   /** Homes as a stock (housing.ts; L10, T2). */
   housing: {
     /** Homes (thousands a year) builders can add without driving up prices: about what completions fell by from 2020 (306,000) to 2024 (252,000). */

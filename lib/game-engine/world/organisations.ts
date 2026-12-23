@@ -29,12 +29,13 @@
  * An alliance with a party (`alliances.ts`) moves part of the fund into
  * outreach for a while.
  *
- * Stepping stone (G60): what members live through (their rent, a home) does
- * not move the stocks yet.
+ * What public building delivered to those a group speaks for changes who
+ * joins as well (`experience.ts`), in a direction the player sets.
  */
 
 import type { Actor, Driver, Institution, Organisation, World } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
+import { hope } from './experience';
 import type { AssumptionReader } from './fiscal';
 import { clamp } from './math';
 import { actorsOfKind } from './model';
@@ -157,7 +158,7 @@ export function balancedRecruitmentCost(organisation: Omit<Organisation, 'recrui
   return joinsFrom({ ...organisation, recruitmentCost: 1 }, organisation.members, outreach) / (organisation.turnover * organisation.members);
 }
 
-export interface OrganisationMonth { members: number; joins: number; /** Of the joins, those a say where people live made possible. */ bySay: number; /** Of the joins, those a law lost and a law won added (or kept away). */ byAlarm: number; byVictory: number; leaves: number; funds: number; contributions: number; outreach: number; services: number }
+export interface OrganisationMonth { members: number; joins: number; /** Of the joins, those a say where people live made possible. */ bySay: number; /** Of the joins, those a law lost and a law won added (or kept away). */ byAlarm: number; byVictory: number; byHope: number; leaves: number; funds: number; contributions: number; outreach: number; services: number }
 
 /** Mio. € a month a group takes from its fund for organising under an alliance in force (alliances.ts). */
 export const allianceEffort = (world: World, group: string): number => (world.alliances ?? [])
@@ -174,6 +175,8 @@ export interface OrganisingConditions {
   /** More or fewer joins (shares) after laws lost and won. */
   alarm?: number;
   victory?: number;
+  /** … and after homes were delivered, or announced and missing (experience.ts). */
+  hope?: number;
   /** Mio. € an alliance takes from the fund for outreach this month; meanwhile the fund is refilled up to the reserve only. */
   effort?: number;
 }
@@ -185,7 +188,7 @@ export interface OrganisingConditions {
  * which grows with the members, and the rest goes into services. The net
  * change of members is bounded a month, and by the people there are.
  */
-export function organisationMonth(world: World, organisation: Organisation, members: number, funds: number, spent: number, { say = null, power = 0, focus = 0, alarm = 0, victory = 0, effort = 0 }: OrganisingConditions = {}): OrganisationMonth {
+export function organisationMonth(world: World, organisation: Organisation, members: number, funds: number, spent: number, { say = null, power = 0, focus = 0, alarm = 0, victory = 0, hope = 0, effort = 0 }: OrganisingConditions = {}): OrganisationMonth {
   const left = Math.max(0, funds - spent);
   // Under an alliance the group keeps a reserve: a fight of its own that drains the fund pauses the effort.
   const reserve = model(world).alliances.reserve * organisation.campaignCost;
@@ -203,7 +206,8 @@ export function organisationMonth(world: World, organisation: Organisation, memb
   // A law lost or won changes how many of those reached join, wherever they live.
   const byAlarm = (usual + bySay) * alarm;
   const byVictory = (usual + bySay) * victory;
-  const willing = Math.max(0, usual + bySay + byAlarm + byVictory);
+  const byHope = (usual + bySay) * hope;
+  const willing = Math.max(0, usual + bySay + byAlarm + byVictory + byHope);
   let joins = willing;
   let leaves = organisation.turnover * members;
   joins = Math.min(joins, leaves + bound, leaves + Math.max(0, organisation.eligible - members));
@@ -212,7 +216,7 @@ export function organisationMonth(world: World, organisation: Organisation, memb
   const held = willing > 0 ? joins / willing : 0;
   // Flows that balance leave the stock exactly where it was, not a rounding error beside it.
   const net = Math.abs(joins - leaves) <= 1e-9 * members ? 0 : joins - leaves;
-  return { members: members + net, joins, bySay: bySay * held, byAlarm: byAlarm * held, byVictory: byVictory * held, leaves, funds: cash + refill, contributions, outreach, services: contributions - regular - refill };
+  return { members: members + net, joins, bySay: bySay * held, byAlarm: byAlarm * held, byVictory: byVictory * held, byHope: byHope * held, leaves, funds: cash + refill, contributions, outreach, services: contributions - regular - refill };
 }
 
 /** How many more households, persons or firms (thousands) join a group in a year at one level of a right than at another, at the members and homes of today. */
@@ -268,7 +272,7 @@ export function groupStandings(world: World, assumption: AssumptionReader): Grou
 /** Members join and leave, contributions fill the campaign fund, and the month's campaigns are paid from it (phase 76). */
 export const organisationsMechanic: MechanicDefinition = {
   id: 'organisations', label: 'Mitglieder und Mittel der Verbände', phase: 76,
-  reads: ['housing.*'], writes: ['organisation.*'], assumptions: ['tenant_say', 'threat_mobilisation', 'victory_effect'], capabilities: ['trace', 'log'],
+  reads: ['housing.*', 'expectation.*'], writes: ['organisation.*'], assumptions: ['tenant_say', 'threat_mobilisation', 'victory_effect', 'relief_organising'], capabilities: ['trace', 'log'],
   run(ctx) {
     const world = ctx.world;
     const round = world.meta.round;
@@ -276,6 +280,7 @@ export const organisationsMechanic: MechanicDefinition = {
     const m = model(world).organisation;
     const threat = world.assumptions.threat_mobilisation ? ctx.assumption('threat_mobilisation') : 0;
     const success = world.assumptions.victory_effect ? ctx.assumption('victory_effect') : 0;
+    const relief = world.assumptions.relief_organising ? model(world).experience.joins * ctx.assumption('relief_organising') : 0;
     for (const group of actorsOfKind(world, 'interest_group')) {
       const state = organisationState(world, group);
       if (!state) continue;
@@ -286,16 +291,17 @@ export const organisationsMechanic: MechanicDefinition = {
       const chooses = world.variables[focusId(group.id)] !== undefined;
       const [focus, alarm, victory] = chooses ? [focusId, alarmId, victoryId].map(id => ctx.get(id(group.id))) : [0, 0, 0];
       const month = organisationMonth(world, state.organisation, state.members, state.funds, -paid.reduce((sum, driver) => sum + driver.value, 0), {
-        say, power, focus, alarm: m.lawResponse * threat * alarm, victory: m.lawResponse * success * victory, effort: allianceEffort(world, group.id),
+        say, power, focus, alarm: m.lawResponse * threat * alarm, victory: m.lawResponse * success * victory, hope: relief ? relief * hope(world, group, id => ctx.get(id)) : 0, effort: allianceEffort(world, group.id),
       });
       const book = (metric: string, label: string, before: number, after: number, drivers: Driver[]) => {
         ctx.set(metric, after);
         if (after !== before) ctx.explain({ metric, label: `${group.displayName}: ${label}`, before, after, target: after, drivers });
       };
       book(membersId(group.id), 'Mitglieder', state.members, month.members, [
-        { id: 'joins', label: 'Eintritte', value: month.joins - month.bySay - month.byAlarm - month.byVictory },
+        { id: 'joins', label: 'Eintritte', value: month.joins - month.bySay - month.byAlarm - month.byVictory - month.byHope },
         ...(month.byAlarm ? [{ id: 'alarm', label: 'Eintritte nach einem Gesetz, das der Verband verhindern wollte', value: month.byAlarm }] : []),
         ...(month.byVictory ? [{ id: 'victory', label: month.byVictory > 0 ? 'Eintritte nach einem gewonnenen Gesetz' : 'Ausbleibende Eintritte nach einem gewonnenen Gesetz', value: month.byVictory }] : []),
+        ...(month.byHope ? [{ id: 'hope', label: month.byHope > 0 ? 'Eintritte nach dem, was öffentliches Bauen gebracht hat' : 'Ausbleibende Eintritte nach dem, was öffentliches Bauen gebracht hat', value: month.byHope }] : []),
         ...(month.bySay > 0 ? [{ id: 'say', label: 'Eintritte, die Mieterräte möglich machen', value: month.bySay }] : []),
         { id: 'leaves', label: 'Austritte', value: -month.leaves },
       ]);

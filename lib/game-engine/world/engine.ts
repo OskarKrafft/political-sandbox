@@ -33,6 +33,7 @@ import { withArticle } from './party-names';
 import { geoVariables } from './geopolitics';
 import { addIssue } from './grown-issues';
 import { ALLIANCES_SINCE } from './alliances';
+import { EXPERIENCE_SINCE, expectationId, learntFrom, UNDECIDED } from './experience';
 import { ORGANISATIONS_SINCE, ORGANISING_SINCE } from './organisations';
 import { TENANT_CONTROL } from './distribution';
 import { HOME_OWNERS, HOUSING_SINCE, OWNER_LABELS, OWNERSHIP_SINCE } from './housing';
@@ -148,6 +149,10 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     delete world.assumptions.membership_power;
   }
   if ((start.model ?? 1) >= ALLIANCES_SINCE) world.alliances = [];
+  if ((start.model ?? 1) < EXPERIENCE_SINCE) {
+    delete world.assumptions.lived_experience;
+    delete world.assumptions.relief_organising;
+  }
   // Before groups chose where to organise and fought for their ground, they weighed money only.
   if ((start.model ?? 1) < ORGANISING_SINCE) {
     for (const group of actorsOfKind(world, 'interest_group')) {
@@ -369,6 +374,10 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     family(world, 'organisation.alarm.*', 'Nachhall verlorener Gesetze', 'Index', 0, 2, 'state', 'organisations');
     family(world, 'organisation.victory.*', 'Nachhall gewonnener Gesetze', 'Index', 0, 2, 'state', 'organisations');
     for (const kind of ['focus', 'alarm', 'victory']) define(world, `organisation.${kind}.${group.id}`, 0);
+  }
+  if ((start.model ?? 1) >= EXPERIENCE_SINCE) for (const institution of learntFrom(world)) {
+    family(world, `expectation.${institution.id}.*`, `Vertrauen, dass „${institution.label}“ ankommt`, 'Anteil', 0, 1, 'state', 'experience');
+    for (const segment of actorsOfKind(world, 'voter_segment')) define(world, expectationId(institution.id, segment.id), UNDECIDED);
   }
   if (scenario.fiscal) defineFiscal(world, scenario.fiscal, getter(world));
   if (scenario.emissions && scenario.fiscal) defineEmissions(world, scenario.emissions);

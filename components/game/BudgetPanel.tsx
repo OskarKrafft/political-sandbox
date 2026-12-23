@@ -10,6 +10,7 @@ import { formatRate, mandateInForce } from '@/lib/game-engine/world/monetary';
 import { HOME_OWNERS, OWNER_LABELS } from '@/lib/game-engine/world/housing';
 import { allianceOf } from '@/lib/game-engine/world/alliances';
 import { withArticle } from '@/lib/game-engine/world/party-names';
+import { averageTrust, deliveryRecord, UNDECIDED } from '@/lib/game-engine/world/experience';
 import { groupSay, groupStandings } from '@/lib/game-engine/world/organisations';
 import { DEFENCE_ESCAPE, euDeficit, hasEuRules } from '@/lib/game-engine/world/eu-fiscal';
 import { AlertTriangle, CheckCircle2, Landmark, TrendingUp, Users } from 'lucide-react';
@@ -80,6 +81,8 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
   const first = (id: string) => history[id]?.[0] ?? v[id];
   const year = calendarYear(world);
   const tenantSay = groupSay(world, 'mieterbund');
+  const lived = deliveryRecord(world, 'public_housing');
+  const trust = averageTrust(world, 'public_housing');
   const groups = groupStandings(world, worldAssumptions(world));
   const lines = world.fiscal?.lines ?? [];
   const programmes = useMemo(() => programmeBudget(world, institution => institution.effective, v['macro.gdp'], worldAssumptions(world)), [world, v]);
@@ -190,6 +193,7 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
           </div>
           {v['housing.completed'] + v['housing.building'] > 0.05 && <p className="text-xs mt-2">Aus neuen Mitteln: {v['housing.completed'] > 0.05 ? `${thousands(v['housing.completed'])} fertig, davon ${thousands(v['housing.occupied'])} bezogen; ${thousands(v['housing.building'])} im Bau.` : `${thousands(v['housing.building'])} im Bau, noch keine fertig.`}</p>}
           {(v['housing.bought'] ?? 0) + (v['housing.sold'] ?? 0) > 0.05 && <p className="text-xs mt-2">Eigentümer gewechselt: {thousands(v['housing.bought'])} von der öffentlichen Hand gekauft, {thousands(v['housing.sold'])} von ihr verkauft.</p>}
+          {lived && trust !== null && <p className="text-xs mt-2">Bis heute sollten {thousands(lived.announced)} neue Wohnungen bezogen sein, {thousands(lived.occupied)} sind es. {trust > UNDECIDED + 0.03 ? 'Wer zur Miete wohnt, traut dem öffentlichen Bauen mehr zu als zum Start und wünscht es sich eher.' : trust < UNDECIDED - 0.03 ? 'Wer zur Miete wohnt, traut dem öffentlichen Bauen weniger zu als zum Start und wünscht es sich seltener.' : 'Das Urteil der Menschen, die zur Miete wohnen, hat sich dadurch noch kaum bewegt.'}</p>}
           {tenantSay && <p className="text-xs mt-2">Mieterräte gibt es in {millions(tenantSay.homes)} Wohnungen{tenantSay.level < 0.995 ? `, mit ${Math.round(tenantSay.level * 100)} % der vollen Rechte` : ''}.</p>}
         </div>
       )}

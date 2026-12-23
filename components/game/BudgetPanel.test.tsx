@@ -62,6 +62,22 @@ describe('the budget panel', () => {
     expect(screen.getByRole('region', { name: 'Mietwohnungen in Deutschland' })).toHaveTextContent('Aus neuen Mitteln: 12.500 fertig, davon 8.300 bezogen; 70.800 im Bau.');
   });
 
+  it('sets homes lived in against homes announced, and says what people make of it (L10, T3)', () => {
+    const law = (institution: string, parameter: string, value: number) => ({ kind: 'set_parameter' as const, institution, parameter, value });
+    const ready = stepWorld(enactChanges(governmentState(5).world!, [law('budget_law', 'enactedForYear', 2028)], { id: 'budget', title: 'Haushalt' }).world);
+    const funded = enactChanges(ready, [law('public_housing', 'bnPerYear', 5)], { id: 'homes', title: 'Wohnungsbau' }).world;
+    const region = () => screen.getByRole('region', { name: 'Mietwohnungen in Deutschland' });
+    const waiting = renderWithI18n(<BudgetPanel world={months(funded, 12)} />);
+    expect(region()).not.toHaveTextContent('Bis heute sollten');
+    waiting.unmount();
+    const kept = renderWithI18n(<BudgetPanel world={months(funded, 30)} />);
+    expect(region()).toHaveTextContent('Bis heute sollten 50.000 neue Wohnungen bezogen sein, 50.000 sind es. Wer zur Miete wohnt, traut dem öffentlichen Bauen mehr zu als zum Start');
+    kept.unmount();
+    const stopped = enactChanges(months(funded, 3), [law('public_housing', 'bnPerYear', 0)], { id: 'stop', title: 'Baustopp' }).world;
+    renderWithI18n(<BudgetPanel world={months(stopped, 30)} />);
+    expect(region()).toHaveTextContent(/traut dem öffentlichen Bauen weniger zu als zum Start und wünscht es sich seltener/);
+  });
+
   it('shows which homes changed owner, and how many tenants have a council and an association (L10, T2)', () => {
     const law = (institution: string, parameter: string, value: number) => ({ kind: 'set_parameter' as const, institution, parameter, value });
     const ready = stepWorld(enactChanges(governmentState(5).world!, [law('budget_law', 'enactedForYear', 2028)], { id: 'budget', title: 'Haushalt' }).world);

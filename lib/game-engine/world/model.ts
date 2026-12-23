@@ -6,6 +6,7 @@
 
 import type { Actor, MediaChannel, Narrative, NarrativeFrame, RedLine, VariableDefinition, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
+import { wantedShift } from './experience';
 import { MODEL } from './constants';
 import { model } from './settings';
 import { problemUnits } from './housing';
@@ -386,14 +387,19 @@ export function attritionAt(world: World, months: number): number {
 /** Logit components of a segment's approval of the government (without the calibration constant). */
 export function approvalGroups(world: World, get: Getter, segment: Actor, salience: Record<string, number>, exposure: Exposure, months: number, pocketbook = 0, credit = 0, unity = 0): Record<string, number> {
   const groups: Record<string, number> = {};
+  const shift = wantedShift(world, get, segment);
   let record = 0;
+  let belief = 0;
   for (const issue of issueIds(world)) {
     const ideal = segment.preferences.ideal[issue];
     const base = get(`reference.policy.${issue}`);
     groups[`pos:${issue}`] = model(world).approvalPositionWeight * salience[issue] * ((ideal - base) ** 2 - (ideal - get(`policy.${issue}`)) ** 2);
+    // What the group learnt from public building moves what it wants (experience.ts), told apart from the course itself.
+    if (shift[issue]) belief += model(world).approvalPositionWeight * salience[issue] * 2 * shift[issue] * (get(`policy.${issue}`) - base);
     groups[`prob:${issue}`] = model(world).approvalProblemWeight * salience[issue] * (get(`reference.problem.${issue}`) - get(`problem.${issue}`));
     if (credit) record += salience[issue] * recordOf(world, get, issue);
   }
+  groups.belief = belief;
   groups.media = model(world).approvalMediaWeight * governmentTone(world, exposure);
   groups.attrition = -attritionAt(world, months);
   // What the laws did against the problems, beyond the problems' level (which also moves with what no government steers).
@@ -455,13 +461,17 @@ export function partyUtilityGroups(
   exposure: Exposure, segmentApproval: number, params: OpinionParams, view: PartyView = partyView(world, get, party),
 ): Record<string, number> {
   const groups: Record<string, number> = {};
+  const shift = wantedShift(world, get, segment);
   let credited = 0;
+  let belief = 0;
   for (const issue of issueIds(world)) {
     const ideal = segment.preferences.ideal[issue];
     groups[groupKey('prox', issue)] = -model(world).proximityWeight * salience[issue] * (ideal - view.stance[issue]) ** 2;
+    if (shift[issue]) belief -= model(world).proximityWeight * salience[issue] * ((ideal + shift[issue] - view.stance[issue]) ** 2 - (ideal - view.stance[issue]) ** 2);
     groups[groupKey('comp', issue)] = model(world).competenceWeight * salience[issue] * (view.competence[issue] - 0.5);
     if (params.credit) credited += salience[issue] * view.record[issue];
   }
+  groups.belief = belief;
   // Credit claiming (G58): the party that runs the ministry is credited most with what its laws did.
   groups.credit = model(world).record.partyWeight * (params.credit ?? 0) * credited;
   groups.retro = view.governing ? params.retrospective * view.responsibility * (segmentApproval - get(`reference.approval.${segment.id}`)) : 0;

@@ -1,5 +1,16 @@
 # Changelog
 
+## Menschen lernen aus dem, was gebaut wird oder fehlt (L10, T3, dritter Teil; 23. Dez. 2026)
+
+- **Warum:** Ob Menschen eine Politik für möglich halten, hängt auch davon ab, was sie mit ihr erlebt haben. Bisher blieb im Spiel gleich, was jede Gruppe will, egal ob versprochene Wohnungen kamen.
+- **Gebaut:** Ein Gesetz mit Geld für Wohnungen kündigt etwas an. Nach der Bauzeit vergleicht jede Wählergruppe, was angekündigt war und was bezogen ist. Wer stark von Mieten betroffen ist, lernt daraus mehr. Vertrauen wächst mit gelieferten Wohnungen und sinkt mit fehlenden, etwa wenn ein Programm kurz nach dem Beschluss gestoppt wird oder mehr verspricht, als gebaut werden kann.
+- **Was es bewirkt:** Wer erlebt, dass öffentliches Bauen ankommt, wünscht es sich eher; wer enttäuscht ist, seltener. Davon profitiert die Partei, die dieser Haltung am nächsten steht, nicht automatisch die, die das Programm beschlossen hat. Ihr Verdienst steht weiter in der Bilanz der Gesetze. Außerdem kann es ändern, wer dem Mieterbund beitritt.
+- **Zwei neue umstrittene Annahmen:** „Lernen Menschen aus dem, was der Staat vor ihrer Haustür liefert oder schuldig bleibt?“ (kaum, etwas, deutlich) und „Was tun Mieterinnen und Mieter, wenn öffentliches Bauen ihnen hilft?“ (sie brauchen den Verband weniger, beides hebt sich auf, sie trauen sich mehr zu). Erfolg kann eine Bewegung also auch schwächen.
+- **Zu sehen:** Analyse › Haushalte: „Bis heute sollten 50.000 neue Wohnungen bezogen sein, 50.000 sind es.“ und was Menschen, die zur Miete wohnen, daraus schließen. Umfragen und Zustimmung nennen den eigenen Grund „Was Menschen erlebt haben und deshalb wollen“, die Monatsbilanz den Moment, in dem das Urteil kippt. Annahmen zu Verbänden stehen in den Einstellungen jetzt bei den Wählern statt bei der Wirtschaft.
+- **Befund:** Fünf Milliarden im Jahr, vier Jahre lang gehalten: 125.000 Wohnungen, deutlich mehr Vertrauen, in Umfragen verschiebt das je Partei höchstens rund 0,1 Punkte. Der Mieterbund verliert oder gewinnt dadurch je nach Annahme rund 4,5 %. Nach drei Monaten gestoppt: ein Zehntel der Wohnungen, das Vertrauen fällt weit unter den Startwert.
+- **Grenze (G60):** Gelernt wird nur aus Wohnungen. Wie Medien und Parteien dasselbe Ergebnis erzählen, färbt das Erlebte noch nicht.
+- **Entschieden (Lead):** Variablen `expectation.<Gesetz>.<Gruppe>`, Mechanik `experience`, Annahmen `lived_experience` (Standard „Etwas“) und `relief_organising` (Standard „Beides hebt sich auf“), `WorldStart.model` 7; ältere Spiele rechnen wie bisher. Geschätzt: Lerntempo 4 % im Monat, Halbwertszeit acht Jahre, eine Ankündigung zählt vier Jahre, Wünsche verschieben sich um höchstens 0,08 auf der Skala von 0 bis 1, Eintritte um höchstens die Hälfte.
+
 ## Bündnisse mit Verbänden: ein Jahr organisieren gegen ein Versprechen (L10, T3, zweiter Teil; 23. Dez. 2026)
 
 - **Warum:** Wer heute verliert, soll Kräfte sammeln können. Bisher handelten Verbände für sich, und niemand konnte mit ihnen etwas verabreden, das über ein einzelnes Gesetz hinausgeht.
