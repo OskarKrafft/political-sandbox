@@ -315,19 +315,34 @@ export function generalDebateDue(world: World, decisions: CampaignDecision[]): n
 
 /** Where the government's course lies furthest from the player's party, weighted by what it cares about and how pressing the issue is. */
 export function sorestIssue(world: World): string | null {
+  return soreIssues(world)[0] ?? null;
+}
+
+/**
+ * The issues where the government's course hurts the player most, sorest
+ * first: the player's salience × the distance from its ideal × (1 + the
+ * problem's pressure), each above zero (ties keep the issues' order). An
+ * Aktuelle Stunde may take any of the first few (`DEBATE_TOPICS`; December 23,
+ * 2026: the topic is the player's choice, and it decides whom the debate
+ * serves: the own profile, the government's standing or the coalition's
+ * unity).
+ */
+export function soreIssues(world: World): string[] {
   const self = world.actors[world.meta.player];
-  if (!self) return null;
-  let best: string | null = null;
-  let score = 0;
+  if (!self) return [];
+  const scored: { issue: string; value: number }[] = [];
   for (const issue of issueIds(world)) {
     const ideal = self.preferences.ideal[issue];
     const course = world.variables[`policy.${issue}`];
     if (ideal === undefined || course === undefined) continue;
     const value = (self.preferences.salience[issue] ?? 1) * Math.abs(ideal - course) * (1 + (world.variables[`problem.${issue}`] ?? 0));
-    if (value > score) { score = value; best = issue; }
+    if (value > 0) scored.push({ issue, value });
   }
-  return best;
+  return scored.sort((a, b) => b.value - a.value).map(entry => entry.issue);
 }
+
+/** How many topics an Aktuelle Stunde offers: the sorest few (a lens on the choice, not a model value). */
+export const DEBATE_TOPICS = 3;
 
 /** The issues a party cares about most (its salience), at most `count`. */
 export function ownIssues(world: World, party: string, count = 2): string[] {

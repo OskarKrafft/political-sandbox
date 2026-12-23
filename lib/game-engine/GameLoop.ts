@@ -25,7 +25,7 @@ import { decisionFirst } from './decision-first';
 import { wedgeMenu } from './wedge';
 import { MAX_TALKS } from './majority';
 import { pressedCoalition } from './opposition';
-import { motionCard } from '../game-data/opposition-cards';
+import { debateTopics, motionCard } from '../game-data/opposition-cards';
 
 /** What the Game Master adds to a bill: the player's idea and its judgements of red lines on the draft. */
 export interface BillFromGameMaster {
@@ -171,6 +171,20 @@ export class GameLoop {
       next = this.assignTask(next, person, { kind: 'talk', proposal: bill!.id, actor: junior! });
     }
     return next;
+  }
+
+  /**
+   * The Aktuelle Stunde on the topic the player picked among today's
+   * (`debateTopics`, December 23, 2026): the month's card like any other (its
+   * cooldown, one card a month), with the debate's acts on that issue.
+   */
+  holdDebate(state: GameState, issue: string): GameState {
+    const world = state.world;
+    const base = findCard('opposition-debate', world);
+    if (!world || state.actionPlayed || !base || getCardBlockReason(state, base)) return state;
+    const card = debateTopics(world).find(topic => topic.issue === issue)?.card;
+    if (!card || card.execution.kind !== 'immediate') return state;
+    return this.playCard(state, card, card.execution.outcome);
   }
 
   private playCard(state: GameState, heldAction: ActionCard, outcome: ActionOutcome, moduleOutcome?: ActionOutcome): GameState {

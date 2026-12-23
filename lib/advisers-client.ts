@@ -12,6 +12,7 @@ import { recommendations, type Recommendation } from './game-engine/briefing';
 import { adviserMoves, type DelegationPolicy } from './game-engine/delegation';
 import { adoptCardForecasts, type Insight } from './game-engine/insights';
 import { askEngine, engineWorkerAvailable } from './engine-worker';
+import { debateForecasts, type DebateForecast } from './game-data/opposition-cards';
 
 type Moves = ReturnType<typeof adviserMoves>;
 
@@ -69,6 +70,27 @@ export function insightsFor(state: GameState): Promise<Insight[] | null> | null 
       return answer.value.items;
     });
     insightCache.set(state, known);
+  }
+  return known;
+}
+
+const debateCache = new WeakMap<GameState, Promise<DebateForecast[]>>();
+
+/**
+ * The forecast of each topic an Aktuelle Stunde may take this month, as
+ * `debateForecasts(world)` gives it, made in the engine worker (a phone needs
+ * about a second for three topics); on this thread where no worker runs.
+ */
+export function debateFor(state: GameState): Promise<DebateForecast[]> {
+  let known = debateCache.get(state);
+  if (!known) {
+    known = (async () => {
+      const answer = await askEngine({ kind: 'debate', state });
+      if (answer?.ok && answer.kind === 'debate') return answer.value;
+      await breathe();
+      return state.world ? debateForecasts(state.world) : [];
+    })();
+    debateCache.set(state, known);
   }
   return known;
 }

@@ -14,7 +14,7 @@ import type { Party } from '@/lib/types/enums';
 import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Intensity, InterviewAnswer, NarrativeFrame, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
 import { applyActs, makeNarrative } from './engine';
-import { changeImpact, euHoldouts, inComingMonth, judgeProposal, refusesCooperation, ruleRequired, scaleChanges, withReactions } from './legislation';
+import { changeImpact, decideStage, euHoldouts, inComingMonth, judgeProposal, policyGain, refusesCooperation, ruleRequired, scaleChanges, withReactions } from './legislation';
 import { parameterChangeText } from './changes';
 import { actorsOfKind, partyIds, wingsOf } from './model';
 import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords, theOffice } from './people-core';
@@ -66,13 +66,22 @@ export function talkTargets(world: World, proposal: Proposal): TalkTarget[] {
       }
       // An opposition motion (December 14, the wedge builder): the governing parties' groups decide it against their coalition discipline;
       // a talk can tip one of them into voting with the opposition (`ranksGain` weighs talks as it weighs campaigns).
+      // The group that wants the motion comes first (quick check, December 23, 2026: the team sent its chair to the
+      // chancellor's party, which rejects the motion on its merits, while the junior partner that wants it votes no
+      // only for coalition discipline, as `wedgeOutcome` judges it).
       if (!governing.includes(proposal.author as Party)) {
-        for (const party of governing) if (seats(party) > 0 && !excluded.has(party)) add(party, 'Regierungsfraktion: stimmt sie mit dir, bricht sie die Koalitionsdisziplin');
+        const impact = changeImpact(world, proposal.changes);
+        const wish = (party: Party) => model(world).legislation.policyWeight * policyGain(world, world.actors[party], impact);
+        const groups = governing.filter(party => seats(party) > 0 && !excluded.has(party)).map(party => ({ party, wish: wish(party) })).sort((a, b) => b.wish - a.wish);
+        for (const { party, wish: value } of groups) {
+          add(party, value >= model(world).parties.disciplineStake ? 'Regierungsfraktion, will den Antrag: stimmt sie mit dir, bricht sie die Koalitionsdisziplin' : 'Regierungsfraktion, lehnt den Antrag ab');
+        }
       }
     } else if (stage.kind === 'bundesrat' && (stage.rule === 'consent' || stage.rule === 'two_thirds_votes')) {
       for (const land of actorsOfKind(world, 'land_government')) {
         for (const party of land.government ?? []) {
-          if (!governing.includes(party) && !excluded.has(party)) add(party, 'regiert in Ländern mit, deren Stimmen im Bundesrat nötig sind');
+          // Not the player's own party (in opposition it governs in Länder too; it is not a partner to talk round).
+          if (!governing.includes(party) && !excluded.has(party) && party !== player && party !== proposal.author) add(party, 'regiert in Ländern mit, deren Stimmen im Bundesrat nötig sind');
         }
       }
     } else if (stage.kind === 'party_conference') {
@@ -161,13 +170,37 @@ export interface TalkPreview {
   before: ActorVote | null;
   after: ActorVote | null;
   price: number | null;
+  /** A governing group on an opposition motion: its vote is the Bundestag's, coalition discipline included, and a talk can only pull it across the line, not buy it with a smaller motion. */
+  bound?: boolean;
 }
 
 /** What a talk would do before the player commits to it, judged on the bill as the decider will meet it (with the reactions still to come). */
+/**
+ * A governing group judging an opposition motion in the Bundestag: it votes with its coalition's discipline (quick
+ * check, December 23, 2026: the SPD, which wants the motion, read „stimmt zu“ while it would vote no), so its vote is
+ * the stage's, and a talk can pull it across the line, not buy it with a smaller motion.
+ */
+function boundOnMotion(world: World, proposal: Proposal, actor: ActorId): boolean {
+  const governing = world.meta.governingParties as string[];
+  return world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.kind === 'bundestag' && !governing.includes(proposal.author) && governing.includes(actor);
+}
+
+/** How the decider votes on the bill as it will meet it: its own judgement, or for a bound group the Bundestag's vote. */
+export function talkVerdict(world: World, proposal: Proposal, actor: ActorId): ActorVote | null {
+  const met = withReactions(world, proposal);
+  const judged = inComingMonth(world);
+  return boundOnMotion(world, proposal, actor) ? decideStage(judged, met).votes?.byActor[actor] ?? null : judgeProposal(judged, met, actor);
+}
+
 export function talkPreview(world: World, proposal: Proposal, actor: ActorId, person: Person): TalkPreview {
   const value = talkValue(world, person, proposal, actor);
   const met = withReactions(world, proposal);
   const judged = inComingMonth(world);
+  // A bound group: today the stage's vote, after the talk the stage's with the talk weighed in, as the wedge builder weighs it.
+  if (boundOnMotion(world, proposal, actor)) {
+    const talked = { ...met, talks: [...(met.talks ?? []), { actor, person: person.id, round: world.meta.round, value }] };
+    return { value, before: decideStage(judged, met).votes?.byActor[actor] ?? null, after: decideStage(judged, talked).votes?.byActor[actor] ?? null, price: null, bound: true };
+  }
   return {
     value,
     before: judgeProposal(judged, met, actor),

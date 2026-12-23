@@ -135,7 +135,7 @@ const playedEventOf = (state: GameState) => state.actionPlayed ? [...state.event
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const format = useFormatter();
-  const { state, playAction, tableWedge, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld, adoptState, resign } = useGameStore();
+  const { state, playAction, tableWedge, holdDebate, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld, adoptState, resign } = useGameStore();
   const [pressDraft, setPressDraft] = useState('');
   // What the last decision sets off, shown until the month ends (a projection, never game state).
   const [decided, setDecided] = useState<DecidedView | null>(null);
@@ -450,7 +450,7 @@ export const GameDashboard = () => {
   return (
     <>
       {wedgeOpen && <WedgeOverlay state={state} onTable={tableWedge} onClose={() => setWedgeOpen(false)} />}
-      <AppShell view={view} onView={next => { setPlanStart(null); setView(next); }} party={party} month={formattedDate} monthShort={shortDate}
+      <AppShell view={view} onView={next => { setPlanStart(null); setView(next); }} party={party} month={formattedDate} monthShort={shortDate} inert={!!turning}
         home={{ onClick: () => void leaveGame(), label: t('resetShort'), title: t('reset') }}
         tabs={{ lage: { badge: deskCount || null }, team: { badge: desk.freeAssignments || null } }}
         actions={
@@ -539,7 +539,7 @@ export const GameDashboard = () => {
                 )}
 
                 {/* In opposition, the opposition's own moves first, with the chain they press on (persona run 12). */}
-                {!delegating && world && <OppositionMoves state={state} onPlay={handlePlayCard} onWedge={() => setWedgeOpen(true)} />}
+                {!delegating && world && <OppositionMoves state={state} onPlay={handlePlayCard} onWedge={() => setWedgeOpen(true)} onDebate={holdDebate} />}
 
                 {level === 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} without={world.people ? ['talk'] : []} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 

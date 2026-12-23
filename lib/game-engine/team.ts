@@ -11,10 +11,10 @@ import { blockSentence } from './reason-words';
 import type { AssignmentTask, Office, Person, PersonId, Proposal, Skill, World } from '../types/world';
 import { model } from './world/settings';
 import { fieldMatch, freeSlots, officeFit, officeOf, officesOf, officeSlots, officeTitle, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
-import { inComingMonth, judgeProposal, withReactions } from './world/legislation';
-import { talkPreview, talkTargets, type TalkTarget } from './world/people';
+import { talkPreview, talkTargets, talkVerdict, type TalkTarget } from './world/people';
 import { baseActor, decideContest, personOptions, selfFillWords, type ContestForecast } from './world/persons';
 import { monthLabel } from './bills';
+import { withArticle } from './world/party-names';
 
 type Tone = 'positive' | 'negative' | 'warning' | 'neutral';
 
@@ -356,9 +356,8 @@ export function suggestedTalk(world: World): SuggestedTalk | null {
   for (const { proposal, targets } of talkOptions(world)) {
     // The deciders in the order of the stages, each judged on the bill as they will meet it (with the reactions still
     // to come): a partner the campaigns will turn is the one to talk to, not a later stage's (December 22, 2026).
-    const met = withReactions(world, proposal);
     for (const target of targets) {
-      const verdict = judgeProposal(inComingMonth(world), met, target.actor);
+      const verdict = talkVerdict(world, proposal, target.actor);
       if (!verdict || verdict.vote === 'yes') continue;
       const candidates = free.filter(entry => !(proposal.talks ?? []).some(talk => talk.actor === target.actor && talk.person === entry.person!.id));
       const best = candidates.sort((a, b) => b.person!.skills.negotiation - a.person!.skills.negotiation)[0];
@@ -369,6 +368,7 @@ export function suggestedTalk(world: World): SuggestedTalk | null {
         `${best.person!.name} (${officeTitle(best.office)}) verhandelt ${skillLevel(best.person!.skills.negotiation)}`,
       ];
       const risk = preview.after?.vote === 'yes' ? undefined
+        : preview.bound ? `Ein Gespräch allein wiegt die Koalitionsdisziplin ${withArticle(target.label, 'genitive')} wohl noch nicht auf`
         : preview.price !== null ? `Danach ginge ${target.label} mit, wenn der Entwurf auf ${Math.round(preview.price * 100)} % abgeschwächt wird`
         : 'Auch nach dem Gespräch ist kein Kompromiss in Sicht';
       return { person: best.person!, office: best.office, proposal, actor: target.actor, actorName: target.label, reasons, risk };

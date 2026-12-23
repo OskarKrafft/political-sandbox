@@ -7,6 +7,8 @@ import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { openingState } from '@/lib/game-engine/government';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { findCard } from '@/lib/game-engine/action-availability';
+import { debateForecasts, debateTopics } from '@/lib/game-data/opposition-cards';
+import { formatForecast } from '@/lib/game-engine/world/forecast';
 import { OppositionMoves } from './OppositionMoves';
 import { DecidedCard } from './CampaignPanel';
 import { WedgeOverlay } from './WedgeOverlay';
@@ -195,6 +197,39 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     expect(after).not.toHaveTextContent('Druck auf die Koalition +');
     expect(after).not.toHaveTextContent('Unmut der SPD');
   }, 30_000);
+
+  it('lets the player pick the debate\'s topic among the sorest few, each with its own gain and price (December 23)', async () => {
+    const base = opposition();
+    const topics = debateTopics(base.world);
+    const forecasts = debateForecasts(base.world!);
+    const onDebate = vi.fn();
+    const { rerender } = render(<OppositionMoves state={base} onPlay={vi.fn()} onDebate={onDebate} />);
+    const radios = () => within(screen.getByRole('radiogroup', { name: 'Thema der Aktuellen Stunde' })).getAllByRole('radio');
+    expect(radios().map(radio => radio.textContent)).toEqual(topics.map(topic => topic.label));
+    expect(radios()[0]).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(radios()[1]);
+    expect(radios()[1]).toHaveAttribute('aria-checked', 'true');
+    const card = screen.getByRole('button', { name: `Spielen: Aktuelle Stunde: ${topics[1].label}` });
+    expect(card).toHaveTextContent('Streit mit der CDU/CSU');
+    expect(card).not.toHaveTextContent('Thema:');
+    // The topic's own forecast, not the card's: its gain and its price.
+    const own = formatForecast(forecasts[1].items);
+    const price = own.filter(chip => chip.includes('−')).sort((a, b) => Number(b.match(/[\d,]+/)![0].replace(',', '.')) - Number(a.match(/[\d,]+/)![0].replace(',', '.')))[0];
+    expect(price).toBeDefined();
+    expect(await within(card.parentElement!).findByText(price, {}, { timeout: 15_000 })).toBeInTheDocument();
+    fireEvent.click(card);
+    expect(onDebate).toHaveBeenCalledWith(topics[1].issue);
+    // After it, the box says what this topic sets off, by its own forecast.
+    rerender(<OppositionMoves state={new GameLoop().holdDebate(base, topics[1].issue)} onPlay={vi.fn()} onDebate={onDebate} />);
+    const after = screen.getByRole('list', { name: 'Was dein Zug auslöst' }).parentElement!;
+    expect(after).toHaveTextContent(price);
+    expect(screen.queryByRole('radiogroup', { name: 'Thema der Aktuellen Stunde' })).not.toBeInTheDocument();
+  }, 30_000);
+
+  it('keeps the debate on its own topic where no topic can be picked', () => {
+    render(<OppositionMoves state={opposition()} onPlay={vi.fn()} />);
+    expect(screen.queryByRole('radiogroup', { name: 'Thema der Aktuellen Stunde' })).not.toBeInTheDocument();
+  });
 
   it('is not there for a government', () => {
     const { container } = renderWithI18n(<OppositionMoves state={governmentState(4, 4)} onPlay={vi.fn()} />);

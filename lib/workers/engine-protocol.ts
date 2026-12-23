@@ -13,6 +13,7 @@ import type { BargainSearch } from '../game-engine/bargains';
 import type { Board, BuilderAhead } from '../game-engine/majority';
 import type { Insight } from '../game-engine/insights';
 import type { ForecastItem } from '../game-engine/world/forecast';
+import type { DebateForecast } from '../game-data/opposition-cards';
 
 type Moves = ReturnType<typeof adviserMoves>;
 
@@ -28,7 +29,9 @@ export type EngineRequest =
   /** The day's challenge by its number (`dailyStart`), with the default deal and the searches behind its offers. */
   | { id: number; kind: 'daily'; number: number }
   /** The best package of the day's challenge (`bestBoardSteps`), searched in slices: a request after it is not held up. */
-  | { id: number; kind: 'dailyBest'; number: number };
+  | { id: number; kind: 'dailyBest'; number: number }
+  /** The forecast of each topic an Aktuelle Stunde may take today (`debateForecasts`): half a year of the world per topic. */
+  | { id: number; kind: 'debate'; state: GameState };
 
 export type EngineResponse =
   | { id: number; ok: true; kind: 'recommendations'; value: Recommendation[] }
@@ -38,6 +41,7 @@ export type EngineResponse =
   | { id: number; ok: true; kind: 'idea'; value: PreparedStart }
   | { id: number; ok: true; kind: 'daily'; value: PreparedDaily }
   | { id: number; ok: true; kind: 'dailyBest'; value: Board | null }
+  | { id: number; ok: true; kind: 'debate'; value: DebateForecast[] }
   | { id: number; ok: false; error: string };
 
 /** The assessment as the worker made it, and the cards' forecasts it made for it (for the screen's own lever). */

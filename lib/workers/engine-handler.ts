@@ -14,6 +14,7 @@ import { quickGovernment, quickGovernmentDeal } from '@/lib/game-engine/quick-st
 import { bargainSearches } from '@/lib/game-engine/bargains';
 import { bestBoardSteps, offersFor, prepareBuilder, talksFor } from '@/lib/game-engine/majority';
 import type { IdeaRun } from '@/lib/game-engine/idea';
+import { debateForecasts } from '@/lib/game-data/opposition-cards';
 import type { EngineRequest, EngineResponse } from './engine-protocol';
 
 type DailyBestRequest = Extract<EngineRequest, { kind: 'dailyBest' }>;
@@ -51,6 +52,8 @@ export function* dailyBestSteps(request: DailyBestRequest): Generator<void, Engi
 export function handleEngineRequest(request: EngineRequest): EngineResponse {
   try {
     switch (request.kind) {
+      case 'debate':
+        return { id: request.id, ok: true, kind: request.kind, value: request.state.world ? debateForecasts(request.state.world) : [] };
       case 'recommendations':
         return { id: request.id, ok: true, kind: request.kind, value: recommendations(request.state, request.limit) };
       case 'moves':

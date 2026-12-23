@@ -35,7 +35,7 @@ export interface TabState {
   next?: boolean;
 }
 
-export function AppShell({ view, onView, tabs = {}, party, month, monthShort, actions, home, children, className }: {
+export function AppShell({ view, onView, tabs = {}, party, month, monthShort, actions, home, children, className, inert }: {
   view: ShellView;
   onView: (view: ShellView) => void;
   tabs?: Partial<Record<ShellTab, TabState>>;
@@ -49,10 +49,12 @@ export function AppShell({ view, onView, tabs = {}, party, month, monthShort, ac
   home?: { onClick: () => void; label: string; title?: string };
   children: ReactNode;
   className?: string;
+  /** While the month turns over it full-screen, nothing behind it can be tapped or focused (persona quick check, December 23, 2026: a tap on „Monat ohne Karte beenden“ behind the turning month hung). */
+  inert?: boolean;
 }) {
   const settings = view === 'settings';
   return (
-    <Tabs value={view} onValueChange={value => onView(value as ShellView)} className={cn('min-h-screen bg-background text-foreground', className)}>
+    <Tabs value={view} onValueChange={value => onView(value as ShellView)} inert={inert || undefined} className={cn('min-h-screen bg-background text-foreground', className)}>
       <header className="sticky top-0 z-50 border-b border-border bg-background">
         <div className="mx-auto flex h-[52px] w-full max-w-[1440px] items-center gap-4 px-4 md:h-[60px] md:px-8">
           {home ? (
