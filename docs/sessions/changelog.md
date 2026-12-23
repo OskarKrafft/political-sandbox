@@ -1,5 +1,12 @@
 # Changelog
 
+## Das beste Paket des Tages zählt so viele Zugeständnisse wie der Baukasten (23. Dez. 2026)
+
+- **Warum:** Die Suche nach dem besten Paket der Herausforderung des Tages zählte höchstens drei Zugeständnisse, der Baukasten erlaubt vier (G49). Bei der Vermögensteuer des Tages trug kein Paket mit drei: Das Ergebnis nannte 0 Punkte das Beste, und wer ein viertes nahm, brachte sie mit 45 Punkten durch – besser als „das Beste“.
+- **Gebaut:** `bestBoardSteps` (und damit `bestBoard`) zählt bis `maxOffers` Zugeständnisse, wie der Baukasten. Gemessen über die 18 Ideen des Tages: nur die Vermögensteuer ändert ihr Bestes (0 → 45 Punkte, vier Zugeständnisse); die Suche bewertet bis zu 75 % mehr Pakete (Volksabstimmung 1.023 → 1.793, Bürgergeld 1.848 → 2.508), in Häppchen, während gebaut wird.
+- **Ergebnis:** Kein Spieler schlägt mehr „das beste Paket“ des Tages; Test: das Beste der Vermögensteuer hat vier Zugeständnisse und trägt.
+- **Entschieden (Lead):** Die Grenze der Bestensuche ist die des Baukastens (`bargains.maxPrices`), keine eigene Zahl mehr.
+
 ## Die Startseite rechnet im Hintergrund: „Hol sie dir“ öffnet den Baukasten sofort (23. Dez. 2026)
 
 - **Warum:** Der erste Baukasten einer Sitzung blieb nach PR 109 der langsamste Schritt am Anfang: Auf einem Handy (vierfach gebremste CPU) stand die Seite nach „Hol sie dir“ 2,8 s still, davon 2,4 s in einem Stück auf dem Bildschirm-Thread. Das Profil zeigte drei Teile: Regierung und Weg der Idee bauen (~0,5 s in Node), die Tauschsuche hinter den Angeboten des Baukastens (1,65 s auf dem Handy) und ein Zahlenformat, das bei jedem Aufruf einen neuen Formatierer baute. Dazu rechnete die Startseite selbst den Koalitionsvertrag im Leerlauf aus und stockte dabei 0,8 s – mitten in der Abstimmung, die der Besucher gerade ansieht.

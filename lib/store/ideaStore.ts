@@ -72,7 +72,7 @@ export interface IdeaPlan {
   gates: string[];
   /** The chance the board gave the package (below 1: a gamble on the coalition partners' form on the day). Absent in older saves: 1. */
   chance?: number;
-  /** The best package the board knew today (all shares, up to three concessions; by score weighted with its chance). */
+  /** The best package the board knew today (all shares, as many concessions as the builder allows; by score weighted with its chance). */
   best: { score: number; share: number; offers: string[]; chance?: number; talks?: string[] } | null;
   daily?: { number: number; seed: number; ideaId: string; title: string; icon: string };
   /** The bill the package went in as (absent in older saves: the run's last bill). */
