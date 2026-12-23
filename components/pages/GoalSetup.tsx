@@ -117,11 +117,11 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
       stepsShown={governs ? (later ? NEW_TERM_STEPS : undefined) : ['Wahlabend', 'Ziele']}>
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="space-y-3">
-          <p className="eyebrow">{later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur · ${governs ? 'in der Regierung' : 'in der Opposition'}` : governs && inOffice > 1 ? `Nach ${inOffice} Monaten im Amt` : 'Vor dem ersten Regierungsmonat'}</p>
+          <p className="eyebrow">{later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur · ${governs ? 'in der Regierung' : 'in der Opposition'}` : !governs ? 'Vor dem ersten Monat in der Opposition' : inOffice > 1 ? `Nach ${inOffice} Monaten im Amt` : 'Vor dem ersten Regierungsmonat'}</p>
           <h1 className="font-serif text-[clamp(2rem,4.5vw,3rem)] leading-[1.05]">Deine Ziele bis zur <em className="text-primary">Wahl {year}</em></h1>
           <p className="max-w-2xl text-muted-foreground">
             Schreib in eigenen Worten, was {governs ? 'deine Regierung' : 'deine Partei in der Opposition'} erreichen soll. Die KI übersetzt jedes Ziel in prüfbare Bedingungen;
-            Du siehst die Übersetzung und kannst sie anpassen, bevor du sie übernimmst. Am Ende der Legislatur steht eine Bilanz pro Ziel.{later && previous?.some(goal => !goal.met) ? ' Was du zuletzt nicht erreicht hast, steht oben bei den Vorschlägen.' : ''}
+            du siehst die Übersetzung und kannst sie anpassen, bevor du sie übernimmst. Am Ende der Legislatur steht eine Bilanz pro Ziel.{later && previous?.some(goal => !goal.met) ? ' Was du zuletzt nicht erreicht hast, steht oben bei den Vorschlägen.' : ''}
           </p>
         </header>
 
@@ -130,7 +130,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
           <textarea
             id="goal-text"
             className="min-h-[90px] w-full rounded-xl border border-border bg-secondary/20 p-3 text-sm outline-none focus:ring-1 focus:ring-primary"
-            placeholder="z. B. „Kinderarmut halbieren, ohne die Schuldenbremse zu brechen“ oder „Die AfD kleinhalten und trotzdem die Migrationspolitik verschärfen“"
+            placeholder="z. B. „Kinderarmut halbieren, ohne die Schuldenbremse zu brechen“ oder „Strom billiger machen und trotzdem das Klimaziel halten“"
             value={text}
             onChange={event => setText(event.target.value)}
           />

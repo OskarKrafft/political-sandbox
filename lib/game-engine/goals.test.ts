@@ -121,6 +121,24 @@ describe('player-defined goals', () => {
     expect(measureWords(world, vocabulary.find(option => option.ref === 'minimum_wage.hourlyEur')!, 12.82)).toBe('12,82 €/h');
   });
 
+  it('suggests each party the goals of its own programme (walks as CDU/CSU, Greens, Linke and AfD, December 23, 2026)', () => {
+    const world = governmentState(2).world!;
+    const suggested = (party: string) => {
+      const as = { ...world, meta: { ...world.meta, player: party as typeof world.meta.player } };
+      const suggestions = goalSuggestions(as);
+      for (const suggestion of suggestions) expect(validateGoal(as, suggestion)).toEqual([]);
+      return suggestions.map(suggestion => suggestion.text);
+    };
+    // The SPD keeps its first four, then its programme.
+    expect(suggested('SPD')).toEqual(['Die SPD wird bei der Wahl 2029 deutlich stärker.', 'Die Koalition hält bis zur Wahl.', 'Wohnen wird wieder bezahlbar.', 'Ein Mindestlohn von 15 Euro.',
+      'Geringverdiener spürbar entlasten.', 'Weniger Angst vor Altersarmut.', 'Die Partei steht geschlossen hinter der Führung.', 'Die AfD bleibt unter 20 Prozent.']);
+    expect(suggested('CDU').slice(2)).toEqual(['Die Wirtschaft wächst wieder.', 'Die Staatsschulden sinken unter 60 Prozent.', 'Migration ordnen und begrenzen.', 'Deutschland wird sicherer.', 'Die AfD bleibt unter 20 Prozent.']);
+    expect(suggested('GRUNE')).toEqual(['Die Grünen werden bei der Wahl 2029 deutlich stärker.', 'Wohnen wird wieder bezahlbar.', 'Integration gelingt besser.', 'Deutschland erreicht sein Klimaziel.', 'Die Gesellschaft rückt wieder zusammen.', 'Die AfD bleibt unter 20 Prozent.']);
+    expect(suggested('LINKE').slice(1, 5)).toEqual(['Wohnen wird wieder bezahlbar.', 'Ein Mindestlohn von 15 Euro.', 'Geringverdiener spürbar entlasten.', 'Weniger Angst vor Altersarmut.']);
+    // The AfD is not offered to keep itself small; no party outside the government is offered the coalition.
+    expect(suggested('AFD')).toEqual(['Die AfD wird bei der Wahl 2029 deutlich stärker.', 'Die Staatsschulden sinken unter 60 Prozent.', 'Migration ordnen und begrenzen.', 'Strom und Heizen werden billiger.', 'Deutschland wird sicherer.']);
+  });
+
   it('offers valid suggestions and keeps the former win condition for old saves', () => {
     const world = governmentState(2).world!;
     const suggestions = goalSuggestions(world);
