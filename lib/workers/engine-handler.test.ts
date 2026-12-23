@@ -24,6 +24,11 @@ describe('the engine worker answers what the screen would compute', () => {
     const fresh = exampleStart(42, idea.text, idea.changes);
     if (fresh.kind !== 'run') throw new Error('the example has a rule');
     expect(JSON.stringify(offersFor(start.run.state.world!, start.run.changes))).toBe(JSON.stringify(offersFor(fresh.run.state.world!, fresh.run.changes)));
+    // What its builder judges before the first frame comes along too: the offers, the boards, the package that carries.
+    const builder = answer.value.builder!;
+    expect(JSON.stringify(builder.offers)).toBe(JSON.stringify(offersFor(fresh.run.state.world!, fresh.run.changes)));
+    expect(builder.boards.map(([key]) => key)).toContain('1||');
+    expect('carrier' in builder).toBe(true);
   });
 
   it('prepares the day\'s challenge as the tap would, with the searches behind its offers (December 23, 2026)', () => {
@@ -36,6 +41,9 @@ describe('the engine worker answers what the screen would compute', () => {
     adoptBargainSearches(run.state.world!, structuredClone(answer.value.searches));
     const fresh = dailyStart(dailyChallenge(7));
     expect(JSON.stringify(offersFor(run.state.world!, run.changes))).toBe(JSON.stringify(offersFor(fresh.state.world!, fresh.changes)));
+    // The day's builder gets its boards, and no carrying package: the puzzle keeps its answer.
+    expect(answer.value.builder?.boards.length).toBeGreaterThan(1);
+    expect(answer.value.builder && 'carrier' in answer.value.builder).toBe(false);
   });
 
   it('searches the day\'s best package as the builder would, in steps the worker runs in slices (December 23, 2026)', () => {

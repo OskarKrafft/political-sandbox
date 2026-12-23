@@ -5,7 +5,7 @@ import { useIdeaStore } from '@/lib/store/ideaStore';
 import { dailyChallenge } from '@/lib/game-engine/daily';
 import { startIdea } from '@/lib/game-engine/idea';
 import { quickGovernment } from '@/lib/game-engine/quick-start';
-import { bestBoard, offersFor, talksFor } from '@/lib/game-engine/majority';
+import { adoptBuilderAhead, bestBoard, offersFor, prepareBuilder, talksFor } from '@/lib/game-engine/majority';
 import { IDEA_EXAMPLES } from '@/lib/game-data/idea-examples';
 import { DAILY_IDEAS } from '@/lib/game-data/daily-challenges';
 import { MajorityBuilder } from './MajorityBuilder';
@@ -144,6 +144,18 @@ describe('the bar beneath the builder', () => {
     expect(bar).toHaveTextContent('75 Punkte, wenn es so Gesetz wird');
     expect(screen.getByRole('radio', { name: '100 %' })).toHaveAttribute('aria-checked', 'true');
   }, 20_000);
+
+  it('names the office\'s package at once where the engine worker found it ahead (December 23, 2026)', () => {
+    const pension = DAILY_IDEAS.find(entry => entry.id === 'pension-level')!;
+    const run = startIdea(quickGovernment(42), pension.text, pension.changes);
+    adoptBuilderAhead(run.state.world!, prepareBuilder(run, { carrier: true })!);
+    useIdeaStore.setState({ ...EMPTY, run });
+    renderWithI18n(<MajorityBuilder run={run} />);
+    const bar = screen.getByRole('region', { name: 'Dein Paket' });
+    expect(bar).not.toHaveTextContent('sucht');
+    expect(bar).toHaveTextContent('Was hilft: das Paket deiner Büroleiterin · 75 Punkte');
+    expect(within(bar).getByRole('button', { name: 'Übernehmen' })).toBeEnabled();
+  });
 
   it('puts a package that fails in when the player wants the defeat', () => {
     const run = startIdea(quickGovernment(42), 'Ich möchte den Mindestlohn auf 15 Euro erhöhen.', MINIMUM_WAGE);
