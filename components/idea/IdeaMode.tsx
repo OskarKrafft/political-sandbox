@@ -27,6 +27,7 @@ import { lawEffects } from '@/lib/game-engine/law-effects';
 import { nextElectionRound } from '@/lib/game-engine/Campaign';
 import { EffectLines, LawEffectsPanel } from '@/components/game/LawEffects';
 import { IDEA_EXAMPLES as EXAMPLES } from '@/lib/game-data/idea-examples';
+import { ReadingProgress, type ReadingStep } from '@/components/common/ReadingProgress';
 
 
 const HOWTO = [
@@ -159,7 +160,7 @@ function IdeaInput() {
           <span role="status" className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground">
             {busy ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</> : <span className="hidden sm:inline">Strg/⌘ + Enter liest die Idee.</span>}
           </span>
-          {busy === READING && <ReadingProgress />}
+          {busy === READING && <ReadingProgress steps={READING_STEPS} label="Die Idee wird gelesen" />}
           {/* While the office works, the footer says what it does: no grey button that looks as if the game hung (persona quick check, December 23, 2026). */}
           {!busy && <Button type="submit" form="idea-form" size="lg" className="group ml-auto h-11 gap-1 px-6" disabled={!text.trim()}>Idee lesen lassen<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>}
         </div>
@@ -739,30 +740,10 @@ function ShareResult({ text }: { text: string }) {
 }
 
 /** Reading an idea takes the model ~25 s; the steps say what happens meanwhile (playtest, personas, Dec 3). */
-const READING_STEPS = [
+const READING_STEPS: ReadingStep[] = [
   { at: 0, text: 'Die Regierung wird gebildet …' },
   { at: 3000, text: 'Deine Büroleiterin liest deine Idee …' },
   { at: 9000, text: 'Sie sucht die Gesetze und Regeln, die deine Idee berührt …' },
   { at: 16000, text: 'Sie prüft, wer zustimmen müsste …' },
   { at: 24000, text: 'Gleich fertig: der Entwurf wird geschrieben …' },
 ];
-
-function ReadingProgress() {
-  const [elapsed, setElapsed] = useState(0);
-  useEffect(() => {
-    const started = performance.now();
-    const timer = setInterval(() => setElapsed(performance.now() - started), 250);
-    return () => clearInterval(timer);
-  }, []);
-  const step = [...READING_STEPS].reverse().find(entry => elapsed >= entry.at)!;
-  // Approaches the end without reaching it: an honest "still working", not a promise.
-  const share = 1 - Math.exp(-elapsed / 12000);
-  return (
-    <div className="basis-full">
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Die Idee wird gelesen" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
-        <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out" style={{ width: `${Math.round(share * 95)}%` }} />
-      </div>
-      <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">{step.text}</p>
-    </div>
-  );
-}

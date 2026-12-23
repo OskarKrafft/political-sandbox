@@ -24,6 +24,7 @@ import type { BillFromGameMaster } from '@/lib/game-engine/GameLoop';
 import { GlossaryText } from './GlossaryText';
 import { BargainFinder } from './BargainFinder';
 import { ToneIcon } from './ReportList';
+import { ReadingProgress, type ReadingStep } from '@/components/common/ReadingProgress';
 
 export interface GameMasterHandlers {
   /** Logs the reading; returns its id (bills from it carry it). */
@@ -37,6 +38,14 @@ export interface GameMasterHandlers {
   /** Takes a rule the rule smith drafted into the world (M4); absent: the gaps stay a note. */
   onGrowWorld?: (draft: RuleDraft, intent: string, provenance: GmProvenance) => RuleDraft | null;
 }
+
+/** What the chief of staff does while the model reads the player's move (a few seconds with the live model). */
+const MOVE_STEPS: ReadingStep[] = [
+  { at: 0, text: 'Deine Büroleiterin liest deine Idee …' },
+  { at: 2500, text: 'Sie gleicht sie mit der Lage ab …' },
+  { at: 6000, text: 'Sie prüft, was dein Apparat jetzt tun kann …' },
+  { at: 11000, text: 'Gleich fertig: Sie schreibt dir die Züge auf …' },
+];
 
 const EXAMPLES = [
   'die Vermögensteuer wieder einführen',
@@ -181,11 +190,15 @@ export function GameMasterPanel({ state, intent, onIntentTaken, ...handlers }: {
             className="min-h-[3.25rem] flex-1 resize-y bg-background"
             aria-describedby="gm-hint"
           />
-          <Button type="submit" disabled={busy || text.trim().length < 3} className="gap-2 sm:w-36">
-            {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Wand2 className="w-4 h-4" aria-hidden="true" />}
-            {busy ? 'Liest …' : 'Übersetzen'}
-          </Button>
+          {/* While she reads, the button gives way to what she does (below): a grey „Liest …“ read as a hung game
+              (persona quick check, December 23, 2026). */}
+          {!busy && (
+            <Button type="submit" disabled={text.trim().length < 3} className="gap-2 sm:w-36">
+              <Wand2 className="w-4 h-4" aria-hidden="true" />Übersetzen
+            </Button>
+          )}
         </div>
+        {busy && <ReadingProgress steps={MOVE_STEPS} label="Deine Büroleiterin liest deine Idee" pace={7_000} />}
         <p id="gm-hint" className="text-xs text-muted-foreground">
           {available ? 'Strg/⌘ + Enter sendet. Jede Lesart steht im Protokoll und wird beim Nachspielen nicht neu erfragt.' : 'Ohne KI-Modell: deine Büroleiterin sucht nach Stichworten in Regeln, Aktionen und Personen.'}
         </p>
@@ -202,7 +215,6 @@ export function GameMasterPanel({ state, intent, onIntentTaken, ...handlers }: {
       </form>
 
       <div aria-live="polite">
-        {busy && <p className="text-sm text-muted-foreground flex items-center gap-2" role="status"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />Deine Büroleiterin liest deine Idee und gleicht sie mit der Lage ab …</p>}
         {current && !busy && (
           <Reading
             key={current.intentId ?? current.text} state={state} current={current} level={level} headingRef={headingRef} handlers={handlers}

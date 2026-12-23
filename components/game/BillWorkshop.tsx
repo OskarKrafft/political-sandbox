@@ -4,7 +4,7 @@ import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import type { GameState } from '@/lib/types/game-state';
 import type { Institution } from '@/lib/types/world';
 import {
-  billActs, billBlockReason, clashText, draftableInstitutions, pendingClash, draftableParameters, monthLabel, parameterStep, pendingPhrase, previewBill, capacityRelief, cheapestDraft, type BillChange, type BillDraft,
+  billActs, billBlockReason, clashText, NO_CHANGE, draftableInstitutions, pendingClash, draftableParameters, monthLabel, parameterStep, pendingPhrase, previewBill, capacityRelief, cheapestDraft, type BillChange, type BillDraft,
 } from '@/lib/game-engine/bills';
 import { formatFactors } from '@/lib/game-engine/world/situation';
 import { laenderCutsFor } from '@/lib/game-engine/world/fiscal';
@@ -173,6 +173,11 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                     </div>
                     <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={`${institution.label} entfernen`} onClick={() => remove(id)}><X className="w-4 h-4" /></Button>
                   </div>
+                  {/* A rule just added stands at today's values: say on the rule what turns it into a change (persona quick
+                      check, December 23, 2026: Selin read the grey „Gesetzentwurf einbringen“ as a broken button). */}
+                  {!changes.some(change => change.institution === id) && !clash && (
+                    <p className="text-xs font-medium text-primary">Noch wie heute: Schieb einen Regler, dann ändert dein Entwurf diese Regel.</p>
+                  )}
                   {/* A rule a pending bill already changes is named on the rule itself, with the way out (quick check 13). */}
                   {clash && (
                     <div className="rounded-md border border-warning/50 bg-warning/5 p-2.5 text-xs" role="note">
@@ -309,7 +314,12 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-          <p className="text-xs text-muted-foreground">{blocked ?? 'Der Entwurf geht in das Verfahren, das die geänderten Regeln verlangen. Die Akteure entscheiden jede Stufe nach der Lage, die dann herrscht.'}</p>
+          {/* Beside a grey button the reason reads as the reason, not as small print; with rules chosen and none changed, what to do. */}
+          <p className={cn('text-xs', blocked ? 'text-foreground' : 'text-muted-foreground')}>
+            {blocked === NO_CHANGE && selected.length > 0
+              ? 'Noch gilt überall der heutige Wert: Schieb oben einen Regler, dann kannst du den Entwurf einbringen.'
+              : blocked ?? 'Der Entwurf geht in das Verfahren, das die geänderten Regeln verlangen. Die Akteure entscheiden jede Stufe nach der Lage, die dann herrscht.'}
+          </p>
           <div className="flex gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={reset} disabled={!selected.length && !title}>Verwerfen</Button>
             {state.campaign.pendingDilemma

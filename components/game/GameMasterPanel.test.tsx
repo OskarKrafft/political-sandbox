@@ -91,6 +91,20 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
     expect(calls.onAssign).toHaveBeenCalledWith('spd-becker', { kind: 'appearance', issue: 'budget_taxes' });
   });
 
+  it('says what she does while she reads, where the button stood (persona quick check, December 23, 2026: a grey „Liest …“ read as a hung game)', async () => {
+    let answer: (response: Response) => void = () => {};
+    vi.stubGlobal('fetch', gmFetch(true, () => new Promise<Response>(resolve => { answer = resolve; })));
+    renderWithI18n(<GameMasterPanel state={governmentState(4, 4)} {...handlers()} />);
+    fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'die Vermögensteuer wieder einführen' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
+    expect(await screen.findByRole('progressbar', { name: 'Deine Büroleiterin liest deine Idee' })).toBeInTheDocument();
+    expect(screen.getByText('Deine Büroleiterin liest deine Idee …')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Übersetzen' })).toBeNull();
+    answer(new Response(JSON.stringify({ error: 'model_failed', message: 'Zeitüberschreitung' }), { status: 502, headers: { 'Content-Type': 'application/json' } }));
+    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Übersetzen' })).toBeEnabled();
+  });
+
   it('falls back to the keyword search when no model is configured, and says so', async () => {
     const fetchMock = gmFetch(false, () => respond(503, { error: 'no_model' }));
     vi.stubGlobal('fetch', fetchMock);

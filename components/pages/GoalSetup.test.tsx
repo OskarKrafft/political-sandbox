@@ -5,7 +5,7 @@ import { governmentState } from '@/lib/game-engine/test-helpers';
 import { createInitialState } from '@/lib/game-engine/GameState';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { openingState } from '@/lib/game-engine/government';
-import { GoalSetup, type Translate } from './GoalSetup';
+import { GoalSetup, type Translate, type TranslationResponse } from './GoalSetup';
 
 const world = governmentState(2).world!;
 
@@ -74,6 +74,21 @@ describe('goal setup', () => {
     })]);
   });
 
+  it('says what happens while the model reads a goal, instead of a grey button (persona quick check, December 23, 2026)', async () => {
+    let answer: (value: TranslationResponse) => void = () => {};
+    const translate = vi.fn<Translate>(() => new Promise(resolve => { answer = resolve; }));
+    renderWithI18n(<GoalSetup world={world} onConfirm={vi.fn()} translate={translate} />);
+    fireEvent.change(screen.getByLabelText('Eigenes Ziel'), { target: { value: 'Wohnen soll bezahlbar werden' } });
+    fireEvent.click(screen.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ }));
+    expect(screen.getByRole('progressbar', { name: 'Dein Ziel wird übersetzt' })).toBeInTheDocument();
+    expect(screen.getByText('Die KI liest dein Ziel …')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /In prüfbare Bedingungen übersetzen/ })).toBeNull();
+    answer({ ok: false, note: 'Das lässt sich so nicht messen.' });
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Das lässt sich so nicht messen.'));
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ })).toBeEnabled();
+  });
+
   it('explains when the model is not available or cannot measure the goal', async () => {
     const translate = vi.fn<Translate>()
       .mockResolvedValueOnce({ error: 'no_model' })
@@ -94,13 +109,14 @@ describe('goal setup', () => {
     const confirm = vi.fn();
     renderWithI18n(<GoalSetup world={world} onConfirm={confirm} translate={translate} />);
     const input = screen.getByLabelText('Eigenes Ziel');
-    const submit = screen.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ });
+    // The button stands again once the reading is over (while it runs, the reading's progress stands in its place).
+    const submit = () => screen.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ });
     fireEvent.change(input, { target: { value: 'Die SPD soll groß werden' } });
-    fireEvent.click(submit);
+    fireEvent.click(submit());
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('fehlgeschlagen'));
-    fireEvent.click(submit);
+    fireEvent.click(submit());
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('fehlgeschlagen'));
-    fireEvent.click(submit);
+    fireEvent.click(submit());
     const proposal = await screen.findByRole('region', { name: 'Übersetzung der KI' });
     expect(proposal).toHaveTextContent('ehrgeizig');
     fireEvent.click(within(proposal).getByRole('button', { name: 'Verwerfen' }));
