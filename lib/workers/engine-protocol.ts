@@ -11,12 +11,16 @@ import type { IdeaAnswer, IdeaStart } from '../game-engine/idea-start';
 import type { IdeaRun } from '../game-engine/idea';
 import type { BargainSearch } from '../game-engine/bargains';
 import type { Board, BuilderAhead } from '../game-engine/majority';
+import type { Insight } from '../game-engine/insights';
+import type { ForecastItem } from '../game-engine/world/forecast';
 
 type Moves = ReturnType<typeof adviserMoves>;
 
 export type EngineRequest =
   | { id: number; kind: 'recommendations'; state: GameState; limit: number }
   | { id: number; kind: 'moves'; state: GameState; policy: DelegationPolicy }
+  /** The situation assessment with its forecasts (`assess(state, { compute: true })`): half a year of the world per card. */
+  | { id: number; kind: 'insights'; state: GameState }
   /** An example's start on a fresh government, and the default deal it was negotiated with. */
   | { id: number; kind: 'example'; seed: number; text: string; changes: WorldChange[] }
   /** The player's own idea as the Game Master (or the keyword search) read it, started on the government of `seed` (`beginIdea`). */
@@ -29,11 +33,18 @@ export type EngineRequest =
 export type EngineResponse =
   | { id: number; ok: true; kind: 'recommendations'; value: Recommendation[] }
   | { id: number; ok: true; kind: 'moves'; value: Moves }
+  | { id: number; ok: true; kind: 'insights'; value: AssessedState }
   | { id: number; ok: true; kind: 'example'; value: PreparedExample }
   | { id: number; ok: true; kind: 'idea'; value: PreparedStart }
   | { id: number; ok: true; kind: 'daily'; value: PreparedDaily }
   | { id: number; ok: true; kind: 'dailyBest'; value: Board | null }
   | { id: number; ok: false; error: string };
+
+/** The assessment as the worker made it, and the cards' forecasts it made for it (for the screen's own lever). */
+export interface AssessedState {
+  items: Insight[];
+  forecasts: [string, ForecastItem[]][];
+}
 
 /**
  * An idea's start as the worker worked it out: the run, the default deal it

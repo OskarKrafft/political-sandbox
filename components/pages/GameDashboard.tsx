@@ -87,7 +87,7 @@ import { narrationKey, useNarrationStore } from '@/lib/store/narrationStore';
 import { DelegationDialog, type RunAdvisers } from '@/components/game/DelegationDialog';
 import { stopBefore } from '@/lib/game-engine/delegation';
 import { runDelegation } from '@/lib/delegation-run';
-import { movesFor } from '@/lib/advisers-client';
+import { insightsFor, movesFor } from '@/lib/advisers-client';
 import { MilestoneCard, MilestoneCelebration } from '@/components/game/Milestones';
 import { AppShell, type ShellView } from '@/components/shell/AppShell';
 import { FocusBill } from '@/components/screens/FocusBill';
@@ -345,20 +345,27 @@ export const GameDashboard = () => {
   };
 
   // The situation assessment (October 28: actionable analysis). The findings come at once; the best card for a number
-  // needs forecasts (half a year each), made one per tick after the screen has painted, so no click waits for them.
+  // needs forecasts (half a year each). They are made in the engine worker where one runs (December 23, 2026: on a phone
+  // they held the month's report back by about a second and a half), else here one per tick after the screen has
+  // painted, so no click waits for them. Forecasts known for the world already leave nothing to make.
   const assessed = useDeferredValue(state);
-  const quick = useMemo(() => assess(assessed).items, [assessed]);
+  const first = useMemo(() => assess(assessed), [assessed]);
+  const quick = first.items;
   const [complete, setComplete] = useState<{ of: GameState; items: Insight[] } | null>(null);
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
+    if (!first.next) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let live = true;
     const step = () => {
       const { items, next } = assess(assessed);
       if (!next) { setComplete({ of: assessed, items }); return; }
       timer = setTimeout(() => { next(); step(); }, 0);
     };
-    timer = setTimeout(step, 60);
-    return () => clearTimeout(timer);
-  }, [assessed]);
+    const asked = insightsFor(assessed);
+    if (asked) void asked.then(items => { if (!live) return; if (items) setComplete({ of: assessed, items }); else timer = setTimeout(step, 60); });
+    else timer = setTimeout(step, 60);
+    return () => { live = false; clearTimeout(timer); };
+  }, [assessed, first]);
   const findings = complete?.of === assessed ? complete.items : quick;
   const lever = useCallback((metric: string) => leverFor(assessed, metric), [assessed]);
 

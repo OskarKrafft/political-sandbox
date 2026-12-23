@@ -122,12 +122,32 @@ function cardForecasts(world: World, entries: { card: ActionCard; deck: ActionDe
     return items;
   };
   if (budget.compute) return entries.map(one);
-  const missing = !known.baseline ? entries[0] : entries.find(entry => !known.cards.has(`${entry.deck}:${entry.card.id}`));
+  // Cards forecast already (here, or in the engine worker and handed over) need no baseline.
+  const missing = entries.find(entry => !known.cards.has(`${entry.deck}:${entry.card.id}`));
   if (missing) {
     budget.next ??= known.baseline ? () => { one(missing); } : () => { baseline(); };
     return null;
   }
   return entries.map(one);
+}
+
+/**
+ * The cards' forecasts made for this world so far, by `deck:card` (the
+ * engine worker hands them to the screen with the assessment, December 23,
+ * 2026).
+ */
+export function knownCardForecasts(world: World): [string, ForecastItem[]][] {
+  return [...forecastsOf(world).cards];
+}
+
+/**
+ * Takes the cards' forecasts the engine worker made for a copy of this world
+ * (the same world: the same forecasts), so that the assessment and a lever
+ * asked here make none of them again. A cache, not game state.
+ */
+export function adoptCardForecasts(world: World, forecasts: [string, ForecastItem[]][]): void {
+  const known = forecastsOf(world);
+  for (const [key, items] of forecasts) if (!known.cards.has(key)) known.cards.set(key, items);
 }
 
 /**

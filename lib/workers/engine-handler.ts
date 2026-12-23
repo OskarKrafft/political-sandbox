@@ -6,6 +6,7 @@
  * that tests can run it.
  */
 import { recommendations } from '@/lib/game-engine/briefing';
+import { assess, knownCardForecasts } from '@/lib/game-engine/insights';
 import { adviserMoves } from '@/lib/game-engine/delegation';
 import { beginIdea, dailyStart, exampleStart } from '@/lib/game-engine/idea-start';
 import { dailyChallenge } from '@/lib/game-engine/daily';
@@ -54,6 +55,12 @@ export function handleEngineRequest(request: EngineRequest): EngineResponse {
         return { id: request.id, ok: true, kind: request.kind, value: recommendations(request.state, request.limit) };
       case 'moves':
         return { id: request.id, ok: true, kind: request.kind, value: adviserMoves(request.state, request.policy) };
+      case 'insights': {
+        // The assessment's forecasts (December 23, 2026): one card's half year held a phone's screen for 0.3 to 0.6 s,
+        // and the month's report waited for them.
+        const { items } = assess(request.state, { compute: true });
+        return { id: request.id, ok: true, kind: request.kind, value: { items, forecasts: request.state.world ? knownCardForecasts(request.state.world) : [] } };
+      }
       case 'example': {
         // The start page's example (December 23, 2026), with the default deal it was negotiated with, the searches
         // behind the builder's offers and what its builder judges before the first frame: the screen's thread takes
