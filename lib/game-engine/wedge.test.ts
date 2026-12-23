@@ -5,6 +5,7 @@ import { GameLoop } from './GameLoop';
 import { openingState } from './government';
 import { changeImpact, draftProposal, policyGain } from './world/legislation';
 import { model } from './world/settings';
+import { coverageTone } from './world/media-norm';
 import { talkTargets } from './world/people';
 import { bestWedge, buildWedge, edgePercent, scoreWedge, valueChip, wedgeMenu, wedgeTalks, LAW_POINTS, WING_COST } from './wedge';
 import { playWedge, wedgeChallenge, wedgeNumber, wedgeShareText, wedgeWorld, type WedgeResult } from './wedge-daily';
@@ -173,6 +174,29 @@ describe('the wedge builder in the full game', () => {
     expect(record.votes!.byActor.SPD.vote).toBe('yes');
     // The rule just tabled is off the menu for a while (the same motion again wears out).
     expect(wedgeMenu(next.world!).some(entry => entry.id === rule.id)).toBe(false);
+  });
+
+  it('tells the motion as the change it asks for: the papers read its course, not the party\'s programme (G55, December 23)', () => {
+    // Persona quick check: on a Greens' minimum wage motion the FAZ printed „Solide“ and „Mit Augenmaß“, because the
+    // message carried the Greens' programme on labour, which ends near enough to the FAZ's ideal to please it.
+    const start = opposition();
+    const state = { ...start, campaign: { ...start.campaign, pendingDilemma: null } };
+    const rule = wedgeMenu(state.world!).find(entry => entry.id === 'minimum_wage.hourlyEur')!;
+    const before = state.world!.variables['policy.labour'];
+    const tabled = loop.tableWedge(state, { institution: rule.institution, parameter: rule.parameter, value: rule.best }, []);
+    const world = tabled.world!;
+    const message = world.narratives.find(entry => entry.sourceLogId?.startsWith('action:opposition-wedge') && entry.frame === 'profile')!;
+    expect(message).toMatchObject({ subject: 'GRUNE', issue: 'labour', from: before });
+    expect(message.stance!).toBeGreaterThan(before);
+    // A step to the left: the FAZ criticises it, the taz welcomes it.
+    expect(coverageTone(world, world.actors.faz, message)).toBeLessThan(-0.3);
+    expect(coverageTone(world, world.actors.taz, message)).toBeGreaterThan(0.5);
+    // The party's image stays its programme: its profile moves toward the Greens' ideal, not toward the motion's figure.
+    const ideal = world.actors.GRUNE.preferences.ideal.labour;
+    expect(message.stance).not.toBeCloseTo(ideal, 2);
+    const strength = state.world!.variables['profileStrength.GRUNE.labour'];
+    const shift = model(world).profileShift.medium;
+    expect(world.variables['profile.GRUNE.labour']).toBeCloseTo((state.world!.variables['profile.GRUNE.labour'] * strength + ideal * shift) / (strength + shift), 9);
   });
 });
 

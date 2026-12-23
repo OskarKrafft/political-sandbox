@@ -35,6 +35,15 @@ export type ActorAct =
      * its end point (`Narrative.from`).
      */
     from?: number;
+    /**
+     * Where the message moves the acting party's own profile on its issue,
+     * when that differs from the story's stance. An opposition motion's story
+     * is the change it asks for (`stance`, `from`), while the party's image
+     * stays its programme (`'platform'`): voters know parties by their
+     * programmes, not by the figures of their motions (G55, December 23,
+     * 2026). Absent: the story's stance, as before.
+     */
+    profileStance?: StanceSpec;
     frame: NarrativeFrame;
     intensity: Intensity;
     channel: MediaChannel;
