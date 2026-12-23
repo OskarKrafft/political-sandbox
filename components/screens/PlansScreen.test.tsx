@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { governmentState } from '@/lib/game-engine/test-helpers';
+import { applyActs, stepWorld } from '@/lib/game-engine/world/engine';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import type { Proposal } from '@/lib/types/world';
 import { PlansScreen } from './PlansScreen';
@@ -37,6 +38,36 @@ describe('Vorhaben late in a term (month-40 pass, December 22)', () => {
     const bundesrat = within(stages).getByRole('listitem', { name: /^Bundesrat \((Einspruch|Zustimmung)\): / });
     expect(within(bundesrat).getByText('Bundesrat')).toBeDefined();
     expect(within(bundesrat).getByText(/^(Einspruch|Zustimmung)$/)).toBeDefined();
+  });
+});
+
+describe('a bill that failed, tried again (L10, T4)', () => {
+  beforeAll(() => { Element.prototype.scrollIntoView = vi.fn(); });
+  const failed = () => {
+    const act = { kind: 'propose' as const, title: 'Mietpreisregulierung', changes: [{ kind: 'set_parameter' as const, institution: 'rent_regulation', parameter: 'strictness', value: 1 }] };
+    const state = governmentState(2, 4);
+    let world = applyActs(state.world!, 'SPD', [act], { id: 'rent', title: act.title }).world;
+    for (let i = 0; i < 9; i++) world = stepWorld(world);
+    return { ...state, world };
+  };
+
+  it('says what weighs differently for the party that blocked it, and takes the bill up as it was', () => {
+    const onWorkshop = vi.fn();
+    const state = failed();
+    renderWithI18n(<PlansScreen state={state} start={state.world.proposals!.find(bill => bill.title === 'Mietpreisregulierung')!.id} onGameMaster={vi.fn()} onWorkshop={onWorkshop} />);
+    const panel = screen.getByRole('region', { name: 'Seit damals' });
+    expect(panel).toHaveTextContent('Nach heutigem Stand scheitert der Entwurf wieder im Koalitionsausschuss. Die CDU/CSU ist weiter von einem Ja entfernt als damals.');
+    expect(within(panel).getByRole('img', { name: /CDU\/CSU: damals Nein, heute Nein/ })).toBeDefined();
+    expect(within(panel).getByRole('list', { name: 'Was heute anders wiegt' })).toHaveTextContent('Offene Rechnungen sind dazugekommen.');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Noch einmal versuchen' }));
+    expect(onWorkshop).toHaveBeenCalledWith({ title: 'Mietpreisregulierung', changes: [{ institution: 'rent_regulation', parameter: 'strictness', value: 1 }] });
+  });
+
+  it('offers no second attempt where the rule is what the bill wanted', () => {
+    const state = failed();
+    state.world.institutions.rent_regulation.parameters.strictness = 1;
+    renderWithI18n(<PlansScreen state={state} start={state.world.proposals!.find(bill => bill.title === 'Mietpreisregulierung')!.id} onGameMaster={vi.fn()} onWorkshop={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Noch einmal versuchen' })).toBeNull();
   });
 });
 

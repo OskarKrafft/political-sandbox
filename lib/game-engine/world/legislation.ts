@@ -876,13 +876,17 @@ export function coalitionClimate(world: World, decider: ActorId, author: ActorId
   return { goodwill: (satisfaction - 50) / 50, remembered: Math.max(-0.5, Math.min(0.5, memory)) };
 }
 
+/** What a party's judgement of a bill is made of; the parts add up to its margin (L10, T4). */
+export type JudgementPart = 'base' | 'policy' | 'power' | 'contract' | 'goodwill' | 'memory' | 'fiscal' | 'laender' | 'lobby' | 'lines';
+export type JudgementParts = Partial<Record<JudgementPart, number>>;
+
 /** A governing party judging another governing party's proposal in the coalition committee. */
 export function coalitionStance(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): ActorVote {
   return coalitionAssessment(world, decider, author, impact, get, lobby, judgements).vote;
 }
 
 /** The coalition partner's verdict with the number behind it (at or above 0 it agrees): the grand bargain search measures how close a package comes. */
-export function coalitionAssessment(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): { vote: ActorVote; score: number; crossed: boolean } {
+export function coalitionAssessment(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): { vote: ActorVote; score: number; crossed: boolean; parts: JudgementParts } {
   const actor = world.actors[decider];
   const power = powerStake(world, decider, impact, author, get);
   let policy = model(world).legislation.policyWeight * policyGain(world, actor, impact, get);
@@ -915,7 +919,8 @@ export function coalitionAssessment(world: World, decider: Party, author: ActorI
   if ((fiscal.fiscal?.allowance ?? 0) > 0.05) { commitment = 0; agreementNote = ''; }
   const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
   const score = model(world).legislation.coalitionBase + policy + power.value + commitment + goodwill + reciprocity + fiscal.score + lobby.value - lineCost;
-  if (lines.length && score < 0) return { score, crossed: true, vote: { vote: 'no', weight: 1, reason: lines.map(entry => entry.reason).join('; ') } };
+  const weighed: JudgementParts = { base: model(world).legislation.coalitionBase, policy, power: power.value, contract: commitment, goodwill, memory: reciprocity, fiscal: fiscal.score, lobby: lobby.value, lines: -lineCost };
+  if (lines.length && score < 0) return { score, crossed: true, parts: weighed, vote: { vote: 'no', weight: 1, reason: lines.map(entry => entry.reason).join('; ') } };
   const parts = [
     power.reason,
     acceptedLines(lines),
@@ -925,7 +930,7 @@ export function coalitionAssessment(world: World, decider: Party, author: ActorI
     goodwill >= 0.05 ? 'gutes Koalitionsklima' : goodwill <= -0.05 ? 'angespanntes Koalitionsklima' : '',
     reciprocity >= 0.05 ? 'frühere Zugeständnisse' : reciprocity <= -0.05 ? 'offene Rechnungen' : '',
   ].filter(Boolean);
-  return { score, crossed: lines.length > 0, vote: { vote: score >= 0 ? 'yes' : 'no', weight: 1, reason: `${parts.join(', ')}${agreementNote}` } };
+  return { score, crossed: lines.length > 0, parts: weighed, vote: { vote: score >= 0 ? 'yes' : 'no', weight: 1, reason: `${parts.join(', ')}${agreementNote}` } };
 }
 
 /**
@@ -981,7 +986,7 @@ export function oppositionStance(world: World, party: Party, impact: ChangeImpac
 }
 
 /** An opposition party's verdict with its margin to a yes (above 0 it votes for the bill). */
-export function oppositionAssessment(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world), landInterest = 0, lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[], author: string | null = null): { vote: ActorVote; margin: number } {
+export function oppositionAssessment(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world), landInterest = 0, lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[], author: string | null = null): { vote: ActorVote; margin: number; parts: JudgementParts } {
   const actor = world.actors[party];
   const lines = lineCrossings(world, actor, impact, get, judgements);
   const policy = model(world).legislation.policyWeight * policyGain(world, actor, impact, get);
@@ -993,7 +998,11 @@ export function oppositionAssessment(world: World, party: Party, impact: ChangeI
     ? { vote: score > 0 ? 'yes' as const : 'no' as const, weight: 0, reason: power.reason }
     : oppositionVote(world, score, lines, policy, fiscal, landInterest, lobby);
   // With a red line crossed the party votes yes above 0, otherwise above the band in which it abstains.
-  return { vote, margin: lines.length ? score : score - model(world).legislation.abstainBand };
+  const band = lines.length ? 0 : model(world).legislation.abstainBand;
+  return {
+    vote, margin: score - band,
+    parts: { base: -model(world).legislation.oppositionReluctance - band, policy, power: power.value, fiscal: fiscal.score, laender: landInterest, lobby: lobby.value, lines: -lineCost },
+  };
 }
 
 function oppositionVote(world: World, score: number, lines: LineCrossing[], policy: number, fiscal: { score: number; reason: string }, landInterest: number, lobby: Lobby): ActorVote {

@@ -41,6 +41,7 @@ import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
 import { coalitionPair } from './formation';
 import { alliancesMechanic } from './alliances';
+import { weighAt } from './attempts';
 import { experienceMechanic } from './experience';
 import { organisationsMechanic } from './organisations';
 import { housingMechanic, isDelivery, problemUnits } from './housing';
@@ -1097,6 +1098,11 @@ const lobbying: MechanicDefinition = {
 /** Decides a proposal's due stage: records the votes, then fails it, enacts it or moves it to the next stage. */
 function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: World, original: Proposal, stage: ProcedureStage, stages: ProcedureStage[], round: number): Proposal {
     const record = decideStage(world, original, ctx.get, { onTheDay: true });
+    if (!record.passed) {
+      // What the deciders weighed stays with the defeat, for a later attempt (L10, T4).
+      const weighed = weighAt(world, original, stage.kind, ctx.get, { onTheDay: true });
+      if (weighed) record.weighed = weighed;
+    }
     const proposal: Proposal = { ...original, record: [...original.record, record] };
     // What the SPD's vote leaves with the partner and the wings (M3, third slice).
     voteConsequences(ctx, world, original, record);
