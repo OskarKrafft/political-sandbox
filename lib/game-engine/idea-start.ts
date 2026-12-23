@@ -75,9 +75,11 @@ export function beginIdea(state: GameState, words: string, answer: IdeaAnswer, p
   return { kind: 'run', run: startIdea(recorded, words, changes, intent), reading };
 }
 
-/** An example's start on a fresh government: what „Hol sie dir“ starts, and what the engine worker prepares. */
-export function exampleStart(seed: number, words: string, changes: WorldChange[]): IdeaStart {
-  const state = quickGovernment(seed);
+/**
+ * An example's start on a fresh government: what „Hol sie dir“ starts, and what the engine worker prepares (on the
+ * government it hands to the screen's thread as well).
+ */
+export function exampleStart(seed: number, words: string, changes: WorldChange[], state: GameState = quickGovernment(seed)): IdeaStart {
   return beginIdea(state, words, exampleAnswer(state, words), changes);
 }
 
