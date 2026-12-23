@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { allocateSeats, closingNight, compatibleBy, electionNight, landStory, majorities, nightStory, openingNight, playerRole } from './election';
 import { ELECTION_2025, STRONGEST_BY_LAND_2025 } from '../game-data/election-2025';
 import { governmentState } from './test-helpers';
+import type { Party } from '../types/enums';
 
 describe('election night: seats, majorities and the evening\'s lines from the shares alone', () => {
   it('allocates seats by Sainte-Laguë with the five-percent threshold and reproduces the 21st Bundestag', () => {
@@ -83,7 +84,9 @@ describe('election night: seats, majorities and the evening\'s lines from the sh
     ]);
     // The world's incompatibilities decide which majorities count.
     expect(night.majorities.every(entry => !entry.parties.includes('AFD'))).toBe(true);
-    expect(electionNight({ title: 't', date: 'd', shares: { SPD: 60, CDU: 40 }, names: {}, player: 'SPD', compatible: compatibleBy({}) }).aside).toContain('kein Weg vorbei');
+    expect(electionNight({ title: 't', date: 'd', shares: { SPD: 60, CDU: 40 }, names: {}, player: 'SPD', compatible: compatibleBy({}) }).aside).toBe('60,0 Prozent und die absolute Mehrheit. Wir können allein regieren.');
+    // The SPD governed the term the world played: its years stand at the vote (four years and some months count as four).
+    expect(night.before).toBe('Vier Jahre Regierung stehen zur Wahl.');
   });
 
   it('tells the 2025 evening in scenes, every sentence from the result (owner: the canvas told a story)', () => {
@@ -112,6 +115,27 @@ describe('election night: seats, majorities and the evening\'s lines from the sh
     // The Left's own best try is with the SPD; a party every other refuses has none, and the others' nearest stands.
     expect(openingNight(ELECTION_2025, 'LINKE').nearest).toMatchObject({ parties: ['SPD', 'LINKE'], seats: 184 });
     expect(openingNight(ELECTION_2025, 'AFD').nearest).toMatchObject({ parties: ['CDU', 'GRUNE'], seats: 293 });
+  });
+
+  it('tells each party its own evening: where it stood before the vote, and what the seats leave it (walk of all five parties, December 23)', () => {
+    // Before: every party waited with „Vier Jahre Regierung stehen zur Wahl“, the Union heard „28,6 Prozent – und trotzdem
+    // führt an uns kein Weg vorbei“, the AfD „keine Mehrheit braucht uns“ beside Union and AfD's 360 seats.
+    const night = (party: Party) => openingNight(ELECTION_2025, party);
+    expect(night('SPD').before).toBe('Seit Wochen sehen die Umfragen die SPD nur auf Platz drei.');
+    expect(night('SPD').aside).toBe('16,4 Prozent – und trotzdem führt an uns kein Weg vorbei. Ohne uns gibt es keine Mehrheit. Merk dir das für die Verhandlungen.');
+    expect(night('CDU').before).toBe('Drei Jahre Opposition, und seit Monaten sehen die Umfragen die Union vorn.');
+    expect(night('CDU').aside).toBe('28,6 Prozent und stärkste Kraft. Die einzige Mehrheit geht nur mit der SPD, und die SPD weiß das. Merk dir das für die Verhandlungen.');
+    expect(night('GRUNE').before).toBe('Drei Jahre Ampel stehen zur Wahl.');
+    expect(night('LINKE').before).toBe('Drei Jahre Opposition, und im Herbst sahen die Umfragen die Linke noch unter fünf Prozent.');
+    expect(night('AFD').before).toBe('Drei Jahre Opposition, und seit Monaten sehen die Umfragen die AfD auf Platz zwei.');
+    expect(night('AFD').aside).toBe('20,8 Prozent. Rechnerisch reicht es mit der Union, aber zusammen regieren wir nicht. Also Opposition: Wo die Koalition uneins ist, stellen wir Anträge, und jede Stimme, die ihr fehlt, zählt.');
+    // A strongest party with several majorities picks; one every majority needs as the weaker side keeps its „trotzdem“.
+    const names = { CDU: 'CDU/CSU', SPD: 'SPD', GRUNE: 'Grüne', AFD: 'AfD' };
+    const noAfd = (a: string, b: string) => a !== 'AFD' && b !== 'AFD';
+    expect(electionNight({ title: 't', date: 'd', shares: { CDU: 48, SPD: 20, GRUNE: 17, AFD: 15 }, names, player: 'CDU', compatible: noAfd }).aside)
+      .toBe('48,0 Prozent und stärkste Kraft. Ohne uns gibt es keine Mehrheit, und ab morgen suchen wir uns aus, mit wem.');
+    expect(electionNight({ title: 't', date: 'd', shares: { CDU: 45, GRUNE: 10, SPD: 45 }, names, player: 'GRUNE', compatible: (a, b) => !(a === 'CDU' && b === 'SPD') && !(a === 'SPD' && b === 'CDU') }).aside)
+      .toBe('10,0 Prozent – und trotzdem führt an uns kein Weg vorbei. Ohne uns gibt es keine Mehrheit. Merk dir das für die Verhandlungen.');
   });
 
   it('tells the Länder of 2025 from the strongest party in each', () => {

@@ -27,6 +27,7 @@ import { bundesratBlocs, landsView } from './laender-view';
 import { upcomingLandElections } from './world/laender';
 import { cockpitKpis } from './cockpit';
 import { verbFor, withArticle } from './world/party-names';
+import { budgetLean } from '../game-data/budget-events';
 
 export type InsightArea = 'month' | 'legislation' | 'budget' | 'laender' | 'situation' | 'team';
 export type InsightTone = 'danger' | 'warning' | 'opportunity' | 'progress';
@@ -360,10 +361,16 @@ function budgetInsights(state: GameState): Insight[] {
   const inForce = (world.institutions.debt_brake?.effective.inForce ?? 1) >= 0.5;
   if (!inForce) return [];
   if (gap > 0.5) {
+    // What the partner refuses follows its own line (December 23, 2026: „die Union lehnt größere Steuererhöhungen ab“ in a government without the Union).
+    const partner = world.meta.partner && world.meta.partner !== world.meta.player ? world.meta.partner : null;
+    const lean = budgetLean(world, partner);
+    const name = partner ? world.actors[partner]?.displayName ?? partner : '';
+    const refuses = (wanted: 'cuts' | 'revenue'): string =>
+      partner && lean === wanted ? ` (${withArticle(name, 'nominative')} ${verbFor(name, 'lehnt', 'lehnen')} größere ${wanted === 'cuts' ? 'Steuererhöhungen' : 'Kürzungen'} ab)` : '';
     return [{
       id: 'budget:gap', area: 'budget', tone: 'warning', rank: 20,
       title: `Der Haushalt reißt die Schuldenbremse um ${bn(gap)}.`,
-      detail: 'Jeder neue Ausgabenwunsch muss gegenfinanziert werden: über Einnahmen (die Union lehnt größere Steuererhöhungen ab), Kürzungen, eine Ausnahme der Schuldenbremse (Notlage) oder ihre Reform (Zweidrittelmehrheit). Die Gesetzeswerkstatt zeigt für jeden Weg Kosten, Gewinner und Mehrheiten.',
+      detail: `Jeder neue Ausgabenwunsch muss gegenfinanziert werden: über Einnahmen${refuses('cuts')}, Kürzungen${refuses('revenue')}, eine Ausnahme der Schuldenbremse (Notlage) oder ihre Reform (Zweidrittelmehrheit). Die Gesetzeswerkstatt zeigt für jeden Weg Kosten, Gewinner und Mehrheiten.`,
       visual: { kind: 'line', value: v['budget.borrowing'], line: v['budget.allowed'], min: 0, max: Math.max(v['budget.borrowing'], v['budget.allowed']) * 1.15, perMonth: null, dangerAbove: true, unit: ' Mrd. €', valueLabel: 'Kreditaufnahme', lineLabel: 'erlaubt' },
       actions: [{ kind: 'workshop', label: 'Gegenfinanzierung entwerfen' }, { kind: 'area', view: 'budget', label: 'Haushalt ansehen' }],
     }];

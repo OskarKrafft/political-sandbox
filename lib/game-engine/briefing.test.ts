@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../types/game-state';
 import { ACTION_DECKS } from '../game-data/action-cards';
 import { GameLoop } from './GameLoop';
-import { briefing, chiefOfStaffLine, goalLines, leadStory, monthReport, phaseTitle, recommendations, worldWatch, type MonthReport } from './briefing';
+import { briefing, chiefOfStaffLine, goalLines, leadStory, monthReport, nextMoves, phaseTitle, recommendations, worldWatch, type MonthReport } from './briefing';
 import { goalSuggestions, setGoals } from './goals';
 import { governmentState } from './test-helpers';
 import { describeBillWords, partyOptions } from './world/parties';
@@ -262,7 +262,7 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     state = month(state);
     const laws = monthReport(state)!.laws;
     expect(laws[0]).toMatchObject({ tone: 'negative', text: 'Gescheitert im Koalitionsausschuss: Gesetz zur Änderung: Vermögensteuer' });
-    expect(laws[1]).toMatchObject({ tone: 'neutral', text: 'Was jetzt?', detail: expect.stringMatching(/^Die Union hält hier eine rote Linie\. Möglich: in der Werkstatt einen kleineren Schritt prüfen/) });
+    expect(laws[1]).toMatchObject({ tone: 'neutral', text: 'Was jetzt?', detail: expect.stringMatching(/^Die CDU\/CSU hält hier eine rote Linie\. Möglich: in der Werkstatt einen kleineren Schritt prüfen, den Game Master nach einem Weg fragen, bei dem die CDU\/CSU ihr Gesicht wahren kann/) });
   });
 });
 
@@ -275,5 +275,14 @@ describe('the media echo names its story (audit, December 15)', () => {
     expect(leadStory(withStories, 1)).toBe('Großer Erfolg');
     expect(leadStory(withStories, -1)).toBe('Ärger');
     expect(leadStory({ ...world, narratives: [] }, 1)).toBeNull();
+  });
+});
+
+describe('what to do after a defeat names who blocked (walk as the CDU/CSU, December 23, 2026)', () => {
+  it('names the partner that holds the red line, or that wants to be asked first', () => {
+    expect(nextMoves('coalition', 'SPD blockiert: Rote Linie', 'SPD')).toMatch(/^Die SPD hält hier eine rote Linie\. .* bei dem die SPD ihr Gesicht wahren kann,/);
+    expect(nextMoves('coalition', 'Grüne blockiert: Rote Linie', 'Grüne')).toMatch(/^Die Grünen halten hier eine rote Linie\. .* bei dem die Grünen ihr Gesicht wahren können,/);
+    expect(nextMoves('coalition', 'BSW blockiert: dient ihren Zielen nicht', 'BSW')).toMatch(/^Möglich: beim nächsten Versuch vorher ein Gespräch mit dem BSW führen \(Auftrag an dein Team\) und seinen Preis erfahren,/);
+    expect(nextMoves('coalition', 'CDU/CSU blockiert: dient ihren Zielen nicht')).toMatch(/ein Gespräch mit der CDU\/CSU führen \(Auftrag an dein Team\) und ihren Preis erfahren,/);
   });
 });

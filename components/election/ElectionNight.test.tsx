@@ -52,6 +52,18 @@ describe('election night in scenes (owner: "best of both worlds")', () => {
     expect(onContinue).toHaveBeenCalled();
   });
 
+  it('holds each party’s evening in its own house, with its own years before (walk as CDU/CSU and Greens, December 23, 2026)', () => {
+    vi.stubGlobal('fetch', vi.fn(() => respond({ available: false })));
+    const { unmount } = render(<ElectionNight night={openingNight(undefined, 'CDU')} kicker="Wahlabend" continueLabel="Weiter" onContinue={vi.fn()} note="Amtlich." opening />);
+    expect(screen.getByText('Konrad-Adenauer-Haus, Berlin')).toBeInTheDocument();
+    expect(screen.getByText(/^Drei Jahre Opposition, und seit Monaten sehen die Umfragen die Union vorn\. Gleich zeigen ARD und ZDF die ersten Zahlen/)).toBeInTheDocument();
+    expect(screen.queryByText(/Willy-Brandt-Haus/)).toBeNull();
+    unmount();
+    render(<ElectionNight night={openingNight(undefined, 'GRUNE')} kicker="Wahlabend" continueLabel="Weiter" onContinue={vi.fn()} note="Amtlich." opening />);
+    expect(screen.getByText('Wahlparty der Grünen, Berlin')).toBeInTheDocument();
+    expect(screen.getByText(/^Drei Jahre Ampel stehen zur Wahl\. Gleich zeigen ARD und ZDF/)).toBeInTheDocument();
+  });
+
   it('closes a term in three scenes and can skip to the end', () => {
     vi.stubGlobal('fetch', vi.fn(() => respond({ available: false })));
     const night = electionNight({ title: 'Bundestagswahl 2029', date: 'September 2029', shares: { CDU: 30, SPD: 24, GRUNE: 14, AFD: 18, LINKE: 8, FDP: 4 }, previous: { CDU: 28.6, SPD: 16.4, GRUNE: 11.6, AFD: 20.8, LINKE: 8.8, FDP: 4.3 }, previousYear: 2025, names: { CDU: 'CDU/CSU', SPD: 'SPD', GRUNE: 'Grüne', AFD: 'AfD', LINKE: 'Die Linke', FDP: 'FDP' }, player: 'SPD', compatible: compatibleBy({}) });
