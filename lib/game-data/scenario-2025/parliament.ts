@@ -158,7 +158,7 @@ export const AMENDMENT_OVERRIDES: Record<string, { procedure: string; basis: str
   public_housing: { procedure: 'consent_law', basis: 'Finanzhilfen für den sozialen Wohnungsbau der Länder (Art. 104d GG).' },
   public_home_trade: { procedure: 'consent_law', basis: 'Finanzhilfen für den sozialen Wohnungsbau der Länder (Art. 104d GG). Verkäufe kann der Bund nur an Hilfen knüpfen, wie im Altschuldenhilfe-Gesetz von 1993 (§ 5: 15 % des Bestands).' },
   tenant_councils: { procedure: 'federal_law', basis: 'Mietrecht ist bürgerliches Recht und Sache des Bundes (Art. 74 Abs. 1 Nr. 1 GG); ein Einspruchsgesetz.' },
-  works_councils: { procedure: 'federal_law', basis: 'Arbeitsrecht einschließlich der Betriebsverfassung (Art. 74 Abs. 1 Nr. 12 GG); ein Einspruchsgesetz.' },
+  works_councils: { procedure: 'federal_law', basis: 'Betriebsverfassungsrecht (Art. 74 Abs. 1 Nr. 12 GG); ein Einspruchsgesetz.' },
   infrastructure_fund: { procedure: 'federal_law', basis: 'Das Sondervermögen besteht seit der Grundgesetzänderung vom März 2025 (Art. 143h GG); die jährlichen Mittel legt ein einfaches Gesetz fest.' },
   care_staffing: { procedure: 'executive', basis: 'Personalbemessung per Rechtsverordnung des Gesundheitsministeriums.' },
   vat: { procedure: 'consent_law', basis: 'Gemeinschaftsteuer von Bund, Ländern und Gemeinden (Art. 106 Abs. 3 GG); Zustimmung nach Art. 105 Abs. 3 GG.' },

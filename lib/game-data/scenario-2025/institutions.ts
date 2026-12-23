@@ -61,8 +61,8 @@ const SPECS: Spec[] = [
     // Mandated works councils since 1952, wider since 1972. Today's 0.4 is their reach: 37 % of private employees in firms with five or more
     // have one (7 % of these firms; IAB-Betriebspanel 2024, WSI-Mitteilungen 4/2025). 28 million employees in such firms: an authored estimate.
     // Towards 1: the unions' draft of April 6, 2022 (easier founding, protection of those who start one, a say in training, staffing and closures).
-    id: 'works_councils', label: 'Mitbestimmung im Betrieb (Betriebsverfassungsgesetz)', legalLevel: 'statute', issue: 'labour', lag: 24,
-    description: 'Wie leicht Beschäftigte einen Betriebsrat gründen und worüber er mitentscheidet. Heute (0,4) hat ihn gut ein Drittel der Beschäftigten in privaten Betrieben ab fünf Personen. Bei 0,7 ist die Gründung leichter und besser geschützt, bei 1 hat fast jeder Betrieb einen Rat, der auch bei Personalplanung und Standorten mitentscheidet. Bei 0 gibt es keine Betriebsräte mehr. Mitglied einer Gewerkschaft wird dadurch niemand.',
+    id: 'works_councils', label: 'Mitbestimmung im Betrieb', legalLevel: 'statute', issue: 'labour', lag: 24,
+    description: 'Wie leicht Beschäftigte einen Betriebsrat gründen und worüber er mitentscheidet. Bei 0 gibt es keine Betriebsräte, heute (0,4) hat gut ein Drittel der Beschäftigten in privaten Betrieben ab fünf Personen einen, bei 1 fast jeder Betrieb, auch mit Mitsprache bei Personal und Standorten. Mitglied einer Gewerkschaft wird dadurch niemand.',
     parameters: { say: p('Mitbestimmung', 'Index 0–1', 0.4, 0, 1) },
     positions: [{ issue: 'labour', parameter: 'say', perUnit: 0.25 }],
     // Fewer dismissals and quits where there is a council; what it means for firms is contested (Jirjahn and Smith 2017, a survey of the German evidence). Sizes: authored estimates.
