@@ -1,5 +1,6 @@
 import type { CampaignDilemma, DilemmaChoice, PendingDilemma } from '../types/campaign';
-import { verbFor, withArticle } from '../game-engine/world/party-names';
+import { partyPronoun, subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
+import { courseLean } from '../game-engine/world/model';
 import type { ActorAct, World, WorldChange } from '../types/world';
 
 /*
@@ -10,7 +11,11 @@ import type { ActorAct, World, WorldChange } from '../types/world';
  * draft is a bill like any other: the coalition committee, the Bundestag and
  * the Bundesrat decide it. Without a budget law at the start of a year the
  * provisional budget applies (Art. 111 GG). Amounts come from the world's
- * projection, never from authored numbers.
+ * projection, never from authored numbers. A partner that drafts closes the
+ * gap or uses the room along its own line on taxes and the budget
+ * (`budgetLean`): consolidation with cuts and tax relief, or more revenue with
+ * higher taxes and investment; the player's options name the partner where
+ * one of them is what it asks for.
  */
 
 export const BUDGET_DRAFT = 'budget-draft';
@@ -68,6 +73,32 @@ export function revenuePackage(world: World, amount: number): { changes: WorldCh
 /** Spending cuts across the ministries (Haushaltsbegleitgesetz). */
 const cuts = (amount: number): WorldChange => adjust('spending_restraint', 'cutsBn', roundUp(amount));
 
+/**
+ * Which way a party's line on taxes and the budget leans from the course:
+ * 'cuts' towards consolidation and lower taxes (the issue's low pole),
+ * 'revenue' towards higher revenue and more public spending; null where it
+ * sits on the course (`courseLean`).
+ */
+export function budgetLean(world: World, party: string | null | undefined): 'cuts' | 'revenue' | null {
+  const lean = courseLean(world, party, 'budget_taxes');
+  return lean === 'down' ? 'cuts' : lean === 'up' ? 'revenue' : null;
+}
+
+/** The coalition partner, never the player's own party. */
+const partnerOf = (world: World): string | null => (world.meta.partner && world.meta.partner !== world.meta.player ? world.meta.partner : null);
+const nameOf = (world: World, party: string): string => world.actors[party]?.displayName ?? party;
+
+/** The tax measures of a revenue package in words: „einem schärferen Steuervollzug und einem höheren Spitzensteuersatz“. */
+const MEASURE_WORDS: Record<string, string> = {
+  tax_enforcement: 'einem schärferen Steuervollzug',
+  top_income_tax: 'einem höheren Spitzensteuersatz',
+  vat: 'einer höheren Mehrwertsteuer',
+};
+function measureWords(changes: WorldChange[]): string {
+  const words = changes.map(change => MEASURE_WORDS[change.institution]).filter((word): word is string => !!word);
+  return words.length > 1 ? `${words.slice(0, -1).join(', ')} und ${words.at(-1)}` : words[0] ?? 'höheren Steuern';
+}
+
 function title(params: BudgetParams, suffix = ''): string {
   const years = params.fromYear < params.year ? `Haushalte ${params.fromYear} und ${params.year}` : `Haushalt ${params.year}`;
   return `${years}${suffix ? ` ${suffix}` : ''}`;
@@ -90,6 +121,13 @@ function propose(params: BudgetParams, changes: WorldChange[], suffix: string, a
 
 function playerChoices(world: World, params: BudgetParams): DilemmaChoice[] {
   const gap = roundUp(params.gap);
+  // What the partner asks for (December 23, 2026: a CDU/CSU government read „wie es die Union verlangt“ about its own cuts).
+  const partner = partnerOf(world);
+  const lean = budgetLean(world, partner);
+  const asked = (wanted: 'cuts' | 'revenue'): string =>
+    partner && lean === wanted ? `, wie es ${withArticle(nameOf(world, partner), 'nominative')} ${verbFor(nameOf(world, partner), 'verlangt', 'verlangen')}` : '';
+  const along = (wanted: 'cuts' | 'revenue'): ActorAct[] =>
+    partner && lean === wanted ? [{ kind: 'interact', target: partner, interaction: 'cooperation', size: 1, issue: 'budget_taxes' }] : [];
   if (gap > 0) {
     const half = revenuePackage(world, gap / 2);
     const all = revenuePackage(world, gap);
@@ -97,12 +135,13 @@ function playerChoices(world: World, params: BudgetParams): DilemmaChoice[] {
       { id: 'balanced', title: 'Ausgewogen konsolidieren', description: `Die Lücke von ${bn(gap)} je zur Hälfte mit Kürzungen und höheren Einnahmen schließen.`, acts: [
         ...propose(params, [cuts(gap - half.raised), ...half.changes], 'Konsolidierung'),
       ] },
-      { id: 'cuts', title: 'Ausgaben kürzen', description: `${bn(gap)} quer durch die Ressorts einsparen, wie es die Union verlangt.`, acts: [
+      { id: 'cuts', title: 'Ausgaben kürzen', description: `${bn(gap)} quer durch die Ressorts einsparen${asked('cuts')}.`, acts: [
         ...propose(params, [cuts(gap)], 'Kürzungen'),
-        { kind: 'interact', target: world.meta.partner ?? 'CDU', interaction: 'cooperation', size: 1, issue: 'budget_taxes' },
+        ...along('cuts'),
       ] },
-      { id: 'taxes', title: 'Einnahmen erhöhen', description: `Steuervollzug, Spitzensteuersatz und notfalls die Mehrwertsteuer sollen bis zu ${bn(gap)} einbringen.`, acts: [
+      { id: 'taxes', title: 'Einnahmen erhöhen', description: `Steuervollzug, Spitzensteuersatz und notfalls die Mehrwertsteuer sollen bis zu ${bn(gap)} einbringen${asked('revenue')}.`, acts: [
         ...propose(params, all.changes, 'Steuererhöhungen'),
+        ...along('revenue'),
       ] },
       { id: 'emergency', title: 'Eine Notlage erklären', description: `Kredite über ${bn(gap)} jenseits der Schuldenbremse; der Bundestag muss mit der Mehrheit seiner Mitglieder eine außergewöhnliche Notsituation feststellen.`, acts: [
         ...propose(params, [set('emergency_borrowing', 'amountBn', gap), set('emergency_borrowing', 'validForYear', params.year)], 'Notlagenkredite'),
@@ -123,11 +162,39 @@ function playerChoices(world: World, params: BudgetParams): DilemmaChoice[] {
 
 function partnerChoices(world: World, params: BudgetParams): DilemmaChoice[] {
   const partner = world.meta.partner ?? 'CDU';
+  const name = nameOf(world, partner);
+  const subject = subjectName(name);
+  const will = verbFor(name, 'will', 'wollen');
+  // Its own line drafts (December 23, 2026: an SPD finance ministry cut the gap „allein mit Kürzungen“ as „die Union“); a partner on the course consolidates.
+  const raises = budgetLean(world, partner) === 'revenue';
   const gap = roundUp(params.gap);
   if (gap > 0) {
-    const enforcement = revenuePackage(world, Math.min(gap * 0.4, 4));
+    const give = Math.min(gap * 0.4, 4);
+    if (raises) {
+      const all = revenuePackage(world, gap);
+      const rest = roundUp(gap - all.raised);
+      // The compromise takes back up to the same share as the Union's (40 %, at most 4 bn) from what the taxes raise.
+      const fewer = revenuePackage(world, Math.max(0, all.raised - give));
+      const more = roundUp(gap - fewer.raised) - (rest > 0 ? rest : 0);
+      return [
+        { id: 'agree', title: 'Den Steuererhöhungen zustimmen', description: rest > 0
+          ? `${subject} ${verbFor(name, 'schließt', 'schließen')} die Lücke von ${bn(gap)} mit ${measureWords(all.changes)}; ${bn(rest)} ${verbFor(name, 'kürzt', 'kürzen')} ${partyPronoun(name)} in den Ressorts.`
+          : `${subject} ${verbFor(name, 'schließt', 'schließen')} die Lücke von ${bn(gap)} allein mit ${measureWords(all.changes)}.`, acts: [
+          ...propose(params, [...(rest > 0 ? [cuts(rest)] : []), ...all.changes], rest > 0 ? 'Steuererhöhungen und Kürzungen' : 'Steuererhöhungen', partner),
+          { kind: 'interact', target: partner, interaction: 'concession', size: 1, issue: 'budget_taxes' },
+        ] },
+        { id: 'soften', title: 'Nachverhandeln', description: `Weniger Steuererhöhungen, dafür ${bn(more)} ${rest > 0 ? 'mehr ' : ''}Kürzungen in den Ressorts.`, acts: [
+          ...propose(params, [cuts(gap - fewer.raised), ...fewer.changes], 'Kompromiss', partner),
+          { kind: 'interact', target: partner, interaction: 'cooperation', size: 1, issue: 'budget_taxes' },
+        ] },
+        { id: 'block', title: 'Den Entwurf blockieren', description: 'Kein Haushalt mit diesen Steuererhöhungen — notfalls gilt ab Januar die vorläufige Haushaltsführung.', acts: [
+          { kind: 'interact', target: partner, interaction: 'public_conflict', size: 2, issue: 'budget_taxes' },
+        ] },
+      ];
+    }
+    const enforcement = revenuePackage(world, give);
     return [
-      { id: 'agree', title: 'Dem Sparhaushalt zustimmen', description: `Die Union schließt die Lücke von ${bn(gap)} allein mit Kürzungen.`, acts: [
+      { id: 'agree', title: 'Dem Sparhaushalt zustimmen', description: `${subject} ${verbFor(name, 'schließt', 'schließen')} die Lücke von ${bn(gap)} allein mit Kürzungen.`, acts: [
         ...propose(params, [cuts(gap)], 'Kürzungen', partner),
         { kind: 'interact', target: partner, interaction: 'concession', size: 1, issue: 'budget_taxes' },
       ] },
@@ -141,20 +208,32 @@ function partnerChoices(world: World, params: BudgetParams): DilemmaChoice[] {
     ];
   }
   const room = Math.max(1, Math.floor(params.room));
+  const reserve: DilemmaChoice = { id: 'soften', title: 'Haushalt ohne neue Vorhaben', description: 'Den Spielraum als Reserve behalten.', acts: [
+    ...propose(params, [], '', partner),
+    { kind: 'interact', target: partner, interaction: 'cooperation', size: 1, issue: 'budget_taxes' },
+  ] };
+  const block: DilemmaChoice = { id: 'block', title: 'Den Entwurf blockieren', description: 'Öffentlich gegen die Prioritäten des Finanzministeriums stellen.', acts: [
+    { kind: 'interact', target: partner, interaction: 'public_conflict', size: 2, issue: 'budget_taxes' },
+  ] };
+  if (raises) {
+    return [
+      { id: 'agree', title: 'Die Investitionen mittragen', description: `${subject} ${will} den Spielraum von ${bn(room)} für Schiene und Wohnungsbau nutzen.`, acts: [
+        ...propose(params, [adjust('rail_investment', 'bnPerYear', room / 2), adjust('public_housing', 'bnPerYear', room / 2)], 'Investitionen', partner),
+        { kind: 'interact', target: partner, interaction: 'concession', size: 1, issue: 'budget_taxes' },
+      ] },
+      reserve,
+      block,
+    ];
+  }
   const soli = world.institutions.solidarity_surcharge;
   const soliCut = soli ? Math.min(soli.parameters.ratePct, roundUp(room / Math.max(0.1, (soli.revenues ?? []).reduce((sum, effect) => sum + effect.bnPerUnit, 0)), 0.5)) : 0;
   return [
-    { id: 'agree', title: 'Entlastungen der Union mittragen', description: `Die Union will den Spielraum von ${bn(room)} für einen niedrigeren Solidaritätszuschlag nutzen.`, acts: [
+    { id: 'agree', title: 'Die Entlastungen mittragen', description: `${subject} ${will} den Spielraum von ${bn(room)} für einen niedrigeren Solidaritätszuschlag nutzen.`, acts: [
       ...propose(params, soliCut > 0 ? [adjust('solidarity_surcharge', 'ratePct', -soliCut)] : [], 'Entlastungen', partner),
       { kind: 'interact', target: partner, interaction: 'concession', size: 1, issue: 'budget_taxes' },
     ] },
-    { id: 'soften', title: 'Haushalt ohne neue Vorhaben', description: 'Den Spielraum als Reserve behalten.', acts: [
-      ...propose(params, [], '', partner),
-      { kind: 'interact', target: partner, interaction: 'cooperation', size: 1, issue: 'budget_taxes' },
-    ] },
-    { id: 'block', title: 'Den Entwurf blockieren', description: 'Öffentlich gegen die Prioritäten des Finanzministers stellen.', acts: [
-      { kind: 'interact', target: partner, interaction: 'public_conflict', size: 2, issue: 'budget_taxes' },
-    ] },
+    reserve,
+    block,
   ];
 }
 

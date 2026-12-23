@@ -23,6 +23,8 @@ This measures pacing, stability and performance, not comprehension or fun (visio
 
 ## 4. AI playtester personas (`npm run playtest:personas`)
 
+**Off since December 23, 2026** (the owner's budget: the OpenAI key is capped at $15; `docs/sessions/now.md`, *Model cost*). What follows describes the harness for the record.
+
 `playtest/personas/` lets five personas play the real game in a phone-sized Chromium (390×844) against a production build with the live Game Master: Lena (17, first-time voter), Dr. Katrin Weiß (46, budget expert), Murat (29, impatient, on the train), Gisela (68, occasional voter) and Jonas (23, strategy gamer). Each round a model (`PERSONA_MODEL`, default `gpt-5.4-mini`) sees the screenshot, the visible text and the numbered controls with where they are (visible, below, above), and answers as the persona: what it sees, its thought, a feeling, a finding when something happens (`verwirrt`, `gelangweilt`, `begeistert`, `festgefahren`, `fehler`, `wunsch`, severity 1–3) and one action. Afterwards each persona tells how it was (would return 0–10, goal reached, moments, wishes); one more call clusters everyone's findings into themes for the backlog.
 
 - **Run:** `npm run playtest:personas` (builds if there is no build, starts `next start` on port 3200; the key from `OPENAI_API_KEY` or `.env.local` goes to the server too). `-- --publish` writes the digest and the screenshots it cites to `docs/playtesting/personas/<date>/`. Narrow with `PERSONAS=lena,murat`, `PERSONA_STEPS=8`; `PERSONA_BASE_URL` plays a running server. In cloud sessions add `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium`.

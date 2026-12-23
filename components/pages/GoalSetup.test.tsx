@@ -15,6 +15,9 @@ describe('goal setup', () => {
     renderWithI18n(<GoalSetup world={opposition} onConfirm={vi.fn()} translate={vi.fn()} />);
     expect(within(screen.getByRole('region', { name: 'Deine Ziele' })).getAllByRole('button', { name: /^Ziel entfernen: / })).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Oppositionsarbeit beginnen' })).toBeEnabled();
+    // The opposition's first month, not a government's (walk as the Greens, December 23, 2026).
+    expect(screen.getByText('Vor dem ersten Monat in der Opposition')).toBeInTheDocument();
+    expect(screen.queryByText('Vor dem ersten Regierungsmonat')).toBeNull();
   });
 
   it('takes the first suggestion in government too and says it beside the start (December 23)', () => {
