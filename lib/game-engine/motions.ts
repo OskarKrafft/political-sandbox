@@ -12,7 +12,7 @@ import { subjectName, verbFor, withArticle } from './world/party-names';
 import type { Party } from '../types/enums';
 import type { ActorAct, PartyLine, Proposal, StageRecord, World } from '../types/world';
 import { monthLabel } from './bills';
-import { abstentions, changeImpact, decideStage, groupsByVote, isCourtCase, partyDative, policyGain, refusesCooperation } from './world/legislation';
+import { abstentions, changeImpact, decideStage, groupsByVote, isCourtCase, partyDative, policyGain, refusesCooperation, stageVoteRound } from './world/legislation';
 import { describeChanges } from './world/people';
 import { isOppositionMotion, partyAccusative } from './world/parties';
 import { model } from './world/settings';
@@ -36,7 +36,7 @@ export interface MotionView {
   firewall: string | null;
   author: string;
   changes: string;
-  /** "im Juni 2026" or "Ende dieses Monats". */
+  /** "Ende Juni 2026" or "Ende dieses Monats": the month whose end decides the vote, as in the Kalender. */
   decides: string;
   /** The line the player set, or undefined (then: with the coalition; in opposition: by the party's own judgement). */
   line?: PartyLine;
@@ -105,7 +105,9 @@ export function motionView(world: World, proposal: Proposal): MotionView {
   const player = world.meta.player;
   const partner = world.meta.partner && !world.meta.coalitionEndedBy ? world.meta.partner : null;
   const stage = world.procedures![proposal.procedure].stages[proposal.stage];
-  const due = Math.max(world.meta.round + 1, proposal.stageStartedRound + stage.months);
+  // The month whose end decides it, as the Kalender names it (December 23, 2026: the card said „im Juni“ for a vote at the
+  // end of May).
+  const vote = stageVoteRound(world, proposal);
   const impact = changeImpact(world, proposal.changes);
   const weight = model(world).legislation.policyWeight;
   const wings = wingsOf(world, player as Party).map(wing => ({ wing, gain: weight * policyGain(world, wing, impact) }));
@@ -164,7 +166,7 @@ export function motionView(world: World, proposal: Proposal): MotionView {
     firewall,
     author: world.actors[proposal.author]?.displayName ?? proposal.author,
     changes: describeChanges(world, proposal.changes),
-    decides: due <= world.meta.round + 1 ? 'Ende dieses Monats' : `im ${monthLabel(world, due)}`,
+    decides: vote <= world.meta.round ? 'Ende dieses Monats' : `Ende ${monthLabel(world, vote)}`,
     line: proposal.lines?.[player],
     standing,
     chamber,
@@ -198,7 +200,7 @@ export function lineBlockReason(world: World, proposalId: string, vote: PartyLin
 
 /**
  * What a line set in a decision means for the vote it binds, as it would go
- * today: "Abstimmung im Mai 2025: heute abgelehnt (150 Ja, 480 Nein). Dafür:
+ * today: "Abstimmung Ende April 2025: heute abgelehnt (150 Ja, 480 Nein). Dafür:
  * Grüne, Die Linke. Dagegen: …" (persona run 10: after joining a motion the
  * card said only "Kaum messbare Wirkung erwartet").
  */
@@ -210,8 +212,10 @@ export function lineOutlook(world: World, acts: ActorAct[]): string[] {
     const stage = proposal && world.procedures?.[proposal.procedure]?.stages[proposal.stage];
     if (!proposal || !stage || (stage.kind !== 'bundestag' && stage.kind !== 'bundesrat')) return [];
     const record = decideStage(world, { ...proposal, lines: { ...(proposal.lines ?? {}), [player]: act.vote } });
-    const due = Math.max(world.meta.round + 1, proposal.stageStartedRound + stage.months);
-    const when = due <= world.meta.round + 1 ? 'Ende dieses Monats' : `im ${monthLabel(world, due)}`;
+    // The month whose end decides it, as the Kalender and a locked card name it (December 23, 2026: this line said „im Mai“
+    // for the vote the Kalender put at the end of April).
+    const vote = stageVoteRound(world, proposal);
+    const when = vote <= world.meta.round ? 'Ende dieses Monats' : `Ende ${monthLabel(world, vote)}`;
     const groups = stage.kind === 'bundestag' && record.votes?.byActor ? groupsByVote(world, record.votes.byActor) : '';
     const outcome = stage.kind === 'bundesrat' ? (record.passed ? 'angenommen' : 'gescheitert') : tallyText(record);
     return [`${stage.kind === 'bundesrat' ? 'Bundesrat' : 'Abstimmung'} ${when}: heute ${outcome}.${groups}`];
