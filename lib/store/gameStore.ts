@@ -47,6 +47,8 @@ export interface GameStore {
   playAction: (action: ActionCard, moduleOutcome?: ActionOutcome) => void;
   /** The wedge card with the motion and talks the player built in the wedge builder (opposition). */
   tableWedge: (motion: { institution: string; parameter: string; value: number }, talkPersons: string[]) => void;
+  /** Holds the Aktuelle Stunde on the topic the player picked (`GameLoop.holdDebate`). */
+  holdDebate: (issue: string) => void;
   /** Introduces a bill drafted in the workshop or by the Game Master; it binds capacity, it does not end the month. */
   introduceBill: (draft: BillDraft, gm?: BillFromGameMaster) => void;
   /** Logs the Game Master's reading of an intent; returns its id (the bills it drafts carry it). */
@@ -206,6 +208,10 @@ export const useGameStore = create<GameStore>()(
       // The card is the month's main action; the player ends the month when ready (bills may follow).
       tableWedge: (motion, talkPersons) => set((store) => {
         const next = gameLoop.tableWedge(store.state, motion, talkPersons);
+        return next === store.state ? {} : { state: next };
+      }),
+      holdDebate: (issue) => set((store) => {
+        const next = gameLoop.holdDebate(store.state, issue);
         return next === store.state ? {} : { state: next };
       }),
       playAction: (action, moduleOutcome) => set((store) => {

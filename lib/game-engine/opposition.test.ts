@@ -8,12 +8,13 @@ import { dilemmaFor } from '../game-data/campaign-events';
 import { coalitionPair } from './world/formation';
 import { stepWorld, checkInvariants } from './world/engine';
 import { cockpitKpis, goodChange, monthVerdict } from './cockpit';
-import { behindFirewall, breakChain, findFirewallWedge, findWedge, governmentCrisis, pressedCoalition, pushTenths, pushWords, sorestIssue } from './opposition';
+import { behindFirewall, breakChain, DEBATE_TOPICS, findFirewallWedge, findWedge, governmentCrisis, pressedCoalition, pushTenths, pushWords, soreIssues, sorestIssue } from './opposition';
 import { allianceDilemma, firewallDilemma, governmentCrisisDilemma, wedgeDilemma } from '../game-data/opposition-events';
 import { alternativeFor, alternativeWords, courtingPull, exitFearWords, exitLine } from './world/coalition-mood';
 import { actionMenu } from './action-availability';
 import { previewActs, voteRound } from './world/legislation';
-import { assignmentBlockReason } from './world/people';
+import { assignmentBlockReason, talkTargets } from './world/people';
+import { suggestedTalk } from './team';
 import { adviserMoves } from './delegation';
 import { gmVocabulary } from './game-master';
 import { forecastAlternatives, formatForecast, strongestPressure } from './world/forecast';
@@ -25,7 +26,7 @@ import { monthLabel } from './world/fiscal';
 import { billBlockReason, capacity } from './bills';
 import { governmentState } from './test-helpers';
 import { responseOptions } from './world/parties';
-import { moveConsequences } from '../game-data/opposition-cards';
+import { debateForecasts, debateTopics, moveConsequences } from '../game-data/opposition-cards';
 
 /*
  * Opposition as a full role (vision 4.2; December 2026). Self-play found an
@@ -629,10 +630,72 @@ describe('the opposition\'s own moves from the first month (persona run 10)', ()
     expect(quarrels.some(text => /^Die Koalition bröckelt: Stabilität −/.test(text))).toBe(true);
   });
 
+  it('sends the team to the group that wants the motion, never to the player\'s own party (quick check, December 23)', () => {
+    const base = opposition();
+    const state = loop.resolveAction(base, findCard('opposition-wedge', base.world)!);
+    const world = state.world!;
+    const motion = world.proposals!.find(proposal => proposal.author === 'GRUNE' && proposal.status === 'pending')!;
+    const targets = talkTargets(world, motion);
+    expect(targets.slice(0, 2).map(target => [target.actor, target.why])).toEqual([
+      ['SPD', 'Regierungsfraktion, will den Antrag: stimmt sie mit dir, bricht sie die Koalitionsdisziplin'],
+      ['CDU', 'Regierungsfraktion, lehnt den Antrag ab'],
+    ]);
+    expect(targets.some(target => target.actor === 'GRUNE')).toBe(false);
+    const talk = suggestedTalk(world);
+    expect(talk).toMatchObject({ actor: 'SPD', proposal: { id: motion.id } });
+    // The bill's title stands beside the suggestion (card and briefing title); its reason does not repeat it.
+    expect(talk!.reasons[0]).toBe('SPD sagt heute Nein – die Koalition lehnt Anträge der Opposition gemeinsam ab');
+    expect(talk!.risk).toBe('Ein Gespräch allein wiegt die Koalitionsdisziplin der SPD wohl noch nicht auf');
+  });
+
   it('the debate and the offer wait out the card cooldown like any card', () => {
     const state = loop.resolveAction(opposition(), findCard('opposition-debate', opposition().world)!);
     const later = month({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
     expect(actionMenu(later).government.find(entry => entry.card.id === 'opposition-debate')!.blocked).toMatch(/wieder verfügbar/);
+  });
+
+  it('the debate takes the topic the player picks among the sorest few, and each topic weighs differently (December 23)', () => {
+    const state = opposition();
+    const world = state.world!;
+    const topics = debateTopics(world);
+    expect(topics.map(topic => topic.issue)).toEqual(soreIssues(world).slice(0, DEBATE_TOPICS));
+    expect(topics).toHaveLength(DEBATE_TOPICS);
+    // The first is the card's own topic, word for word.
+    expect(topics[0].issue).toBe(sorestIssue(world));
+    expect(topics[0].card).toEqual(findCard('opposition-debate', world));
+    const other = topics[1];
+    expect(other.card.id).toBe('opposition-debate');
+    expect(other.card.name).toBe(`Aktuelle Stunde: ${world.issues[other.issue].label}`);
+    expect(other.card.description).toContain(`Bei ${world.issues[other.issue].label} liegt ihr Kurs weit von deinem entfernt`);
+
+    const held = loop.holdDebate(state, other.issue);
+    expect(held.actionPlayed).toBe(true);
+    expect(held.events.at(-1)).toMatchObject({ title: `Aktuelle Stunde: ${world.issues[other.issue].label}`, sourceActionId: 'opposition-debate' });
+    const story = held.world!.narratives.find(narrative => narrative.frame === 'accountability' && narrative.subject === 'government' && narrative.round === world.meta.round);
+    expect(story?.issue).toBe(other.issue);
+    // One card, one cooldown, whichever topic it took.
+    const later = month({ ...held, campaign: { ...held.campaign, pendingDilemma: null } });
+    expect(actionMenu(later).government.find(entry => entry.card.id === 'opposition-debate')!.blocked).toMatch(/wieder verfügbar/);
+    expect(loop.holdDebate(later, debateTopics(later.world!)[0].issue)).toBe(later);
+    // Only today's topics, only once a month, only in opposition.
+    const outside = Object.keys(world.issues).find(issue => !topics.some(topic => topic.issue === issue))!;
+    expect(loop.holdDebate(state, outside)).toBe(state);
+    expect(loop.holdDebate(held, topics[0].issue)).toBe(held);
+    const governing = governmentState(4, 4);
+    expect(debateTopics(governing.world)).toEqual([]);
+    expect(loop.holdDebate(governing, Object.keys(governing.world!.issues)[0])).toBe(governing);
+
+    // Whom it serves differs by topic: the forecasts are not one number with three labels.
+    const forecasts = debateForecasts(world);
+    expect(forecasts.map(entry => entry.issue)).toEqual(topics.map(topic => topic.issue));
+    const pressure = forecasts.map(entry => entry.items.find(item => item.metric === 'opposition.pressure')!.delta);
+    const poll = forecasts.map(entry => entry.items.find(item => item.metric === 'poll.GRUNE')!.delta);
+    expect(Math.max(...pressure) - Math.min(...pressure)).toBeGreaterThan(0.3);
+    expect(Math.max(...poll) - Math.min(...poll)).toBeGreaterThan(0.1);
+    // The card's own topic is forecast as the advisers forecast the card.
+    const card = findCard('opposition-debate', world)!;
+    const [own] = forecastAlternatives(world, 'GRUNE', [card.execution.kind === 'immediate' ? card.execution.outcome.acts ?? [] : []]);
+    expect(forecasts[0].items).toEqual(own);
   });
 
   it('behind every firewall the AfD takes the chancellor\'s party at its word; nobody takes its offer', () => {

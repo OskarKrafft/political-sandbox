@@ -42,6 +42,8 @@ export function reasonWords(reason: string): string {
     if (part === 'keine außergewöhnliche Notlage erkennbar') return ['sie sieht keine Notlage'];
     if (part === 'angespanntes Koalitionsklima') return ['das Koalitionsklima ist angespannt'];
     if (part === 'offene Rechnungen') return ['es gibt offene Rechnungen'];
+    // A governing group on an opposition motion (quick check, December 23, 2026: „koalitionsdisziplin: …“).
+    if (part.startsWith('Koalitionsdisziplin')) return ['die Koalition lehnt Anträge der Opposition gemeinsam ab'];
     const pressure = part.match(/^Druck von (.+)$/);
     if (pressure) return [`Druck von außen (${pressure[1]})`];
     return [part.charAt(0).toLowerCase() + part.slice(1)];

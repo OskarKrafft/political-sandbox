@@ -2,7 +2,7 @@ import type { ActionCard } from '../types/game-state';
 import type { ActorAct, Person, Proposal, World } from '../types/world';
 import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { refusesCooperation } from '../game-engine/world/legislation';
-import { findFirewallWedge, findWedge, ownIssues, pressedCoalition, sorestIssue } from '../game-engine/opposition';
+import { DEBATE_TOPICS, findFirewallWedge, findWedge, ownIssues, pressedCoalition, soreIssues, sorestIssue } from '../game-engine/opposition';
 import { firewallDilemma, wedgeDilemma } from './opposition-events';
 import { lineOutlook } from '../game-engine/motions';
 import { capacity, draftCost } from '../game-engine/bills';
@@ -10,6 +10,7 @@ import { responseOptions } from '../game-engine/world/parties';
 import { model } from '../game-engine/world/settings';
 import { alternativeFor, alternativeWords } from '../game-engine/world/coalition-mood';
 import { voicesAhead, type VoiceAhead } from '../game-engine/world/persons';
+import { forecastAlternatives, type ForecastItem } from '../game-engine/world/forecast';
 
 /**
  * The opposition's own moves, from the first month (persona run 10, December
@@ -78,6 +79,57 @@ export function motionCard(world: World, motion: { institution: string; paramete
   ], choice.acts, { title: `Antrag gestellt: ${label}`, description: choice.description }, 'legislative');
 }
 
+/**
+ * The Aktuelle Stunde on one issue: the player holds the government to account
+ * there (a story about the government in the accountability frame, judged by
+ * each paper's view of the step the player demands, `criticTone`) and quarrels
+ * with the chancellor's party on it. The card's id stays the debate's (one
+ * cooldown, one consequence), whichever topic it takes.
+ */
+export function debateCard(world: World, issue: string): ActionCard | null {
+  const pressed = pressedCoalition(world);
+  if (!pressed || !world.issues[issue]) return null;
+  const label = world.issues[issue]?.label ?? issue;
+  const chancellor = name(world, pressed.chancellor);
+  const sorest = sorestIssue(world) === issue;
+  return makeCard('opposition-debate', `Aktuelle Stunde: ${label}`, `Du setzt eine Debatte im Bundestag an und stellst die Regierung zur Rede: Bei ${label} liegt ihr Kurs ${sorest ? 'am weitesten' : 'weit'} von deinem entfernt. Das bringt Schlagzeilen und Streit mit ${withArticle(chancellor, 'dative')}.`, [
+    `Thema: ${label}`, `Streit mit ${withArticle(chancellor, 'dative')}`, LEVER['opposition-debate'],
+  ], [
+    { kind: 'communicate', issues: [issue], stance: 'platform', frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' },
+    { kind: 'interact', target: pressed.chancellor, interaction: 'public_conflict', size: 1, issue },
+  ], { title: `Aktuelle Stunde: ${label}`, description: 'Die Opposition stellt die Regierung im Bundestag zur Rede.' }, 'media');
+}
+
+/**
+ * The topics an Aktuelle Stunde may take today, sorest first (December 23,
+ * 2026): which one decides whom the debate serves, the player's own profile,
+ * the government's standing or the coalition's unity, and the papers judge
+ * each by their own view of it. The first is the card's own topic.
+ */
+export function debateTopics(world: World | null | undefined): { issue: string; label: string; card: ActionCard }[] {
+  if (!world || (world.meta.governingParties as string[]).includes(world.meta.player)) return [];
+  return soreIssues(world).slice(0, DEBATE_TOPICS).flatMap(issue => {
+    const card = debateCard(world, issue);
+    return card ? [{ issue, label: world.issues[issue]?.label ?? issue, card }] : [];
+  });
+}
+
+/** One debate topic's forecast for six months against doing nothing. */
+export interface DebateForecast { issue: string; items: ForecastItem[] }
+
+/**
+ * Each topic's forecast (the advisers' own computation, against one shared
+ * baseline): what the choice weighs, e.g. for the Greens in March 2025 climate
+ * sharpens their profile, migration presses the coalition and costs their
+ * base, education costs the government most.
+ */
+export function debateForecasts(world: World): DebateForecast[] {
+  const topics = debateTopics(world);
+  if (!topics.length) return [];
+  const forecasts = forecastAlternatives(world, world.meta.player, topics.map(topic => (topic.card.execution.kind === 'immediate' ? topic.card.execution.outcome.acts ?? [] : [])));
+  return topics.map((topic, index) => ({ issue: topic.issue, items: forecasts[index] }));
+}
+
 export function oppositionCards(world: World | null | undefined): ActionCard[] {
   if (!world || (world.meta.governingParties as string[]).includes(world.meta.player)) return [];
   const pressed = pressedCoalition(world);
@@ -93,18 +145,10 @@ export function oppositionCards(world: World | null | undefined): ActionCard[] {
     if (played) cards.push(played);
   }
 
-  // A debate on the government's weakest point (Aktuelle Stunde).
+  // A debate on the government's weakest point (Aktuelle Stunde); the player may pick another sore point (`debateTopics`).
   const sore = sorestIssue(world);
-  if (sore && pressed) {
-    const label = world.issues[sore]?.label ?? sore;
-    const chancellor = name(world, pressed.chancellor);
-    cards.push(card('opposition-debate', `Aktuelle Stunde: ${label}`, `Du setzt eine Debatte im Bundestag an und stellst die Regierung zur Rede: Bei ${label} liegt ihr Kurs am weitesten von deinem entfernt. Das bringt Schlagzeilen und Streit mit ${withArticle(chancellor, 'dative')}.`, [
-      `Thema: ${label}`, `Streit mit ${withArticle(chancellor, 'dative')}`, LEVER['opposition-debate'],
-    ], [
-      { kind: 'communicate', issues: [sore], stance: 'platform', frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' },
-      { kind: 'interact', target: pressed.chancellor, interaction: 'public_conflict', size: 1, issue: sore },
-    ], { title: `Aktuelle Stunde: ${label}`, description: 'Die Opposition stellt die Regierung im Bundestag zur Rede.' }, 'media'));
-  }
+  const debate = sore ? debateCard(world, sore) : null;
+  if (debate) cards.push(debate);
 
   // An offer to the junior partner: who finds partners outside leans less on its coalition.
   if (pressed && !refusesCooperation(world, pressed.junior, world.meta.player)) {

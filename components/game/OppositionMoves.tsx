@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { ChevronRight, Megaphone, Handshake, Split } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
-import { moveAnswer, moveConsequences, moveVoices, oppositionCards, LEVER, OPPOSITION_CARD_IDS as OPPOSITION_IDS, type MoveAnswer, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
+import { debateTopics, moveAnswer, moveConsequences, moveVoices, oppositionCards, LEVER, OPPOSITION_CARD_IDS as OPPOSITION_IDS, type MoveAnswer, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
 import { getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { breakChain, pushTenths, pushWords, type BreakChain } from '@/lib/game-engine/opposition';
 import { formatForecast, type ForecastItem } from '@/lib/game-engine/world/forecast';
@@ -12,7 +12,7 @@ import { wedgeMenu } from '@/lib/game-engine/wedge';
 import { verbFor, withArticle } from '@/lib/game-engine/world/party-names';
 import { alternativeNames, exitFearWords } from '@/lib/game-engine/world/coalition-mood';
 import { cn } from '@/lib/utils';
-import { adviceFor } from '@/lib/advisers-client';
+import { adviceFor, debateFor } from '@/lib/advisers-client';
 import { officeOf, officeTitle } from '@/lib/game-engine/world/people-core';
 import type { VoiceAhead } from '@/lib/game-engine/world/persons';
 import type { World } from '@/lib/types/world';
@@ -35,13 +35,26 @@ const LEVERS = new Set<string>(Object.values(LEVER));
  * here is a projection (opposition-cards.ts, `breakChain`); playing a move is
  * the same `onPlay` as anywhere else.
  */
-export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; onPlay: (card: ActionCard) => void; onWedge?: () => void }) {
+export function OppositionMoves({ state, onPlay, onWedge, onDebate }: {
+  state: GameState; onPlay: (card: ActionCard) => void; onWedge?: () => void;
+  /** Holds the Aktuelle Stunde on the topic the player picked (`GameLoop.holdDebate`); without it the card plays its own topic. */
+  onDebate?: (issue: string) => void;
+}) {
   const world = state.world;
   const cards = oppositionCards(world);
   // The wedge card opens the wedge builder (December 14): the player picks the motion, how far and the talks.
   const builder = useMemo(() => !!onWedge && !!world && wedgeMenu(world).length > 0, [onWedge, world]);
   const chain = world ? breakChain(world) : null;
   const pending = !!state.campaign.pendingDilemma;
+  // The Aktuelle Stunde's topic (December 23, 2026): the sorest point first, another of today's few at a tap. Which one
+  // decides whom the debate serves (the own profile, the government's standing or the coalition's unity), so each
+  // topic shows its own gain and price.
+  const debating = !!onDebate;
+  const topics = useMemo(() => (world && debating ? debateTopics(world) : []), [world, debating]);
+  const [picked, setPicked] = useState<{ round: number; issue: string } | null>(null);
+  const topic = picked?.round === state.round.number && topics.some(entry => entry.issue === picked.issue) ? picked.issue : topics[0]?.issue;
+  const [debate, setDebate] = useState<{ round: number; byIssue: Record<string, ForecastItem[]> }>({ round: -1, byIssue: {} });
+  const topicForecast = (issue: string | undefined) => (issue && debate.round === state.round.number ? debate.byIssue[issue] : undefined);
   // The move played this month, if it was one of these: what it sets off in the coalition (quick checks 9–13).
   const played = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId)?.sourceActionId : undefined;
   const consequences = world && played ? moveConsequences(world, played, false) : [];
@@ -71,14 +84,27 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
     });
     return () => { alive = false; };
   }, [state, opposition]);
+  const choice = topics.length > 1 && !state.actionPlayed && !state.campaign.pendingDilemma;
+  useEffect(() => {
+    if (!choice) return;
+    let alive = true;
+    void debateFor(state).then(list => {
+      if (alive) setDebate({ round: state.round.number, byIssue: Object.fromEntries(list.map(entry => [entry.issue, entry.items])) });
+    });
+    return () => { alive = false; };
+  }, [state, choice]);
   const expected = (id: string) => (forecast.round === state.round.number ? forecast.byId[id] : undefined);
+  // The debate held this month, if it took another topic than the advisers' card: its own forecast, never the card's.
+  const heldEvent = played === 'opposition-debate' ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId === played) : undefined;
+  const held = heldEvent ? topics.find(entry => entry.card.execution.kind === 'immediate' && entry.card.execution.outcome.event.title === heldEvent.title)?.issue : undefined;
+  const otherTopic = !!held && held !== topics[0]?.issue;
   // After the move, where it pushes the coalition's gauges by the same forecast (Jonas's quick check, December 23: „ob
   // die SPD daran wirklich zerschellt oder nur kurz murrt“); the chips keep only what the gauges do not show.
-  const effects = played && forecast.round === state.round.number ? forecast.effects[played] : undefined;
+  const effects = otherTopic ? topicForecast(held) : played && forecast.round === state.round.number ? forecast.effects[played] : undefined;
   const onGauges = chain ? new Set(['opposition.pressure', `opposition.unrest.${chain.junior}`]) : new Set<string>();
   const shift = (metric: string) => { const item = effects?.find(entry => entry.metric === metric); return item ? -item.delta : undefined; };
   const push = chain && effects ? { satisfaction: shift(`opposition.unrest.${chain.junior}`), stability: shift('opposition.pressure') } : undefined;
-  const playedForecast = effects ? formatForecast(effects.filter(item => !onGauges.has(item.metric))) : played ? expected(played) : undefined;
+  const playedForecast = effects ? formatForecast(effects.filter(item => !onGauges.has(item.metric))) : played && !otherTopic ? expected(played) : undefined;
   if (!world || (!cards.length && !chain)) return null;
   return (
     <section aria-labelledby="opposition-moves-title" className="space-y-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
@@ -116,19 +142,24 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
       {cards.length > 0 && !state.actionPlayed && pending && <p className="text-sm text-muted-foreground">Erst die Entscheidung oben, dann dein Zug.</p>}
       {cards.length > 0 && !state.actionPlayed && (
         <ul className="grid gap-2.5" aria-label="Deine Oppositionszüge">
-          {cards.map(card => {
+          {cards.map(own => {
+            // The debate shows the topic picked (its name, facts and forecast); it is the same card (one cooldown).
+            const topical = own.id === 'opposition-debate' && topics.length > 1;
+            const card = topical ? topics.find(entry => entry.issue === topic)?.card ?? own : own;
+            const chips = topical ? (topicForecast(topic) ? formatForecast(topicForecast(topic)!) : topic === topics[0]?.issue ? expected(card.id) : undefined) : expected(card.id);
             // A decision that waits closes every card for the same reason: said once above, not on each.
             const reason = pending ? null : getCardBlockReason(state, card);
             const closed = pending || !!reason;
             const Icon = ICON[card.id as MoveId] ?? Split;
             const lever = card.preview.find(line => LEVERS.has(line));
             const build = builder && card.id === 'opposition-wedge' && card.name.startsWith('Spaltantrag');
-            const facts = build ? ['Im Baukasten: welcher Antrag, wie weit, wen du zur Fraktion schickst'] : card.preview.filter(line => !LEVERS.has(line));
+            // A debate whose topic is picked below names it in its title once, not again among its facts.
+            const facts = build ? ['Im Baukasten: welcher Antrag, wie weit, wen du zur Fraktion schickst'] : card.preview.filter(line => !LEVERS.has(line) && !(topical && line.startsWith('Thema: ')));
             return (
               <li key={card.id}>
                 {/* A closed move says why right under its name, at full strength, as in „Alle Aktionen“ (persona quick check,
                     December 23, 2026: a dimmed reason at a card's foot was missed); the rest of it recedes. */}
-                <button type="button" onClick={() => (build ? onWedge!() : onPlay(card))} disabled={closed} aria-label={build ? 'Spaltantrag bauen' : `Spielen: ${card.name}`}
+                <button type="button" onClick={() => (build ? onWedge!() : topical && topic ? onDebate!(topic) : onPlay(card))} disabled={closed} aria-label={build ? 'Spaltantrag bauen' : `Spielen: ${card.name}`}
                   className={cn('flex w-full items-center gap-3 rounded-xl border-2 p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary',
                     closed ? 'cursor-not-allowed border-border bg-muted/30' : 'border-primary/40 bg-card hover:border-primary')}>
                   <Icon className={cn('h-6 w-6 shrink-0', closed ? 'text-muted-foreground' : 'text-primary')} aria-hidden="true" />
@@ -140,7 +171,20 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
                   </span>
                   {!closed && <ChevronRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />}
                 </button>
-                {!closed && expected(card.id) && <ForecastChips items={expected(card.id)!} tradeoff className="mt-1.5 px-1" />}
+                {topical && !closed && (
+                  <div role="radiogroup" aria-label="Thema der Aktuellen Stunde" className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
+                    <span className="text-[11px] text-muted-foreground">Thema</span>
+                    {topics.map(entry => (
+                      <button key={entry.issue} type="button" role="radio" aria-checked={entry.issue === topic} onClick={() => setPicked({ round: state.round.number, issue: entry.issue })}
+                        className={cn('min-h-8 rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-primary',
+                          entry.issue === topic ? 'border-primary bg-primary/15 font-medium text-foreground' : 'border-border text-muted-foreground hover:border-primary/60')}>
+                        {entry.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {!closed && chips && <ForecastChips items={chips} tradeoff className="mt-1.5 px-1" />}
+                {!closed && topical && !chips && <p className="mt-1.5 px-1 text-[11px] text-muted-foreground" role="status">Die Berater rechnen das Thema durch …</p>}
               </li>
             );
           })}

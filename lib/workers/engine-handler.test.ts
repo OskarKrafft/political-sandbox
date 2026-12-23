@@ -10,6 +10,10 @@ import { dailyBestSteps, handleEngineRequest } from './engine-handler';
 import { governmentState } from '../game-engine/test-helpers';
 import { goalSuggestions, setGoals } from '../game-engine/goals';
 import { assess, knownCardForecasts } from '../game-engine/insights';
+import { debateForecasts } from '../game-data/opposition-cards';
+import { GameLoop } from '../game-engine/GameLoop';
+import { createInitialState } from '../game-engine/GameState';
+import { openingState } from '../game-engine/government';
 
 describe('the engine worker answers what the screen would compute', () => {
   it('prepares the start page\'s example as the tap would, with the deal it was negotiated with (December 23, 2026)', () => {
@@ -112,6 +116,16 @@ describe('the engine worker answers what the screen would compute', () => {
     expect(answer.value.forecasts.length).toBeGreaterThan(0);
     expect(answer.value.forecasts).toEqual(knownCardForecasts(fresh.world!));
   }, 60_000);
+
+  it('forecasts each topic an Aktuelle Stunde may take as the screen would (December 23, 2026)', () => {
+    const state = new GameLoop().formOpposition(openingState(createInitialState(), 'GRUNE', 42));
+    const answer = handleEngineRequest({ id: 11, kind: 'debate', state: structuredClone(state) });
+    if (!answer.ok || answer.kind !== 'debate') throw new Error(JSON.stringify(answer));
+    expect(answer.value).toEqual(debateForecasts(state.world!));
+    expect(answer.value).toHaveLength(3);
+    const governing = governmentState(4, 4);
+    expect(handleEngineRequest({ id: 12, kind: 'debate', state: governing })).toMatchObject({ ok: true, value: [] });
+  });
 
   it('answers a failure instead of throwing, so the screen computes it itself', () => {
     const answer = handleEngineRequest({ id: 4, kind: 'recommendations', state: null as unknown as GameState, limit: 1 });

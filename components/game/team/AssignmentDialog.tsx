@@ -108,10 +108,14 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
       const talk = talkPreview(world, proposal, task.actor, person);
       const name = world.actors[task.actor]?.displayName ?? task.actor;
       const lines: { tone: 'positive' | 'negative' | 'warning' | 'neutral'; text: string }[] = [
-        { tone: talk.before?.vote === 'yes' ? 'positive' : 'negative', text: `Heute: ${name} ${talk.before?.vote === 'yes' ? 'stimmt zu' : 'lehnt ab'} (${talk.before?.reason ?? '–'}).` },
+        // A governing group on an opposition motion votes with its coalition (December 23, 2026): said as such, not as its own wish.
+        talk.bound && talk.before?.vote !== 'yes'
+          ? { tone: 'negative', text: `Heute: ${name} stimmt mit der Koalition dagegen (Koalitionsdisziplin).` }
+          : { tone: talk.before?.vote === 'yes' ? 'positive' : 'negative', text: `Heute: ${name} ${talk.before?.vote === 'yes' ? 'stimmt zu' : 'lehnt ab'} (${talk.before?.reason ?? '–'}).` },
         { tone: 'neutral', text: `${person.name} verhandelt ${skillLevel(person.skills.negotiation)}: Das Gespräch wiegt ${talk.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })} in ihrer Abwägung.` },
       ];
-      if (talk.after?.vote === 'yes' && talk.before?.vote !== 'yes') lines.push({ tone: 'positive', text: 'Danach würde sie voraussichtlich zustimmen.' });
+      if (talk.after?.vote === 'yes' && talk.before?.vote !== 'yes') lines.push({ tone: 'positive', text: talk.bound ? 'Danach würde sie voraussichtlich mit dir stimmen, gegen die eigene Koalition.' : 'Danach würde sie voraussichtlich zustimmen.' });
+      else if (talk.after?.vote !== 'yes' && talk.bound) lines.push({ tone: 'warning', text: 'Danach wohl weiter dagegen: Ein Gespräch allein wiegt die Koalitionsdisziplin nicht auf.' });
       else if (talk.after?.vote !== 'yes') lines.push(talk.price !== null
         ? { tone: 'warning', text: `Danach wohl weiter nein; ihr Preis: ${describeChanges(world, scaleChanges(world, proposal.changes, talk.price))} (${Math.round(talk.price * 100)} % des Vorhabens).` }
         : { tone: 'negative', text: 'Auch danach ist kein Kompromiss in Sicht.' });

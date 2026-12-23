@@ -198,15 +198,18 @@ function readScreen() {
       : el.tagName === 'SELECT' ? clean(el.selectedOptions[0]?.text ?? '').slice(0, 80) : '';
     // A phone opens its own picker for a list; the agent sees the options instead (persona run 11 tapped a closed list nine times).
     const options = el.tagName === 'SELECT' ? [...el.options].filter(option => option.value !== '').map(option => clean(option.text).slice(0, 60)).slice(0, 40) : undefined;
+    // The options' values, in the same order: a label cut to 60 characters names no option (quick check, December 23, 2026:
+    // Selin's pick of „SPD – Regierungsfraktion: …“ timed out four times).
+    const values = el.tagName === 'SELECT' ? [...el.options].filter(option => option.value !== '').map(option => option.value).slice(0, 40) : undefined;
     const checked = el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-pressed') === 'true' || el.checked;
-    found.push({ el, role: checked ? `${role} (gewählt)` : role, name: el.tagName === 'SELECT' ? clean(el.getAttribute('aria-label') || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.innerText) || el.options[0]?.text || '').slice(0, 100) || '(ohne Beschriftung)' : nameOf(el), place, disabled: el.disabled || el.getAttribute('aria-disabled') === 'true', value, options, top: r.top });
+    found.push({ el, values, role: checked ? `${role} (gewählt)` : role, name: el.tagName === 'SELECT' ? clean(el.getAttribute('aria-label') || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.innerText) || el.options[0]?.text || '').slice(0, 100) || '(ohne Beschriftung)' : nameOf(el), place, disabled: el.disabled || el.getAttribute('aria-disabled') === 'true', value, options, top: r.top });
   }
   const visible = found.filter(f => f.place === 'visible');
   const below = found.filter(f => f.place === 'below').slice(0, 20);
   const above = found.filter(f => f.place === 'above').slice(-8);
   const elements = [...visible, ...below, ...above].slice(0, 70).map((f, i) => {
     f.el.setAttribute('data-pt', String(i + 1));
-    return { id: i + 1, role: f.role, name: f.name, place: f.place, disabled: f.disabled, value: f.value, ...(f.options ? { options: f.options } : {}) };
+    return { id: i + 1, role: f.role, name: f.name, place: f.place, disabled: f.disabled, value: f.value, ...(f.options ? { options: f.options, values: f.values } : {}) };
   });
   // The text on the screen, in reading order.
   const parts = [];
@@ -259,9 +262,10 @@ async function act(page, action, before) {
       case 'type':
         if (element.options) {
           const wanted = String(action.text ?? '').trim().toLowerCase();
-          const label = element.options.find(option => option.toLowerCase() === wanted) ?? element.options.find(option => option.toLowerCase().includes(wanted));
-          if (!label) return { result: `keine Option „${action.text}“ in dieser Liste`, failed: true, waited: 0 };
-          await target.selectOption({ label }, { timeout: 6000 });
+          const exact = element.options.findIndex(option => option.toLowerCase() === wanted);
+          const index = exact >= 0 ? exact : element.options.findIndex(option => option.toLowerCase().includes(wanted) || (wanted.length >= 8 && wanted.startsWith(option.toLowerCase())));
+          if (index < 0) return { result: `keine Option „${action.text}“ in dieser Liste`, failed: true, waited: 0 };
+          await target.selectOption(element.values?.[index] !== undefined ? { value: element.values[index] } : { label: element.options[index] }, { timeout: 6000 });
           break;
         }
         await target.fill(action.text, { timeout: 6000 });
