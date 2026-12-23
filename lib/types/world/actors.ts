@@ -89,6 +89,37 @@ export interface RedLine {
   label: string;
 }
 
+/**
+ * An interest group as an organisation (vision 7.1; L10, T1): who could join,
+ * who has, what taking part costs and what the group can spend. The values
+ * are the start and the terms; the stocks that move are the variables
+ * `organisation.members.<id>` and `organisation.funds.<id>`.
+ */
+export interface Organisation {
+  /** What a member is: people, households or firms. */
+  unit: 'Personen' | 'Haushalte' | 'Unternehmen';
+  /** Members at the start (thousands); `Actor.weight` is the group's strength at this size. */
+  members: number;
+  /** Who could be a member (thousands). */
+  eligible: number;
+  /** € a member's contributions leave per month for outreach and campaigns, after the group's services. */
+  organisingEur: number;
+  /** Share of that the group spends on winning members. */
+  outreachShare: number;
+  /** What taking part costs a member per month, dues and time (€). */
+  participationCost: number;
+  /** The cost at which half of those approached would join (€ per month). */
+  acceptableCost: number;
+  /** Outreach per new member if everyone approached were willing (€). */
+  recruitmentCost: number;
+  /** Share of the members who leave in a month. */
+  turnover: number;
+  /** What a campaign at full strength costs (Mio. €). */
+  campaignCost: number;
+  /** The campaign fund at the start, and the size the group refills it to (Mio. €; grows with the members). */
+  fund: number;
+}
+
 export interface Actor {
   id: ActorId;
   kind: ActorKind;
@@ -127,6 +158,8 @@ export interface Actor {
    * party ties are their `affinity`.
    */
   interests?: Record<string, number>;
+  /** Interest groups: members and means that change (L10, T1). Absent: the group campaigns with its fixed `weight`, as in older saves. */
+  organisation?: Organisation;
   /**
    * Assemblies: who sits in them. `lot`: drawn from the population, the seats
    * shared among the voter segments by their weight, each member judging by

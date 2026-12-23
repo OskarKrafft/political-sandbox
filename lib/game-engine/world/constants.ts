@@ -181,6 +181,17 @@ export const MODEL = {
     intensityPerStrength: 0.15,
   },
 
+  /** Interest groups as organisations (organisations.ts; L10, T1). Authored estimates; they bound the feedback from members to campaigns. */
+  organisation: {
+    /** Membership changes by at most this share a month, up or down. */
+    maxMonthlyChange: 0.02,
+    /** However small or large a group grows, its members scale its campaigns within these factors. */
+    minFactor: 0.25,
+    maxFactor: 2,
+    /** Below this share of a full campaign's cost a group sits a bill out. */
+    minFunding: 0.25,
+  },
+
   /**
    * Macroeconomy and public finances (fiscal.ts). Authored first estimates in
    * the spirit of small semi-structural models; contested elasticities

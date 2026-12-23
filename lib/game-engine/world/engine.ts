@@ -32,6 +32,7 @@ import { coalitionPair } from './formation';
 import { withArticle } from './party-names';
 import { geoVariables } from './geopolitics';
 import { addIssue } from './grown-issues';
+import { ORGANISATIONS_SINCE } from './organisations';
 
 export interface ScenarioDefinition {
   id: string;
@@ -136,6 +137,11 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     procedures: Object.fromEntries(scenario.procedures.map(procedure => [procedure.id, procedure])),
     proposals: [],
   };
+  // A game begun before organisations had members and funds is rebuilt with the fixed weights it was played with.
+  if ((start.model ?? 1) < ORGANISATIONS_SINCE) {
+    for (const group of actorsOfKind(world, 'interest_group')) delete group.organisation;
+    delete world.assumptions.membership_power;
+  }
   // The player's people in their offices (data model 2.10): the chosen team, or the recommended one.
   const people = createPeople(world, scenario.people ?? [], start.team, scenario.talentPool, scenario.figures);
   if (people) world.people = people;
@@ -322,6 +328,13 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     define(world, 'calibration.stability', logit(stability / 100) - model(world).stabilityPartnerWeight * (satisfaction - 50) / 50 - model(world).stabilityMembersWeight * (world.variables[`members.${player}`] - 50) / 50);
   }
 
+  for (const group of actorsOfKind(world, 'interest_group')) {
+    if (!group.organisation) continue;
+    family(world, 'organisation.members.*', 'Mitglieder', 'Tsd.', 0, 1e6, 'state', 'organisations');
+    family(world, 'organisation.funds.*', 'Kampagnenkasse', 'Mio. €', 0, 1e6, 'state', 'organisations');
+    define(world, `organisation.members.${group.id}`, group.organisation.members);
+    define(world, `organisation.funds.${group.id}`, group.organisation.fund);
+  }
   if (scenario.fiscal) defineFiscal(world, scenario.fiscal, getter(world));
   if (scenario.emissions && scenario.fiscal) defineEmissions(world, scenario.emissions);
   // The world outside, after the calibration: its conflict line enters neutrally (voters weigh it as it reaches the agenda).

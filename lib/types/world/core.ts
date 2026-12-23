@@ -345,6 +345,12 @@ export interface WorldStart {
    * election on); the coalition above is the caretaker government.
    */
   pendingFormation?: boolean;
+  /**
+   * The version of the model the game began under, so that a rebuild uses the
+   * rules it was played with (L10, T1). Absent: before organisations had
+   * members and funds. 2: they do.
+   */
+  model?: number;
 }
 
 /** An exogenous event the world can draw; consequences flow through the mechanics. */

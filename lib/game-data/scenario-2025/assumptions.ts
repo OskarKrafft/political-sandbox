@@ -65,6 +65,18 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // L10, T1 (December 23, 2026): whether organising changes the balance of power is what the game lets players find out.
+      id: 'membership_power',
+      question: 'Wie sehr hängt die Durchsetzungskraft eines Verbands an der Zahl seiner Mitglieder?',
+      usedBy: ['lobbying'],
+      defaultOption: 'partly',
+      options: [
+        { id: 'none', label: 'Kaum', value: 0, rationale: 'Geld, Zugang und die Abhängigkeit der Politik von Investitionen entscheiden; kleine, gut organisierte Gruppen setzen sich gegen große durch.', sources: ['Olson (1965): The Logic of Collective Action', 'Lindblom (1977): Politics and Markets'] },
+        { id: 'partly', label: 'Teilweise', value: 0.5, rationale: 'Mehr Mitglieder machen eine Kampagne stärker, aber nicht im gleichen Maß: Viermal so viele verdoppeln ihre Kraft.', sources: ['Autorenschätzung zwischen beiden Positionen'] },
+        { id: 'strong', label: 'Entscheidend', value: 1, rationale: 'Organisationsmacht ist die Ressource derer, die kein Kapital haben: Wer doppelt so viele organisiert, kann doppelt so viel Druck machen.', sources: ['Korpi (1983): The Democratic Class Struggle', 'Wright (2000): Working-Class Power, Capitalist-Class Interests, and Class Compromise, American Journal of Sociology 105(4)'] },
+      ],
+    },
+    {
       id: 'rent_control_supply',
       question: 'Bremst strengere Mietregulierung den Wohnungsneubau?',
       usedBy: ['problems'],

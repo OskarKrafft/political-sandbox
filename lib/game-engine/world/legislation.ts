@@ -16,7 +16,8 @@ import type {
 } from '@/lib/types/world';
 import { model } from './settings';
 import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from './fiscal';
-import { campaignStances, distributionImpact, type DistributionEntry } from './distribution';
+import { campaignRecord, campaignStances, distributionImpact, type CampaignStance, type DistributionEntry } from './distribution';
+import { organisationState } from './organisations';
 import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
 import { talkPressure } from './people-core';
 import { seededHash } from './people-model';
@@ -1580,6 +1581,56 @@ export function previewEveryStage(world: World, proposal: Proposal, get: Getter 
 }
 
 /**
+ * What each group has promised from its campaign fund to the pending bills it
+ * will campaign on this month, before the bill `until` (absent: before a new
+ * one, which comes last): the lobbying mechanic goes through the bills in
+ * this order, so a preview that counts them agrees with the launch (L10, T1).
+ * Kept per world for as long as its bills are the same.
+ */
+const commitmentsMemo = new WeakMap<World, { proposals: Proposal[]; gdp: number; round: number; byBill: Map<string, Record<string, number>> }>();
+function commitments(world: World, until?: string): Record<string, number> {
+  const waiting = (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && !isCourtCase(world, proposal));
+  const end = until === undefined ? -1 : waiting.findIndex(proposal => proposal.id === until);
+  const before = end < 0 ? waiting : waiting.slice(0, end);
+  // A group whose fund pays for all of them and one more commits nothing that matters.
+  const short = actorsOfKind(world, 'interest_group').some(group => {
+    const state = organisationState(world, group);
+    if (!state) return false;
+    const open = before.filter(proposal => !proposal.campaigns?.some(campaign => campaign.actor === group.id)).length;
+    return open > 0 && state.funds < (open + 1) * state.organisation.campaignCost;
+  });
+  if (!short) return {};
+  const gdp = world.variables['macro.gdp'] ?? 0;
+  let memo = commitmentsMemo.get(world);
+  if (!memo || memo.proposals !== world.proposals || memo.gdp !== gdp || memo.round !== world.meta.round) {
+    memo = { proposals: world.proposals!, gdp, round: world.meta.round, byBill: new Map() };
+    commitmentsMemo.set(world, memo);
+  }
+  const key = end < 0 ? '' : until!;
+  let committed = memo.byBill.get(key);
+  if (!committed) {
+    committed = {};
+    for (const proposal of before) {
+      for (const entry of campaignStances(world, changeImpact(world, proposal.changes).parameters, undefined, proposal.author, committed)) {
+        if (entry.cost && !proposal.campaigns?.some(campaign => campaign.actor === entry.group)) committed[entry.group] = (committed[entry.group] ?? 0) + entry.cost;
+      }
+    }
+    memo.byBill.set(key, committed);
+  }
+  return committed;
+}
+
+/**
+ * The campaigns a set of changes will draw when its author introduces it, as
+ * strong as the lobbying mechanic will launch them if nothing else changes:
+ * with each group's members and fund today, less what it needs for the bills
+ * before this one. For a pending bill, `bill` is its id. Spends nothing.
+ */
+export function expectedCampaigns(world: World, changes: WorldChange[], author?: string, bill?: string): CampaignStance[] {
+  return campaignStances(world, changeImpact(world, changes).parameters, undefined, author, commitments(world, bill));
+}
+
+/**
  * A proposal as it would be introduced now (for previews of cards and
  * choices), with the interest groups' campaigns it will certainly draw: the
  * lobbying mechanic starts them in the month the bill is introduced, before
@@ -1591,9 +1642,7 @@ export function draftProposal(world: World, author: ActorId, changes: WorldChang
   const procedure = procedureFor(world, changes);
   if (!procedure) return null;
   const round = world.meta.round;
-  const campaigns = campaignStances(world, changeImpact(world, changes).parameters, undefined, author)
-    .filter(entry => world.actors[entry.group])
-    .map(entry => ({ actor: entry.group, stance: entry.stance, strength: entry.strength ?? world.actors[entry.group].weight, round }));
+  const campaigns = expectedCampaigns(world, changes, author).map(entry => campaignRecord(entry, round));
   return {
     // An opposition motion starts in the Bundestag, not in the coalition committee (as `firstStageFor` places a tabled one).
     id: `draft:${round}`, title, author, changes, procedure: procedure.id, stage: firstStageFor(world, author, procedure), stageStartedRound: round,
@@ -1605,7 +1654,7 @@ export function draftProposal(world: World, author: ActorId, changes: WorldChang
 /**
  * A pending bill (or a draft) with the reactions it will draw before it is
  * decided (December 22, 2026): the interest groups' campaigns not yet under
- * way (`campaignStances`, as the lobbying mechanic starts them) and the
+ * way (`expectedCampaigns`, as the lobbying mechanic starts them) and the
  * persons' voices (`anticipatedVoices`). Persons speak (phase 6) and groups
  * campaign (phase 7) before the stages are decided (phase 8), so a preview of
  * the bill as it stands judged it before the pushback its own introduction
@@ -1653,15 +1702,14 @@ const reactionsMemo = new WeakMap<World, Map<string, Pick<Required<Proposal>, 'c
 function reactionsTo(world: World, proposal: Proposal): Pick<Required<Proposal>, 'campaigns' | 'voices'> {
   const round = world.meta.round + 1;
   // Everything the persons' rule and the parties' lines read of a bill (the lines weigh its campaigns, talks and voices).
-  const key = JSON.stringify([proposal.changes, proposal.author, proposal.agreedBy, proposal.procedure, proposal.stage, proposal.lines ?? null, proposal.voices ?? null, proposal.campaigns ?? null, proposal.talks ?? null, proposal.judgements ?? null]);
+  const key = JSON.stringify([proposal.id, proposal.changes, proposal.author, proposal.agreedBy, proposal.procedure, proposal.stage, proposal.lines ?? null, proposal.voices ?? null, proposal.campaigns ?? null, proposal.talks ?? null, proposal.judgements ?? null]);
   let byWorld = reactionsMemo.get(world);
   if (!byWorld) { byWorld = new Map(); reactionsMemo.set(world, byWorld); }
   const known = byWorld.get(key);
   if (known) return known;
   const running = new Set((proposal.campaigns ?? []).map(campaign => campaign.actor));
-  const campaigns = world.fiscal ? campaignStances(world, changeImpact(world, proposal.changes).parameters, undefined, proposal.author)
-    .filter(entry => world.actors[entry.group] && !running.has(entry.group))
-    .map(entry => ({ actor: entry.group, stance: entry.stance, strength: entry.strength ?? world.actors[entry.group].weight, round })) : [];
+  const campaigns = expectedCampaigns(world, proposal.changes, proposal.author, proposal.id)
+    .filter(entry => !running.has(entry.group)).map(entry => campaignRecord(entry, round));
   const reactions = { campaigns, voices: anticipatedVoices(world, proposal, round) };
   byWorld.set(key, reactions);
   return reactions;
