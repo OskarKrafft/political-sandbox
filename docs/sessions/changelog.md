@@ -1,5 +1,13 @@
 # Changelog
 
+## Die Büroleiterin liest erst die Welt, dann deine Absicht: Ihr Wissen wird zwischengespeichert (23. Dez. 2026)
+
+- **Warum:** Im Persona-Schnellcheck nach PR 139 (Selin, 7/10, Ziel erreicht, 0,12 $) war die größte Reibung das Warten, während die Büroleiterin einen eigenen Zug liest („hing es eine Weile in Lade- und Zwischenzuständen fest“). Die Anfrage an das Modell begann mit der Absicht der Spielerin und dann den rund 10.000 Token Weltwissen (Regeln, Karten, Personen, Recht). So unterschied sich jede Anfrage gleich hinter dem Systemprompt, und nichts wurde zwischengespeichert.
+- **Gebaut:** `gmInterpretUserPrompt` stellt die Absicht ans Ende. Das Weltwissen ist in einem Zustand für jede Lesung gleich (auf der Startseite für alle Besucher, deren Regierung dieselbe ist) und wird so als Präfix zwischengespeichert.
+- **Gemessen (live, gpt-5.4-mini):** 10.368 von rund 10.530 Eingabe-Token kamen aus dem Speicher, über die App auch schon bei der ersten Lesung einer neuen Sitzung. Die Wartezeit folgt jetzt der Länge der Antwort: 3,9 s bei 377 Token, 8,3 s bei 971. Zwischengespeicherte Eingabe kostet nur einen Bruchteil. Geprüft und verworfen: die Denkstufe „minimal“. Sie war im Schnitt nur 0,4 s schneller, schlug aber in der Opposition eine Karte vor, die diesen Monat schon gespielt war, und streute Züge, die nicht zur Absicht passten. Rund 20 Live-Aufrufe für die Messung, etwa 0,06 $.
+- **Auch:** Das Persona-Werkzeug wartet den Monatswechsel ab, bevor es das nächste Bild macht. Selins Bild hatte den Vollbild-Monatswechsel erwischt, und sie meldete einen fehlenden „Weiter“-Knopf.
+- **Entschieden (Lead):** Absicht zuletzt im Prompt; die Denkstufe bleibt „low“. Keine Vertrags- und keine Speicheränderung. Die Kennung einer Anfrage (`provenance.hash`) ändert sich für neue Lesungen, alte Spielstände spielen ihre gespeicherten Lesungen weiter.
+
 ## Ein Antrag in der Opposition liest sich als Keil, und das Team schlägt nur Gespräche vor, die eine Stimme drehen (23. Dez. 2026)
 
 - **Warum:** Auf dem Handy nach PR 138 gesehen: Nach dem Spaltantrag der Grünen stand auf Lage „Dein Gesetz · keine Mehrheit“ in Warnfarbe, dazu „scheitert“ und „Es fehlen 166 Stimmen“, obwohl der Keil sitzt. Die SPD muss gegen den eigenen Wunsch stimmen (Koalitionszwang), und das ist der Erfolg der Opposition, denn ein Antrag findet selten eine Mehrheit. Und der Vorschlag des Teams bot ein Gespräch mit der SPD an, das laut eigener Vorschau nichts ändert: Ein Gespräch wiegt 0,15 bis 0,18, der SPD fehlten 0,4 bis 0,8 bis zum Bruch der Koalitionsdisziplin (Grüne und Linke, je fünf Seeds).
