@@ -235,3 +235,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/group-alliances` → PR, merge on green CI.
 *   **Current State**: T1, T2 and two of three parts of T3 done.
 *   **Next Step**: T3, third part, as described in `now.md`.
+
+## Session 174: People Learn from What Is Built (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: T3, third part (L10): voter segments learn from homes announced and lived in, starting from a failing multi-round test.
+### Work Log
+*   PR 151 (T3, second part): self-play over all parties without errors.
+*   `world/experience.ts`: announced against occupied homes, `expectation.*`, `wantedShift` for public opinion, `hope` for the organisations; assumptions `lived_experience` and `relief_organising`.
+*   Analyse › Haushalte sets homes lived in against homes announced; assumptions about groups moved to the voters' theme in the settings.
+### Context Handoff
+*   **Branch**: `feat/lived-outcomes` → PR, merge on green CI.
+*   **Current State**: T1, T2 and T3 done.
+*   **Next Step**: T4, as described in `now.md`.
