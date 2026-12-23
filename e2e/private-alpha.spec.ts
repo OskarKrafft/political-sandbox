@@ -264,6 +264,8 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   expect(government.world!.people!.offices.general_secretary.holder).toBeTruthy();
 
   expect(government.world!.goals).toEqual([
+    // Taken already when the goals screen opened (December 23).
+    expect.objectContaining({ text: 'Die SPD wird bei der Wahl 2029 deutlich stärker.', source: 'suggestion' }),
     expect.objectContaining({ text: 'Wohnen muss wieder bezahlbar werden', source: 'model', interpretation: { model: 'stub', raw: expect.any(String) },
       conditions: [{ measure: { kind: 'variable', variable: 'problem.housing' }, op: '<=', target: 0.55 }] }),
     expect.objectContaining({ text: 'Die Koalition hält bis zur Wahl.', source: 'suggestion' }),
