@@ -43,3 +43,37 @@ describe('the Ämter board (screen audit 2: every warning and every empty seat l
     expect(warning?.person).toBe(person.id);
   });
 });
+
+describe('a reshuffle tried on the board (December 23)', () => {
+  const view = () => {
+    const world = governmentState(2, 4).world!;
+    const onAppoint = vi.fn();
+    const { container } = render(<AemterView world={world} actions={{ blocked: null, onAppoint, onAssign: vi.fn() }} />);
+    const face = (id: string) => container.querySelector<HTMLElement>(`[data-person-id="${id}"]`)!;
+    return { world, onAppoint, face };
+  };
+
+  it('moves the faces first, and back again, before anything is decided', () => {
+    const { world, onAppoint, face } = view();
+    const chair = world.people!.offices.group_leader.holder!, secretary = world.people!.offices.general_secretary.holder!;
+    const places = () => [face(chair).style.left, face(secretary).style.left];
+    const today = places();
+    fireEvent.click(face(chair));
+    fireEvent.click(screen.getByRole('button', { name: /Rolle wählen/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Generalsekretariat: / }));
+    expect(places()).toEqual([...today].reverse());
+    expect(screen.getByRole('list', { name: 'Folgen' })).toHaveTextContent('wechselt in den Fraktionsvorsitz');
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    expect(places()).toEqual(today);
+    expect(onAppoint).not.toHaveBeenCalled();
+  });
+
+  it('says why a seat is barred instead of trying it', () => {
+    const { world, face } = view();
+    fireEvent.click(face(world.people!.offices.group_leader.holder!));
+    fireEvent.click(screen.getByRole('button', { name: /Rolle wählen/ }));
+    fireEvent.click(face(world.people!.offices.party_chair.holder!));
+    expect(screen.getByText(/Den Parteivorsitz wählt der Parteitag/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Umbesetzen' })).toBeDisabled();
+  });
+});

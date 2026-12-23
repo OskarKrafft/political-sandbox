@@ -15,7 +15,7 @@ import type { MechanicDefinition } from './context';
 import { model } from './settings';
 import { actorsOfKind } from './model';
 import { fadeRelations, rivals } from './relations';
-import { OFFICE_SKILLS, SKILL_LABELS, SKILLS, officeOf, officesOf, officeTitle, secondOffice, separationBars, separationStatute, separationWords, skillLevel } from './people-core';
+import { OFFICE_SKILLS, SKILL_LABELS, SKILLS, officeOf, officesOf, officeTitle, secondOffice, separationBars, separationStatute, separationWords, skillLevel, theOffice } from './people-core';
 import { calendarMonth as monthOfRound, calendarYear } from './fiscal';
 
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -127,8 +127,8 @@ export const personnel: MechanicDefinition = {
       }
       if (round >= people.incompatibility.deadline) {
         people.offices[second.id] = { ...people.offices[second.id], holder: null, since: round };
-        chair.history.push({ round, text: `Gibt das ${officeTitle(second)} ab (Satzung)`, tone: 'neutral' });
-        ctx.appendLog({ id: `personnel:${round}:separation`, round, kind: 'decision', actor: player, title: `${chair.name} gibt das ${officeTitle(second)} ab`,
+        chair.history.push({ round, text: `Gibt ${theOffice(second, true)} ab (Satzung)`, tone: 'neutral' });
+        ctx.appendLog({ id: `personnel:${round}:separation`, round, kind: 'decision', actor: player, title: `${chair.name} gibt ${theOffice(second, true)} ab`,
           description: `Die Satzung trennt ${separationWords(second.kind)}; ${chair.name} bleibt Parteivorsitz. Das ${officeTitle(second)} muss neu besetzt werden.`, tone: 'neutral' });
         delete people.incompatibility;
       }

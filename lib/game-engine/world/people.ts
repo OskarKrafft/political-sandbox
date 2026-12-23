@@ -17,9 +17,9 @@ import { applyActs, makeNarrative } from './engine';
 import { changeImpact, euHoldouts, inComingMonth, judgeProposal, refusesCooperation, ruleRequired, scaleChanges, withReactions } from './legislation';
 import { parameterChangeText } from './changes';
 import { actorsOfKind, partyIds, wingsOf } from './model';
-import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
+import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords, theOffice } from './people-core';
 import { relation, rivals, shiftRelation } from './relations';
-import { conferenceBlockReason, genitiveWing } from './conference';
+import { conferenceBlockReason, dativeWing, genitiveWing } from './conference';
 import { alternativeFor, alternativeWords, exitLine } from './coalition-mood';
 
 /**
@@ -668,16 +668,16 @@ export function appointmentPreview(world: World, officeId: string, personId: Per
   const chair = people.offices.party_chair?.holder === personId;
   // The previous holder is the chair giving up a second office: they keep the chair.
   const chairGivesUp = !!previous && people.offices.party_chair?.holder === previous.id;
-  consequences.push(`${person.name}: Zufriedenheit +${p.appointment}${wing(person) ? `; die ${wing(person)} sieht sich vertreten` : ''}.`);
+  consequences.push(`${person.name}: Zufriedenheit +${p.appointment}${wing(person) ? `; das gefällt ${dativeWing(wing(person)!)}` : ''}.`);
   const keeps = office.kind === 'party_chair' && !current && !!officeOf(people, personId);
-  if (keeps) consequences.push(`${person.name} behält das ${officeTitle(officeOf(people, personId)!)}: Die Satzung erlaubt Vorsitz und dieses Amt zugleich – zwei Ämter, ein Kalender.`);
+  if (keeps) consequences.push(`${person.name} behält ${theOffice(officeOf(people, personId)!, true)}: Die Satzung erlaubt Vorsitz und dieses Amt zugleich – zwei Ämter, ein Kalender.`);
   if (chair && !current) {
     consequences.push(`${person.name} bleibt Parteivorsitz: zwei Ämter, ein Kalender – je Amt ein Auftrag weniger${office.kind === 'minister' ? `, ${Math.round(p.doubleOfficeFocus * 100)} % der Fachkenntnis fürs Ressort, mehr Gewicht im Koalitionsausschuss; die Kompromisse der Regierung fallen auf den Vorsitz zurück` : ''}.`);
   }
-  if (previous && chairGivesUp) consequences.push(`${previous.name} gibt das ${officeTitle(office)} ab und bleibt Parteivorsitz.`);
-  else if (previous && current) consequences.push(`${previous.name} wechselt ins ${officeTitle(current)}.`);
-  if (previous && !current && !chairGivesUp) consequences.push(`${previous.name} verliert das Amt: Zufriedenheit −${p.dismissal}${wing(previous) ? `; Unmut in der ${wing(previous)}` : ''}${previous.popularity >= 25 ? '; die Presse berichtet' : ''}.`);
-  if (!previous && current) consequences.push(`Das ${officeTitle(current)} wird frei.`);
+  if (previous && chairGivesUp) consequences.push(`${previous.name} gibt ${theOffice(office, true)} ab und bleibt Parteivorsitz.`);
+  else if (previous && current) consequences.push(`${previous.name} wechselt in ${theOffice(current, true)}.`);
+  if (previous && !current && !chairGivesUp) consequences.push(`${previous.name} verliert das Amt: Zufriedenheit −${p.dismissal}${wing(previous) ? `; Unmut bei ${dativeWing(wing(previous)!)}` : ''}${previous.popularity >= 25 ? '; die Presse berichtet' : ''}.`);
+  if (!previous && current) consequences.push(`Frei wird ${theOffice(current)}.`);
   if (office.kind === 'minister') consequences.push(`Einarbeitung: ${p.settlingMonths} Monate mit ${Math.round(p.settlingFactor * 100)} % der Fachkenntnis${fieldMatch(person, office) ? '' : '; das Fachgebiet passt nicht'}.`);
   // People with history (October 27): grudges the reshuffle would leave, and rivals it would seat together.
   if (previous && !current && !chairGivesUp) consequences.push(`${previous.name} wird ${person.name} das nicht vergessen.`);
@@ -730,11 +730,11 @@ export function appoint(world: World, officeId: string, personId: PersonId): Wor
   }
   if (previousId && chairGivesUp) {
     // The chair hands over the second office and keeps the party: no dismissal.
-    people.persons[previousId].history.push({ round, text: `Gibt das ${officeTitle(office)} ab, bleibt Parteivorsitz`, tone: 'neutral' });
+    people.persons[previousId].history.push({ round, text: `Gibt ${theOffice(office, true)} ab, bleibt Parteivorsitz`, tone: 'neutral' });
   } else if (previousId) {
     const previous = people.persons[previousId];
     if (current) {
-      previous.history.push({ round, text: `Wechsel ins ${officeTitle(current)}`, tone: 'neutral' });
+      previous.history.push({ round, text: `Wechsel in ${theOffice(current, true)}`, tone: 'neutral' });
     } else {
       previous.satisfaction = clampMood(previous.satisfaction - p.dismissal);
       previous.history.push({ round, text: `Aus dem Amt: ${officeTitle(office)}`, tone: 'negative' });
