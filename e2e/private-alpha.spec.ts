@@ -286,7 +286,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(action).toContainText('Beraterprognose');
     await action.getByRole('button', { name: 'Mindestlohn-Paket einbringen spielen' }).click();
     await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('Mindestlohn-Paket vorgelegt');
-    await expect(page.getByRole('status', { name: 'Eingebracht' })).toContainText('Eingebracht: Gesetz zur Erhöhung des Mindestlohns');
+    // The card's bill under another title is said in the card's note, with whether it carries (month walk, December 23).
+    await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText(/Nach heutigem Stand (trägt die Mehrheit durch alle Stufen\. Beschluss frühestens im \S+ \d{4}\.|scheitert der Entwurf im )/);
+    await expect(page.getByRole('status', { name: 'Eingebracht' })).toHaveCount(0);
     // Playing the card does not end the month: the player ends it when ready.
     const playedState = await savedGame(page);
     expect(playedState.round.number).toBe(2);
@@ -615,9 +617,10 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
     await expect(page.getByRole('listitem', { name: 'Aktion: Sozialer Klimafonds' })).toContainText('Benötigt das Ministerium Umwelt in deiner Hand');
     await page.getByRole('button', { name: 'Bildungschancen-Gesetz spielen' }).click();
     expect((await savedGame(page)).discardedActionIds).toContain('reform-education');
-    // One confirmation: the played card names the bill it introduced and its next step (audit, December 15).
+    // One confirmation: the played card names the bill it introduced and whether it carries (audit, December 15; month
+    // walk, December 23).
     await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('Bildungschancen');
-    await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('Die nächste Entscheidung fällt');
+    await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('Nach heutigem Stand');
     await expect(page.getByRole('status', { name: 'Eingebracht' })).toHaveCount(0);
     // With the month's card played, the menu folds away; it can be opened to plan ahead.
     await expect(page.getByRole('listitem', { name: 'Aktion: Bildungschancen-Gesetz' })).toHaveCount(0);

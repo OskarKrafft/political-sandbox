@@ -43,7 +43,6 @@ import { WorldPanel } from '@/components/game/WorldPanel';
 import { WorldAffairsPanel } from '@/components/game/WorldAffairsPanel';
 import { BillWorkshop } from '@/components/game/BillWorkshop';
 import { capacity, workshopBlockReason, type BillDraft } from '@/lib/game-engine/bills';
-import { stagePhrase } from '@/lib/game-engine/world/legislation';
 import { FilePen, Sparkles } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MonthBriefing } from '@/components/game/MonthBriefing';
@@ -92,7 +91,9 @@ import { runDelegation } from '@/lib/delegation-run';
 import { insightsFor, movesFor } from '@/lib/advisers-client';
 import { MilestoneCard, MilestoneCelebration } from '@/components/game/Milestones';
 import { AppShell, type ShellView } from '@/components/shell/AppShell';
-import { FocusBill } from '@/components/screens/FocusBill';
+import { FocusBill, focusBill } from '@/components/screens/FocusBill';
+import { PlayedNote } from '@/components/game/PlayedNote';
+import { billVerdict } from '@/lib/game-engine/bill-outlook';
 import { Accent, Eyebrow, GmMove, PageHeader, Panel, PanelLink } from '@/components/shell/primitives';
 import { CalendarScreen } from '@/components/screens/CalendarScreen';
 import { PlansScreen } from '@/components/screens/PlansScreen';
@@ -423,9 +424,19 @@ export const GameDashboard = () => {
   // An introduced bill is confirmed where the player acted (the status in the move).
   const handleIntroduce = (draft: BillDraft) => { introduceBill(draft); };
   const introducedAll = world ? (world.proposals ?? []).filter(proposal => proposal.author === world.meta.player && proposal.createdRound === world.meta.round) : [];
-  // The bill the played card introduced is said once, in the "Gespielt" line with its next step (audit, December 15).
-  const playedBill = playedEventOf(state) && introducedAll.find(proposal => playedEventOf(state)!.title.includes(proposal.title));
-  const introduced = introducedAll.filter(proposal => proposal !== playedBill);
+  // The bills the played card introduced are said once, in the "Gespielt" note with their outlook (audit, December 15):
+  // found by the card's log entry, or by a title the card's names (a card titled „Mindestlohn-Paket vorgelegt“ introduces
+  // „Gesetz zur Erhöhung des Mindestlohns“).
+  const playedBills = playedEvent && world ? introducedAll.filter(proposal => {
+    const source = world.log.find(entry => entry.id === proposal.sourceLogId);
+    return (source?.kind === 'action' && source.sourceId === playedEvent.sourceActionId) || playedEvent.title.includes(proposal.title);
+  }) : [];
+  const introduced = introducedAll.filter(proposal => !playedBills.includes(proposal));
+  // The note links up to Lage's bill card where that card shows the bill just introduced.
+  const focusedBill = world ? focusBill(world)?.proposal : undefined;
+  const showBill = focusedBill && playedBills.includes(focusedBill) ? () => {
+    document.getElementById('focus-bill')?.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  } : null;
   const formattedDate = format.dateTime(currentDate, { month: 'long', year: 'numeric' });
   const kpis = cockpitKpis(state);
   const desk = deskCounts(state);
@@ -514,15 +525,7 @@ export const GameDashboard = () => {
                 </div>
 
 
-                {playedEvent && (
-                  <div className="flex items-start gap-2.5 rounded-lg border border-success/40 bg-success/5 p-3" role="status" aria-label="Gespielt">
-                    <ToneIcon tone="positive" className="mt-0.5" />
-                    <div>
-                      <p className="text-sm font-medium">Gespielt: {playedEvent.title}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5"><GlossaryText text={`${playedEvent.facts?.length ? `${playedEvent.facts.join(' · ')}. ` : ''}${playedBill && world ? `Die nächste Entscheidung fällt ${stagePhrase(world, playedBill)}.` : 'Was daraus wird, zeigt die Monatsbilanz.'}`} /></p>
-                    </div>
-                  </div>
-                )}
+                {playedEvent && <PlayedNote event={playedEvent} bills={playedBills} world={world} onShowBill={showBill} />}
 
                 {world && introduced.length > 0 && (
                   <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 p-3" role="status" aria-label="Eingebracht">
@@ -531,7 +534,8 @@ export const GameDashboard = () => {
                       {introduced.map(proposal => (
                         <li key={proposal.id} className="text-sm">
                           <span className="font-medium">Eingebracht: {proposal.title}</span>
-                          <span className="text-xs text-muted-foreground"> – die nächste Entscheidung fällt {stagePhrase(world, proposal)}.</span>
+                          {/* Whether it carries, as the note of a played card says it (month walk, December 23). */}
+                          <span className="block text-xs text-muted-foreground"><GlossaryText text={billVerdict(world, proposal).text} /></span>
                         </li>
                       ))}
                     </ul>

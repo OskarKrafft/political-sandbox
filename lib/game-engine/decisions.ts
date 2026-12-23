@@ -86,6 +86,14 @@ export function monthDecisions(state: GameState): MonthDecision[] {
 
 /** Event ids of the player's own decisions (the game loop records each as an event). */
 const DECISION_EVENT = /^(decision|line|backing|appointment|amendment):/;
+/**
+ * The month turn's own outcomes, which share the prefix: a stage decided (`decision:<round>:<n>`) and a partner leaving
+ * (`decision:exit:<round>`). The turn stamps them with the month it opens, so they would reach the next month's report as
+ * the player's decisions; they are reported in their own month, with the laws and the events (month walk, December 23,
+ * 2026: the Left's and the AfD's failed motions came a month late as „Deine Entscheidungen“, in red, and the chief of
+ * staff told an SPD that had voted them down „Einen Abend ärgern“).
+ */
+const TURN_OUTCOME = /^decision:(\d+|exit):/;
 
 /**
  * What the player decided in a month, for its report: the course on a
@@ -94,17 +102,9 @@ const DECISION_EVENT = /^(decision|line|backing|appointment|amendment):/;
  * The team's assignments have their own section.
  */
 export function decisionsIn(state: GameState, round: number): ReportLine[] {
-  const events = state.events.filter(event => event.round === round && (event.sourceActionId || DECISION_EVENT.test(event.id)));
+  const events = state.events.filter(event => event.round === round && (event.sourceActionId || (DECISION_EVENT.test(event.id) && !TURN_OUTCOME.test(event.id))));
   const lines: ReportLine[] = events
-    .map(event => {
-      // A bill the card introduced and its first stage decided at once (screen audit 2: a failure showed as neutral).
-      const outcome = event.title.match(/^(Gescheitert|Beschlossen) \([^)]*\): (.+)$/);
-      return {
-        tone: outcome ? (outcome[1] === 'Gescheitert' ? 'negative' as const : 'positive' as const) : 'neutral' as const,
-        text: event.title, detail: event.facts?.length ? event.facts.slice(0, 3).join(' · ') : event.description,
-        ...(outcome ? { bill: outcome[2] } : {}),
-      };
-    });
+    .map(event => ({ tone: 'neutral' as const, text: event.title, detail: event.facts?.length ? event.facts.slice(0, 3).join(' · ') : event.description }));
   const world = state.world;
   if (world) {
     // The game's months and the world's rounds are counted apart: the world's round of that month.

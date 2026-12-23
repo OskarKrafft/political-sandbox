@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { billOutlook, missingVotes } from './bill-outlook';
+import { billOutlook, billVerdict, missingVotes } from './bill-outlook';
+import { finalVoteRound, stageVoteRound } from './world/legislation';
+import { monthLabel } from './world/fiscal';
 import { governmentState } from './test-helpers';
 import type { Proposal, StageRecord } from '../types/world';
 
@@ -35,5 +37,15 @@ describe('a pending bill in one word (screen audit 2)', () => {
 
   it('says "blockiert" where a body decides without a count', () => {
     expect(billOutlook(world, bill('consent_law'), record(0, 'coalition'))).toEqual({ word: 'blockiert', passes: false });
+  });
+
+  it('says in one sentence whether a bill carries, and names the month its last stage votes as the stage track dates it', () => {
+    // A consent law introduced this month: coalition committee now, cabinet, two months in the Bundestag, the Bundesrat.
+    const fresh = { ...bill('consent_law'), stageStartedRound: world.meta.round, createdRound: world.meta.round };
+    const stages = world.procedures!.consent_law.stages;
+    expect(finalVoteRound(world, fresh)).toBe(stageVoteRound(world, fresh) + stages.slice(1).reduce((sum, stage) => sum + stage.months, 0));
+    expect(billVerdict(world, fresh, [])).toEqual({ passes: true, text: `Nach heutigem Stand trägt die Mehrheit durch alle Stufen. Beschluss frühestens im ${monthLabel(world, finalVoteRound(world, fresh))}.` });
+    const blocked = { ...record(0, 'coalition'), note: 'CDU/CSU blockiert: gegen ihre Linie' };
+    expect(billVerdict(world, fresh, [blocked])).toEqual({ passes: false, text: 'Nach heutigem Stand scheitert der Entwurf im Koalitionsausschuss: CDU/CSU blockiert: gegen ihre Linie' });
   });
 });
