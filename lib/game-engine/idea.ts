@@ -115,6 +115,8 @@ export function ideaRoutes(world: World, changes: WorldChange[], readings: RedLi
     const changesOf = draftChanges(world, bargain.draft);
     const priced = new Set(bargain.asks.map(ask => `${ask.change.institution}.${ask.change.parameter}`));
     const ideaPart = changesOf.filter(change => !priced.has(`${change.institution}.${change.parameter}`));
+    // A price with nothing of the idea left that players could see is no route for it.
+    if (!ideaPart.length) continue;
     // Who gets what, by the rules' names (the numbers are a detail): the headline names the price, so that two bargains read differently.
     const takers = [...new Set(bargain.asks.map(ask => ask.party))];
     // In words a newcomer reads (persona run Dec 15: "Preis der CDU/CSU: …" read as technical): whom you meet halfway, and where.

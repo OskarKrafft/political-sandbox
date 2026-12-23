@@ -12,7 +12,7 @@ import { behindFirewall, breakChain, findFirewallWedge, findWedge, governmentCri
 import { allianceDilemma, firewallDilemma, governmentCrisisDilemma, wedgeDilemma } from '../game-data/opposition-events';
 import { alternativeFor, alternativeWords, courtingPull, exitFearWords, exitLine } from './world/coalition-mood';
 import { actionMenu } from './action-availability';
-import { previewActs } from './world/legislation';
+import { previewActs, voteRound } from './world/legislation';
 import { assignmentBlockReason } from './world/people';
 import { adviserMoves } from './delegation';
 import { gmVocabulary } from './game-master';
@@ -20,6 +20,8 @@ import { forecastAlternatives, formatForecast, strongestPressure } from './world
 import { adviserWeights, monthReport, recommendations } from './briefing';
 import { findCard } from './action-availability';
 import { lineOutlook } from './motions';
+import { stageRound, upcoming } from './calendar';
+import { monthLabel } from './world/fiscal';
 import { billBlockReason, capacity } from './bills';
 import { governmentState } from './test-helpers';
 import { responseOptions } from './world/parties';
@@ -555,7 +557,7 @@ describe('what a move sets off, right after the decision (persona run 9)', () =>
     expect(pending.dilemmaId).toMatch(/^alliance:/);
     // Before the choice: what joining means for the vote, by group (persona run 10).
     const join = dilemmaFor(pending, state.world)!.choices.find(choice => choice.id === 'join')!;
-    expect(lineOutlook(state.world!, join.acts)).toEqual([expect.stringMatching(/^Abstimmung (im \w+ \d{4}|Ende dieses Monats): heute (abgelehnt|angenommen) \(\d+ Ja, \d+ Nein[^)]*\)\. Dafür: [^.]*Grüne[^.]*Die Linke/)]);
+    expect(lineOutlook(state.world!, join.acts)).toEqual([expect.stringMatching(/^Abstimmung Ende (\S+ \d{4}|dieses Monats): heute (abgelehnt|angenommen) \(\d+ Ja, \d+ Nein[^)]*\)\. Dafür: [^.]*Grüne[^.]*Die Linke/)]);
     state = loop.resolveDilemma(state, pending.instanceId, 'join');
     expect(state.events.at(-1)!.facts![0]).toMatch(/^Linie der Grünen zu/);
     for (let month = 0; month < 3; month++) state = loop.advanceRound({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
@@ -808,6 +810,26 @@ describe('the government answers the opposition\'s moves (December 7: every move
   it('nobody answers a governing player this way', () => {
     const world = governmentState(4, 4).world!;
     expect(Object.keys(world.actors).flatMap(party => responseOptions(world, world.meta.round + 1, party))).toEqual([]);
+  });
+});
+
+describe('one month for a motion\'s vote on every screen (December 23, 2026)', () => {
+  // The outlook on Lage said „im Mai“ for the vote the Kalender and the locked wedge card put at the end of April.
+  it('names the same month on Lage, on the locked card and in the Kalender', () => {
+    const base = opposition();
+    const state = loop.resolveAction(base, findCard('opposition-wedge', base.world)!);
+    const world = state.world!;
+    const motion = world.proposals!.find(proposal => proposal.author === world.meta.player && proposal.status === 'pending')!;
+    const round = stageRound(world, motion);
+    expect(round).toBeGreaterThan(world.meta.round);
+    const named = monthLabel(world, round);
+    expect(lineOutlook(world, [{ kind: 'line', proposal: motion.id, vote: 'yes' }])[0]).toMatch(new RegExp(`^Abstimmung Ende ${named}: `));
+    expect(actionMenu(state).government.find(entry => entry.card.id === 'opposition-wedge')!.blocked).toMatch(new RegExp(`abgestimmt wird Ende ${named}\\.$`));
+    expect(upcoming(state).filter(entry => entry.proposal === motion.id).map(entry => entry.round)).toContain(round);
+    // The month turn decides it as that month ends.
+    let later = state;
+    while (later.world!.meta.round <= round) later = month(later);
+    expect(later.world!.proposals!.find(proposal => proposal.id === motion.id)!.record.map(entry => voteRound(entry))).toContain(round);
   });
 });
 

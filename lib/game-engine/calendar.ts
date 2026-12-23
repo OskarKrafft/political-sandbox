@@ -10,7 +10,7 @@ import type { Proposal, StageKind, StageRecord, World } from '../types/world';
 import { calendarMonth, calendarYear, monthLabel } from './world/fiscal';
 import { upcomingLandElections } from './world/laender';
 import { nextElectionRound } from './Campaign';
-import { voteRound } from './world/legislation';
+import { stageVoteRound, voteRound } from './world/legislation';
 import { TV_SHOW } from './press-screen';
 import { EU_SUMMITS, LAND_ELECTION_DAYS, bundesratDays, isoDate, sittingWeeks, weekdaysOf, type Week } from '../game-data/parliament-calendar';
 
@@ -61,14 +61,13 @@ const STAGE_KIND: Partial<Record<StageKind, CalendarKind>> = {
   party_conference: 'party', member_states: 'eu_land', commission: 'eu_land',
 };
 
-/** The round in which a pending proposal's current stage is expected to be decided. */
-export function stageRound(world: World, proposal: Proposal): number {
-  const stage = world.procedures?.[proposal.procedure]?.stages[proposal.stage];
-  // The world decides a stage in the step that reaches `stageStartedRound + months`, i.e. as the month before ends
-  // (screen audit 2: the calendar put opposition motions a month later than the Lage said). A suspensive veto's delay
-  // is already in `stageStartedRound` (mechanics: legislation).
-  return Math.max(world.meta.round, proposal.stageStartedRound + (stage?.months ?? 0) - 1);
-}
+/**
+ * The round in which a pending proposal's current stage is expected to be decided. The world decides a stage in the step
+ * that reaches `stageStartedRound + months`, i.e. as the month before ends (screen audit 2: the calendar put opposition
+ * motions a month later than the Lage said). A suspensive veto's delay is already in `stageStartedRound` (mechanics:
+ * legislation). One rule for every screen: the Kalender, a locked card and the motion's outlook on Lage.
+ */
+export const stageRound = (world: World, proposal: Proposal): number => stageVoteRound(world, proposal);
 
 /** „land.bw“ as the calendar writes it: „BW“. */
 const landCode = (land: string) => land.replace(/^land\./, '').toUpperCase();

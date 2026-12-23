@@ -98,7 +98,7 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     const played = new GameLoop().resolveAction(base, findCard('opposition-wedge', base.world)!);
     renderWithI18n(<OppositionMoves state={played} onPlay={vi.fn()} />);
     const list = screen.getByRole('list', { name: 'Was dein Zug auslöst' });
-    expect(list).toHaveTextContent(/Abstimmung (Ende dieses Monats|im \w+ \d{4}): heute abgelehnt/);
+    expect(list).toHaveTextContent(/Abstimmung Ende (dieses Monats|\S+ \d{4}): heute abgelehnt/);
     expect(list).toHaveTextContent('Die SPD will den Antrag. Stimmt die SPD trotzdem mit der CDU/CSU dagegen (Koalitionszwang), merkt sie sich das');
     expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).toHaveTextContent('Andere Mehrheit: keine');

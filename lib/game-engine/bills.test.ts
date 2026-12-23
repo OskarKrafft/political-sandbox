@@ -27,6 +27,28 @@ describe('the bill workshop (maturity level 2: players set real instruments)', (
     expect(parameterStep(world.institutions.minimum_wage.parameterDefinitions.hourlyEur)).toBe(0.2);
   });
 
+  // Persona quick check, December 23, 2026: „das Wahlalter auf 14 senken …“ has no rule in the world; the model's reading
+  // set the amendment majority from 2/3 to 0.67, and five months later a constitutional amendment „0,67 → 0,67“ was law.
+  it('takes a change players cannot see for none: the value as they read it must move', () => {
+    const world = governmentState(4).world!;
+    const none = (institution: string, parameter: string, value: number) => draftChanges(world, { changes: [{ institution, parameter, value }] });
+    expect(none('amendment_majority', 'share', 0.67)).toEqual([]);
+    expect(none('amendment_majority', 'share', 0.666)).toEqual([]);
+    expect(none('rent_regulation', 'strictness', 0.404)).toEqual([]);
+    expect(none('coal_exit', 'endYear', 2038.4)).toEqual([]);
+    expect(none('coal_exit', 'endYear', 2037)).toHaveLength(1);
+    // A yes/no rule moves only across its middle.
+    const yesNo = Object.values(world.institutions).flatMap(institution => draftableParameters(institution)
+      .filter(parameter => institution.parameterDefinitions[parameter].unit === '0/1' && institution.parameters[parameter] === 0)
+      .map(parameter => ({ institution: institution.id, parameter })))[0];
+    expect(none(yesNo.institution, yesNo.parameter, 0.3)).toEqual([]);
+    expect(none(yesNo.institution, yesNo.parameter, 1)).toHaveLength(1);
+    // The smallest step players can read is a change.
+    expect(none('amendment_majority', 'share', 0.6)).toEqual([{ kind: 'set_parameter', institution: 'amendment_majority', parameter: 'share', value: 0.6 }]);
+    expect(none('rent_regulation', 'strictness', 0.41)).toHaveLength(1);
+    expect(billBlockReason(governmentState(4), { changes: [{ institution: 'amendment_majority', parameter: 'share', value: 0.67 }] })).toBe('Der Entwurf ändert noch nichts an den geltenden Regeln.');
+  });
+
   it('turns a draft into clamped changes and a title in the style of German legislation', () => {
     const world = governmentState(4).world!;
     expect(draftChanges(world, { changes: [

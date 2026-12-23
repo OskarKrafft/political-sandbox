@@ -26,6 +26,7 @@ import { changeImpact, governmentOnlyReason, previewActs, procedureFor, procedur
 import { fiscalImpact, type FiscalImpact } from './world/fiscal';
 import { campaignStances, type CampaignStance } from './world/distribution';
 import { clamp } from './world/math';
+import { formatParameter } from './world/changes';
 import { calendarYear, monthLabel } from './world/fiscal';
 import { agendaCapacity, billCost, type Capacity } from './world/situation';
 import { promisesAt } from './world/promises';
@@ -70,7 +71,17 @@ export function parameterStep(definition: ParameterDefinition): number {
   return nice;
 }
 
-/** The structural changes a draft would make: clamped to each parameter's range, without no-ops. */
+/**
+ * Whether players can see a change: the value as they read it moves (a yes/no rule across its middle). A draft from 2/3 to
+ * 0.67 read „0,67 → 0,67“, and the story made a constitutional amendment of nothing law (persona quick check, December 23,
+ * 2026: the model's reading of „das Wahlalter auf 14 senken“, a rule the world does not have).
+ */
+export function visibleChange(definition: ParameterDefinition, from: number, to: number): boolean {
+  if (definition.unit === '0/1') return (from >= 0.5) !== (to >= 0.5);
+  return formatParameter(from, definition.unit) !== formatParameter(to, definition.unit);
+}
+
+/** The structural changes a draft would make: clamped to each parameter's range, without changes players cannot see. */
 export function draftChanges(world: World, draft: BillDraft): WorldChange[] {
   const changes: WorldChange[] = [];
   for (const change of draft.changes) {
@@ -78,7 +89,7 @@ export function draftChanges(world: World, draft: BillDraft): WorldChange[] {
     const definition = institution?.parameterDefinitions[change.parameter];
     if (!institution || !definition || BUDGET_CYCLE.has(institution.id) || AUTOMATIC[institution.id]?.[change.parameter] || !Number.isFinite(change.value)) continue;
     const value = clamp(change.value, definition.min, definition.max);
-    if (Math.abs(value - institution.parameters[change.parameter]) < 1e-9) continue;
+    if (!visibleChange(definition, institution.parameters[change.parameter], value)) continue;
     changes.push({ kind: 'set_parameter', institution: institution.id, parameter: change.parameter, value });
   }
   // Parameters that follow from the draft (the year of an emergency credit).
