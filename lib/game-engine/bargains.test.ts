@@ -135,4 +135,16 @@ describe('the grand bargain: what it would take to carry an idea (vision pillar 
       expect(state.world!.institutions[ask.change.institution].parameters[ask.change.parameter]).toBe(ask.change.value);
     }
   });
+
+  it('searches a world once per idea: a new idea\'s routes and its builder\'s offers share the search (December 23, 2026)', () => {
+    const state = governmentState(2, 4);
+    const first = findBargains(state.world!, WEALTH_TAX, { limit: 3 });
+    expect(findBargains(state.world!, [set('wealth_tax', 'ratePct', 1)], { limit: 3 })).toBe(first);
+    expect(findBargains(state.world!, WEALTH_TAX, { limit: 2 })).not.toBe(first);
+    // A new month is a new world: it is searched anew. The same world built again finds the same packages.
+    expect(findBargains(month(state).world!, WEALTH_TAX, { limit: 3 })).not.toBe(first);
+    const again = findBargains(governmentState(2, 4).world!, WEALTH_TAX, { limit: 3 });
+    expect(again).not.toBe(first);
+    expect(JSON.stringify(again)).toBe(JSON.stringify(first));
+  });
 });

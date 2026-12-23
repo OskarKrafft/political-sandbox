@@ -170,7 +170,7 @@ export interface LineCrossing {
 
 /** " · wackelt (Festigkeit 0,6: Krise ×0,8 …)": words first, the model's numbers on tap (text/model-numbers). */
 const firmnessNote = (firmness: Situational) =>
-  firmness.factors.length ? ` · ${firmnessWords(firmness.value)} ${numbers(`Festigkeit ${firmness.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })}: ${formatFactors(firmness.factors)}`)}` : '';
+  firmness.factors.length ? ` · ${firmnessWords(firmness.value)} ${numbers(`Festigkeit ${deNumber(firmness.value, 2)}: ${formatFactors(firmness.factors)}`)}` : '';
 
 /**
  * The red lines a bill crosses (on issues, on rules and the limit on tax
