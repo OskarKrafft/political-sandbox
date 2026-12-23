@@ -10,7 +10,8 @@ import { useIdeaStore } from '@/lib/store/ideaStore';
 import { failureSentence, knownReadings, optionBlock, type IdeaRun } from '@/lib/game-engine/idea';
 import { percent } from '@/lib/game-engine/daily';
 import { withArticle } from '@/lib/game-engine/world/party-names';
-import { MAX_TALKS, SHARES, bestBoardSteps, boardMemo, gateFix, leverEffect, maxOffers, offersFor, officePackages, readingNotes, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type LeverEffect, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
+import { MAX_TALKS, SHARES, bestBoardSteps, boardMemo, carrierSteps, defeatWords, gateFix, leverEffect, maxOffers, offersFor, officePackages, packageLines, readingNotes, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type LeverEffect, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
+import { useIdleSteps } from '@/hooks/use-idle-steps';
 
 /**
  * The majority builder (December 13, 2026): the routes phase as a puzzle the
@@ -79,10 +80,21 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
     </li>
   );
   const presets = useMemo(() => officePackages(run, offers), [run, offers]);
+  // A package that carries the whole way, searched in idle moments from the moment the builder opens: where no single
+  // lever carries a gate, it is the gate's answer (persona quick check, December 23, 2026: over the Union's red line the
+  // gate said only "combine offers", and the player left the idea for dead). The day's puzzle keeps its answer to itself.
+  const startCarrier = useMemo(() => (daily ? null : () => carrierSteps(world, idea, offers, talks, boardOf)), [daily, world, idea, offers, talks, boardOf]);
+  const carrier = useIdleSteps(startCarrier);
+  const searching = !!startCarrier && !carrier.done;
   // Where the package fails, what carries it through: the lever stands at the gate, one tap sets it (persona run,
   // December 22, 2026: the remedy named a lever several screens further down, and players tapped the gate itself).
-  const fix = useMemo(() => (board?.failsAt ? gateFix(world, idea, board, { share, offers: chosen, talks: chosenTalks }, offers, talks, presets, boardOf) : null),
-    [world, idea, board, share, chosen, chosenTalks, offers, talks, presets, boardOf]);
+  // While the search runs, the office's packages wait, so that the gate's answer does not change under the player's eyes.
+  const fix = useMemo(() => (board?.failsAt ? gateFix(world, idea, board, { share, offers: chosen, talks: chosenTalks }, offers, talks, { presets: searching ? [] : presets, boardOf, carrier: carrier.value }) : null),
+    [world, idea, board, share, chosen, chosenTalks, offers, talks, presets, boardOf, searching, carrier.value]);
+  // Nothing carries: what bringing it in anyway costs, and the other way out (no promise the office cannot keep).
+  const noFix = daily ? 'Kein einzelner Hebel trägt es heute. Kombiniere Angebote und Gespräche.'
+    : searching ? 'Deine Büroleiterin sucht ein Paket, das trägt …'
+    : board?.failsAt ? `Deine Büroleiterin findet heute kein Paket, das trägt. ${defeatWords(board.failsAt)} Oder versuch eine andere Idee.` : '';
   const applyFix = (levers: Levers) => { setShare(levers.share); setChosen(levers.offers); setChosenTalks(levers.talks); };
   // Only the daily's result compares with the best package. Its search (seconds of boards for the wealth tax) runs in
   // small slices while the player builds, so "Einbringen" no longer freezes a phone (persona run, December 22).
@@ -145,7 +157,7 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
           <p className="text-sm text-muted-foreground">Schnür ein Paket, das durch alle Stationen kommt – mit so viel von deiner Idee und so wenig Zugeständnissen wie möglich. Jede Station rechnet sofort neu, nach heutigem Stand.</p>
         </header>
 
-        <Track board={board} fix={fix} onFix={applyFix} noFix={daily ? 'Kombiniere Angebote und Gespräche.' : lastFailure ? 'Kombiniere Angebote und Gespräche – oder versuch eine andere Idee.' : 'Kombiniere Angebote – oder bring es ein: Nach einer Niederlage zeigt dir deine Büroleiterin neue Wege.'} />
+        <Track board={board} fix={fix} onFix={applyFix} noFix={noFix} offers={offers} talks={talks} />
       </div>
 
       <div inert={!!busy} className={cn('mt-6 space-y-6 transition-opacity lg:mt-0', busy && 'opacity-60')}>
@@ -254,7 +266,7 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
             ) : (
               <>
                 <Verdict board={board} />
-                <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.chance > 0 ? board.score.total : 0)}</span> Punkte, wenn es so Gesetz wird{board.chance > 0 && board.chance < 1 ? ` · im Schnitt ${signed(board.expected)}` : ''}</p>
+                <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.chance > 0 ? board.score.total : 0)}</span> {board.chance > 0 ? 'Punkte, wenn es so Gesetz wird' : 'Punkte, solange es scheitert'}{board.chance > 0 && board.chance < 1 ? ` · im Schnitt ${signed(board.expected)}` : ''}</p>
               </>
             )}
           </div>
@@ -282,7 +294,7 @@ function Verdict({ board }: { board: Board }) {
 }
 
 /** The procedure as a track of gates, top to bottom; each gate decides today. */
-function Track({ board, fix, onFix, noFix }: { board: Board; fix: GateFix | null; onFix: (levers: Levers) => void; /** What to try when no single lever carries (after a defeat its routes are behind the player). */ noFix: string }) {
+function Track({ board, fix, onFix, noFix, offers, talks }: { board: Board; fix: GateFix | null; onFix: (levers: Levers) => void; /** What the gate says when nothing carries it (or while the office searches). */ noFix: string; offers: Offer[]; talks: TalkCard[] }) {
   return (
     <section aria-label={`Der Weg: ${board.procedure}, rund ${board.months} Monate`} className="relative rounded-[28px] border border-border bg-card p-4 sm:p-6">
       <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -291,7 +303,7 @@ function Track({ board, fix, onFix, noFix }: { board: Board; fix: GateFix | null
       </div>
       <ol className="relative space-y-3">
         <span aria-hidden="true" className="absolute bottom-6 left-[19px] top-6 w-0.5 rounded-full bg-border" />
-        {board.gates.map(gate => <GateRow key={gate.stage} gate={gate} fix={gate.stage === board.failsAt?.stage ? fix : undefined} onFix={onFix} noFix={noFix} />)}
+        {board.gates.map(gate => <GateRow key={gate.stage} gate={gate} fix={gate.stage === board.failsAt?.stage ? fix : undefined} onFix={onFix} noFix={noFix} offers={offers} talks={talks} />)}
         <li className="relative flex items-center gap-3 pl-0">
           <span className={cn('relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 transition-colors duration-500', board.chance >= 1 ? 'border-success bg-success text-success-foreground' : board.chance > 0 ? 'border-warning bg-card text-warning' : 'border-border bg-muted text-muted-foreground')} aria-hidden="true">
             <Landmark className="h-5 w-5" />
@@ -310,7 +322,7 @@ const VERDICT_STYLE: Record<Gate['verdict'], string> = {
   fail: 'border-destructive bg-destructive text-destructive-foreground',
 };
 
-function GateRow({ gate, fix, onFix, noFix }: { gate: Gate; /** What carries the package through, when this is the gate where it fails (null: nothing within reach). */ fix?: GateFix | null; onFix: (levers: Levers) => void; noFix: string }) {
+function GateRow({ gate, fix, onFix, noFix, offers, talks }: { gate: Gate; /** What carries the package through, when this is the gate where it fails (null: nothing within reach). */ fix?: GateFix | null; onFix: (levers: Levers) => void; noFix: string; offers: Offer[]; talks: TalkCard[] }) {
   const [open, setOpen] = useState(false);
   const odds = gate.chance > 0 && gate.chance < 1;
   const Icon = gate.verdict === 'fail' ? X : odds ? Dices : gate.verdict === 'tight' ? AlertTriangle : Check;
@@ -337,8 +349,8 @@ function GateRow({ gate, fix, onFix, noFix }: { gate: Gate; /** What carries the
           : gate.verdict === 'fail' && gate.blocker ? (
             <div className="mt-1.5 space-y-1">
               <p className="text-sm font-medium text-destructive"><GlossaryText text={gate.blocker} /></p>
-              {fix ? <FixLine fix={fix} gate={gate} onFix={onFix} />
-                : fix === null ? <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground/85">Was hilft: </span>Kein einzelner Hebel trägt es heute. {noFix}</p>
+              {fix ? <FixLine fix={fix} gate={gate} onFix={onFix} offers={offers} talks={talks} />
+                : fix === null ? <p className="text-xs text-muted-foreground" aria-live="polite"><span className="font-semibold text-foreground/85">Was hilft: </span>{noFix}</p>
                 : gate.remedy && <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground/85">Was hilft: </span>{gate.remedy}</p>}
             </div>
           )
@@ -357,15 +369,22 @@ function GateRow({ gate, fix, onFix, noFix }: { gate: Gate; /** What carries the
 }
 
 /** What carries the package through the gate where it fails, and one tap that sets it. */
-function FixLine({ fix, gate, onFix }: { fix: GateFix; gate: Gate; onFix: (levers: Levers) => void }) {
+function FixLine({ fix, gate, onFix, offers, talks }: { fix: GateFix; gate: Gate; onFix: (levers: Levers) => void; offers: Offer[]; talks: TalkCard[] }) {
   const share = `${Math.round(fix.levers.share * 100)} %`;
   const [text, action] = fix.kind === 'share' ? [`Mit ${share} deiner Idee geht es ${gate.phrase} durch.`, `${share} nehmen`]
     : fix.kind === 'offer' ? [`${fix.offer.head} – ${withoutNumbers(fix.offer.label)} (−${fix.offer.cost} Punkte).`, 'Anbieten']
     : fix.kind === 'talk' ? [`${fix.talk.personName} spricht vorher mit ${withArticle(fix.talk.actorName, 'dative')}.`, 'Gespräch einplanen']
+    : fix.kind === 'package' ? [fix.chance >= 1 ? `Deine Büroleiterin findet ein Paket, das trägt (${signed(fix.score)} Punkte):` : `Deine Büroleiterin findet ein Paket mit Chance (${percent(fix.chance)} % Chance, ${signed(fix.score)} Punkte):`, 'Übernehmen']
     : [`Der Vorschlag deiner Büroleiterin: ${fix.label}.`, 'Übernehmen'];
+  // A package of several levers reads as the cards it takes, one line each (on a phone a sentence of four concessions
+  // and two talks ran over five lines).
+  const lines = fix.kind === 'package' ? packageLines(fix.levers, offers, talks) : null;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <p className="min-w-0 flex-1 basis-52 text-xs text-muted-foreground"><span className="font-semibold text-foreground/85">Was hilft: </span>{text}</p>
+      <div className="min-w-0 flex-1 basis-52 text-xs text-muted-foreground">
+        <p><span className="font-semibold text-foreground/85">Was hilft: </span>{text}</p>
+        {lines && <ul className="mt-1 list-disc space-y-0.5 pl-4">{lines.map(line => <li key={line}>{line}</li>)}</ul>}
+      </div>
       <Button type="button" size="sm" variant="outline" className="h-9 shrink-0 border-primary/60 text-sm font-semibold" onClick={() => onFix(fix.levers)}>{action}</Button>
     </div>
   );

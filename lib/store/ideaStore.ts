@@ -272,7 +272,7 @@ export const useIdeaStore = create<IdeaStore>()(
         const picked = board.offers.map(id => offers.find(offer => offer.id === id)).filter((offer): offer is Offer => !!offer);
         const label = `Dein Paket: ${Math.round(board.share * 100)} % deiner Idee${picked.length ? ` – ${picked.map(offer => `${offer.label} (${offer.group ? 'für' : 'Preis'} ${offer.partyName})`).join('; ')}` : ', ohne Zugeständnis'}`;
         const held = board.talks.map(id => talks.find(talk => talk.id === id)).filter((talk): talk is TalkCard => !!talk);
-        const next = introducePackage(run, board.changes, board.title, label, held.map(talk => ({ actor: talk.actor, person: talk.person, label: `${talk.personName} spricht mit ${talk.actorName}` })));
+        const next = introducePackage(run, board.changes, board.title, label, held.map(talk => ({ actor: talk.actor, person: talk.person, label: `${talk.personName} spricht mit ${withArticle(talk.actorName, 'dative')}` })));
         if (next === run) return;
         // The day's challenge counts its first package: a new attempt after a defeat plays on in the world, the score stays.
         const day = get().daily ? get().plan : null;

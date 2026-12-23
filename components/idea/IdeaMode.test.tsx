@@ -27,6 +27,7 @@ describe('the idea mode on screen', () => {
   });
 
   it('turns an example into routes, plays the chosen one to a fork and shows the decision with its options', async () => {
+    pinSeed(42);
     const onLeave = vi.fn();
     renderWithI18n(<IdeaMode onLeave={onLeave} onContinue={vi.fn()} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Was soll die SPD durchsetzen?');
@@ -41,10 +42,13 @@ describe('the idea mode on screen', () => {
     expect(screen.getAllByText('Vermögensteuer: Steuersatz 0 → 1 %').length).toBeGreaterThan(0);
     expect(screen.getByText('Scheitert im Koalitionsausschuss')).toBeInTheDocument();
     // The gate where it fails names what carries it through: over the Union's red line no smaller share and no single
-    // offer, only the chief of staff's bargain; one tap sets it, and back to the idea as drafted.
-    expect(path).toHaveTextContent(/Was hilft: Der Vorschlag deiner Büroleiterin: Tausch:/);
+    // offer. While the player reads, the chief of staff finds a package of several levers that carries the whole way,
+    // in the words of its cards; one tap sets it (persona quick check, December 23, 2026: "combine offers" read as dead).
+    expect(await within(path).findByText(/^Deine Büroleiterin findet ein Paket, das trägt \(\d+ Punkte\):$/, {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(within(path).getByText('Deine ganze Idee')).toBeInTheDocument();
+    expect(within(path).getByText(/^Preis der CDU\/CSU: /)).toBeInTheDocument();
     fireEvent.click(within(path).getByRole('button', { name: 'Übernehmen' }));
-    expect(screen.getByRole('radio', { name: '50 %' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: '100 %' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText(/^Trägt heute/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Pur' }));
     const union = screen.getAllByRole('button', { name: /Preis der CDU\/CSU/ });
@@ -161,7 +165,7 @@ describe('the idea mode on screen', () => {
     const head = (await screen.findByText('Neuer Anlauf')).closest('header')!;
     expect(head).toHaveTextContent(/Gescheitert im Koalitionsausschuss: CDU\/CSU sagt Nein, denn „Keine Wiedereinführung der Vermögensteuer“ ist für sie eine rote Linie\./);
     const path = screen.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ });
-    fireEvent.click(within(path).getByRole('button', { name: 'Übernehmen' }));
+    fireEvent.click(await within(path).findByRole('button', { name: 'Übernehmen' }, { timeout: 10_000 }));
     expect(screen.getByText(/^Trägt heute/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
 
@@ -170,9 +174,25 @@ describe('the idea mode on screen', () => {
     expect(within(story).getByText(/^Station 1 von 4: Koalitionsausschuss im [A-ZÄÖÜ][a-zäöü]+( 20\d\d)?$/)).toBeInTheDocument();
     expect(story).toHaveTextContent('Gescheitert im Koalitionsausschuss: „Gesetz zur Änderung: Vermögensteuer“.');
     // Titled after the idea; the concessions by name, their numbers on tap.
-    expect(story).toHaveTextContent(/Die SPD bringt „Gesetz zur Änderung: Vermögensteuer und weiterer Regeln“ ein: Vermögensteuer: Steuersatz 0 → 0,5 %; dazu \d Zugeständnisse: [^→]+wie viel\?\./);
+    expect(story).toHaveTextContent(/Die SPD bringt „Gesetz zur Änderung: Vermögensteuer und weiterer Regeln“ ein: Vermögensteuer: Steuersatz 0 → 0,75 %; dazu \d Zugeständnisse: [^→]+wie viel\?\./);
+    // The package's talk is held before the committee decides, in a sentence (it read „spricht mit CDU/CSU“).
+    expect(story).toHaveTextContent('Stefan Lorenz spricht mit der CDU/CSU: CDU/CSU trägt');
     expect(useIdeaStore.getState().run!.proposals).toHaveLength(2);
-    expect(useIdeaStore.getState().run!.decisions.map(decision => decision.label)).toEqual([expect.stringMatching(/^Wie gedacht/), 'Selbst ein Paket schnüren', expect.stringMatching(/^Dein Paket: 50 % deiner Idee – /)]);
+    expect(useIdeaStore.getState().run!.decisions.map(decision => decision.label)).toEqual([expect.stringMatching(/^Wie gedacht/), 'Selbst ein Paket schnüren', expect.stringMatching(/^Dein Paket: 75 % deiner Idee – /), 'Stefan Lorenz spricht mit der CDU/CSU']);
+  }, 30_000);
+
+  it('says while the office searches, and honestly when no package carries: what bringing it in costs, and the way out (persona quick check, December 23, 2026)', async () => {
+    pinSeed(42);
+    await act(async () => { await useIdeaStore.getState().submitIdea('Ich möchte eine Vermögensteuer von drei Prozent.', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 3 }]); });
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    const path = screen.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ });
+    expect(path).toHaveTextContent('Was hilft: Deine Büroleiterin sucht ein Paket, das trägt …');
+    const honest = await within(path).findByText(/^Deine Büroleiterin findet heute kein Paket, das trägt\./, {}, { timeout: 10_000 });
+    expect(honest).toHaveTextContent('Deine Büroleiterin findet heute kein Paket, das trägt. Bringst du es so ein, sagt die CDU/CSU im Koalitionsausschuss Nein – das merkt sie sich, und die Presse schreibt von deiner Niederlage. Oder versuch eine andere Idee.');
+    expect(within(path).queryByRole('button', { name: 'Übernehmen' })).toBeNull();
+    // No points for a package that fails (it read „0 Punkte, wenn es so Gesetz wird“), and the other idea is one tap away.
+    expect(screen.getByText(/Punkte, solange es scheitert/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Andere Idee' })).toBeInTheDocument();
   }, 30_000);
 
   it('asks the partner\'s reading of its red line when the package goes in: a hard one keeps the builder open with the reading and its reason, the next tap puts it in without asking again (persona run, December 22, 2026)', async () => {
@@ -189,7 +209,7 @@ describe('the idea mode on screen', () => {
     await act(async () => { await useIdeaStore.getState().submitIdea('Ich möchte die Vermögensteuer wieder einführen.', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }]); });
     renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
     const path = screen.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ });
-    fireEvent.click(within(path).getByRole('button', { name: 'Übernehmen' }));
+    fireEvent.click(await within(path).findByRole('button', { name: 'Übernehmen' }, { timeout: 10_000 }));
     expect(screen.getByText(/^Trägt heute/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
 
@@ -235,7 +255,7 @@ describe('the idea mode on screen', () => {
     pinSeed(42);
     await act(async () => { await useIdeaStore.getState().submitIdea('Ich möchte die Vermögensteuer wieder einführen.', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }]); });
     renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
-    fireEvent.click(within(screen.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ })).getByRole('button', { name: 'Übernehmen' }));
+    fireEvent.click(await within(screen.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ })).findByRole('button', { name: 'Übernehmen' }, { timeout: 10_000 }));
     fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
     expect(await screen.findByRole('region', { name: 'Was geschieht' })).toBeInTheDocument();
     const run = useIdeaStore.getState().run!;

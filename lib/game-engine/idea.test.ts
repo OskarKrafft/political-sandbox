@@ -118,7 +118,8 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     const wage = autopilot(choose(startIdea(quickGovernment(42), 'Mindestlohn', MINIMUM_WAGE), 'drafted'));
     expect(wage.fork?.kind).toBe('before');
     expect(wage.fork!.options.map(option => option.id)).toEqual(['talk', 'proceed']);
-    expect(wage.fork!.options[0].preview).toMatch(/^Danach ginge CDU\/CSU mit, wenn du auf \d+ % abschwächst\.$/);
+    expect(wage.fork!.options[0].label).toMatch(/ spricht mit der CDU\/CSU$/);
+    expect(wage.fork!.options[0].preview).toMatch(/^Danach ginge die CDU\/CSU mit, wenn du auf \d+ % abschwächst\.$/);
     // The card says why it would fail; the vote's option says what follows, not the reason again (Murat, PR 105).
     expect(wage.fork!.options[1].preview).toBe('Danach: abgelehnt im Koalitionsausschuss, dann ein neuer Anlauf.');
     // Taking the talk brings the price as its own option at the same decision; the vote stays the alternative.

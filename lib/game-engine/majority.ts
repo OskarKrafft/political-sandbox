@@ -43,6 +43,7 @@ import { model } from './world/settings';
 import { teamOffices } from './team';
 import { officeTitle } from './world/people-core';
 import { numbers, withoutNumbers } from '@/lib/text/model-numbers';
+import { listed } from '@/lib/text/list';
 import { blockSentence, remedyOf } from './reason-words';
 
 /** How much of the idea the player can push: the whole, three quarters, half, a quarter. */
@@ -162,6 +163,8 @@ export interface Board {
   campaigns: CampaignView[];
   /** Whose votes are missing and how far each is from a yes (`PackageJudgement.blockers`); absent on boards saved before December 22, 2026. */
   blockers?: PackageJudgement['blockers'];
+  /** How far from passing over all stages (`PackageJudgement.distance`); the search for a package that carries follows it. */
+  distance?: number;
 }
 
 export interface ScoreLine { label: string; points: number }
@@ -496,6 +499,7 @@ export function buildBoard(world: World, idea: WorldChange[], share: Share, offe
     score, lines, conference: judged.cost.conference,
     campaigns: campaignsOf(world, judged.campaigns),
     blockers: judged.blockers,
+    distance: judged.distance,
   };
 }
 
@@ -706,19 +710,34 @@ export type GateFix = { levers: Levers; score: number } & (
   | { kind: 'share' }
   | { kind: 'offer'; offer: Offer }
   | { kind: 'talk'; talk: TalkCard }
+  /** A package that carries the whole procedure, as the search found it (`carrierSteps`); below a chance of 1 a gamble on the day. */
+  | { kind: 'package'; chance: number }
   | { kind: 'preset'; label: string }
 );
 
+/** What `gateFix` may offer beyond one lever more. */
+export interface FixOptions {
+  /** The office's packages (`officePackages`): offered when no single lever carries the gate and no package that carries was found. */
+  presets?: OfficePackage[];
+  /** The builder's boards (memoized), so that the fix judges the packages the cards judge. */
+  boardOf?: BoardOf;
+  /** A package that carries the whole procedure (`carrierSteps`), from the bare idea. */
+  carrier?: Levers | null;
+}
+
 /**
  * What carries the package through the first gate where it fails for certain:
- * one lever more (a smaller share of the idea, one offer, one talk) or, when
- * no single lever does, one of the office's packages. Of those that pass that
- * gate, the one that leaves the most points; a later gate then shows its own.
- * Null when nothing within reach passes it (persona run, December 22, 2026:
- * the gate's remedy named a lever several screens further down, and for a red
- * line „weniger deiner Idee“ never helped: any wealth tax crosses it).
+ * one lever more (a smaller share of the idea, one offer, one talk); when no
+ * single lever does, a package that carries the whole procedure (the search's,
+ * `carrierSteps`), else one of the office's packages. Of the single levers that
+ * pass that gate, the one that leaves the most points; a later gate then shows
+ * its own. Null when nothing within reach passes it (persona run, December 22,
+ * 2026: the gate's remedy named a lever several screens further down, and for a
+ * red line „weniger deiner Idee“ never helped: any wealth tax crosses it).
  */
-export function gateFix(world: World, idea: WorldChange[], board: Board, current: Levers, offers: Offer[], talks: TalkCard[] = [], presets: OfficePackage[] = [], boardOf: BoardOf = (share, chosen, chosenTalks = []) => buildBoard(world, idea, share, offers, chosen, talks, chosenTalks)): GateFix | null {
+export function gateFix(world: World, idea: WorldChange[], board: Board, current: Levers, offers: Offer[], talks: TalkCard[] = [], options: FixOptions = {}): GateFix | null {
+  const { presets = [], carrier = null } = options;
+  const boardOf: BoardOf = options.boardOf ?? ((share, chosen, chosenTalks = []) => buildBoard(world, idea, share, offers, chosen, talks, chosenTalks));
   const failing = board.failsAt;
   if (!failing) return null;
   /** The package's score if these levers carry it through the failing gate, else null. */
@@ -755,12 +774,185 @@ export function gateFix(world: World, idea: WorldChange[], board: Board, current
     }
   }
   const best = (list: GateFix[]) => list.reduce<GateFix | null>((top, fix) => (!top || fix.score > top.score ? fix : top), null);
-  return best(fixes) ?? best(presets.flatMap(preset => {
+  const single = best(fixes);
+  if (single) return single;
+  // No single lever: the package the search found carries every gate (persona quick check, December 23, 2026: over the
+  // Union's red line the gate said only "combine offers", and the player left the idea for dead).
+  if (carrier && !sameLevers(carrier, current)) {
+    const next = boardOf(carrier.share, carrier.offers, carrier.talks);
+    if (next && next.chance > 0) return { kind: 'package', levers: carrier, score: next.score.total, chance: next.chance };
+  }
+  return best(presets.flatMap(preset => {
     const levers = { share: preset.share, offers: preset.offers, talks: current.talks };
-    const same = levers.share === current.share && levers.offers.length === current.offers.length && levers.offers.every(id => current.offers.includes(id));
-    const score = same ? null : through(levers);
+    const score = sameLevers(levers, current) ? null : through(levers);
     return score === null ? [] : [{ kind: 'preset' as const, label: preset.label, levers, score }];
   }));
+}
+
+/**
+ * What bringing in a package that fails costs, in one sentence: a defeat in the
+ * coalition committee is a dispute the partner remembers, and every defeat of a
+ * governing party's bill is its author's in the press (`decideDueStage`, the
+ * dispute memory and `defeatStory`). For the gate where nothing carries
+ * (persona quick check, December 23, 2026: "Sieht gerade tot aus", and the
+ * builder had promised new ways after a defeat that the office did not have).
+ */
+export function defeatWords(gate: Gate): string {
+  if (gate.kind === 'coalition') {
+    const partner = gate.seats.find(seat => seat.vote !== 'yes')?.name;
+    if (partner) return `Bringst du es so ein, sagt ${withArticle(partner, 'nominative')} ${gate.phrase} Nein – das merkt ${partyPronoun(partner)} sich, und die Presse schreibt von deiner Niederlage.`;
+  }
+  return `Bringst du es so ein, scheitert es ${gate.phrase}, und die Presse schreibt von deiner Niederlage.`;
+}
+
+/** Whether two packages have the same levers, in whatever order they were chosen. */
+const sameLevers = (a: Levers, b: Levers): boolean =>
+  a.share === b.share && a.offers.length === b.offers.length && a.offers.every(id => b.offers.includes(id))
+  && a.talks.length === b.talks.length && a.talks.every(id => b.talks.includes(id));
+
+/**
+ * How many packages each round of the search for a package that carries keeps.
+ * Measured on the daily ideas and the wealth tax as the Game Master read it
+ * (December 23, 2026, seeds 42 and 7): three found a package that carries
+ * wherever the exhaustive search did, in at most some 140 boards (two missed
+ * the wealth tax's best by 60 points; four found nothing better).
+ */
+const CARRIER_BEAM = 3;
+/** Levers the search adds at most: four concessions, two talks, two steps less of the idea. */
+const CARRIER_DEPTH = 8;
+
+/** How far a package is from carrying: 0 once it has a chance; else the bargain search's measure (votes missing at each stage, then how far the deciders are from a yes). */
+const farFromCarrying = (board: Board): number =>
+  (board.chance > 0 ? 0 : (board.distance ?? 0) - 0.1 * (board.blockers ?? []).reduce((sum, blocker) => sum + blocker.margin, 0));
+
+/** The better of two packages that carry: more points weighted by the chance, then the surer. */
+const worthMore = (board: Board, than: Board): boolean => board.expected > than.expected || (board.expected === than.expected && board.chance > than.chance);
+
+/**
+ * A package that carries the whole procedure, found in steps so that a screen
+ * can spread it over idle moments (December 23, 2026). The search starts from
+ * the bare idea and adds one lever per round (a concession, a talk, a step less
+ * of the idea), keeping the few packages closest to carrying (the bargain
+ * search's measure) until one carries; then it takes back what the package can
+ * do without. Persona quick check (Murat, PR 107): over the Union's red line no
+ * single lever carried the wealth tax and the gate said only „combine offers“;
+ * a package of three concessions, a talk and three quarters of the idea did.
+ * Not the best package (the daily's exhaustive `bestBoardSteps` is), but one
+ * that carries, with a fraction of its boards. Null when none was found.
+ */
+export function* carrierSteps(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = [], boardOf: BoardOf = boardMemo(world, idea, offers, talks)): Generator<void, Levers | null, void> {
+  const limit = maxOffers(world);
+  const shares: Share[] = scalable(world, idea) ? [...SHARES] : [1];
+  // One order for every package (the menu's), so that each is judged once and the result does not depend on the path.
+  const inOrder = (levers: Levers): Levers => ({
+    share: levers.share,
+    offers: offers.map(offer => offer.id).filter(id => levers.offers.includes(id)),
+    talks: talks.map(talk => talk.id).filter(id => levers.talks.includes(id)),
+  });
+  const keyOf = (levers: Levers) => `${levers.share}|${levers.offers.join(',')}|${levers.talks.join(',')}`;
+  // A talk with someone who has no say on the package is no lever: such a package is not judged as one.
+  const judge = (levers: Levers): Board | null => {
+    const board = boardOf(levers.share, levers.offers, levers.talks);
+    return board && board.talks.length >= levers.talks.length ? board : null;
+  };
+  const additions = (levers: Levers): Levers[] => {
+    const next: Levers[] = [];
+    const step = shares.indexOf(levers.share);
+    if (step >= 0 && step < shares.length - 1) next.push({ ...levers, share: shares[step + 1] });
+    for (const offer of offers) {
+      if (levers.offers.includes(offer.id)) continue;
+      const chosen = toggleOffer(offers, levers.offers, offer.id, limit);
+      // A swap of two prices on the same rule, or no room left: not one lever more.
+      if (chosen.includes(offer.id) && chosen.length > levers.offers.length) next.push(inOrder({ ...levers, offers: chosen }));
+    }
+    if (levers.talks.length < MAX_TALKS) for (const talk of talks) if (!levers.talks.includes(talk.id)) next.push(inOrder({ ...levers, talks: [...levers.talks, talk.id] }));
+    return next;
+  };
+  const removals = (levers: Levers): Levers[] => {
+    const step = shares.indexOf(levers.share);
+    return [
+      ...(step > 0 ? [{ ...levers, share: shares[step - 1] }] : []),
+      ...levers.offers.map(id => ({ ...levers, offers: levers.offers.filter(other => other !== id) })),
+      ...levers.talks.map(id => ({ ...levers, talks: levers.talks.filter(other => other !== id) })),
+    ];
+  };
+  const bare: Levers = { share: shares[0], offers: [], talks: [] };
+  const seen = new Set([keyOf(bare)]);
+  const start = judge(bare);
+  yield;
+  if (!start) return null;
+  let found: { levers: Levers; board: Board } | null = start.chance > 0 ? { levers: bare, board: start } : null;
+  let layer: Levers[] = [bare];
+  for (let depth = 0; !found && layer.length && depth < CARRIER_DEPTH; depth++) {
+    const next: { levers: Levers; board: Board }[] = [];
+    for (const levers of layer) {
+      for (const candidate of additions(levers)) {
+        const key = keyOf(candidate);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const board = judge(candidate);
+        yield;
+        if (!board) continue;
+        if (board.chance > 0) {
+          if (!found || worthMore(board, found.board)) found = { levers: candidate, board };
+        } else next.push({ levers: candidate, board });
+      }
+    }
+    next.sort((a, b) => farFromCarrying(a.board) - farFromCarrying(b.board) || b.board.score.total - a.board.score.total);
+    layer = next.slice(0, CARRIER_BEAM).map(entry => entry.levers);
+  }
+  if (!found) return null;
+  // What the package can do without: each lever taken back that still carries and leaves more points.
+  for (let improved = true; improved;) {
+    improved = false;
+    for (const candidate of removals(found.levers)) {
+      const board = judge(candidate);
+      yield;
+      if (board && board.chance > 0 && worthMore(board, found.board)) {
+        found = { levers: candidate, board };
+        improved = true;
+        break;
+      }
+    }
+  }
+  return found.levers;
+}
+
+/** The same search at once (tests, scripts). */
+export function findCarrier(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = [], boardOf?: BoardOf): Levers | null {
+  const steps = carrierSteps(world, idea, offers, talks, boardOf);
+  for (;;) {
+    const next = steps.next();
+    if (next.done) return next.value;
+  }
+}
+
+/**
+ * A package's levers as lines, in the words of its cards and the numbers left
+ * out (they are on the cards): "Drei Viertel deiner Idee", "Preis der CDU/CSU:
+ * Asyl- und Grenzpolitik und Verteidigungsausgaben", "Stefan Lorenz spricht mit
+ * der CDU/CSU und den Grünen".
+ */
+export function packageLines(levers: Levers, offers: Offer[], talks: TalkCard[]): string[] {
+  const share = levers.share === 1 ? 'Deine ganze Idee' : levers.share === 0.75 ? 'Drei Viertel deiner Idee' : levers.share === 0.5 ? 'Die Hälfte deiner Idee' : 'Ein Viertel deiner Idee';
+  const byTaker = new Map<string, { head: string; topics: string[] }>();
+  for (const id of levers.offers) {
+    const offer = offers.find(entry => entry.id === id);
+    if (!offer) continue;
+    const entry = byTaker.get(offer.party) ?? { head: offer.head, topics: [] };
+    entry.topics.push(withoutNumbers(offer.label).split(':')[0].trim());
+    byTaker.set(offer.party, entry);
+  }
+  const byPerson = new Map<string, string[]>();
+  for (const id of levers.talks) {
+    const talk = talks.find(entry => entry.id === id);
+    if (talk) byPerson.set(talk.personName, [...(byPerson.get(talk.personName) ?? []), withArticle(talk.actorName, 'dative')]);
+  }
+  return [
+    share,
+    ...[...byTaker.values()].map(entry => `${entry.head}: ${listed(entry.topics)}`),
+    ...[...byPerson.entries()].map(([person, with_]) => `${person} spricht mit ${listed(with_)}`),
+  ];
 }
 
 /** Whether the share control means anything for this idea (switches and years cannot be met halfway). */

@@ -30,7 +30,7 @@ import { motionView, pendingMotions } from './motions';
 import { suggestedTalk } from './team';
 import { PARTY_COLORS, partyDisplayName } from '../types/enums';
 import { describeBillWords } from './world/parties';
-import { withArticle } from './world/party-names';
+import { subjectName, verbFor, withArticle } from './world/party-names';
 import { formatDistribution } from './world/distribution';
 import type { GmNarrateRequest, NarrationOutlet } from '../modules/game-master';
 import { landsView, type LandView } from './laender-view';
@@ -359,9 +359,11 @@ export function nextFork(run: IdeaRun): IdeaFork | null {
     const after = preview.after?.vote;
     if (after === 'yes' || preview.price !== null || (after && after !== preview.before?.vote)) {
       options.push({
-        id: 'talk', label: `${talk.person.name} spricht mit ${talk.actorName}`,
+        id: 'talk', label: `${talk.person.name} spricht mit ${withArticle(talk.actorName, 'dative')}`,
         // A talk only adds weight: from a no, what moves without a price is an abstention.
-        preview: after === 'yes' ? `Danach: ${talk.actorName} stimmt zu.` : preview.price !== null ? `Danach ginge ${talk.actorName} mit, wenn du auf ${Math.round(preview.price * 100)} % abschwächst.` : `Danach enthält sich ${talk.actorName}.`,
+        preview: after === 'yes' ? `Danach: ${subjectName(talk.actorName)} ${verbFor(talk.actorName, 'stimmt', 'stimmen')} zu.`
+          : preview.price !== null ? `Danach ${verbFor(talk.actorName, 'ginge', 'gingen')} ${withArticle(talk.actorName, 'nominative')} mit, wenn du auf ${Math.round(preview.price * 100)} % abschwächst.`
+          : `Danach ${verbFor(talk.actorName, 'enthält', 'enthalten')} sich ${withArticle(talk.actorName, 'nominative')}.`,
         action: { kind: 'talk', proposal: bill.id, actor: talk.actor, person: talk.person.id },
       });
     }
