@@ -11,10 +11,10 @@ import { blockSentence } from './reason-words';
 import type { AssignmentTask, Office, Person, PersonId, Proposal, Skill, World } from '../types/world';
 import { model } from './world/settings';
 import { fieldMatch, freeSlots, officeFit, officeOf, officesOf, officeSlots, officeTitle, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
-import { talkPreview, talkTargets, talkVerdict, type TalkTarget } from './world/people';
+import { talkPreview, talkTargets, talkValue, talkVerdict, type TalkTarget } from './world/people';
 import { baseActor, decideContest, personOptions, selfFillWords, type ContestForecast } from './world/persons';
 import { monthLabel } from './bills';
-import { withArticle } from './world/party-names';
+import { verbFor, withArticle } from './world/party-names';
 
 type Tone = 'positive' | 'negative' | 'warning' | 'neutral';
 
@@ -368,13 +368,18 @@ export function suggestedTalk(world: World): SuggestedTalk | null {
       const best = candidates.sort((a, b) => b.person!.skills.negotiation - a.person!.skills.negotiation)[0];
       if (!best) continue;
       const preview = talkPreview(world, proposal, target.actor, best.person!);
-      if (motion && !(preview.bound && preview.after?.vote === 'yes')) continue;
+      const tips = preview.after?.vote === 'yes';
+      // Two talks tip it where one falls just short (the Left's minimum wage, seed 42: the SPD at 87 % of its edge, 99 %
+      // after one talk, 103 % after a second): the first is worth suggesting, with the second named.
+      const second = motion && preview.bound && !tips ? followUpTalk(world, proposal, target.actor, best.person!, candidates.slice(1).map(entry => entry.person!)) : null;
+      if (motion && !(preview.bound && (tips || second))) continue;
       // The bill's title stands beside the suggestion wherever it shows (card, briefing title), so the reason does not repeat it.
       const reasons = [
         blockSentence(target.label, verdict.reason).replace(/\.$/, ''),
         `${best.person!.name} (${officeTitle(best.office)}) verhandelt ${skillLevel(best.person!.skills.negotiation)}`,
       ];
-      const risk = preview.after?.vote === 'yes' ? undefined
+      const risk = tips ? undefined
+        : second ? `Ein Gespräch allein reicht noch nicht; nach einem zweiten mit ${second.name} ${verbFor(target.label, 'stimmt', 'stimmen')} ${withArticle(target.label, 'nominative')} mit dir`
         : preview.bound ? `Ein Gespräch allein wiegt die Koalitionsdisziplin ${withArticle(target.label, 'genitive')} wohl noch nicht auf`
         : preview.price !== null ? `Danach ginge ${target.label} mit, wenn der Entwurf auf ${Math.round(preview.price * 100)} % abgeschwächt wird`
         : 'Auch nach dem Gespräch ist kein Kompromiss in Sicht';
@@ -382,6 +387,15 @@ export function suggestedTalk(world: World): SuggestedTalk | null {
     }
   }
   return null;
+}
+
+/**
+ * The free negotiator whose talk, after the first one, pulls a bound group across its edge (each further talk weighs
+ * half, `people.repeatDecay`), or null when none does.
+ */
+function followUpTalk(world: World, proposal: Proposal, actor: string, first: Person, others: Person[]): Person | null {
+  const talked: Proposal = { ...proposal, talks: [...(proposal.talks ?? []), { actor, person: first.id, round: world.meta.round, value: talkValue(world, first, proposal, actor) }] };
+  return others.find(person => talkPreview(world, talked, actor, person).after?.vote === 'yes') ?? null;
 }
 
 /** "Stefan Lorenz: Gespräch mit CDU/CSU" */

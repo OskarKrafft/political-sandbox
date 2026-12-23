@@ -10,7 +10,9 @@
  *
  * In opposition the card is „Dein Antrag“ and reads the motion as the wedge
  * it is (`motionReading`, December 23, 2026): what its vote does to the
- * coalition, in the builder's words, since a motion rarely passes.
+ * coalition, in the builder's words, since a motion rarely passes. Its
+ * picture is the coalition it presses, as the builder drew it: the bridge,
+ * the wedge and the junior partner's edge, which every talk moves.
  *
  * Stepping stone (gap G53): the concept's card has a chance in per cent; the
  * world has no probability for a whole procedure (only tight coalition gates
@@ -30,6 +32,7 @@ import { BillRooms } from '@/components/screens/BillRooms';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ScenePhoto, proposalScene } from '@/components/common/ScenePhoto';
+import { CoalitionRift, EdgeBar } from '@/components/idea/WedgeBuilder';
 
 /** The player's pending bill to show: one that fails today first, then the one furthest along. */
 export function focusBill(world: World): { proposal: Proposal; preview: ReturnType<typeof previewProcedure> } | null {
@@ -58,10 +61,19 @@ export function FocusBill({ world, onOpen, onGm, className }: { world: World; on
     : `Nach heutigem Stand trägt die Mehrheit durch alle Stufen.${months ? ` Abschluss frühestens in ${months} ${months === 1 ? 'Monat' : 'Monaten'}.` : ''}`;
   const word = reading ? reading.word : billOutlook(world, proposal, failed).word;
   const warn = reading ? reading.outcome === 'holds' : !!failed;
+  const rift = reading?.rift ? { ...reading.rift, outcome: reading.outcome } : null;
   return (
     <section aria-labelledby="focus-bill-title" className={cn('grid overflow-hidden rounded-2xl border border-border bg-card md:grid-cols-[minmax(0,260px)_minmax(0,1fr)]', className)}>
-      {/* The bill's scene (concept art board 2): what the law is about, as a picture. */}
-      <div className="relative h-36 md:h-auto"><ScenePhoto scene={scene} className="absolute inset-0" /></div>
+      {rift ? (
+        // A motion: the coalition it presses instead of the issue's photo, so that a talk shows where it moved the partner.
+        <div className="flex flex-col justify-center gap-2 bg-muted/30 px-6 pt-4 md:px-5">
+          <CoalitionRift board={rift} player={world.meta.player} />
+          <EdgeBar board={rift} />
+        </div>
+      ) : (
+        // The bill's scene (concept art board 2): what the law is about, as a picture.
+        <div className="relative h-36 md:h-auto"><ScenePhoto scene={scene} className="absolute inset-0" /></div>
+      )}
       <div className="min-w-0 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="rounded-md border border-primary/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-primary">{motion ? 'Dein Antrag' : 'Dein Gesetz'}</span>

@@ -180,7 +180,9 @@ export function OutcomeLine({ outcome }: { outcome: WedgeOutcome }) {
  * The coalition as two parties held by a bridge, and the player's party as
  * the wedge above it: the closer the junior partner comes to breaking ranks,
  * the deeper the wedge sits; a vote against its own wish cracks the bridge,
- * a split breaks it.
+ * a split breaks it. Names are in the card's colour: the party colours are
+ * light in the dark theme and dark in the light one (white was unreadable on
+ * the CDU/CSU's light grey).
  */
 export function CoalitionRift({ board, player }: { board: Pick<WedgeBoard, 'outcome' | 'want' | 'breakRanks' | 'chancellor' | 'chancellorName' | 'junior' | 'juniorName'>; player: string }) {
   const edge = Math.min(115, edgePercent(board));
@@ -205,22 +207,39 @@ export function CoalitionRift({ board, player }: { board: Pick<WedgeBoard, 'outc
       {bound && <polyline points="155,64 163,70 156,76 164,84" fill="none" stroke="var(--color-card)" strokeWidth="3" strokeLinejoin="round" />}
       <g style={{ transform: `translateX(${split ? -8 : 0}px)`, transition: move }}>
         <circle cx="60" cy="74" r="36" fill={partyColor(board.chancellor)} />
-        <text x="60" y="79" textAnchor="middle" fontSize="14" fontWeight="800" fill="#fff">{board.chancellorName}</text>
+        <text x="60" y="79" textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--color-card)">{board.chancellorName}</text>
       </g>
       <g style={{ transform: `translateX(${split ? 8 : 0}px)`, transition: move }}>
         <circle cx="260" cy="74" r="36" fill={partyColor(board.junior)} />
-        <text x="260" y="79" textAnchor="middle" fontSize="16" fontWeight="800" fill="#fff">{board.juniorName}</text>
+        <text x="260" y="79" textAnchor="middle" fontSize="16" fontWeight="800" fill="var(--color-card)">{board.juniorName}</text>
       </g>
     </svg>
+  );
+}
+
+/**
+ * The junior partner's want against the line where it breaks ranks (100 %), in its colour: the builder's meter, and the
+ * motion's on Lage, where every talk moves it.
+ */
+export function EdgeBar({ board, className }: { board: Pick<WedgeBoard, 'want' | 'breakRanks' | 'junior' | 'juniorName'>; className?: string }) {
+  const edge = edgePercent(board);
+  const scale = 125;
+  const fill = Math.min(100, (edge / scale) * 100);
+  const mark = (100 / scale) * 100;
+  return (
+    <div className={cn('relative pb-5', className)}>
+      <div className="h-3 w-full overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={scale} aria-valuenow={edge} aria-label={`${board.juniorName}: ${edge} % der Bruchkante`}>
+        <span className="block h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${fill}%`, background: partyColor(board.junior) }} />
+      </div>
+      <span aria-hidden="true" className="absolute -top-1 h-5 w-0.5 rounded-full bg-foreground" style={{ left: `calc(${mark}% - 1px)` }} />
+      <span aria-hidden="true" className="absolute top-5 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-muted-foreground" style={{ left: `${mark}%` }}>Bruchkante</span>
+    </div>
   );
 }
 
 /** How close the junior partner is to voting with the opposition: 100 % is the edge where it breaks ranks. */
 function EdgeMeter({ board }: { board: WedgeBoard }) {
   const edge = edgePercent(board);
-  const scale = 125;
-  const fill = Math.min(100, (edge / scale) * 100);
-  const mark = (100 / scale) * 100;
   const junior = board.juniorName;
   const sentence = board.outcome === 'split'
     ? `${cap(withArticle(junior, 'nominative'))} stimmt mit dir – gegen ${withArticle(board.chancellorName, 'accusative')}. Die Koalition bricht bei dieser Abstimmung auseinander.`
@@ -233,13 +252,7 @@ function EdgeMeter({ board }: { board: WedgeBoard }) {
         <p className="text-sm font-semibold">Wie sehr will {withArticle(junior, 'nominative')} deinen Antrag?</p>
         <p className="shrink-0 font-numeric text-sm font-bold" style={{ color: partyColor(board.junior) }}>{edge} %</p>
       </div>
-      <div className="relative pb-5">
-        <div className="h-3 w-full overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={scale} aria-valuenow={edge} aria-label={`${junior}: ${edge} % der Bruchkante`}>
-          <span className="block h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${fill}%`, background: partyColor(board.junior) }} />
-        </div>
-        <span aria-hidden="true" className="absolute -top-1 h-5 w-0.5 rounded-full bg-foreground" style={{ left: `calc(${mark}% - 1px)` }} />
-        <span aria-hidden="true" className="absolute top-5 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-muted-foreground" style={{ left: `${mark}%` }}>Bruchkante</span>
-      </div>
+      <EdgeBar board={board} />
       <p className={cn('text-sm', OUTCOME_STYLE[board.outcome].tone === 'text-muted-foreground' ? 'text-muted-foreground' : `font-medium ${OUTCOME_STYLE[board.outcome].tone}`)}>{sentence}</p>
     </div>
   );

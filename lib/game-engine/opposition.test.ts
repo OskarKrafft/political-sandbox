@@ -12,7 +12,8 @@ import { behindFirewall, breakChain, DEBATE_TOPICS, findFirewallWedge, findWedge
 import { allianceDilemma, firewallDilemma, governmentCrisisDilemma, wedgeDilemma } from '../game-data/opposition-events';
 import { alternativeFor, alternativeWords, courtingPull, exitFearWords, exitLine } from './world/coalition-mood';
 import { actionMenu } from './action-availability';
-import { previewActs, voteRound } from './world/legislation';
+import { previewActs, previewProcedure, voteRound } from './world/legislation';
+import { edgePercent, motionReading } from './wedge';
 import { assignmentBlockReason, talkPreview, talkTargets } from './world/people';
 import { suggestedTalk, teamOffices } from './team';
 import { adviserMoves } from './delegation';
@@ -651,6 +652,32 @@ describe('the opposition\'s own moves from the first month (persona run 10)', ()
     expect(talk).toMatchObject({ actor: 'SPD', proposal: { id: motion.id }, risk: undefined });
     // The bill's title stands beside the suggestion (card and briefing title); its reason does not repeat it.
     expect(talk!.reasons[0]).toBe('SPD sagt heute Nein – die Koalition lehnt Anträge der Opposition gemeinsam ab');
+  });
+
+  it('where two talks tip the SPD, suggests the first and names the second, and the report tells the vote (December 23)', () => {
+    const base = loop.formOpposition(openingState(createInitialState(), 'LINKE', 42));
+    let state = loop.resolveAction({ ...base, campaign: { ...base.campaign, pendingDilemma: null } }, findCard('opposition-wedge', base.world)!);
+    const motion = state.world!.proposals!.find(proposal => proposal.author === 'LINKE' && proposal.status === 'pending')!;
+    const edge = () => {
+      const now = state.world!.proposals!.find(proposal => proposal.id === motion.id)!;
+      const reading = motionReading(state.world!, now, previewProcedure(state.world!, now))!;
+      return [reading.outcome, edgePercent(reading.rift!)];
+    };
+    // The SPD at 87 % of its edge: one talk brings it to 99 %, a second (at half weight) over it.
+    expect(edge()).toEqual(['bound', 87]);
+    const first = suggestedTalk(state.world!)!;
+    expect(first).toMatchObject({ actor: 'SPD', proposal: { id: motion.id }, person: { name: 'Kerstin Hartung' } });
+    expect(first.risk).toBe('Ein Gespräch allein reicht noch nicht; nach einem zweiten mit Jana Lehmann stimmt die SPD mit dir');
+    state = loop.assignTask(state, first.person.id, { kind: 'talk', proposal: motion.id, actor: 'SPD' });
+    expect(edge()).toEqual(['bound', 99]);
+    // The report tells the Bundestag's vote, coalition discipline included (quick check: „SPD trägt … mit“ stood there).
+    expect(state.events.at(-1)).toMatchObject({ type: 'neutral', description: 'Die SPD will deinen Antrag, stimmt nach heutigem Stand aber mit der Koalition dagegen. Das Gespräch rückt sie näher an die Bruchkante.' });
+    const second = suggestedTalk(state.world!)!;
+    expect(second).toMatchObject({ actor: 'SPD', person: { name: 'Jana Lehmann' }, risk: undefined });
+    state = loop.assignTask(state, second.person.id, { kind: 'talk', proposal: motion.id, actor: 'SPD' });
+    expect(edge()).toEqual(['split', 103]);
+    expect(state.events.at(-1)).toMatchObject({ type: 'opportunity', description: 'Nach heutigem Stand stimmt die SPD für deinen Antrag, gegen die Koalitionsdisziplin.' });
+    expect(suggestedTalk(state.world!)).toBeNull();
   });
 
   it('the debate and the offer wait out the card cooldown like any card', () => {

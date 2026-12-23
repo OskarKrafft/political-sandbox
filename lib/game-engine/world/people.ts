@@ -9,7 +9,7 @@
  * the ramp of a rule's implementation, and the persons' own state.
  */
 
-import { withArticle } from './party-names';
+import { partyPronoun, verbFor, withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
 import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Intensity, InterviewAnswer, NarrativeFrame, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
@@ -183,6 +183,25 @@ export interface TalkPreview {
 function boundOnMotion(world: World, proposal: Proposal, actor: ActorId): boolean {
   const governing = world.meta.governingParties as string[];
   return world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.kind === 'bundestag' && !governing.includes(proposal.author) && governing.includes(actor);
+}
+
+/**
+ * What a talk did with a bound group (quick check, December 23, 2026: the report said „SPD trägt den Antrag der Grünen
+ * mit“ while the SPD, still short of its edge, voted no with its coalition): its Bundestag vote after the talk. It
+ * votes with the player, or it wants the motion and stays with its coalition for now (the talk moved it towards the
+ * edge where it breaks ranks), or it does not want it or will not work with the player at all.
+ */
+function boundTalkOutcome(world: World, proposal: Proposal, actor: ActorId): { outcome: string; tone: Assignment['tone'] } {
+  const name = world.actors[actor]?.displayName ?? actor;
+  const subject = withArticle(name, 'nominative').replace(/^./, letter => letter.toUpperCase());
+  const vote = decideStage(inComingMonth(world), withReactions(world, proposal)).votes?.byActor[actor];
+  if (vote?.vote === 'yes') return { outcome: `Nach heutigem Stand ${verbFor(name, 'stimmt', 'stimmen')} ${withArticle(name, 'nominative')} für deinen Antrag, gegen die Koalitionsdisziplin.`, tone: 'positive' };
+  const p = model(world);
+  const wish = p.legislation.policyWeight * policyGain(world, world.actors[actor], changeImpact(world, proposal.changes)) >= p.parties.disciplineStake;
+  if (wish && !refusesCooperation(world, actor, proposal.author)) {
+    return { outcome: `${subject} ${verbFor(name, 'will', 'wollen')} deinen Antrag, ${verbFor(name, 'stimmt', 'stimmen')} nach heutigem Stand aber mit der Koalition dagegen. Das Gespräch rückt ${partyPronoun(name)} näher an die Bruchkante.`, tone: 'neutral' };
+  }
+  return { outcome: `${subject} ${verbFor(name, 'bleibt', 'bleiben')} beim Nein (${vote?.reason ?? 'Koalitionsdisziplin'}).`, tone: 'negative' };
 }
 
 /** How the decider votes on the bill as it will meet it: its own judgement, or for a bound group the Bundestag's vote. */
@@ -479,7 +498,9 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     // reactions they computed per world object.
     const snapshot: World = { ...next };
     const verdict = judgeProposal(inComingMonth(snapshot), withReactions(snapshot, proposal), task.actor);
-    if (verdict?.vote === 'yes') {
+    if (boundOnMotion(snapshot, proposal, task.actor)) {
+      ({ outcome, tone } = boundTalkOutcome(snapshot, proposal, task.actor));
+    } else if (verdict?.vote === 'yes') {
       outcome = `${actorName} trägt „${proposal.title}“ mit (${verdict.reason}).`;
       tone = 'positive';
       price = 1;

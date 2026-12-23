@@ -34,6 +34,12 @@ describe('„Dein Gesetz“ on the Lage tab (concept art round 5)', () => {
     expect(word.className).toContain('text-primary');
     expect(screen.getByText(/^Nach heutigem Stand stimmt die SPD gegen den eigenen Wunsch/)).toBeDefined();
     expect(screen.queryByText('keine Mehrheit')).toBeNull();
+    // Its picture is the coalition it presses, as the builder drew it, with the SPD's edge, in place of the issue's photo.
+    expect(screen.getByRole('img', { name: 'CDU/CSU und SPD: Koalitionszwang' })).toBeDefined();
+    expect(screen.getByRole('meter', { name: 'SPD: 52 % der Bruchkante' })).toBeDefined();
+    expect(document.querySelector('section img')).toBeNull();
+    // The votes a motion lacks are a fact in its room, not a warning.
+    expect(screen.getByText(/^Es fehlen \d+ Stimmen\.$/).className).not.toContain('text-warning');
   });
 
   it('shows nothing without a bill of the player\'s own', () => {

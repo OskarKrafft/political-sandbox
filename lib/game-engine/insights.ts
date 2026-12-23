@@ -328,8 +328,8 @@ function billInsights(state: GameState): Insight[] {
   const talk = world.people && !state.campaign.pendingDilemma ? suggestedTalk(world) : null;
   const insights: Insight[] = [];
   for (const proposal of (world.proposals ?? []).filter(entry => entry.status === 'pending' && entry.author === world.meta.player)) {
-    const preview = previewProcedure(world, proposal);
-    const failed = preview.slice(proposal.record.length).find(record => !record.passed);
+    // The stages still to come: `previewProcedure` leaves out those already decided.
+    const failed = previewProcedure(world, proposal).find(record => !record.passed);
     if (!failed) continue;
     const stage = world.procedures[proposal.procedure]?.stages[failed.stage];
     const actions: InsightAction[] = [];
