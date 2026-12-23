@@ -1,6 +1,6 @@
 import type {
   CostEffect, IncidenceEffect, Institution, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect, RevenueEffect, ReviewRule, InstitutionMedia,
-  InstitutionStage, ProcedureRule, EmissionsEffect, HousingDelivery,
+  InstitutionStage, ProcedureRule, EmissionsEffect, HousingDelivery, HousingTransfer, ParticipationRight,
 } from '@/lib/types/world';
 import { AMENDMENT_OVERRIDES, DEFAULT_AMENDMENT } from './parliament';
 
@@ -27,6 +27,10 @@ interface Spec {
   emissions?: EmissionsEffect[];
   /** The rule's money builds homes (L10, T2). */
   delivery?: HousingDelivery;
+  /** Homes change owner by the rule (L10, T2). */
+  transfer?: HousingTransfer;
+  /** The rule gives people a say where they live (L10, T2). */
+  participation?: ParticipationRight;
   review?: ReviewRule[];
   /** A party statute: the party whose conference alone can change it. */
   party?: string;
@@ -76,6 +80,27 @@ const SPECS: Spec[] = [
     // Owners and the rent a bound home saves (about 65 m² at 3.80 €/m² below new lettings) are authored estimates.
     delivery: { parameter: 'bnPerYear', binding: 'bindingYears', homesPerBn: 10, owners: { public: 0.6, cooperative: 0.4 }, rentReliefEur: 250 },
     costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'investment' }],
+  },
+  {
+    id: 'public_home_trade', label: 'Ankauf und Verkauf öffentlicher Wohnungen', legalLevel: 'statute', issue: 'housing', lag: 6,
+    description: 'Bundesmittel, mit denen Kommunen und Länder Wohnungen von privaten Vermietern kaufen, und Vorgaben, wie viele sie verkaufen. Beides ändert, wem Wohnungen gehören; gebaut wird dadurch keine.',
+    parameters: { purchaseBn: p('Mittel für Ankäufe', 'Mrd. €/Jahr', 0, 0, 20), saleThousand: p('Verkäufe an Private', 'Tsd. Wohnungen/Jahr', 0, 0, 200) },
+    positions: [{ issue: 'housing', parameter: 'purchaseBn', perUnit: 0.01 }, { issue: 'housing', parameter: 'saleThousand', perUnit: -0.0008 }],
+    // A home that changes owner eases or adds to the housing problem only by its rent: next to a new bound home (public_housing) half × 60 € of 250 €.
+    problems: [{ issue: 'housing', parameter: 'purchaseBn', perUnit: -0.000086 }, { issue: 'housing', parameter: 'saleThousand', perUnit: 0.0000144 }],
+    // Berlin's companies paid about 2.46 bn € for some 14,750 homes in 2021 (Senate press release, September 17, 2021): 167,000 € each, used for both directions.
+    // Rents: public and non-profit landlords 6.3 €/m², private ones 7.2 (Zensus 2022, Rosa-Luxemburg-Stiftung, February 14, 2025), on about 65 m².
+    transfer: { purchase: 'purchaseBn', sale: 'saleThousand', homesPerBn: 6, rentReliefEur: 60 },
+    costs: [{ parameter: 'purchaseBn', bnPerUnit: 1, line: 'investment' }],
+    // Proceeds go to the Länder and their municipalities, which own nearly all public homes. No tax: marked like enforcement, so that no party counts it as a tax increase.
+    revenues: [{ parameter: 'saleThousand', bnPerUnit: 1 / 6, level: 'laender', enforcement: true }],
+  },
+  {
+    id: 'tenant_councils', label: 'Mieterräte in öffentlichen Wohnungen', legalLevel: 'statute', issue: 'housing', lag: 12,
+    description: 'Mieterinnen und Mieter von Kommunen, Ländern und Bund wählen Räte. Bei 0,5 werden sie gehört, bei 1 sitzen sie im Aufsichtsrat und entscheiden bei Modernisierung und Miethöhe mit. Berlin hat solche Räte seit 2016. Die Räte machen Organisieren leichter; Mitglied im Mieterbund wird dadurch niemand.',
+    parameters: { say: p('Mitbestimmung', 'Index 0–1', 0, 0, 1) },
+    positions: [{ issue: 'housing', parameter: 'say', perUnit: 0.06 }],
+    participation: { parameter: 'say', owners: ['public'], group: 'mieterbund' },
   },
   {
     id: 'climate_social_fund', label: 'Sozialer Klimafonds (Klimageld)', legalLevel: 'statute', issue: 'climate_energy', lag: 6,
@@ -698,6 +723,8 @@ export function scenarioInstitutions(): Institution[] {
       parameterDefinitions: spec.parameters, implementationLag: spec.lag,
       positionEffects: spec.positions ?? [], problemEffects: spec.problems ?? [], costs: spec.costs ?? [], revenues: spec.revenues ?? [],
       incidence: spec.incidence ?? [], review: spec.review ?? [],
+      ...(spec.transfer ? { transfer: { ...spec.transfer } } : {}),
+      ...(spec.participation ? { participation: structuredClone(spec.participation) } : {}),
       ...(spec.delivery ? { delivery: structuredClone(spec.delivery) } : {}),
       ...(spec.emissions ? { emissions: spec.emissions.map(effect => ({ ...effect })) } : {}),
       history: [], provenance: 'scenario',

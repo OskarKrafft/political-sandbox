@@ -257,3 +257,37 @@ describe('a law that builds homes (L10, T2)', () => {
     expect(line.detail).toContain('Neue bezahlbare Wohnungen: 17.000 im Bau');
   });
 });
+
+describe('a law that shifts who controls homes (L10, T2)', () => {
+  const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
+  const ready = stepWorld(enactChanges(governmentState(2, 4).world!, [set('budget_law', 'enactedForYear', 2060)], { id: 'budget', title: 'Haushalt' }).world);
+  const lines = (...changes: WorldChange[]) => lawEffectLines(projectedEffects(ready, changes)!);
+
+  it('names the homes that change owner and the tenants who get a say, as neither gain nor loss', () => {
+    const [bought, sold] = [lines(set('public_home_trade', 'purchaseBn', 5)), lines(set('public_home_trade', 'saleThousand', 100))];
+    expect(bought.find(line => line.kind === 'control')).toMatchObject({ label: 'Öffentliche Wohnungen', text: '30.000 mehr im Jahr', tone: 'neutral' });
+    expect(sold.find(line => line.kind === 'control')).toMatchObject({ text: '100.000 weniger im Jahr', tone: 'neutral' });
+    // The proceeds go to the Länder and their municipalities.
+    expect(sold.find(line => line.kind === 'budget')).toMatchObject({ label: 'Länderhaushalte', text: 'bringt 17 Mrd. € im Jahr' });
+    expect(lines(set('tenant_councils', 'say', 1)).map(line => [line.label, line.text, line.tone])).toEqual([
+      ['Wohnungen mit Mieterrat', '2,7 Mio. mehr', 'neutral'],
+      ['Deutscher Mieterbund', expect.stringMatching(/^\d+\.000 Eintritte mehr im Jahr$/), 'neutral'],
+    ]);
+  });
+
+  it('says month by month how far the councils already help, until the law works in full (multi-round)', () => {
+    const changes = [set('tenant_councils', 'say', 1)];
+    let world = enactChanges(ready, changes, { id: 'say', title: 'Mieterräte' }).world;
+    const sourceLogId = world.institutions.tenant_councils.history.at(-1)!.sourceLogId;
+    const bill = { id: 'bill:say', title: 'Mieterräte', author: world.meta.player, changes, status: 'enacted', record: [{ round: world.meta.round }], createdRound: world.meta.round, sourceLogId } as unknown as Proposal;
+    let share = 0;
+    for (let month = 1; month <= 11; month++) {
+      world = stepWorld(world);
+      const line = lawEffectLines(lawEffects(world, bill)!).find(entry => entry.label === 'Deutscher Mieterbund')!;
+      expect(line.share).toBeGreaterThan(share);
+      expect(line.share).toBeLessThan(1);
+      share = line.share!;
+    }
+    expect(lawEffectLines(lawEffects(stepWorld(world), bill)!).every(line => line.now === undefined)).toBe(true);
+  });
+});

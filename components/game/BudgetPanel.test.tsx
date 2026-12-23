@@ -62,6 +62,19 @@ describe('the budget panel', () => {
     expect(screen.getByRole('region', { name: 'Mietwohnungen in Deutschland' })).toHaveTextContent('Aus neuen Mitteln: 12.500 fertig, davon 8.300 bezogen; 70.800 im Bau.');
   });
 
+  it('shows which homes changed owner, and how many tenants have a council and an association (L10, T2)', () => {
+    const law = (institution: string, parameter: string, value: number) => ({ kind: 'set_parameter' as const, institution, parameter, value });
+    const ready = stepWorld(enactChanges(governmentState(5).world!, [law('budget_law', 'enactedForYear', 2028)], { id: 'budget', title: 'Haushalt' }).world);
+    const { unmount } = renderWithI18n(<BudgetPanel world={ready} />);
+    expect(screen.getByRole('region', { name: 'Mietwohnungen in Deutschland' })).not.toHaveTextContent(/Eigentümer gewechselt|Mieterräte/);
+    unmount();
+    const changed = enactChanges(ready, [law('public_home_trade', 'purchaseBn', 6), law('tenant_councils', 'say', 1)], { id: 'homes', title: 'Wohnen' }).world;
+    renderWithI18n(<BudgetPanel world={months(changed, 18)} />);
+    const region = screen.getByRole('region', { name: 'Mietwohnungen in Deutschland' });
+    expect(region).toHaveTextContent(/Eigentümer gewechselt: 4\d\.\d00 von der öffentlichen Hand gekauft, 0 von ihr verkauft\./);
+    expect(region).toHaveTextContent(/Mieterräte gibt es in 2,7\d Mio\. Wohnungen\. Im Mieterbund sind 1\.2[5-9]\d\.\d00 Haushalte, beim Start waren es 1\.250\.000\./);
+  });
+
   it('shows the ECB\'s policy, its mandate and doubts about its independence', () => {
     const world = governmentState(4).world!;
     const { unmount } = renderWithI18n(<BudgetPanel world={world} />);

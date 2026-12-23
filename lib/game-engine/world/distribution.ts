@@ -13,7 +13,7 @@ import { model } from './settings';
 import { revenueAmount, type AssumptionReader, worldAssumptions } from './fiscal';
 import { ruleGain } from './power';
 import { campaignPower, type CampaignPower } from './organisations';
-import { boundRents } from './housing';
+import { rentsSaved } from './housing';
 
 const DEFAULT_HOUSEHOLDS_MILLION = 41.3;
 
@@ -59,8 +59,8 @@ export function channelAmounts(world: World, values: (institution: Institution) 
     add('wages', -points * p.employeeEurPerPoint / 12);
     add('business', -points * p.employerEurPerPoint / 12);
   }
-  // Households in the bound homes built since the start pay less rent. The same whatever `values` say: a preview promises no homes that are not built.
-  add('rent', perHouseholdMonth(world, boundRents(world)));
+  // Households in the bound homes built since the start, and in homes the public bought, pay less rent. The same whatever `values` say: a preview promises no homes that are not built.
+  add('rent', perHouseholdMonth(world, rentsSaved(world)));
   for (const institution of Object.values(world.institutions)) {
     const current = values(institution);
     for (const cost of institution.costs) {
