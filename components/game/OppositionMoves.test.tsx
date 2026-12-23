@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import type { GameState } from '@/lib/types/game-state';
 import { createInitialState } from '@/lib/game-engine/GameState';
@@ -108,11 +108,28 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).not.toHaveTextContent('Andere Mehrheit: keine');
   });
 
-  it('puts the advisers\' forecast on the moves before they are played (December 7)', async () => {
-    renderWithI18n(<OppositionMoves state={opposition()} onPlay={vi.fn()} />);
+  it('puts the advisers\' forecast on the moves before they are played (December 7), and after a move on the gauges (December 23)', async () => {
+    const base = opposition();
+    // Plain render: the i18n wrapper's rerender would mount the panel anew and lose the forecast it holds.
+    const { rerender } = render(<OppositionMoves state={base} onPlay={vi.fn()} />);
     expect((await screen.findAllByText(/^Gewinn und Preis für \d+ Monate/, {}, { timeout: 15_000 })).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).toHaveTextContent(/Druck auf die Koalition \+/);
-  }, 20_000);
+    expect(screen.queryByTestId('gauge-push')).not.toBeInTheDocument();
+    // Jonas's quick check: „ob die SPD daran wirklich zerschellt oder nur kurz murrt“. After the wedge the gauges show
+    // how far it pushes the SPD and the coalition by the same forecast; the chips keep only the rest.
+    const played = new GameLoop().resolveAction(base, findCard('opposition-wedge', base.world)!);
+    rerender(<OppositionMoves state={played} onPlay={vi.fn()} />);
+    const chain = screen.getByRole('list', { name: 'Der Weg zum Koalitionsbruch' });
+    expect(chain).toHaveTextContent('Dein Zug: etwa ein Fünftel des Wegs bis zur Schwelle (−1,7 in 6 Monaten, Prognose).');
+    expect(chain).toHaveTextContent('Dein Zug: etwa ein Zehntel des Wegs bis zur Schwelle (−2,3 in 6 Monaten, Prognose).');
+    expect(within(chain).getAllByTestId('gauge-push')).toHaveLength(2);
+    // Ten pips for the way to each line: a fifth lights two, a tenth one.
+    expect(within(chain).getAllByTestId('gauge-way').map(pips => pips.dataset.lit)).toEqual(['2', '1']);
+    const after = screen.getByRole('list', { name: 'Was dein Zug auslöst' }).parentElement!;
+    expect(after).toHaveTextContent('Parteibasis +0,5');
+    expect(after).not.toHaveTextContent('Druck auf die Koalition +');
+    expect(after).not.toHaveTextContent('Unmut der SPD');
+  }, 30_000);
 
   it('is not there for a government', () => {
     const { container } = renderWithI18n(<OppositionMoves state={governmentState(4, 4)} onPlay={vi.fn()} />);

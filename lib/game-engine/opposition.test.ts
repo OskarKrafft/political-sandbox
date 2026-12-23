@@ -8,7 +8,7 @@ import { dilemmaFor } from '../game-data/campaign-events';
 import { coalitionPair } from './world/formation';
 import { stepWorld, checkInvariants } from './world/engine';
 import { cockpitKpis, goodChange, monthVerdict } from './cockpit';
-import { behindFirewall, breakChain, findFirewallWedge, findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './opposition';
+import { behindFirewall, breakChain, findFirewallWedge, findWedge, governmentCrisis, pressedCoalition, pushTenths, pushWords, sorestIssue } from './opposition';
 import { allianceDilemma, firewallDilemma, governmentCrisisDilemma, wedgeDilemma } from '../game-data/opposition-events';
 import { alternativeFor, alternativeWords, courtingPull, exitFearWords, exitLine } from './world/coalition-mood';
 import { actionMenu } from './action-availability';
@@ -809,4 +809,39 @@ describe('the government answers the opposition\'s moves (December 7: every move
     const world = governmentState(4, 4).world!;
     expect(Object.keys(world.actors).flatMap(party => responseOptions(world, world.meta.round + 1, party))).toEqual([]);
   });
+});
+
+describe('a move\'s push on the coalition\'s gauges (Jonas\'s quick check, December 23, 2026)', () => {
+  it('says the share of the way to the line in words, in tenths as the pips light them, the forecast\'s number behind it', () => {
+    expect(pushWords(55, -1.74, 45)).toBe('Dein Zug: etwa ein Fünftel des Wegs bis zur Schwelle (−1,7 in 6 Monaten, Prognose).');
+    expect(pushTenths(55, -1.74, 45)).toBe(2);
+    expect(pushWords(56.4, -1.7, 45)).toBe('Dein Zug: etwa ein Zehntel des Wegs bis zur Schwelle (−1,7 in 6 Monaten, Prognose).');
+    expect(pushWords(55, -5, 45)).toBe('Dein Zug: etwa die Hälfte des Wegs bis zur Schwelle (−5 in 6 Monaten, Prognose).');
+    expect(pushWords(60, -2.31, 18.5)).toBe('Dein Zug: etwa ein Zehntel des Wegs bis zur Schwelle (−2,3 in 6 Monaten, Prognose).');
+    expect(pushWords(60, -1.5, 18.5)).toBe('Dein Zug: ein kleines Stück des Wegs bis zur Schwelle (−1,5 in 6 Monaten, Prognose).');
+    expect(pushTenths(60, -1.5, 18.5)).toBe(0);
+    expect(pushWords(50, -4.8, 45)).toBe('Dein Zug: fast den ganzen Weg bis zur Schwelle (−4,8 in 6 Monaten, Prognose).');
+    expect(pushTenths(50, -4.8, 45)).toBe(9);
+    expect(pushWords(48, -4, 45)).toBe('Dein Zug: unter die Schwelle (−4 in 6 Monaten, Prognose).');
+    expect(pushTenths(48, -4, 45)).toBe(10);
+    expect(pushWords(40, -1.2, 45)).toBe('Dein Zug: noch tiefer unter der Schwelle (−1,2 in 6 Monaten, Prognose).');
+    expect(pushTenths(40, -1.2, 45)).toBeNull();
+    expect(pushWords(55, 0.8, 45)).toBe('Dein Zug: weg von der Schwelle (+0,8 in 6 Monaten, Prognose).');
+    expect(pushWords(55, -0.2, 45)).toBe('Dein Zug: kaum Bewegung (−0,2 in 6 Monaten, Prognose).');
+    expect(pushWords(55, 0, 45)).toBe('Dein Zug: keine messbare Bewegung (Prognose für 6 Monate).');
+    // In the last months nobody leaves: the number alone, no way to light.
+    expect(pushWords(30, -2.3, null)).toBe('Dein Zug: −2,3 in 6 Monaten, Prognose.');
+    expect(pushTenths(30, -2.3, null)).toBeNull();
+  });
+
+  it('reads the advisers\' forecast of the moves: a wedge presses the SPD more than an offer, both as numbers on the recommendation', () => {
+    const state = new GameLoop().formOpposition(openingState(createInitialState(), 'GRUNE', 42));
+    const advice = recommendations({ ...state, campaign: { ...state.campaign, pendingDilemma: null } }, 10);
+    const unrest = (id: string) => advice.find(entry => entry.id === id)?.effects?.find(item => item.metric === 'opposition.unrest.SPD')?.delta ?? 0;
+    expect(unrest('opposition-wedge')).toBeGreaterThan(unrest('opposition-offer'));
+    expect(unrest('opposition-offer')).toBeGreaterThan(0);
+    // The chips are the same forecast in words.
+    const wedge = advice.find(entry => entry.id === 'opposition-wedge')!;
+    expect(wedge.forecast).toEqual(formatForecast(wedge.effects!));
+  }, 60_000);
 });

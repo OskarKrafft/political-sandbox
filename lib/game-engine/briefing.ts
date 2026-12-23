@@ -716,6 +716,9 @@ export interface Recommendation {
   risk?: string;
   /** Adviser forecast for six months (cards only; drafts are previewed in the workshop). */
   forecast: string[];
+  /** The same forecast as numbers, by metric (against doing nothing), where one was made: a screen can draw it
+   *  (December 23: an opposition move's push on the coalition's gauges). */
+  effects?: ForecastItem[];
   card?: ActionCard;
   draft?: BillDraft;
   deck?: ActionDeckId;
@@ -855,6 +858,7 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
     forecast.forEach((candidate, index) => {
       const items: ForecastItem[] = forecasts[index];
       candidate.forecast = formatForecast(items);
+      candidate.effects = items;
       const value = items.reduce((sum, item) => sum + (weights[item.metric] ?? 0) * item.delta, 0);
       candidate.score += value;
       if (value > 0.3) candidate.reasons.push('hilft laut Prognose');

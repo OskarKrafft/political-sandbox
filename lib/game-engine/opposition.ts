@@ -34,6 +34,8 @@ import { issueIds, wingsOf } from './world/model';
 import { calendarMonth, calendarYear } from './world/fiscal';
 import { parameterChangeText } from './world/changes';
 import { alternativeFor, exitLine, type Alternative, type ExitLine } from './world/coalition-mood';
+import { FORECAST_ROUNDS } from './world/forecast';
+import { deNumber } from './world/math';
 
 /** Months between two wedge situations. */
 export const WEDGE_COOLDOWN = 6;
@@ -407,4 +409,38 @@ export function breakChain(world: World): BreakChain | null {
     monthsLeft, closed: monthsLeft !== null && monthsLeft <= p.exitHorizon, exitHorizon: p.exitHorizon, pressing, nearest,
     alternative: refusesCooperation(world, pressed.junior, world.meta.player) ? null : alternativeFor(world, pressed.junior, world.meta.player, pressed.chancellor),
   };
+}
+
+/**
+ * The way from a gauge's value down to its line in tenths, as far as a push gets: 0 for less than a twentieth, 10 only
+ * where it crosses the line (9 at most short of it); null where no line applies (a gain, already below, no line).
+ */
+export function pushTenths(value: number, delta: number, line: number | null): number | null {
+  if (line === null || delta >= 0 || value <= line) return null;
+  const share = -delta / (value - line);
+  return share >= 1 ? 10 : Math.min(9, Math.round(share * 10));
+}
+
+/** Tenths of the way, as a player says them. */
+const TENTHS = ['ein kleines Stück des Wegs', 'etwa ein Zehntel des Wegs', 'etwa ein Fünftel des Wegs', 'knapp ein Drittel des Wegs', 'etwa zwei Fünftel des Wegs', 'etwa die Hälfte des Wegs', 'etwa drei Fünftel des Wegs', 'gut zwei Drittel des Wegs', 'etwa vier Fünftel des Wegs', 'fast den ganzen Weg'];
+
+/**
+ * How far a move pushes a gauge of the break chain, by the advisers' forecast
+ * against doing nothing (Jonas's quick check, December 23, 2026: „ob die SPD
+ * daran wirklich zerschellt oder nur kurz murrt“): the share of the way to the
+ * line in words (in tenths, as the gauge's pips light them), the number behind
+ * it. `delta` is the change of the gauge's value (the forecast's `opposition.*`
+ * items are inverted: pass −delta); `line` null where the line does not apply
+ * (no exit in the last months). A projection: it sets nothing.
+ */
+export function pushWords(value: number, delta: number, line: number | null): string {
+  if (Math.abs(delta) < 0.05) return `Dein Zug: keine messbare Bewegung (Prognose für ${FORECAST_ROUNDS} Monate).`;
+  const amount = `${delta < 0 ? '−' : '+'}${deNumber(Math.abs(delta), 1)} in ${FORECAST_ROUNDS} Monaten, Prognose`;
+  if (Math.abs(delta) < 0.3) return `Dein Zug: kaum Bewegung (${amount}).`;
+  if (line === null) return `Dein Zug: ${amount}.`;
+  if (delta > 0) return `Dein Zug: weg von der Schwelle (${amount}).`;
+  if (value <= line) return `Dein Zug: noch tiefer unter der Schwelle (${amount}).`;
+  const tenths = pushTenths(value, delta, line)!;
+  if (tenths === 10) return `Dein Zug: unter die Schwelle (${amount}).`;
+  return `Dein Zug: ${TENTHS[tenths]} bis zur Schwelle (${amount}).`;
 }
