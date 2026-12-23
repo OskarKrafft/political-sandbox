@@ -1,0 +1,41 @@
+/**
+ * The messages between the screen's thread and the engine worker (UI layer).
+ * Kept apart from the worker's client, which names the worker's file, so that
+ * the worker's own code does not reference itself.
+ */
+import type { CoalitionAgreement, GameState } from '../types/game-state';
+import type { WorldChange } from '../types/world';
+import type { Recommendation } from '../game-engine/briefing';
+import type { adviserMoves, DelegationPolicy } from '../game-engine/delegation';
+import type { IdeaStart } from '../game-engine/idea-start';
+import type { BargainSearch } from '../game-engine/bargains';
+
+type Moves = ReturnType<typeof adviserMoves>;
+
+export type EngineRequest =
+  | { id: number; kind: 'recommendations'; state: GameState; limit: number }
+  | { id: number; kind: 'moves'; state: GameState; policy: DelegationPolicy }
+  /** An example's start on a fresh government, and the default deal it was negotiated with. */
+  | { id: number; kind: 'example'; seed: number; text: string; changes: WorldChange[] };
+
+export type EngineResponse =
+  | { id: number; ok: true; kind: 'recommendations'; value: Recommendation[] }
+  | { id: number; ok: true; kind: 'moves'; value: Moves }
+  | { id: number; ok: true; kind: 'example'; value: PreparedExample }
+  | { id: number; ok: false; error: string };
+
+/**
+ * An example's start as the worker prepared it: the run, the default deal it
+ * was negotiated with, and the bargain searches the builder's offers run on
+ * its world (so the screen's thread need not run them again).
+ */
+export interface PreparedExample {
+  start: IdeaStart;
+  deal: CoalitionAgreement;
+  searches: [string, BargainSearch][];
+}
+
+/** What the worker posts once its code has loaded, before any answer. */
+export const ENGINE_READY = 'engine-ready';
+
+export type UnsentEngineRequest = EngineRequest extends infer R ? (R extends EngineRequest ? Omit<R, 'id'> : never) : never;

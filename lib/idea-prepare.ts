@@ -1,0 +1,93 @@
+/**
+ * The start page's example, prepared off the screen's thread while the
+ * visitor reads (December 23, 2026; UI layer). „Hol sie dir“ used to build a
+ * government and play the idea's first routes on the screen's thread: about
+ * three seconds of a frozen phone before the builder. The engine worker now
+ * does it ahead with the very same functions (`exampleStart`), and the tap
+ * takes its answer. Without a worker the screen's thread works out only the
+ * default deal in idle time, as before, and the tap computes the rest.
+ *
+ * A cache, not game state: a prepared start is what the tap would compute
+ * (the same seed, the same code), and it is taken once.
+ */
+import type { WorldChange } from './types/world';
+import type { IdeaStart } from './game-engine/idea-start';
+import { adoptQuickGovernmentDeal, prepareQuickGovernment } from './game-engine/quick-start';
+import { adoptBargainSearches } from './game-engine/bargains';
+import { askEngine, engineWorkerAvailable, engineWorkerReady } from './engine-worker';
+import { chooseSeed } from './store/gameStore';
+
+/** Longest wait for a start the worker is computing; then the screen's thread computes it after all. */
+const WAIT_MS = 5_000;
+
+type Example = { key: string; text: string; changes: WorldChange[] };
+type Prepared = { key: string; promise: Promise<IdeaStart | null>; settled: boolean; value: IdeaStart | null };
+
+const keyOf = (text: string, changes: WorldChange[]) => `${text.trim()}|${JSON.stringify(changes)}`;
+
+/** The latest example sent to the worker, in flight or done. */
+let current: Prepared | null = null;
+/** The example to prepare once the current one is done (the visitor turned to another while it ran). */
+let waiting: Example | null = null;
+
+function send(example: Example): void {
+  const entry: Prepared = { key: example.key, promise: Promise.resolve(null), settled: false, value: null };
+  current = entry;
+  entry.promise = askEngine({ kind: 'example', seed: chooseSeed(), text: example.text.trim(), changes: example.changes })
+    .then(answer => {
+      if (!answer?.ok || answer.kind !== 'example') return null;
+      const { start, deal, searches } = answer.value;
+      adoptQuickGovernmentDeal(deal);
+      // The builder's offers on the copied world: the worker's searches are its own (the same world).
+      if (start.kind === 'run') adoptBargainSearches(start.run.state.world!, searches);
+      return start;
+    })
+    .catch(() => null)
+    .then(value => {
+      entry.settled = true;
+      entry.value = value;
+      // A worker that failed: the deal is worked out here instead, as without a worker.
+      if (!value && !engineWorkerAvailable()) prepareQuickGovernment();
+      const next = waiting;
+      waiting = null;
+      if (next && current === entry) send(next);
+      return value;
+    });
+}
+
+/**
+ * Prepares an example's start in the engine worker, for a screen with time to
+ * spare. One at a time: an example asked while another runs waits for it, and
+ * a later one replaces it.
+ */
+export function prepareExample(text: string, changes: WorldChange[]): void {
+  const key = keyOf(text, changes);
+  if (current?.key === key) { waiting = null; return; }
+  if (!engineWorkerAvailable()) { prepareQuickGovernment(); return; }
+  if (current && !current.settled) { waiting = { key, text, changes }; return; }
+  send({ key, text, changes });
+}
+
+/**
+ * The prepared start of this example, or null: none was prepared, the worker
+ * is still loading (this thread is sooner then), or it failed. A start the
+ * worker is computing is waited for. Each start is taken once.
+ */
+export async function takePreparedExample(text: string, changes: WorldChange[]): Promise<IdeaStart | null> {
+  const entry = current;
+  if (!entry || entry.key !== keyOf(text, changes)) return null;
+  if (!entry.settled && !engineWorkerReady()) return null;
+  current = null;
+  if (entry.settled) return entry.value;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), WAIT_MS); });
+  const value = await Promise.race([entry.promise, late]);
+  clearTimeout(timer);
+  return value;
+}
+
+/** Forgets what was prepared (tests). */
+export function resetPreparedExamples(): void {
+  current = null;
+  waiting = null;
+}
