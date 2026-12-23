@@ -1,5 +1,12 @@
 # Changelog
 
+## Der erste Baukasten kommt fertig aus dem Engine-Worker (23. Dez. 2026)
+
+- **Warum:** Profiliert nach PR 114 auf einem Handy-Profil (vierfach gebremste CPU): „Hol sie dir“ öffnete den Baukasten nach 1,0 s, davon ein Block von 625 ms. Darin 325 ms für die Angebote (Preisliste und Angebote der Verbände, auf dem Bildschirm-Thread neu gerechnet, obwohl der Worker sie gerade gerechnet hatte) und 160 ms für die Bewertungen des ersten Bildes; das Paket, das trägt, suchte der Baukasten danach noch Sekunden in kleinen Stücken („Deine Büroleiterin sucht ein Paket …“).
+- **Gebaut:** `prepareBuilder(run, { carrier })` (`lib/game-engine/majority.ts`) rechnet für einen frischen Lauf, was der Baukasten vor seinem ersten Bild beurteilt, mit denselben Aufrufen in derselben Reihenfolge: die Angebote, die bloße Idee, jeden einzelnen Hebel, außerhalb der Tagesaufgabe die Suche nach dem Paket, das trägt, und die Abhilfe an der Station. `adoptBuilderAhead`/`builderAhead` halten das pro Welt (ein Zwischenspeicher, kein Spielzustand); `offersFor` und `boardMemo` lesen ihn, nie dort, wo der Lauf Lesarten des Game Masters kennt. Die Antworten des Workers für Beispiel und Tagesaufgabe bringen ihn mit (`builder`), die Startseite übernimmt ihn mit dem Lauf. Der Baukasten nimmt ein bekanntes Paket, statt zu suchen.
+- **Ergebnis:** Handy-Check: „Hol sie dir“ → Baukasten 1,0 → 0,62 s (Block 625 → 291 ms), Tagesaufgabe 0,9 → 0,45 s (Block 0,5 → 0,32 s); bei der Rente steht „Was hilft: das Paket deiner Büroleiterin · 75 Punkte“ ab dem ersten Bild, ohne Suche. Tests: die Kopie auf der kopierten Welt beurteilt im ersten Bild kein Paket neu und gleicht einer frischen Welt; nur für dieselbe Idee und ohne Lesarten; der Worker bringt Angebote, Bewertungen und Paket mit, die Tagesaufgabe kein Paket. Verwandte Tests 895/895, E2E 10/10.
+- **Entschieden (Lead):** Neues Feld `builder` in den Antworten des Engine-Workers für Beispiel und Tagesaufgabe (UI-Schicht, kein Spielzustand, keine Speicheränderung). `offersFor` und `boardMemo` lesen einen Zwischenspeicher pro Welt; ohne ihn rechnen sie wie bisher.
+
 ## Das Team zum Anfassen (23. Dez. 2026)
 
 - **Warum:** Oskars Richtung („kreativere und interaktivere darstellungen … mit effekten“), nach Startseite, Lage, Monatsbilanz und Vorhaben. Die Ämter waren eine Liste von Kacheln; auf dem Handy fast 3.000 Pixel lang, und wer jemanden antippte, landete weit unter dem Team. Umbesetzen hieß, in einem Dialog aus einer Liste zu wählen, ohne die anderen zu sehen.

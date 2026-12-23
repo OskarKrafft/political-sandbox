@@ -14,7 +14,7 @@
 import type { WorldChange } from './types/world';
 import type { IdeaStart } from './game-engine/idea-start';
 import type { IdeaRun } from './game-engine/idea';
-import type { Board } from './game-engine/majority';
+import { adoptBuilderAhead, type Board } from './game-engine/majority';
 import { adoptQuickGovernmentDeal, prepareQuickGovernment } from './game-engine/quick-start';
 import { adoptBargainSearches } from './game-engine/bargains';
 import { askEngine, engineWorkerAvailable, engineWorkerReady } from './engine-worker';
@@ -39,10 +39,13 @@ function send(example: Example): void {
   entry.promise = askEngine({ kind: 'example', seed: chooseSeed(), text: example.text.trim(), changes: example.changes })
     .then(answer => {
       if (!answer?.ok || answer.kind !== 'example') return null;
-      const { start, deal, searches } = answer.value;
+      const { start, deal, searches, builder } = answer.value;
       adoptQuickGovernmentDeal(deal);
-      // The builder's offers on the copied world: the worker's searches are its own (the same world).
-      if (start.kind === 'run') adoptBargainSearches(start.run.state.world!, searches);
+      // The builder's offers, boards and search on the copied world: the worker's are its own (the same world).
+      if (start.kind === 'run') {
+        adoptBargainSearches(start.run.state.world!, searches);
+        if (builder) adoptBuilderAhead(start.run.state.world!, builder);
+      }
       return start;
     })
     .catch(() => null)
@@ -108,9 +111,10 @@ export function prepareDaily(number: number): void {
     .then(() => askEngine({ kind: 'daily', number }))
     .then(answer => {
       if (!answer?.ok || answer.kind !== 'daily') return null;
-      const { run, deal, searches } = answer.value;
+      const { run, deal, searches, builder } = answer.value;
       adoptQuickGovernmentDeal(deal);
       adoptBargainSearches(run.state.world!, searches);
+      if (builder) adoptBuilderAhead(run.state.world!, builder);
       return run;
     })
     .catch(() => null)

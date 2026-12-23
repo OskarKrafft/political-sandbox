@@ -119,10 +119,12 @@ describe('the start page\'s example, prepared off the screen\'s thread (December
     if (!answer.ok || answer.kind !== 'example' || answer.value.start.kind !== 'run') throw new Error('no prepared run');
     await useIdeaStore.getState().submitIdea(idea.text, idea.changes);
     expect(useIdeaStore.getState().run).toBe(answer.value.start.run);
-    // The builder's offers search nothing: the worker's search stands for its world.
+    // The builder's offers search nothing: the worker's search stands for its world, and so do its offers and boards.
     const { findBargains } = await import('./game-engine/bargains');
     const run = answer.value.start.run;
     expect(answer.value.searches.map(([, search]) => search)).toContain(findBargains(run.state.world!, run.changes, { limit: 3 }));
+    const { offersFor } = await import('./game-engine/majority');
+    expect(offersFor(run.state.world!, run.changes)).toBe(answer.value.builder!.offers);
     expect(useIdeaStore.getState()).toMatchObject({ phase: 'routes', busy: null, reading: answer.value.start.reading });
     // Another example is built on this thread, as before.
     await useIdeaStore.getState().submitIdea(coal.text, coal.changes);
@@ -180,6 +182,8 @@ describe('the day\'s challenge, prepared after the example (December 23, 2026)',
     const { findBargains } = await import('./game-engine/bargains');
     const run = answer.value.run;
     expect(answer.value.searches.map(([, search]) => search)).toContain(findBargains(run.state.world!, run.changes, { limit: 3 }));
+    const { offersFor } = await import('./game-engine/majority');
+    expect(offersFor(run.state.world!, run.changes)).toBe(answer.value.builder!.offers);
     // Tomorrow's, or the same day again, is built on this thread.
     useIdeaStore.getState().startDaily(dailyChallenge(7));
     expect(useIdeaStore.getState().run).not.toBe(answer.value.run);
