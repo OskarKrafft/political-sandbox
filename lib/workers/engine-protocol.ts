@@ -10,6 +10,7 @@ import type { adviserMoves, DelegationPolicy } from '../game-engine/delegation';
 import type { IdeaStart } from '../game-engine/idea-start';
 import type { IdeaRun } from '../game-engine/idea';
 import type { BargainSearch } from '../game-engine/bargains';
+import type { Board } from '../game-engine/majority';
 
 type Moves = ReturnType<typeof adviserMoves>;
 
@@ -19,13 +20,16 @@ export type EngineRequest =
   /** An example's start on a fresh government, and the default deal it was negotiated with. */
   | { id: number; kind: 'example'; seed: number; text: string; changes: WorldChange[] }
   /** The day's challenge by its number (`dailyStart`), with the default deal and the searches behind its offers. */
-  | { id: number; kind: 'daily'; number: number };
+  | { id: number; kind: 'daily'; number: number }
+  /** The best package of the day's challenge (`bestBoardSteps`), searched in slices: a request after it is not held up. */
+  | { id: number; kind: 'dailyBest'; number: number };
 
 export type EngineResponse =
   | { id: number; ok: true; kind: 'recommendations'; value: Recommendation[] }
   | { id: number; ok: true; kind: 'moves'; value: Moves }
   | { id: number; ok: true; kind: 'example'; value: PreparedExample }
   | { id: number; ok: true; kind: 'daily'; value: PreparedDaily }
+  | { id: number; ok: true; kind: 'dailyBest'; value: Board | null }
   | { id: number; ok: false; error: string };
 
 /**

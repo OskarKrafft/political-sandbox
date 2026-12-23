@@ -1,6 +1,7 @@
 /**
  * The start page's example and the day's challenge, prepared off the screen's
- * thread while the visitor reads (December 23, 2026; UI layer). „Hol sie dir“ used to build a
+ * thread while the visitor reads, and the day's best package, searched there
+ * while the player builds (December 23, 2026; UI layer). „Hol sie dir“ used to build a
  * government and play the idea's first routes on the screen's thread: about
  * three seconds of a frozen phone before the builder. The engine worker now
  * does it ahead with the very same functions (`exampleStart`), and the tap
@@ -13,6 +14,7 @@
 import type { WorldChange } from './types/world';
 import type { IdeaStart } from './game-engine/idea-start';
 import type { IdeaRun } from './game-engine/idea';
+import type { Board } from './game-engine/majority';
 import { adoptQuickGovernmentDeal, prepareQuickGovernment } from './game-engine/quick-start';
 import { adoptBargainSearches } from './game-engine/bargains';
 import { askEngine, engineWorkerAvailable, engineWorkerReady } from './engine-worker';
@@ -127,9 +129,38 @@ export function takePreparedDaily(number: number): IdeaRun | null {
   return entry.value;
 }
 
+/** The search for the day's best package in the engine worker, by the day's number. */
+let best: { number: number; promise: Promise<Board | null> } | null = null;
+
+/**
+ * Has the engine worker search the day's best package while the player builds
+ * (December 23, 2026: on five of eighteen days the search takes seconds on a
+ * phone, and „Einbringen“ finished it on the screen's thread, a frozen phone).
+ * Only the day's first package compares with it, and only on the result card,
+ * so nothing waits for it. False where no worker runs: the builder searches
+ * in slices then, as before.
+ */
+export function searchDailyBest(number: number): boolean {
+  if (best?.number === number) return true;
+  if (!engineWorkerAvailable()) return false;
+  best = {
+    number,
+    promise: askEngine({ kind: 'dailyBest', number })
+      .then(answer => (answer?.ok && answer.kind === 'dailyBest' ? answer.value : null))
+      .catch(() => null),
+  };
+  return true;
+}
+
+/** The day's best package as the worker finds it (null: none carries, or the worker failed); null if it was never asked. */
+export function dailyBest(number: number): Promise<Board | null> | null {
+  return best?.number === number ? best.promise : null;
+}
+
 /** Forgets what was prepared (tests). */
 export function resetPreparedExamples(): void {
   current = null;
   waiting = null;
   daily = null;
+  best = null;
 }

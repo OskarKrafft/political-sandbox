@@ -10,12 +10,23 @@ import { IDEA_EXAMPLES } from '@/lib/game-data/idea-examples';
 import { DAILY_IDEAS } from '@/lib/game-data/daily-challenges';
 import { MajorityBuilder } from './MajorityBuilder';
 
+// Whether an engine worker takes the day's search (jsdom has none): the builder asks, the test answers.
+const prepare = vi.hoisted(() => ({ worker: false, asked: [] as number[] }));
+vi.mock('@/lib/idea-prepare', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/idea-prepare')>();
+  return { ...actual, searchDailyBest: (number: number) => { prepare.asked.push(number); return prepare.worker || actual.searchDailyBest(number); } };
+});
+
 const EMPTY = { open: true, phase: 'routes' as const, run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null };
 
 // Persona run, December 22, 2026: "Einbringen" searched every package first, some three seconds of boards for the
 // wealth tax, and the phone froze. Only the daily's result uses the best package.
 describe('the best package behind the builder', () => {
-  beforeEach(() => useIdeaStore.setState(EMPTY));
+  beforeEach(() => {
+    useIdeaStore.setState(EMPTY);
+    prepare.worker = false;
+    prepare.asked = [];
+  });
 
   it('is searched for the daily in slices while the player builds, and kept with the plan', async () => {
     useIdeaStore.getState().startDaily(dailyChallenge(1));
@@ -28,6 +39,20 @@ describe('the best package behind the builder', () => {
     await new Promise(resolve => setTimeout(resolve, 30));
     fireEvent.click(screen.getByRole('button', { name: 'Trotzdem einbringen' }));
     expect(useIdeaStore.getState().plan?.best).toEqual({ score: best.score.total, share: best.share, offers: best.offers, chance: best.chance, talks: best.talks });
+    // It asked for the engine worker first: none runs here.
+    expect(prepare.asked).toEqual([1]);
+  });
+
+  it('is left to the engine worker where one runs: "Einbringen" finishes no search on this thread (December 23, 2026)', async () => {
+    prepare.worker = true;
+    useIdeaStore.getState().startDaily(dailyChallenge(1));
+    const run = useIdeaStore.getState().run!;
+    renderWithI18n(<MajorityBuilder run={run} />);
+    await new Promise(resolve => setTimeout(resolve, 30));
+    fireEvent.click(screen.getByRole('button', { name: 'Trotzdem einbringen' }));
+    expect(prepare.asked).toEqual([1]);
+    // The package went in at once; the result card takes the worker's best once it is found.
+    expect(useIdeaStore.getState().plan).toMatchObject({ best: null, daily: { number: 1 } });
   });
 
   it('is not searched for an idea of the player\'s own', () => {
@@ -39,6 +64,7 @@ describe('the best package behind the builder', () => {
     const plan = useIdeaStore.getState().plan;
     expect(plan).not.toBeNull();
     expect(plan!.best).toBeNull();
+    expect(prepare.asked).toEqual([]);
   });
 });
 

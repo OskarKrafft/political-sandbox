@@ -12,7 +12,7 @@ import { buildBoard, startValues, type Board, type Offer, type TalkCard } from '
 import type { DailyChallenge } from '../game-engine/daily';
 import { askGameMaster, checkGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, judgeLines, narrate } from '../game-master-client';
 import { beginIdea, dailyStart, exampleAnswer, type IdeaReading } from '../game-engine/idea-start';
-import { takePreparedDaily, takePreparedExample } from '../idea-prepare';
+import { dailyBest, takePreparedDaily, takePreparedExample } from '../idea-prepare';
 import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { chooseSeed } from './gameStore';
 
@@ -149,6 +149,9 @@ export const READING = 'Die Regierung wird gebildet, und deine Büroleiterin lie
 
 const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null };
 
+/** The best package as the plan keeps it. */
+const bestOf = (board: Board): IdeaPlan['best'] => ({ score: board.score.total, share: board.share, offers: board.offers, chance: board.chance, talks: board.talks });
+
 /** Whether two runs are the same play (a narration may have arrived in between, which changes no world). */
 const sameRun = (a: IdeaRun | null, b: IdeaRun | null) => !!a && !!b && a.text === b.text && a.startRound === b.startRound && a.state.round.number === b.state.round.number && a.answered.length === b.answered.length;
 
@@ -280,12 +283,19 @@ export const useIdeaStore = create<IdeaStore>()(
           lines: board.lines, conference: board.conference, from: startValues(run.state.world!, run.changes), planned: board.score.total,
           gates: board.gates.map(gate => gate.label), chance: board.chance,
           talks: held.map(talk => ({ id: talk.id, personName: talk.personName, actorName: talk.actorName, cost: talk.cost })),
-          best: best ? { score: best.score.total, share: best.share, offers: best.offers, chance: best.chance, talks: best.talks } : null,
+          best: best ? bestOf(best) : null,
           ...(get().daily ? { daily: get().daily! } : {}),
           ...(next.proposals.length ? { bill: next.proposals.at(-1)! } : {}),
         };
         set({ run: next, plan, phase: next.outcome !== 'running' ? 'debrief' : 'play' });
         prefetchTurn(next);
+        // The day's best package from the engine worker, which may still be searching: nothing waits for it, the result
+        // card shows it once it is found (December 23, 2026).
+        const counted = plan.daily;
+        if (counted && !best) void dailyBest(counted.number)?.then(found => {
+          const now = get().plan;
+          if (found && now?.daily?.number === counted.number && !now.best) set({ plan: { ...now, best: bestOf(found) } });
+        });
       },
 
       chooseOption: (optionId) => {
