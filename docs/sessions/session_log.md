@@ -134,3 +134,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/office-best-remedy` → PR, merge on green CI.
 *   **Current State**: UI projections only; no world field, no save change.
 *   **Next Step**: the builder's first-render judgements off the screen's thread, the carrier search from the worker, prepare the day's challenge; Art. 67 GG (G13), formation memory (G13), withdrawing a doomed draft (G24).
+
+## Session 138: The Day's Challenge Opens at Once (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: The next item by weight after PR 113: the tap on the day's challenge, measured on a phone profile.
+### Work Log
+*   Measured (CPU ×4, after PR 113): tap → daily builder 2.15 s, one long task of 1.86 s. `startDaily` built `quickGovernment(seed)` and started the idea after the tap; the start page's example was already prepared by the engine worker (PR 110), the daily not.
+*   `dailyStart(challenge)` in `idea-start.ts` (store and worker call the same function); request `daily` in the worker protocol (run, deal, bargain searches); `prepareDaily`/`takePreparedDaily` in `lib/idea-prepare.ts` ask after the example in flight and hand a finished run once, never waiting; `DailyCard` prepares in idle time.
+*   Tests: the same run as the old start and a copy that plays six months alike; the worker's answer; example first; taken once; no worker; the store opens on the prepared run. Phone check: 0.8 s (block 0.5 s), also when the tap comes 2.5 s after load.
+### Context Handoff
+*   **Branch**: `feat/prepared-daily` → PR, merge on green CI.
+*   **Current State**: UI layer and worker protocol only; no world field, no save change.
+*   **Next Step**: the builder's first-render judgements off the screen's thread (a per-world memo of package judgements filled by the worker), the carrier search from the worker; Art. 67 GG (G13), formation memory (G13), withdrawing a doomed draft (G24).
