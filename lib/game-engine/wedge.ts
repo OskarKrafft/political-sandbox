@@ -31,7 +31,7 @@ import type { Party } from '../types/enums';
 import { PARTY_COLORS } from '../types/enums';
 import type { Proposal, StageRecord, World, WorldChange } from '../types/world';
 import { pressedCoalition } from './opposition';
-import { changeImpact, decideStage, draftProposal, policyGain, pressure, ranksGain, refusesCooperation } from './world/legislation';
+import { changeImpact, decideStage, draftProposal, inComingMonth, policyGain, pressure, ranksGain, refusesCooperation, withReactions } from './world/legislation';
 import { candidateValues, describeBill, EXCLUDED_PARAMETERS, OPPOSITION_PROCEDURES } from './world/parties';
 import { billTitle } from './bills';
 import { model } from './world/settings';
@@ -258,6 +258,12 @@ export interface MotionReading {
   word: string;
   /** What the vote does, in today's terms ("Nach heutigem Stand stimmt die SPD gegen den eigenen Wunsch …"). */
   line: string;
+  /**
+   * The coalition the motion presses, for the builder's picture of it (`CoalitionRift`): how much the junior partner
+   * wants the motion in the Bundestag's measure, against the line where it breaks ranks. Absent behind a firewall,
+   * where the motion presses the chancellor's party instead.
+   */
+  rift?: Pick<WedgeBoard, 'want' | 'breakRanks' | 'junior' | 'juniorName' | 'chancellor' | 'chancellorName'>;
 }
 
 /**
@@ -275,7 +281,8 @@ export function motionReading(world: World, proposal: Proposal, preview: StageRe
   const pressed = pressedCoalition(world);
   if (!pressed || (world.meta.governingParties as string[]).includes(proposal.author)) return null;
   const stages = world.procedures?.[proposal.procedure]?.stages ?? [];
-  const record = preview.slice(proposal.record.length).find(entry => stages[entry.stage]?.kind === 'bundestag');
+  // `previewProcedure` holds only the stages still to come: a motion the Bundestag has decided has no such record.
+  const record = preview.find(entry => stages[entry.stage]?.kind === 'bundestag');
   if (!record?.votes) return null;
   const name = (party: string) => world.actors[party]?.displayName ?? party;
   const junior = name(pressed.junior);
@@ -289,7 +296,12 @@ export function motionReading(world: World, proposal: Proposal, preview: StageRe
     : outcome === 'bound'
       ? `Nach heutigem Stand ${votes} ${withArticle(junior, 'nominative')} gegen den eigenen Wunsch: In ${partyPronoun(junior) === 'es' ? 'seiner' : 'ihrer'} Fraktion würden viele zustimmen, ${withArticle(chancellor, 'nominative')} ${verbFor(chancellor, 'will', 'wollen')} es nicht. Das bleibt hängen, auch wenn der Antrag scheitert (${tally}).`
       : `Nach heutigem Stand ${votes} ${withArticle(junior, 'nominative')} mit ${withArticle(chancellor, 'dative')} dagegen: Dein Antrag spaltet die Koalition nicht und scheitert (${tally}).`;
-  return { outcome, word: OUTCOME_WORDS[outcome], line };
+  // The junior partner's want as the vote weighs it (`previewProcedure`: the coming month, the reactions still to come).
+  const judged = inComingMonth(world);
+  const met = withReactions(world, proposal);
+  const want = ranksGain(judged, pressed.junior, changeImpact(judged, met.changes), undefined, pressure(judged, met, pressed.junior), met);
+  const rift = { want, breakRanks: model(world).parties.breakRanks, junior: pressed.junior, juniorName: junior, chancellor: pressed.chancellor, chancellorName: chancellor };
+  return { outcome, word: OUTCOME_WORDS[outcome], line, rift };
 }
 
 /**

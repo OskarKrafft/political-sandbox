@@ -10,6 +10,7 @@ import { talkTargets } from './world/people';
 import { bestWedge, buildWedge, edgePercent, motionReading, scoreWedge, valueChip, wedgeMenu, wedgeTalks, LAW_POINTS, WING_COST } from './wedge';
 import { findCard } from './action-availability';
 import { governmentState } from './test-helpers';
+import { teamOffices } from './team';
 import { playWedge, wedgeChallenge, wedgeNumber, wedgeShareText, wedgeWorld, type WedgeResult } from './wedge-daily';
 
 /*
@@ -206,7 +207,8 @@ describe('the wedge builder in the full game', () => {
 describe('a motion in opposition read as the wedge it is (December 23, 2026)', () => {
   const loop = new GameLoop();
   const base = loop.formOpposition(openingState(createInitialState(), 'GRUNE', 42));
-  const world = loop.resolveAction({ ...base, campaign: { ...base.campaign, pendingDilemma: null } }, findCard('opposition-wedge', base.world)!).world!;
+  const played = loop.resolveAction({ ...base, campaign: { ...base.campaign, pendingDilemma: null } }, findCard('opposition-wedge', base.world)!);
+  const world = played.world!;
   const motion = world.proposals!.find(proposal => proposal.author === 'GRUNE' && proposal.status === 'pending')!;
   const read = (settings: Record<string, number> = {}) => {
     const changed = { ...world, settings: { ...world.settings, ...settings } };
@@ -214,14 +216,14 @@ describe('a motion in opposition read as the wedge it is (December 23, 2026)', (
   };
 
   it('binds the SPD against its own wish: the opposition\'s win, though the motion fails', () => {
-    expect(read()).toEqual({
+    expect(read()).toMatchObject({
       outcome: 'bound', word: 'Koalitionszwang',
       line: 'Nach heutigem Stand stimmt die SPD gegen den eigenen Wunsch: In ihrer Fraktion würden viele zustimmen, die CDU/CSU will es nicht. Das bleibt hängen, auch wenn der Antrag scheitert (150 Ja, 480 Nein).',
     });
   });
 
   it('splits the coalition where the SPD wants it more than its discipline, and holds where it does not want it enough', () => {
-    expect(read({ 'parties.breakRanks': 0.5 })).toEqual({
+    expect(read({ 'parties.breakRanks': 0.5 })).toMatchObject({
       outcome: 'split', word: 'Wechselnde Mehrheit',
       line: 'Nach heutigem Stand stimmt die SPD mit dir, gegen die CDU/CSU: Im Koalitionsausschuss wird es laut. Eine Mehrheit hat dein Antrag trotzdem nicht (270 Ja, 360 Nein).',
     });
@@ -229,6 +231,21 @@ describe('a motion in opposition read as the wedge it is (December 23, 2026)', (
       outcome: 'holds', word: 'Die Koalition steht',
       line: 'Nach heutigem Stand stimmt die SPD mit der CDU/CSU dagegen: Dein Antrag spaltet die Koalition nicht und scheitert (150 Ja, 480 Nein).',
     });
+  });
+
+  it('carries the coalition it presses for the picture: the SPD\'s want against its edge, which a talk moves', () => {
+    const rift = read()!.rift!;
+    expect(rift).toMatchObject({ junior: 'SPD', juniorName: 'SPD', chancellor: 'CDU', chancellorName: 'CDU/CSU', breakRanks: model(world).parties.breakRanks });
+    expect(edgePercent(rift)).toBe(52);
+    expect(edgePercent(read({ 'parties.breakRanks': 0.5 })!.rift!)).toBeGreaterThanOrEqual(100);
+    // A talk with the SPD moves its want by the talk's weight: the picture on Lage shows the step.
+    const person = teamOffices(world).find(entry => entry.person && entry.free > 0)!.person!;
+    const talked = loop.assignTask(played, person.id, { kind: 'talk', proposal: motion.id, actor: 'SPD' }).world!;
+    const after = talked.proposals!.find(proposal => proposal.id === motion.id)!;
+    const moved = motionReading(talked, after, previewProcedure(talked, after))!;
+    expect(moved.outcome).toBe('bound');
+    expect(moved.rift!.want - rift.want).toBeCloseTo(after.talks![0].value, 6);
+    expect(edgePercent(moved.rift!)).toBe(62);
   });
 
   it('behind the firewall takes the chancellor\'s party at its word, in the firewall scene\'s words', () => {

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../types/game-state';
 import { GameLoop } from './GameLoop';
 import { governmentState } from './test-helpers';
+import { findCard } from './action-availability';
 import { goalSuggestions, setGoals } from './goals';
 import { adoptCardForecasts, assess, insights, issueStandings, knownCardForecasts, leverFor } from './insights';
 import { withoutNumbers } from '../text/model-numbers';
@@ -68,6 +69,20 @@ describe('the situation assessment', () => {
     expect(bill.title).toMatch(/^„.+“ scheitert nach heutigem Stand /);
     expect(bill.actions.map(action => action.kind)).toEqual(expect.arrayContaining(['area']));
     if (bill.actions[0].kind === 'talk') expect(bill.actions[0].label).toMatch(/^Gespräch: .+ mit /);
+  }, 60_000);
+
+  it('still warns once a bill is past its first stage: the preview holds only the stages to come (December 23)', () => {
+    const state = loop.resolveAction(governmentState(4), findCard('gov-minimum-wage', governmentState(4).world)!);
+    const world = state.world!;
+    const bill = world.proposals!.find(proposal => proposal.status === 'pending' && proposal.author === world.meta.player)!;
+    const stages = world.procedures![bill.procedure].stages;
+    const at = stages.findIndex(stage => stage.kind === 'bundestag');
+    // In the Bundestag, the stages before it decided, and the partner's leadership against it: it fails at the stage it is in.
+    const partner = world.meta.governingParties.find(party => party !== world.meta.player)!;
+    const record = stages.slice(0, at).map((stage, index) => ({ stage: index, kind: stage.kind, round: world.meta.round, passed: true, note: '' }));
+    const there = { ...bill, stage: at, record, lines: { [partner]: 'no' as const } };
+    const failing = { ...state, world: { ...world, proposals: world.proposals!.map(proposal => (proposal.id === bill.id ? there : proposal)) } };
+    expect(insights(failing).find(entry => entry.id === `bill:${bill.id}`)?.title).toMatch(/^„.+“ scheitert nach heutigem Stand im Bundestag: \d+ von \d+ nötigen Stimmen\.$/);
   }, 60_000);
 
   it('reads the budget, the Bundesrat and the issues voters care about into moves', () => {
