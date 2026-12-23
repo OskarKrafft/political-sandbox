@@ -1,5 +1,5 @@
 /**
- * Homes as a stock (L10, T2; data model 2.15): who owns the rented homes,
+ * Homes as a stock (L10, T2; data model 2.9j): who owns the rented homes,
  * which are bound to an affordable rent, and the projects a programme's money
  * has started. Numbers of homes are in thousands, for Germany as a whole.
  */

@@ -12,7 +12,7 @@ import { governmentState } from '../test-helpers';
 import { applyActs, createWorld, enactChanges, setAssumption, stepWorld } from './engine';
 import { rebuildWorld } from './counterfactual';
 import { householdIncomes } from './distribution';
-import { homesPerYear, housingProgress } from './housing';
+import { hastenProjects, homesPerYear, housingProgress } from './housing';
 import { latestExplanation } from './explain';
 
 const PROGRAMME = 'public_housing';
@@ -94,6 +94,18 @@ describe('money becomes homes, once (L10, T2)', () => {
       }
     });
     expect(resting).toBeGreaterThan(3);
+  });
+
+  it('a ministry that pushes finishes begun homes a month earlier and pays the same for them', () => {
+    const world = months(enact(ready(), set('bnPerYear', 4)), 6);
+    const pushed = structuredClone(world);
+    expect(hastenProjects(pushed, PROGRAMME, 1)).toBe(true);
+    const at = (of: World, count: number) => months(of, count).housing!.projects.slice(0, 6);
+    expect(at(pushed, 11).every((project, index) => project.done === world.housing!.projects[index].done - 1)).toBe(true);
+    const paid = (projects: ReturnType<typeof at>) => projects.reduce((sum, project) => sum + project.paid, 0);
+    expect(paid(at(pushed, 20))).toBeCloseTo(paid(at(world, 20)), 9);
+    expect(v(months(pushed, LAG - 7), 'completed')).toBeGreaterThan(v(months(world, LAG - 7), 'completed'));
+    expect(hastenProjects(ready(), PROGRAMME, 1)).toBe(false);
   });
 
   it('beyond the building capacity the money buys fewer homes, how many fewer is contested; all of it is spent', () => {

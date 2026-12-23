@@ -183,7 +183,7 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
             {HOME_OWNERS.map(owner => <Tile key={owner} label={OWNER_LABELS[owner]} value={millions(v[`housing.homes.${owner}`])} start={millions(v[`reference.housing.homes.${owner}`])} hint="Stand Zensus 2022; dazu kommt, was seit dem Start fertig wurde" />)}
             <Tile label="Mit bezahlbarer Bindung" value={millions(v['housing.bound'])} start={millions(v['reference.housing.bound'])} hint="Sozialwohnungen Ende 2024; läuft eine Bindung aus, bleibt die Wohnung stehen, aber ihre Miete steigt auf Marktniveau" />
           </div>
-          {v['housing.completed'] + v['housing.building'] > 0.05 && <p className="text-xs mt-2">Aus neuen Mitteln: {thousands(v['housing.completed'])} fertig, davon {thousands(v['housing.occupied'])} bezogen; {thousands(v['housing.building'])} im Bau.</p>}
+          {v['housing.completed'] + v['housing.building'] > 0.05 && <p className="text-xs mt-2">Aus neuen Mitteln: {v['housing.completed'] > 0.05 ? `${thousands(v['housing.completed'])} fertig, davon ${thousands(v['housing.occupied'])} bezogen; ${thousands(v['housing.building'])} im Bau.` : `${thousands(v['housing.building'])} im Bau, noch keine fertig.`}</p>}
         </div>
       )}
 
