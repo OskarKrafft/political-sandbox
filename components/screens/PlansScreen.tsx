@@ -10,12 +10,13 @@
  * world yet; the bar counts the bills the government has brought in.
  */
 
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, FilePen } from 'lucide-react';
 import type { GameState } from '@/lib/types/game-state';
 import type { Proposal, World } from '@/lib/types/world';
-import { decidedRound, firstStageFor, isCourtCase, previewProcedure, remainingMonths } from '@/lib/game-engine/world/legislation';
-import { isOppositionMotion } from '@/lib/game-engine/world/parties';
+import { decidedRound, firstStageFor, previewProcedure, remainingMonths, voteRound } from '@/lib/game-engine/world/legislation';
+import { isPlan } from '@/lib/game-engine/bill-course';
+import { stageRound } from '@/lib/game-engine/calendar';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { playerGoverns } from '@/lib/game-engine/Campaign';
 import { billOutlook } from '@/lib/game-engine/bill-outlook';
@@ -42,7 +43,7 @@ export function StageTrack({ world, proposal, preview, open, onOpen }: { world: 
   const procedure = world.procedures?.[proposal.procedure];
   if (!procedure) return null;
   const from = firstStageFor(world, proposal.author, procedure);
-  const current = Math.max(world.meta.round, proposal.stageStartedRound + (procedure.stages[proposal.stage]?.months ?? 0));
+  const current = stageRound(world, proposal);
   // The month each later stage is expected in: the current stage's, plus the typical months of the stages between.
   const expectedAt = (index: number) => current + procedure.stages.slice(proposal.stage + 1, index + 1).reduce((sum, stage) => sum + stage.months, 0);
   const stages = procedure.stages.map((stage, index) => ({ stage, index })).filter(({ index }) => index >= from);
@@ -52,7 +53,7 @@ export function StageTrack({ world, proposal, preview, open, onOpen }: { world: 
         const record = proposal.record.find(entry => entry.stage === index);
         const outlook = preview.find(entry => entry.stage === index);
         const state = record?.passed ? 'done' : record && !record.passed ? 'no' : index === proposal.stage ? (outlook && !outlook.passed ? 'open' : 'waiting') : 'waiting';
-        const when = record ? shortMonth(record.round) : index >= proposal.stage ? shortMonth(expectedAt(index)) : '';
+        const when = record ? shortMonth(voteRound(record)) : index >= proposal.stage ? shortMonth(expectedAt(index)) : '';
         // „Bundesrat (Zustimmung)“: the body on top, its rule muted below, so four stages fit a phone (month 40: the
         // last label ran off the card).
         const [, body, rule] = /^(.*?)(?: \((.+)\))?$/.exec(stage.label) ?? [stage.label, stage.label];
@@ -95,7 +96,7 @@ function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; prop
           <span className="block text-sm font-semibold leading-snug">{proposal.title}</span>
           <span className="block text-xs text-muted-foreground">
             {proposal.author === world.meta.player ? 'dein Entwurf' : `Entwurf: ${world.actors[proposal.author]?.displayName ?? proposal.author}`}
-            {proposal.status === 'pending' ? ` · seit ${monthLabel(world, proposal.createdRound)}` : ` · ${monthLabel(world, decidedRound(proposal))}`}
+            {proposal.status === 'pending' ? ` · seit ${monthLabel(world, proposal.createdRound)}` : ` · ${monthLabel(world, decidedRound(proposal) - 1)}`}
           </span>
         </span>
         <span className="hidden w-36 shrink-0 text-xs leading-tight text-muted-foreground md:line-clamp-2" title={owner}>{owner}</span>
@@ -129,7 +130,7 @@ function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; prop
 /** Decided drafts shown before „ältere zeigen“. */
 const RECENT_DECIDED = 8;
 
-export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, party, details }: {
+export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, party, details, start }: {
   state: GameState;
   /** Hands a sentence to the Game Master (the Lage tab's field reads it). */
   onGameMaster: (text: string) => void;
@@ -139,16 +140,21 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
   party?: ReactNode;
   /** Below the list on the government side: what the bills need, the opposition's motions and the checks, the rules being implemented. */
   details?: ReactNode;
+  /** The bill whose row is open when the screen opens (a tap in the Kalender). */
+  start?: string | null;
 }) {
   const world = state.world;
   const [side, setSide] = useState<'government' | 'party'>('government');
   const [filter, setFilter] = useState<Filter>('all');
-  const [open, setOpen] = useState<string | null>(null);
-  const [older, setOlder] = useState(false);
+  const [open, setOpen] = useState<string | null>(start ?? null);
+  const [older, setOlder] = useState(!!start);
   const list = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (start) list.current?.querySelector(`[data-plan="${CSS.escape(start)}"]`)?.scrollIntoView({ block: 'start' });
+  }, [start]);
   if (!world) return null;
   const governs = playerGoverns(world);
-  const all = (world.proposals ?? []).filter(proposal => !isOppositionMotion(world, proposal) && !isCourtCase(world, proposal));
+  const all = (world.proposals ?? []).filter(proposal => isPlan(world, proposal));
   const own = (proposal: Proposal) => proposal.author === world.meta.player;
   const pending = all.filter(proposal => proposal.status === 'pending');
   const decided = all.filter(proposal => proposal.status !== 'pending');

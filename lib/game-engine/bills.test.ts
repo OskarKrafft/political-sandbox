@@ -126,7 +126,7 @@ describe('the bill workshop (maturity level 2: players set real instruments)', (
     expect(billBlockReason(july, emergency)).toBeNull();
     // October still makes it in December; November would only be decided in January.
     expect(billBlockReason(governmentState(9, 42), emergency)).toBeNull();
-    expect(billBlockReason(governmentState(10, 42), emergency)).toBe('Käme zu spät: Der Nachtragshaushalt wäre frühestens im Januar 2026 beschlossen, die Notlagenkredite gelten nur für 2025. Eine Notlage für das nächste Jahr gehört in dessen Haushalt.');
+    expect(billBlockReason(governmentState(10, 42), emergency)).toBe('Käme zu spät: Der Nachtragshaushalt wäre frühestens ab Januar 2026 in Kraft, die Notlagenkredite gelten nur für 2025. Eine Notlage für das nächste Jahr gehört in dessen Haushalt.');
     // An ordinary law: decided after its stages, in force after the rule's implementation.
     const rail = billTiming(july.world!, draftChanges(july.world!, { changes: [{ institution: 'rail_investment', parameter: 'bnPerYear', value: 3 }] }))!;
     expect(rail).toMatchObject({ months: 5, decidedRound: 11, tooLate: false });

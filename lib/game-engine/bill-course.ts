@@ -3,7 +3,8 @@
  * bill's record. A projection; the only guess in it (how a pending bill would end) is today's preview, made elsewhere.
  */
 import type { Proposal, World } from '@/lib/types/world';
-import { firstStageFor } from './world/legislation';
+import { firstStageFor, isCourtCase } from './world/legislation';
+import { isOppositionMotion } from './world/parties';
 
 export type StationId = 'coalition' | 'cabinet' | 'europe' | 'bundestag' | 'bundesrat' | 'other' | 'enacted';
 
@@ -16,6 +17,9 @@ const STATIONS: { id: StationId; label: string; /** Shown even when no bill has 
   { id: 'bundesrat', label: 'Bundesrat', always: true },
   { id: 'enacted', label: 'In Kraft', always: true },
 ];
+
+/** The bills the Vorhaben tab lists: not another opposition party's motion, not a case before the court. */
+export const isPlan = (world: World, proposal: Proposal): boolean => !isOppositionMotion(world, proposal) && !isCourtCase(world, proposal);
 
 export interface BillPlace {
   station: StationId;

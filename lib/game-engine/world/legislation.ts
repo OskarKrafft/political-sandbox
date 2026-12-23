@@ -1751,5 +1751,11 @@ export const stagePhrase = (world: World, proposal: Proposal): string => atStage
 export const isCourtCase = (world: World, proposal: Proposal): boolean =>
   (world.procedures?.[proposal.procedure]?.stages ?? []).some(stage => stage.kind === 'court');
 
+/**
+ * The month a stage voted in. The world decides as a month ends and writes the record in the round that follows, so the
+ * Bundesrat's vote of November carries December's round; the player reads the month of the vote, as in the Kalender.
+ */
+export const voteRound = (record: Pick<StageRecord, 'round'>): number => Math.max(0, record.round - 1);
+
 /** The round a decided proposal was decided in. */
 export const decidedRound = (proposal: Proposal): number => proposal.record.at(-1)?.round ?? proposal.createdRound;

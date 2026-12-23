@@ -174,6 +174,8 @@ export const GameDashboard = () => {
   const [assignment, setAssignment] = useState<{ open: boolean; key: number; initial?: { person?: string; task?: AssignmentTask } }>({ open: false, key: 0 });
   // The cockpit's areas (design: one stage, depth one click away): the month first.
   const [view, setView] = useState<ShellView>('lage');
+  /** The bill a tap in the Kalender opens in Vorhaben. */
+  const [planStart, setPlanStart] = useState<string | null>(null);
   // Who is in the TV studio: the Presse slot and the team's „Fernsehinterview“ are one door (screen audit 2).
   const [tvGuest, setTvGuest] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisView>('uebersicht');
@@ -445,7 +447,7 @@ export const GameDashboard = () => {
   return (
     <>
       {wedgeOpen && <WedgeOverlay state={state} onTable={tableWedge} onClose={() => setWedgeOpen(false)} />}
-      <AppShell view={view} onView={next => setView(next)} party={party} month={formattedDate} monthShort={shortDate}
+      <AppShell view={view} onView={next => { setPlanStart(null); setView(next); }} party={party} month={formattedDate} monthShort={shortDate}
         home={{ onClick: () => void leaveGame(), label: t('resetShort'), title: t('reset') }}
         tabs={{ lage: { badge: deskCount || null }, team: { badge: desk.freeAssignments || null } }}
         actions={
@@ -646,11 +648,12 @@ export const GameDashboard = () => {
         </TabsContent>
 
         <TabsContent value="kalender" className="mt-0 tab-in">
-          <CalendarScreen state={state} onGameMaster={toGameMaster} onOpenLage={() => setView('lage')} />
+          <CalendarScreen state={state} onGameMaster={toGameMaster} onOpenLage={() => setView('lage')} onOpenPress={() => setView('presse')}
+            onOpenBill={id => { setView('vorhaben'); setPlanStart(id); }} />
         </TabsContent>
 
         <TabsContent value="vorhaben" className="mt-0 tab-in space-y-6">
-          <PlansScreen state={state} onGameMaster={toGameMaster} onWorkshop={() => openWorkshop()} workshopBlocked={unavailable}
+          <PlansScreen start={planStart} state={state} onGameMaster={toGameMaster} onWorkshop={() => openWorkshop()} workshopBlocked={unavailable}
             party={world ? (
               <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
                 <div className="space-y-4">

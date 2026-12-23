@@ -397,7 +397,7 @@ function BillMove({ state, draft, block, level, done, intent, handlers, onTaken 
       {preview?.procedure && !preview.procedure.passes && (
         <BargainFinder key={JSON.stringify(changes)} world={world} changes={changes} judgements={judgements} onAdopt={package_ => handlers.onOpenWorkshop(package_)} adoptLabel="In der Werkstatt öffnen" />
       )}
-      {preview && preview.timing && <p className="text-muted-foreground">Bindet {Math.round(preview.cost)} Gestaltungskraft (frei {Math.round(preview.capacity.free)}) · Beschluss frühestens im {monthLabel(world, preview.timing.decidedRound)}</p>}
+      {preview && preview.timing && <p className="text-muted-foreground">Bindet {Math.round(preview.cost)} Gestaltungskraft (frei {Math.round(preview.capacity.free)}) · Beschluss frühestens im {monthLabel(world, preview.timing.decidedRound - 1)}</p>}
       {crossings.length > 0 && (
         <div className="rounded-lg bg-muted/40 p-2 space-y-1" aria-label="Rote Linien">
           {/* The lines that can decide come first; the rest in one line, so the choice stays readable (on phones too). */}

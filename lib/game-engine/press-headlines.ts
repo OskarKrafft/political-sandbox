@@ -135,6 +135,14 @@ function actionFact(world: World, story: Narrative, entry: ActionEntry | undefin
   // A card's story was written as a headline; a team member's task names its person.
   if (CARD_IDS.has(source)) return title;
   if (source.startsWith('assignment:')) {
+    // A statement says what the line was: at the player's own bill, a bridge, a sharper word, or the course.
+    const statement = title.match(/^(.+?): Erklärung zu /);
+    if (statement) {
+      const at = issueWords(world, story.issue)?.at ?? 'im Streit';
+      return story.frame === 'unity' ? `${statement[1]} sucht ${at} den Kompromiss`
+        : story.frame === 'mobilisation' ? `${statement[1]} legt ${at} nach`
+          : story.from !== undefined ? `${statement[1]} verteidigt ${at} das eigene Gesetz` : `${statement[1]} bleibt ${at} auf Kurs`;
+    }
     const task = title.match(/^(.+?): (Kleine Anfrage zu|Gespräch mit|Mitglieder mobilisieren)(.*)$/);
     if (!task) return title;
     const [, person, what, rest] = task;

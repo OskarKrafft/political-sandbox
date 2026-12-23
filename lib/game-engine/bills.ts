@@ -230,7 +230,7 @@ export function billBlockReason(state: GameState, draft: BillDraft): string | nu
   // An emergency credit only counts for its year: a supplementary budget that could not pass in time would achieve nothing (review R2).
   const timing = billTiming(world, changes);
   if (timing?.tooLate) {
-    return `Käme zu spät: Der Nachtragshaushalt wäre frühestens im ${monthLabel(world, timing.decidedRound)} beschlossen, die Notlagenkredite gelten nur für ${timing.validForYear}. Eine Notlage für das nächste Jahr gehört in dessen Haushalt.`;
+    return `Käme zu spät: Der Nachtragshaushalt wäre frühestens ab ${monthLabel(world, timing.decidedRound)} in Kraft, die Notlagenkredite gelten nur für ${timing.validForYear}. Eine Notlage für das nächste Jahr gehört in dessen Haushalt.`;
   }
   const available = capacity(world);
   const cost = draftCost(world, changes);

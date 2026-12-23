@@ -6,10 +6,11 @@
  */
 
 import type { GameState } from '../types/game-state';
-import type { Proposal, StageKind, World } from '../types/world';
+import type { Proposal, StageKind, StageRecord, World } from '../types/world';
 import { calendarMonth, calendarYear, monthLabel } from './world/fiscal';
 import { upcomingLandElections } from './world/laender';
 import { nextElectionRound } from './Campaign';
+import { voteRound } from './world/legislation';
 import { TV_SHOW } from './press-screen';
 import { EU_SUMMITS, LAND_ELECTION_DAYS, bundesratDays, isoDate, sittingWeeks, weekdaysOf, type Week } from '../game-data/parliament-calendar';
 
@@ -26,8 +27,19 @@ export interface CalendarEntry {
   own?: boolean;
   /** The day follows the usual rhythm, not a published calendar. */
   approximate?: boolean;
-  /** The proposal this entry decides. */
+  /** The proposal this entry decides, and at which stage of its procedure. */
   proposal?: string;
+  stage?: number;
+  /** The vote that settles the proposal: its last stage, or the one that ended it. */
+  final?: boolean;
+  /** A later stage of a pending proposal, in the month it is due if every stage before it passes. */
+  expected?: boolean;
+  /** It is over: how it went. */
+  result?: 'passed' | 'failed' | 'done';
+  /** The vote as recorded, for a proposal's past stage. */
+  record?: StageRecord;
+  /** A few letters where there is no room for the title („BW“). */
+  short?: string;
   /** Part of the background (the weekly cabinet, a public holiday): on the grid, not in the lists of what to prepare. */
   background?: boolean;
 }
@@ -58,6 +70,9 @@ export function stageRound(world: World, proposal: Proposal): number {
   return Math.max(world.meta.round, proposal.stageStartedRound + (stage?.months ?? 0) - 1);
 }
 
+/** „land.bw“ as the calendar writes it: „BW“. */
+const landCode = (land: string) => land.replace(/^land\./, '').toUpperCase();
+
 /** The day a stage of this kind sits in a month, from the calendar; null where the world knows only the month. */
 function stageDay(kind: StageKind, year: number, month: number): { date: string | null; approximate: boolean } {
   if (kind === 'bundesrat') {
@@ -83,7 +98,7 @@ function stageDay(kind: StageKind, year: number, month: number): { date: string 
   return { date: null, approximate: false };
 }
 
-/** The month of a round on the calendar: its sessions, the bills decided in it, elections and summits. */
+/** The month of a round on the calendar: its sessions, the bills decided in it (or due), elections and summits. Works for months behind us too. */
 export function monthCalendar(state: GameState, round: number): MonthCalendar {
   const world = state.world;
   const year = world ? calendarYear(world, round) : 2025 + Math.floor(round / 12);
@@ -100,22 +115,50 @@ export function monthCalendar(state: GameState, round: number): MonthCalendar {
   if (month === 10) entries.push({ date: isoDate(year, 10, 3), round, title: 'Deutsche Einheit', note: 'Feiertag', kind: 'media', background: true });
 
   if (world) {
-    // The bills whose current stage this month decides, on the day their body sits.
+    // The bills on the day their body sits: the stage this month decides, the votes it took, and the stages still ahead.
     for (const proposal of world.proposals ?? []) {
-      if (proposal.status !== 'pending' || stageRound(world, proposal) !== round) continue;
-      const stage = world.procedures?.[proposal.procedure]?.stages[proposal.stage];
-      if (!stage) continue;
-      const day = stageDay(stage.kind, year, month);
-      if (day.approximate && day.date) approximate = true;
-      entries.push({
-        date: day.date, round, title: proposal.title, note: stage.label, kind: STAGE_KIND[stage.kind] ?? 'parliament',
-        own: proposal.author === world.meta.player, proposal: proposal.id, ...(day.approximate ? { approximate: true } : {}),
-      });
+      const stages = world.procedures?.[proposal.procedure]?.stages ?? [];
+      const place = (at: number, more: Partial<CalendarEntry>) => {
+        const stage = stages[at];
+        if (!stage) return;
+        const day = stageDay(stage.kind, year, month);
+        if (day.approximate && day.date) approximate = true;
+        entries.push({
+          date: day.date, round, title: proposal.title, note: stage.label, kind: STAGE_KIND[stage.kind] ?? 'parliament',
+          own: proposal.author === world.meta.player, proposal: proposal.id, stage: at, ...(day.approximate ? { approximate: true } : {}), ...more,
+        });
+      };
+      for (const record of proposal.record) {
+        if (voteRound(record) !== round) continue;
+        const final = proposal.status !== 'pending' && record === proposal.record.at(-1);
+        place(record.stage, { result: record.passed ? 'passed' : 'failed', record, ...(final ? { final } : {}) });
+      }
+      if (proposal.status !== 'pending') continue;
+      let due = stageRound(world, proposal);
+      for (let at = proposal.stage; at < stages.length && due <= round; due += stages[++at]?.months ?? 0) {
+        if (due === round) place(at, { ...(at > proposal.stage ? { expected: true } : {}), ...(at === stages.length - 1 ? { final: true } : {}) });
+      }
     }
     for (const land of upcomingLandElections(world)) {
       if (land.round !== round) continue;
-      const known = (LAND_ELECTION_DAYS[land.land] ?? []).find(date => Number(date.slice(0, 4)) === year && Number(date.slice(5, 7)) === month) ?? null;
-      entries.push({ date: known, round, title: `Landtagswahl ${land.name}`, note: `${land.votes} Stimmen im Bundesrat`, kind: 'election' });
+      const known = (LAND_ELECTION_DAYS[landCode(land.land)] ?? []).find(date => Number(date.slice(0, 4)) === year && Number(date.slice(5, 7)) === month) ?? null;
+      entries.push({ date: known, round, title: `Landtagswahl ${land.name}`, note: `${land.votes} Stimmen im Bundesrat`, kind: 'election', short: landCode(land.land) });
+    }
+    // Behind us: how the Länder voted, the party conferences and who took the month's slot in the studio.
+    for (const event of world.log) {
+      const [subject, land] = event.id.split(':');
+      const title = event.kind === 'decision' ? event.title : '';
+      if (subject === 'landtag' && event.round === round) {
+        const known = (LAND_ELECTION_DAYS[landCode(land)] ?? []).find(date => Number(date.slice(0, 4)) === year && Number(date.slice(5, 7)) === month) ?? null;
+        entries.push({ date: known, round, title: title.split(': ')[0].replace('Landtagswahl in ', 'Landtagswahl '), note: title.split(': ')[1], kind: 'election', result: 'done', short: landCode(land) });
+      }
+      if (subject === 'conference' && event.id.endsWith(':decided') && event.round - 1 === round) {
+        entries.push({ date: null, round, title: 'Bundesparteitag', note: title.replace(/^Parteitag: /, ''), kind: 'party', own: true, result: 'done' });
+      }
+    }
+    for (const election of world.meta.elections ?? []) if (election.round === round) entries.push({ date: null, round, title: 'Bundestagswahl', kind: 'election', result: 'done' });
+    for (const entry of world.people?.assignments ?? []) {
+      if (entry.round === round && entry.task.kind === 'appearance') entries.push({ date: null, round, title: `${TV_SHOW.name} ${TV_SHOW.accent}`, note: `${world.people!.persons[entry.person]?.name ?? 'Deine Partei'} im Studio`, kind: 'media', result: 'done' });
     }
     if (nextElectionRound(state) === round) entries.push({ date: null, round, title: 'Bundestagswahl', kind: 'election', own: true });
     // The party's own events (screen audit 2: the calendar left out what the player has to prepare most). The delegates
@@ -143,7 +186,7 @@ export function monthCalendar(state: GameState, round: number): MonthCalendar {
 export function upcoming(state: GameState, months = 3): CalendarEntry[] {
   const from = state.world?.meta.round ?? state.round.number;
   return Array.from({ length: months }, (_, at) => monthCalendar(state, from + at).entries).flat()
-    .filter(entry => !entry.background || entry.proposal);
+    .filter(entry => (!entry.background || entry.proposal) && !entry.result && !entry.expected);
 }
 
 export interface TermProgress {
@@ -163,7 +206,7 @@ export function termProgress(state: GameState): TermProgress {
   const startRound = world?.meta.elections?.at(-1)?.round ?? 1;
   const electionRound = Math.max(round, nextElectionRound(state));
   const markers = new Map<number, string[]>();
-  if (world) for (const land of upcomingLandElections(world)) if (land.round <= electionRound) markers.set(land.round, [...(markers.get(land.round) ?? []), land.land.replace(/^land\./, '').toUpperCase()]);
+  if (world) for (const land of upcomingLandElections(world)) if (land.round <= electionRound) markers.set(land.round, [...(markers.get(land.round) ?? []), landCode(land.land)]);
   return {
     month: round - startRound + 1, of: electionRound - startRound + 1, startRound, electionRound,
     markers: [...markers.entries()].sort(([a], [b]) => a - b).map(([at, lands]) => ({ round: at, label: lands.join(', ') })),
