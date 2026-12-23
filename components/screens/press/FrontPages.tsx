@@ -10,7 +10,7 @@ import type { PressItem, PressReading } from '@/lib/game-engine/press-screen';
 import { cn } from '@/lib/utils';
 
 /** Each outlet's name in the game's own typefaces, never its real logo. */
-const MASTHEAD: Record<string, string> = {
+export const MASTHEAD: Record<string, string> = {
   bild: 'font-black uppercase tracking-tight', taz: 'font-black lowercase tracking-tight', faz: 'font-serif font-semibold', oer: 'font-semibold tracking-tight', social: 'font-semibold',
 };
 

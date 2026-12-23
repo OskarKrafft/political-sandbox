@@ -122,6 +122,36 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     expect(screen.getByText('Wer sich nach heutigem Stand meldet')).toBeInTheDocument();
   });
 
+  // Selin's quick check, December 23: „Wenn ich einen Antrag stelle, will ich direkt sehen, wie SPD, Union oder Medien
+  // reagieren.“ After a debate the papers' headlines stand at once, and who answers next month has a face.
+  it('shows how the papers print a debate right away, and who answers it, with a face', () => {
+    const base = opposition();
+    const played = new GameLoop().resolveAction(base, findCard('opposition-debate', base.world)!);
+    renderWithI18n(<OppositionMoves state={played} onPlay={vi.fn()} />);
+    const papers = within(screen.getByRole('list', { name: 'So berichten die Zeitungen' })).getAllByRole('listitem');
+    expect(papers.map(paper => paper.textContent)).toEqual([
+      expect.stringMatching(/^BILDKLIMA-[A-ZÄÖÜ]+! Grüne stellen die Regierung beim Klima zur Rede$/),
+      expect.stringMatching(/^taz.+: Grüne stellen die Regierung beim Klima zur Rede$/),
+      expect.stringMatching(/^FAZ(Viel Lärm um wenig|Wohlfeile Kritik|Durchsichtig): Grüne stellen die Regierung beim Klima zur Rede$/),
+    ]);
+    const answer = screen.getByRole('group', { name: 'Wer antwortet' });
+    expect(answer).toHaveTextContent('Konrad Berger · CDU/CSU');
+    expect(answer).toHaveTextContent('Vorsitzender der CDU');
+    expect(answer).toHaveTextContent('Die CDU/CSU wird nächsten Monat zurückschlagen.');
+    // Said once: with the face, not again among the consequences.
+    expect(screen.getByRole('list', { name: 'Was dein Zug auslöst' })).not.toHaveTextContent('Wer antwortet');
+  });
+
+  it('gives the SPD\'s answer to an offer its leader\'s face; an offer behind closed doors makes no headline', () => {
+    const base = opposition();
+    const played = new GameLoop().resolveAction(base, findCard('opposition-offer', base.world)!);
+    renderWithI18n(<OppositionMoves state={played} onPlay={vi.fn()} />);
+    const answer = screen.getByRole('group', { name: 'Wer antwortet' });
+    expect(answer).toHaveTextContent('Stefan Lorenz · SPD');
+    expect(answer).toHaveTextContent('Die SPD wird nächsten Monat antworten, nach heutigem Stand mit einem Nein');
+    expect(screen.queryByRole('list', { name: 'So berichten die Zeitungen' })).not.toBeInTheDocument();
+  });
+
   it('says why a weak SPD holds on longer: an early election would cost it seats (G13, December 22)', () => {
     const state = opposition();
     // A fifth of the SPD's voters gone to the Union (all eight parties' polls, scaled to 100).

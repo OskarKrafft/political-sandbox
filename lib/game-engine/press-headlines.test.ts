@@ -6,7 +6,11 @@ import { GameLoop } from './GameLoop';
 import { CAMPAIGN_DILEMMAS, dilemmaFor } from '@/lib/game-data/campaign-events';
 import { getAvailableCards, HAND_LIMIT } from './action-availability';
 import { billRef, outletHeadline, outletHeadlines, storyFact, wantPhrase } from './press-headlines';
-import { pressItems } from './press-screen';
+import { moveCoverage, pressItems } from './press-screen';
+import { createInitialState } from './GameState';
+import { openingState } from './government';
+import { findCard } from './action-availability';
+import type { GameState } from '@/lib/types/game-state';
 
 const TONES = { bild: 0.5, taz: -0.5, faz: 0.3, oer: 0, social: -0.3 };
 const story = (world: World, fields: Partial<Narrative> & Pick<Narrative, 'id' | 'title' | 'subject'>): Narrative =>
@@ -177,5 +181,47 @@ describe('headlines without a model (second audit, Presse)', () => {
       }
     }
   });
-});
 
+  // December 23, 2026: the opposition's three moves printed their card's label („Koalition: Aktuelle Stunde: Klima &
+  // Energie“, „Grüne: Antrag gestellt: …“), every outlet alike, and a debate's quarrel was called a coalition quarrel.
+  it('tells the opposition\'s moves as what they do, and judges a debate by how the government comes off', () => {
+    const opposition = (party: 'GRUNE' | 'AFD'): GameState => {
+      const state = new GameLoop().formOpposition(openingState(createInitialState(), party, 42));
+      return { ...state, campaign: { ...state.campaign, pendingDilemma: null } };
+    };
+    const play = (state: GameState, id: string) => new GameLoop().resolveAction(state, findCard(id, state.world)!).world!;
+    const greens = opposition('GRUNE');
+    const debate = play(greens, 'opposition-debate');
+    const stories = debate.narratives.filter(entry => entry.sourceLogId?.startsWith('action:opposition-debate'));
+    const held = stories.find(entry => entry.frame === 'accountability')!;
+    const attack = stories.find(entry => entry.frame === 'conflict')!;
+    expect(storyFact(debate, held)).toEqual({ topic: 'Klima', text: 'Grüne stellen die Regierung beim Klima zur Rede', scrutiny: true });
+    expect(storyFact(debate, attack)).toEqual({ topic: 'Klima', text: 'Grüne greifen Union beim Klima an', scrutiny: true });
+    // The tone of such a story is the government's: a paper that goes easy on the government calls the attack cheap,
+    // a hard one puts the government under pressure; BILD shouts the topic, never „KOALITIONS-“ or „ENDLICH“.
+    const fact = storyFact(debate, held);
+    expect(outletHeadline(debate, held, fact, 'faz', 0.5)).toMatch(/^(Viel Lärm um wenig|Wohlfeile Kritik|Durchsichtig): Grüne stellen/);
+    expect(outletHeadline(debate, held, fact, 'faz', -0.5)).toMatch(/^(Die Regierung unter Druck|In Erklärungsnot|Unbequeme Fragen): Grüne stellen/);
+    expect(outletHeadline(debate, held, fact, 'taz', -0.5)).toMatch(/^(Ungemütlich|Dicke Luft|Unter Druck): /);
+    expect(outletHeadline(debate, held, fact, 'bild', 0.5)).toMatch(/^KLIMA-(DEBATTE|KNALL)! Grüne stellen/);
+    const general = { ...held, issue: null };
+    expect(outletHeadline(debate, general, storyFact(debate, general), 'bild', 0.5)).toMatch(/^(DEBATTE|KNALL)! Grüne stellen die Regierung zur Rede$/);
+    // As the papers print it right after the move: the loudest story, BILD, taz and FAZ.
+    const coverage = moveCoverage(debate, 'opposition-debate')!;
+    expect(coverage.fact).toBe('Grüne stellen die Regierung beim Klima zur Rede');
+    expect(coverage.readings.map(reading => reading.name)).toEqual(['BILD', 'taz', 'FAZ']);
+    for (const reading of coverage.readings) expect(reading.headline).toContain('Grüne stellen die Regierung beim Klima zur Rede');
+
+    // A wedge is the party's motion; behind the firewall too.
+    expect(moveCoverage(play(greens, 'opposition-wedge'), 'opposition-wedge')!.fact).toBe('Grüne bringen „Startchancen- und Bildungsprogramm“ ein');
+    expect(moveCoverage(play(opposition('AFD'), 'opposition-wedge'), 'opposition-wedge')!.fact).toBe('AfD bringt „Asyl- und Grenzpolitik“ ein');
+    // An offer behind closed doors makes no story.
+    expect(moveCoverage(play(greens, 'opposition-offer'), 'opposition-offer')).toBeNull();
+
+    // A situation's option against the government is its actor's, no longer the coalition's („Koalition will …“).
+    const option = applyActs(greens.world!, 'GRUNE', [{ kind: 'communicate', issues: ['housing'], stance: 'platform', frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' }],
+      { id: 'wedge:rent:campaign', title: 'Die Regierung im Fernsehen zur Rede stellen' }).world;
+    const tv = option.narratives.find(entry => entry.sourceLogId?.startsWith('action:wedge:rent:campaign'))!;
+    expect(storyFact(option, tv)).toEqual({ topic: 'Mieten', text: 'Grüne wollen die Regierung im Fernsehen zur Rede stellen', scrutiny: true });
+  });
+});

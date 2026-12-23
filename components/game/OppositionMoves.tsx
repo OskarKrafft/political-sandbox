@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { ChevronRight, Megaphone, Handshake, Split } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
-import { moveConsequences, moveVoices, oppositionCards, LEVER, OPPOSITION_CARD_IDS as OPPOSITION_IDS, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
+import { moveAnswer, moveConsequences, moveVoices, oppositionCards, LEVER, OPPOSITION_CARD_IDS as OPPOSITION_IDS, type MoveAnswer, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
 import { getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { breakChain, pushTenths, pushWords, type BreakChain } from '@/lib/game-engine/opposition';
 import { formatForecast, type ForecastItem } from '@/lib/game-engine/world/forecast';
@@ -16,7 +16,9 @@ import { adviceFor } from '@/lib/advisers-client';
 import { officeOf, officeTitle } from '@/lib/game-engine/world/people-core';
 import type { VoiceAhead } from '@/lib/game-engine/world/persons';
 import type { World } from '@/lib/types/world';
+import { moveCoverage, type PressReading } from '@/lib/game-engine/press-screen';
 import { Portrait } from '@/components/people/Portrait';
+import { MASTHEAD } from '@/components/screens/press/FrontPages';
 import { ForecastChips } from './ForecastChips';
 
 type MoveId = (typeof OPPOSITION_CARD_IDS)[number];
@@ -42,7 +44,11 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
   const pending = !!state.campaign.pendingDilemma;
   // The move played this month, if it was one of these: what it sets off in the coalition (quick checks 9–13).
   const played = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId)?.sourceActionId : undefined;
-  const consequences = world && played ? moveConsequences(world, played) : [];
+  const consequences = world && played ? moveConsequences(world, played, false) : [];
+  // How the papers print the move (the stories exist at once) and who answers it next month, with a face (Selin's quick
+  // check, December 23: „direkt sehen, wie SPD, Union oder Medien reagieren“).
+  const coverage = world && played ? moveCoverage(world, played) : null;
+  const answer = world && played ? moveAnswer(world, played) : null;
   // Who speaks up on the motion this month, with their faces (Selin's quick check, December 23: „direkt sehen, wie SPD,
   // Union oder Medien reagieren“); a few milliseconds, like the consequences.
   const voices = world && played ? moveVoices(world, played) : [];
@@ -90,6 +96,7 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
                 {consequences.map(line => <li key={line}>{line}</li>)}
               </ul>
               {playedForecast && playedForecast.length > 0 && <ForecastChips items={playedForecast} className="mt-2" />}
+              {coverage && <Papers readings={coverage.readings} />}
               {voices.length > 0 && (
                 <div className="mt-3 border-t border-border pt-2.5">
                   <p className="text-xs font-semibold text-muted-foreground">Wer sich nach heutigem Stand meldet</p>
@@ -98,6 +105,7 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
                   </ul>
                 </div>
               )}
+              {answer && <AnswerRow world={world} answer={answer} />}
             </div>
           )}
           <p className="text-sm text-muted-foreground">Dein Zug für diesen Monat ist gespielt. Was er bewirkt, zeigt die Monatsbilanz unter „Streit in der Koalition“; im nächsten Monat stehen dir diese Züge wieder offen.</p>
@@ -139,6 +147,47 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * The papers' headlines on the move, as slips of their front pages (the press screen's look, `FrontPages`): each
+ * outlet's name in the game's own type and the headline in its voice. The verdict is in the headline; a tone word would
+ * be ambiguous here (a debate's story is about the government, not the player).
+ */
+function Papers({ readings }: { readings: PressReading[] }) {
+  return (
+    <div className="mt-3 border-t border-border pt-2.5">
+      <p className="text-xs font-semibold text-muted-foreground">So berichten die Zeitungen</p>
+      <ul className="mt-2 space-y-1.5" aria-label="So berichten die Zeitungen">
+        {readings.map(reading => (
+          <li key={reading.id} className="rounded-[3px] bg-paper px-3 py-1.5 text-paper-foreground">
+            <span className={cn('block border-b border-paper-foreground/40 pb-1 text-xs leading-none', MASTHEAD[reading.id])}>{reading.name}</span>
+            <span className={cn('mt-1 block font-serif text-[15px] font-semibold leading-snug [overflow-wrap:anywhere] hyphens-auto', reading.id === 'bild' && 'font-sans text-sm font-extrabold')}>{reading.headline}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Who answers the move next month: the party's leading figure, and what the party will say by today's rules. */
+function AnswerRow({ world, answer }: { world: World; answer: MoveAnswer }) {
+  const party = world.actors[answer.party]?.displayName ?? answer.party;
+  const { person } = answer;
+  const role = person ? (person.role ?? person.background).split(';')[0] : null;
+  return (
+    <div className="mt-3 border-t border-border pt-2.5">
+      <p className="text-xs font-semibold text-muted-foreground">Wer antwortet</p>
+      <div className="mt-2 flex items-start gap-2.5" aria-label="Wer antwortet" role="group">
+        {person && <Portrait person={person} size="sm" className="mt-0.5" />}
+        <span className="min-w-0 flex-1 text-sm leading-snug">
+          {person && <span className="block"><span className="font-medium">{person.name}</span><span className="text-muted-foreground"> · {party}</span></span>}
+          {role && <span className="block text-xs text-muted-foreground">{role}</span>}
+          <span className="mt-0.5 block">{answer.text}</span>
+        </span>
+      </div>
+    </div>
   );
 }
 
