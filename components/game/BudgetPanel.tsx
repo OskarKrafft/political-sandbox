@@ -8,7 +8,7 @@ import {
 } from '@/lib/game-engine/world/fiscal';
 import { formatRate, mandateInForce } from '@/lib/game-engine/world/monetary';
 import { HOME_OWNERS, OWNER_LABELS } from '@/lib/game-engine/world/housing';
-import { groupSay } from '@/lib/game-engine/world/organisations';
+import { groupSay, groupStandings } from '@/lib/game-engine/world/organisations';
 import { DEFENCE_ESCAPE, euDeficit, hasEuRules } from '@/lib/game-engine/world/eu-fiscal';
 import { AlertTriangle, CheckCircle2, Landmark, TrendingUp, Users } from 'lucide-react';
 import { Sparkline } from '@/components/cockpit/KpiStrip';
@@ -77,8 +77,8 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
   const history = world.history;
   const first = (id: string) => history[id]?.[0] ?? v[id];
   const year = calendarYear(world);
-  const tenants = world.actors.mieterbund?.organisation;
-  const tenantSay = tenants ? groupSay(world, 'mieterbund') : null;
+  const tenantSay = groupSay(world, 'mieterbund');
+  const groups = groupStandings(world, worldAssumptions(world));
   const lines = world.fiscal?.lines ?? [];
   const programmes = useMemo(() => programmeBudget(world, institution => institution.effective, v['macro.gdp'], worldAssumptions(world)), [world, v]);
   const projection = useMemo(() => projectBudget(world, monthsToNextBudgetYear(world)), [world]);
@@ -188,7 +188,29 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
           </div>
           {v['housing.completed'] + v['housing.building'] > 0.05 && <p className="text-xs mt-2">Aus neuen Mitteln: {v['housing.completed'] > 0.05 ? `${thousands(v['housing.completed'])} fertig, davon ${thousands(v['housing.occupied'])} bezogen; ${thousands(v['housing.building'])} im Bau.` : `${thousands(v['housing.building'])} im Bau, noch keine fertig.`}</p>}
           {(v['housing.bought'] ?? 0) + (v['housing.sold'] ?? 0) > 0.05 && <p className="text-xs mt-2">Eigentümer gewechselt: {thousands(v['housing.bought'])} von der öffentlichen Hand gekauft, {thousands(v['housing.sold'])} von ihr verkauft.</p>}
-          {tenants && tenantSay && <p className="text-xs mt-2">Mieterräte gibt es in {millions(tenantSay.homes)} Wohnungen{tenantSay.level < 0.995 ? `, mit ${Math.round(tenantSay.level * 100)} % der vollen Rechte` : ''}. Im Mieterbund sind {thousands(v['organisation.members.mieterbund'])} Haushalte, beim Start waren es {thousands(tenants.members)}.</p>}
+          {tenantSay && <p className="text-xs mt-2">Mieterräte gibt es in {millions(tenantSay.homes)} Wohnungen{tenantSay.level < 0.995 ? `, mit ${Math.round(tenantSay.level * 100)} % der vollen Rechte` : ''}.</p>}
+        </div>
+      )}
+
+      {show('households') && groups.length > 0 && (
+        <div role="region" aria-label="Wer sich organisiert">
+          <h3 className="text-sm font-semibold">Wer sich organisiert</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Mitglieder und Kampagnenkasse der Verbände. Beides entscheidet, wie viel Druck sie bei der nächsten Abstimmung machen. Ihre Ziele wählen sie selbst.</p>
+          <ul className="mt-2 divide-y divide-border/60">
+            {groups.map(group => (
+              <li key={group.id} className="py-2 text-xs">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-sm">{group.name}</span>
+                  <span className="shrink-0 text-right tabular-nums">{thousands(group.members)} {group.unit}{Math.abs(group.growth - 1) >= 0.0005 && <span className="text-muted-foreground"> ({signed((group.growth - 1) * 100, ' %')})</span>}</span>
+                </div>
+                <p className="mt-0.5 text-muted-foreground">{[
+                  `Die Kasse reicht für ${de(group.campaigns, 0)} ${Math.round(group.campaigns) === 1 ? 'Kampagne' : 'Kampagnen'}.`,
+                  group.focus > 0 ? 'Wirbt gezielt in Häusern mit Mieterrat.' : '',
+                  group.echo >= 0.05 ? 'Nach einem umkämpften Gesetz treten mehr ein.' : group.echo <= -0.05 ? 'Nach einem gewonnenen Gesetz treten weniger ein.' : '',
+                ].filter(Boolean).join(' ')}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

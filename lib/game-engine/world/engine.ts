@@ -32,7 +32,8 @@ import { coalitionPair } from './formation';
 import { withArticle } from './party-names';
 import { geoVariables } from './geopolitics';
 import { addIssue } from './grown-issues';
-import { ORGANISATIONS_SINCE } from './organisations';
+import { ORGANISATIONS_SINCE, ORGANISING_SINCE } from './organisations';
+import { TENANT_CONTROL } from './distribution';
 import { HOME_OWNERS, HOUSING_SINCE, OWNER_LABELS, OWNERSHIP_SINCE } from './housing';
 
 export interface ScenarioDefinition {
@@ -144,6 +145,16 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   if ((start.model ?? 1) < ORGANISATIONS_SINCE) {
     for (const group of actorsOfKind(world, 'interest_group')) delete group.organisation;
     delete world.assumptions.membership_power;
+  }
+  // Before groups chose where to organise and fought for their ground, they weighed money only.
+  if ((start.model ?? 1) < ORGANISING_SINCE) {
+    for (const group of actorsOfKind(world, 'interest_group')) {
+      if (group.interests?.[TENANT_CONTROL] === undefined) continue;
+      group.interests = { ...group.interests };
+      delete group.interests[TENANT_CONTROL];
+    }
+    delete world.assumptions.threat_mobilisation;
+    delete world.assumptions.victory_effect;
   }
   // Before homes changed owner and tenants had a say, there was no rule for either.
   if ((start.model ?? 1) < OWNERSHIP_SINCE) {
@@ -351,6 +362,11 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     family(world, 'organisation.funds.*', 'Kampagnenkasse', 'Mio. €', 0, 1e6, 'state', 'organisations');
     define(world, `organisation.members.${group.id}`, group.organisation.members);
     define(world, `organisation.funds.${group.id}`, group.organisation.fund);
+    if ((start.model ?? 1) < ORGANISING_SINCE) continue;
+    family(world, 'organisation.focus.*', 'Gezielte Werbung, wo Menschen mitreden', 'Anteil', 0, 1, 'state', 'organisations');
+    family(world, 'organisation.alarm.*', 'Nachhall verlorener Gesetze', 'Index', 0, 2, 'state', 'organisations');
+    family(world, 'organisation.victory.*', 'Nachhall gewonnener Gesetze', 'Index', 0, 2, 'state', 'organisations');
+    for (const kind of ['focus', 'alarm', 'victory']) define(world, `organisation.${kind}.${group.id}`, 0);
   }
   if (scenario.fiscal) defineFiscal(world, scenario.fiscal, getter(world));
   if (scenario.emissions && scenario.fiscal) defineEmissions(world, scenario.emissions);

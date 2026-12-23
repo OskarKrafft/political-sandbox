@@ -72,7 +72,11 @@ describe('the budget panel', () => {
     renderWithI18n(<BudgetPanel world={months(changed, 18)} />);
     const region = screen.getByRole('region', { name: 'Mietwohnungen in Deutschland' });
     expect(region).toHaveTextContent(/Eigentümer gewechselt: 4\d\.\d00 von der öffentlichen Hand gekauft, 0 von ihr verkauft\./);
-    expect(region).toHaveTextContent(/Mieterräte gibt es in 2,7\d Mio\. Wohnungen\. Im Mieterbund sind 1\.2[5-9]\d\.\d00 Haushalte, beim Start waren es 1\.250\.000\./);
+    expect(region).toHaveTextContent(/Mieterräte gibt es in 2,7\d Mio\. Wohnungen\./);
+    const groups = screen.getByRole('region', { name: 'Wer sich organisiert' });
+    // The group that changed most comes first, with what it chose to do.
+    expect(within(groups).getAllByRole('listitem')[0]).toHaveTextContent(/^Deutscher Mieterbund1\.[23]\d\d\.\d00 Haushalte \(\+\d,\d %\)Die Kasse reicht für 3 Kampagnen\. Wirbt gezielt in Häusern mit Mieterrat\./);
+    expect(groups).toHaveTextContent(/Gewerkschaften5\.\d{3}\.\d00 Personen/);
   });
 
   it('shows the ECB\'s policy, its mandate and doubts about its independence', () => {

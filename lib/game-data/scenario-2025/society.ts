@@ -417,14 +417,14 @@ const GROUPS: { id: string; name: string; identity: string; weight: number; inte
   {
     id: 'mieterbund', name: 'Deutscher Mieterbund', weight: 0.3,
     identity: 'Interessen der Mieterinnen und Mieter: Schutz vor Mietsteigerungen, mehr bezahlbare Wohnungen.',
-    interests: { rent: 1, consumption: 0.2 },
+    interests: { rent: 1, consumption: 0.2, tenant_control: 1 },
     affinity: { SPD: 0.7, GRUNE: 0.7, LINKE: 0.8 },
     organisation: { unit: 'Haushalte', members: 1250, eligible: 21800, organisingEur: 0.5, participationCost: 12, acceptableCost: 15, turnover: 0.007 },
   },
   {
     id: 'eigentuemer', name: 'Haus & Grund', weight: 0.4,
     identity: 'Private Haus- und Wohnungseigentümer: Schutz des Eigentums, gegen Mietregulierung und Vermögensteuer.',
-    interests: { wealth: 1, rent: -1 },
+    interests: { wealth: 1, rent: -1, tenant_control: -1 },
     affinity: { CDU: 0.8, FDP: 0.8, AFD: 0.3 },
     organisation: { unit: 'Haushalte', members: 957, eligible: 19500, organisingEur: 0.7, participationCost: 10, acceptableCost: 20, turnover: 0.005 },
   },

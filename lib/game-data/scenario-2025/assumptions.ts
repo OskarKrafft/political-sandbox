@@ -101,6 +101,30 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // L10, T3 (December 23, 2026): whether losing organises people is contested.
+      id: 'threat_mobilisation',
+      question: 'Treibt ein Gesetz gegen ihre Interessen Menschen in den Verband, der dagegen gekämpft hat?',
+      usedBy: ['organisations'],
+      defaultOption: 'some',
+      options: [
+        { id: 'none', label: 'Nein', value: 0, rationale: 'Wer verloren hat, zieht sich eher zurück; Mitglied wird man wegen der Beratung, nicht wegen der Politik.', sources: ['Olson (1965): The Logic of Collective Action'] },
+        { id: 'some', label: 'Etwas', value: 0.5, rationale: 'Ein Teil der Betroffenen sucht nach einer Niederlage Schutz im Verband; nach einigen Monaten lässt das nach.', sources: ['Autorenschätzung zwischen beiden Positionen'] },
+        { id: 'strong', label: 'Ja, deutlich', value: 1, rationale: 'Menschen reagieren auf drohende Verluste stärker als auf mögliche Gewinne; Bedrohung füllt Verbände.', sources: ['Hansen (1985): The Political Economy of Group Membership, American Political Science Review 79(1)'] },
+      ],
+    },
+    {
+      // L10, T3 (December 23, 2026): reforms can absorb a movement or build it.
+      id: 'victory_effect',
+      question: 'Was macht ein gewonnenes Gesetz mit dem Verband, der dafür gekämpft hat?',
+      usedBy: ['organisations'],
+      defaultOption: 'neutral',
+      options: [
+        { id: 'lulls', label: 'Es macht ihn träge', value: -0.6, rationale: 'Wer bekommen hat, was er wollte, braucht den Verband nicht mehr: Reformen nehmen Bewegungen den Schwung.', sources: ['Piven und Cloward (1977): Poor People’s Movements'] },
+        { id: 'neutral', label: 'Beides hebt sich auf', value: 0, rationale: 'Manche treten ein, weil es sich lohnt, andere lassen es, weil es erledigt ist.', sources: ['Autorenschätzung zwischen beiden Positionen'] },
+        { id: 'carries', label: 'Es gibt ihm Schwung', value: 0.6, rationale: 'Erfolg zeigt, dass Organisation etwas bewirkt, und schafft Menschen, die ihn verteidigen.', sources: ['Pierson (1993): When Effect Becomes Cause, World Politics 45(4)'] },
+      ],
+    },
+    {
       id: 'rent_control_supply',
       question: 'Bremst strengere Mietregulierung den Wohnungsneubau?',
       usedBy: ['problems'],
