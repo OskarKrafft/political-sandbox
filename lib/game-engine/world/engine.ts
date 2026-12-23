@@ -359,20 +359,23 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   return world;
 }
 
-/** Greenhouse gas emissions at the start (October 28): each sector at its starting rate, the year's account so far, the projection. */
+/** Homes at the start (L10, T2): the rented stock by owner, and nothing under construction yet. */
 function defineHousing(world: World, setup: HousingSetup) {
   world.housing = { projects: [], funding: {} };
+  family(world, 'reference.housing.*', 'Ausgangswert: Mietwohnungen', 'Tsd. Wohnungen', 0, 1e5, 'calibration');
   const stock = (id: string, label: string, value: number) => {
     family(world, `housing.${id}`, label, 'Tsd. Wohnungen', 0, 1e5, 'state', 'housing');
     define(world, `housing.${id}`, value);
   };
   for (const owner of HOME_OWNERS) stock(`homes.${owner}`, `Mietwohnungen: ${OWNER_LABELS[owner]}`, setup.homes[owner]);
   stock('bound', 'Mietwohnungen mit bezahlbarer Bindung', setup.bound);
+  for (const [id, value] of [...HOME_OWNERS.map(owner => [`homes.${owner}`, setup.homes[owner]] as const), ['bound', setup.bound] as const]) define(world, `reference.housing.${id}`, value);
   stock('building', 'Geförderte Wohnungen im Bau', 0);
   stock('completed', 'Geförderte Wohnungen, seit dem Start fertig', 0);
   stock('occupied', 'Geförderte Wohnungen, seit dem Start bezogen', 0);
 }
 
+/** Greenhouse gas emissions at the start (October 28): each sector at its starting rate, the year's account so far, the projection. */
 function defineEmissions(world: World, setup: EmissionsSetup) {
   world.emissions = structuredClone(setup);
   family(world, 'emissions.*', 'Treibhausgasemissionen', 'Mio. t CO₂-Äq./Jahr', 0, 1e5, 'derived', 'emissions');

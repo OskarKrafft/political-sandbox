@@ -84,7 +84,8 @@ export function unitsAt(world: World, institution: Institution, amount: number):
   return homesPerYear(world, institution.id, { [delivery.parameter]: amount }) / delivery.homesPerBn;
 }
 
-function deliveredUnits(world: World, institution: Institution): number {
+/** The homes finished this month, less part of those that left their binding, in units of the yearly amount. */
+export function deliveredUnits(world: World, institution: Institution): number {
   const round = world.meta.round;
   const finished = count(world, institution.id, project => project.done === round);
   const expired = count(world, institution.id, project => project.boundUntil === round);

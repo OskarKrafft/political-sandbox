@@ -7,6 +7,7 @@ import {
   calendarYear, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions,
 } from '@/lib/game-engine/world/fiscal';
 import { formatRate, mandateInForce } from '@/lib/game-engine/world/monetary';
+import { HOME_OWNERS, OWNER_LABELS } from '@/lib/game-engine/world/housing';
 import { DEFENCE_ESCAPE, euDeficit, hasEuRules } from '@/lib/game-engine/world/eu-fiscal';
 import { AlertTriangle, CheckCircle2, Landmark, TrendingUp, Users } from 'lucide-react';
 import { Sparkline } from '@/components/cockpit/KpiStrip';
@@ -14,6 +15,9 @@ import { cn } from '@/lib/utils';
 
 const de = (value: number, digits = 1) => value.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const bn = (value: number) => `${de(value)} Mrd. €`;
+/** Homes, counted in thousands: „2,69 Mio.“, „13.000“. */
+const millions = (thousand: number) => `${de(thousand / 1000, 2)} Mio.`;
+const thousands = (thousand: number) => (Math.round(thousand * 10) * 100).toLocaleString('de-DE');
 const signedBn = (value: number) => `${value >= 0 ? '+' : '−'}${bn(Math.abs(value))}`;
 const stressText = (points: number) => points < 0.5 ? 'gering' : points < 2 ? 'spürbar' : 'hoch';
 const signed = (value: number, unit = '') => `${value > 0 ? '+' : value < 0 ? '−' : '±'}${de(Math.abs(value))}${unit}`;
@@ -168,6 +172,18 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
               <span className="text-right tabular-nums">{signed(entry.euros, ' €')} <span className="text-muted-foreground">({signed(entry.percent, ' %')})</span></span>
             </li>
           ))}</ul>}
+        </div>
+      )}
+
+      {show('households') && world.housing && (
+        <div role="region" aria-label="Mietwohnungen in Deutschland">
+          <h3 className="text-sm font-semibold">Mietwohnungen in Deutschland</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Wem die rund {de(HOME_OWNERS.reduce((sum, owner) => sum + v[`housing.homes.${owner}`], 0) / 1000)} Millionen vermieteten Wohnungen gehören und was deine Zeit daran ändert. Bundesweite Zahlen: Zwischen Stadt und Land unterscheidet das Modell nicht.</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+            {HOME_OWNERS.map(owner => <Tile key={owner} label={OWNER_LABELS[owner]} value={millions(v[`housing.homes.${owner}`])} start={millions(v[`reference.housing.homes.${owner}`])} hint="Stand Zensus 2022; dazu kommt, was seit dem Start fertig wurde" />)}
+            <Tile label="Mit bezahlbarer Bindung" value={millions(v['housing.bound'])} start={millions(v['reference.housing.bound'])} hint="Sozialwohnungen Ende 2024; läuft eine Bindung aus, bleibt die Wohnung stehen, aber ihre Miete steigt auf Marktniveau" />
+          </div>
+          {v['housing.completed'] + v['housing.building'] > 0.05 && <p className="text-xs mt-2">Aus neuen Mitteln: {thousands(v['housing.completed'])} fertig, davon {thousands(v['housing.occupied'])} bezogen; {thousands(v['housing.building'])} im Bau.</p>}
         </div>
       )}
 

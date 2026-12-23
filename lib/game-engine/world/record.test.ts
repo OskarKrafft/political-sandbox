@@ -61,12 +61,17 @@ describe('the record of a term (G58)', () => {
   it('credits a law from its enactment, before it has fully taken effect (December 16, 2026)', () => {
     const start = base();
     const player = start.meta.player;
-    // The housing programme ramps in over 18 months; three months after the vote voters already credit part of what it promises.
+    // The housing programme's first homes stand after 18 months (L10, T2); three months after the vote voters already credit part of what it promises.
     const announced = months(enacted(start, player), 3);
     const resultsOnly = months(enacted(setModelValue(start, 'record.announcedShare', 0), player), 3);
-    expect(resultsOnly.variables['record.housing']).toBeGreaterThan(0);
-    expect(announced.variables['record.housing']).toBeGreaterThan(2 * resultsOnly.variables['record.housing']);
+    expect(resultsOnly.variables['record.housing']).toBeCloseTo(0, 9);
+    expect(announced.variables['record.housing']).toBeGreaterThan(0.001);
     expect(lawAuthors(enacted(start, player)).housing).toEqual({ [player]: 1 });
+    // A rule that phases in: after two of its six months part of it works, and the promise still counts for more.
+    const wage = (world: World) => months(enactChanges(world, [{ kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 }], { id: 'wage', title: 'Mindestlohn' }).world, 2).variables['record.labour'];
+    const wageResults = wage(setModelValue(start, 'record.announcedShare', 0));
+    expect(wageResults).toBeGreaterThan(0);
+    expect(wage(start)).toBeGreaterThan(1.5 * wageResults);
   });
 
   it('lets a coalition seen fighting lose approval, and names it (multi-round)', () => {
