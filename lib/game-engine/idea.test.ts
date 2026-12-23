@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest';
 import type { GmReading, PartyAction, WorldChange } from '../types/world';
 import { GameLoop } from './GameLoop';
 import { quickGovernment } from './quick-start';
-import { choose, debrief, debriefNarration, epilogueOf, ideaRoutes, ideaStances, introducePackage, monthNarration, narratedFeed, nextFork, optionBlock, startIdea, stepMonth, withNarration, withWords, type IdeaRun } from './idea';
-import { buildBoard, offersFor, officePackages } from './majority';
+import { choose, debrief, debriefNarration, epilogueOf, ideaRoutes, ideaStances, introducePackage, knownReadings, monthNarration, narratedFeed, nextFork, optionBlock, startIdea, stepMonth, withJudgedAhead, withNarration, withWords, type IdeaRun } from './idea';
+import { buildBoard, offersFor, officePackages, readingNotes } from './majority';
+import { dueJudgements, readingsDue, ruleFirmnessOf } from './game-master';
+import { rebuildWorld } from './world/counterfactual';
+import { SCENARIO_2025 } from '../game-data/scenario-2025';
+import { withoutNumbers } from '@/lib/text/model-numbers';
 import { recordPersons } from './world/gm-records';
 import { partyOptions } from './world/parties';
 
@@ -157,6 +161,72 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     expect(run.outcome).toBe('enacted');
     expect(debrief(run).decisions.map(decision => decision.label)).toEqual(['Wie gedacht: Vermögensteuer: Steuersatz 0 → 1 %', 'Selbst ein Paket schnüren', `Dein Paket: ${preset.label}`]);
   }, 30_000);
+
+  it('weighs the Game Master\'s reading of a red line before the package goes in, takes it onto the bill and the next one, and the committee decides as the builder said (multi-round; persona run, December 22, 2026)', () => {
+    const start = startIdea(quickGovernment(42), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX);
+    const world = start.state.world!;
+    const offers = offersFor(world, WEALTH_TAX);
+    const preset = officePackages(start, offers).find(entry => entry.label.startsWith('Tausch:'))!;
+    const board = buildBoard(world, WEALTH_TAX, preset.share, offers, preset.offers)!;
+    expect(board.today).toBe(true);
+    // The Union's line on the wealth tax can decide the coalition committee: its reading is due before the package goes in.
+    const due = readingsDue(world, board.changes, board.title)!;
+    const line = due.crossings.find(crossing => crossing.actor === 'CDU' && crossing.matters)!;
+    expect(line.line).toBe('Keine Wiedereinführung der Vermögensteuer');
+    const judged = (factor: number) => ({
+      lines: [{ actor: 'CDU', line: line.line, factor, reason: 'Die Union hat im Wahlkampf ein klares Nein versprochen.' }],
+      ruleFirmness: ruleFirmnessOf([line]), provenance: { model: 'gpt-test', hash: `h${factor}` },
+    });
+
+    // A soft reading keeps the verdict, and the committee passes the package as the builder said.
+    const soft = withJudgedAhead(start, judged(0.5));
+    expect(buildBoard(world, WEALTH_TAX, preset.share, offers, preset.offers, [], [], knownReadings(soft))!.today).toBe(true);
+    const passed = autopilot(introducePackage(soft, board.changes, board.title, 'Dein Paket'));
+    const passedBill = passed.state.world!.proposals!.find(proposal => proposal.id === passed.proposals[0])!;
+    expect(passedBill.record.find(record => record.stage === 0)?.passed).toBe(true);
+
+    // A hard reading turns it: the builder judges with it, as the committee will, and says so in words, the factor on tap.
+    const hard = withJudgedAhead(start, judged(2));
+    const reread = buildBoard(world, WEALTH_TAX, preset.share, offers, preset.offers, [], [], knownReadings(hard))!;
+    expect(reread.today).toBe(false);
+    expect(reread.failsAt?.label).toBe('Koalitionsausschuss');
+    const notes = readingNotes(world, reread.changes, reread.title, knownReadings(hard));
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ actor: 'CDU', harder: true, model: 'gpt-test', reason: 'Die Union hat im Wahlkampf ein klares Nein versprochen.' });
+    expect(withoutNumbers(notes[0].text)).toBe('Die CDU/CSU liest ihre rote Linie „Keine Wiedereinführung der Vermögensteuer“ härter als nach den Regeln');
+    // One reading per party and line for the idea: it is not asked again while the situation holds.
+    expect(readingsDue(world, board.changes, board.title, knownReadings(hard))).toBeNull();
+
+    // Put in anyway: the bill takes the reading with its provenance; the month's judge does not ask again; the committee says no.
+    let run = introducePackage(hard, reread.changes, reread.title, 'Dein Paket');
+    expect(run.judgedAhead).toBeUndefined();
+    const first = run.proposals[0];
+    expect(run.state.world!.proposals!.find(proposal => proposal.id === first)!.judgements).toEqual([expect.objectContaining({ actor: 'CDU', line: line.line, factor: 2, model: 'gpt-test' })]);
+    expect(run.state.world!.log.filter(entry => entry.kind === 'judgement')).toEqual([expect.objectContaining({ proposal: first, model: 'gpt-test', hash: 'h2' })]);
+    expect(dueJudgements(run.state.world!).flatMap(entry => entry.crossings).some(crossing => crossing.actor === 'CDU' && crossing.line === line.line)).toBe(false);
+    run = autopilot(run);
+    expect(run.fork?.kind).toBe('failed');
+    expect(run.fork?.title).toBe('Gescheitert im Koalitionsausschuss');
+
+    // After the defeat the routes and the next bill weigh the same reading: it is carried over, logged, with no model asked.
+    run = choose(run, 'rebuild');
+    const after = run.state.world!;
+    expect(knownReadings(run)).toEqual([expect.objectContaining({ actor: 'CDU', line: line.line, factor: 2 })]);
+    // The builder says why no lever carries now, also on the idea alone, where the partner's no stands at any reading.
+    const pure = buildBoard(after, WEALTH_TAX, 1, offers, [], [], [], knownReadings(run))!;
+    expect(readingNotes(after, pure.changes, pure.title, knownReadings(run)).map(note => note.actor)).toEqual(['CDU']);
+    const again = buildBoard(after, WEALTH_TAX, preset.share, offers, preset.offers, [], [], knownReadings(run))!;
+    expect(again.today).toBe(false);
+    run = introducePackage(run, again.changes, again.title, 'Dein Paket');
+    const second = run.state.world!.proposals!.find(proposal => proposal.id === run.proposals[1])!;
+    expect(second.judgements).toEqual([expect.objectContaining({ actor: 'CDU', line: line.line, factor: 2, model: 'gpt-test' })]);
+    expect(run.state.world!.log.filter(entry => entry.kind === 'judgement').at(-1)).toMatchObject({ proposal: second.id, hash: `carried:${first}` });
+    expect(dueJudgements(run.state.world!).flatMap(entry => entry.crossings).some(crossing => crossing.actor === 'CDU' && crossing.line === line.line)).toBe(false);
+    run = autopilot(run);
+    expect(run.fork?.title).toBe('Gescheitert im Koalitionsausschuss');
+    // A replay applies the readings from the log and asks no model.
+    expect(rebuildWorld(run.state.world!, SCENARIO_2025)!.proposals).toEqual(run.state.world!.proposals);
+  }, 40_000);
 
   it('asks the narrator about a month from its facts and places her answer beside the story, never in the worlds', () => {
     let run = startIdea(quickGovernment(4), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX);

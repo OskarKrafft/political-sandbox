@@ -20,7 +20,7 @@
  * and assignments through the world's mechanics.
  */
 
-import type { Actor, ActorId, ActorVote, AssignmentTask, GmMove, GmReading, PartyChoice, Person, PersonChoice, PersonId, Proposal, ProcedureStage, RedLineJudgement, World } from '../types/world';
+import type { Actor, ActorId, ActorVote, AssignmentTask, GmMove, GmReading, PartyChoice, Person, PersonChoice, PersonId, Proposal, ProcedureStage, RedLineJudgement, World, WorldChange } from '../types/world';
 import type { GameState } from '../types/game-state';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '../types/enums';
 import { citations, type GmJudgeRequest, type GmPersonsRequest, type GmVocabulary, type ParsedPartyChoice, type ParsedPersonChoice } from '../modules/game-master';
@@ -29,7 +29,7 @@ import { billBlockReason, billTitle, capacity, draftableInstitutions, draftableP
 import { briefing } from './briefing';
 import { teamBlockReason } from './GameLoop';
 import { assignmentTitle, strengths } from './team';
-import { changeImpact, decideStage, isCourtCase, judgeProposal, lineCrossings, TAX_LIMIT_LINE } from './world/legislation';
+import { changeImpact, decideStage, draftProposal, isCourtCase, judgeProposal, lineCrossings, procedureFor, TAX_LIMIT_LINE, withProcedure } from './world/legislation';
 import { freeSlots, officeOf, officesOf, officesTitle, officeTitle } from './world/people-core';
 import { appointmentBlockReason, assignmentBlockReason, describeChanges, groupBlockReason, talkTargets } from './world/people';
 import { budgetGapShare, formatFactors, judgementFor, monthsToElection, recentCrisis } from './world/situation';
@@ -521,6 +521,37 @@ export function draftCrossings(world: World, proposal: Proposal): CrossingInfo[]
     }
   });
   return crossings;
+}
+
+/**
+ * What the Game Master should read before a package goes in (December 22,
+ * 2026): the red lines it crosses where a reading could decide a stage (or
+ * all, `gm.judgeAll`), less the lines this idea already has a reading of
+ * that still holds (`known`, which the draft carries as the bill will; the
+ * month's judge's own test: the rule-based firmness has not moved since).
+ * Null when the rules alone decide. Persona run, December 22: a package the builder called
+ * "Trägt heute, mit Puffer" failed in the coalition committee because the
+ * reading came only before the vote (the Union's line on the wealth tax ×1.3).
+ */
+export function readingsDue(world: World, changes: WorldChange[], title: string, known: RedLineJudgement[] = []): PackageCrossings | null {
+  const found = packageCrossings(world, changes, title, known);
+  if (!found) return null;
+  const open = found.crossings.filter(crossing => crossing.stale);
+  if (!open.some(crossing => crossing.matters)) return null;
+  return { ...found, crossings: judgesAll(world) ? open : open.filter(crossing => crossing.matters) };
+}
+
+export interface PackageCrossings { proposal: Proposal; stages: ProcedureStage[]; crossings: CrossingInfo[] }
+
+/** The red lines a package crosses on its way, as the bill it would go in as, each marked with whether a reading could decide a stage. */
+export function packageCrossings(world: World, changes: WorldChange[], title: string, known: RedLineJudgement[] = []): PackageCrossings | null {
+  const procedure = procedureFor(world, changes);
+  if (!procedure) return null;
+  const scope = withProcedure(world, procedure);
+  const drafted = draftProposal(scope, world.meta.player, changes, title);
+  if (!drafted) return null;
+  const proposal = known.length ? { ...drafted, judgements: known } : drafted;
+  return { proposal, stages: procedure.stages, crossings: draftCrossings(scope, proposal) };
 }
 
 /** The situation a judge needs: the calendar, crisis, the budget, the coalition. */

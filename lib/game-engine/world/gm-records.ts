@@ -58,6 +58,24 @@ export function toJudgements(world: World, judged: JudgedLine[], ruleFirmness: R
   }));
 }
 
+/**
+ * Carries readings the Game Master already made of red lines (on earlier bills
+ * of the same idea) onto a new pending bill, for the lines it has no reading of
+ * yet (December 22, 2026): its decision then weighs each line as the preview
+ * did, and the month's judge asks only once the situation has moved (a reading
+ * keeps the rule-based firmness it was made against). Logged like a judgement;
+ * no model is asked, so the provenance names the bills the readings come from.
+ */
+export function carryJudgements(world: World, proposalId: string, readings: RedLineJudgement[], from: string[]): World {
+  const target = (world.proposals ?? []).find(proposal => proposal.id === proposalId);
+  if (!target || target.status !== 'pending' || !readings.length) return world;
+  const own = new Set((target.judgements ?? []).map(judgement => judgementKey(judgement.actor, judgement.line)));
+  const carried = readings.filter(reading => !own.has(judgementKey(reading.actor, reading.line)));
+  if (!carried.length) return world;
+  const round = world.meta.round;
+  return applyJudgementEntry(world, { id: `judgement:${round}:${world.log.length}`, round, kind: 'judgement', proposal: proposalId, judgements: carried, model: carried[0].model, hash: `carried:${from.join(',')}` });
+}
+
 /** Applies a logged judgement (live and on replay). */
 export function applyJudgementEntry(world: World, entry: JudgementEntry): World {
   const index = (world.proposals ?? []).findIndex(proposal => proposal.id === entry.proposal);
