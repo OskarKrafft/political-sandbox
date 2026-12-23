@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
-  citations, gmInterpretSystemPrompt, gmInterpretUserPrompt, gmJudgeUserPrompt, gmNarrateRequestSchema, unknownPerson, withoutRefs, gmNarrateSystemPrompt, gmNarrateUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt,
+  citations, formalAddress, gmInterpretSystemPrompt, gmInterpretUserPrompt, gmJudgeUserPrompt, gmNarrateRequestSchema, unknownPerson, withoutRefs, gmNarrateSystemPrompt, gmNarrateUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt,
   parseGmJudgements, parseGmNarration, parseGmPersons, parseGmReading, requestHash,
   type GmJudgeRequest, type GmPersonsRequest, type GmVocabulary,
 } from './game-master';
@@ -358,6 +358,27 @@ describe('the narrator (owner: "Yes" to an AI narrator)', () => {
     ]);
     // Words that only contain a name are not names ("Basis", "Heilung").
     expect(unknownPerson('Die Basis murrt, die Heilung dauert.', '')).toBeUndefined();
+  });
+
+  it('says „du“: a line that addresses the player as „Sie“ is dropped, and the game\'s own line stands (owner: „du“, not „Sie“)', () => {
+    const night = gmNarrateRequestSchema.parse({
+      task: 'narrate', occasion: 'election', month: '23. Februar 2025', facts: ['CDU/CSU stärkste Kraft mit 28,6 % (+4,5).', 'Mehrheit: CDU/CSU + SPD mit 328 von 630 Sitzen'],
+      standing: 'Grüne: 11,6 %, 85 Sitze; Mehrheit ab 316 Sitzen. Keine Mehrheit braucht die Grünen. Also Opposition, gegen Union und SPD: 328 Sitze, 12 mehr als nötig.', headlines: false,
+    });
+    // The live line of December 23, word for word.
+    const live = parseGmNarration({ aside: 'Der Abend gehört der Union, die AfD ist jetzt die zweite Kraft, und die SPD hat ordentlich Federn gelassen. Für Ihre Idee heißt das: Regieren geht nur mit einem Bündnis.' }, night);
+    expect(live?.aside).toBeNull();
+    expect(live?.dropped).toEqual(['Die Büroleiterin hat die Spielerin gesiezt („Ihre“).']);
+    expect(parseGmNarration({ aside: 'Union und SPD regieren. Sie haben 12 Sitze Luft, und jede fehlende Stimme gehört dir.' }, night)?.aside).toBe('Union und SPD regieren. Sie haben 12 Sitze Luft, und jede fehlende Stimme gehört dir.');
+    // At a sentence's start or after a colon „Sie“ may be „sie“ (they); inside a sentence it is the formal you.
+    expect(formalAddress('Das heißt: Sie regieren ohne uns.')).toBeUndefined();
+    expect(formalAddress('Gut gemacht, Sie haben es geschafft.')).toBe('Sie');
+    expect(formalAddress('Danke Ihnen.')).toBe('Ihnen');
+    expect(formalAddress('Die SPD schon: ihr Problem, nicht deins.')).toBeUndefined();
+    // The prompt asks for „du“, and for what the evening means for the party rather than an idea it does not have.
+    const system = gmNarrateSystemPrompt();
+    expect(system).toContain('Du duzt sie');
+    expect(system).toContain('am Wahlabend für ihre Partei');
   });
 
   it('tells the model the facts, the standing, its last lines and the rules of the voice', () => {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { allocateSeats, closingNight, compatibleBy, electionNight, landStory, majorities, nightStory, openingNight } from './election';
+import { allocateSeats, closingNight, compatibleBy, electionNight, landStory, majorities, nightStory, openingNight, playerRole } from './election';
 import { ELECTION_2025, STRONGEST_BY_LAND_2025 } from '../game-data/election-2025';
 import { governmentState } from './test-helpers';
 
@@ -95,8 +95,23 @@ describe('election night: seats, majorities and the evening\'s lines from the sh
     expect(story.result.body).toBe('Das schlechteste Ergebnis der SPD bei einer Bundestagswahl, 9,3 Punkte weniger als 2021. Die Union gewinnt, die AfD verdoppelt sich, BSW und FDP scheitern an der Hürde.');
     expect(story.result.voice.text).toBe('Wir haben verloren. Aber die Union hat nicht allein gewonnen. Rechne mal nach.');
     expect(story.seats.title).toBe('Ohne dich geht es nicht.');
-    expect(story.seats.body).toBe('Union und Grüne kommen auf 293 Sitze, zu wenig. Union und AfD hätten 360, regieren aber nicht miteinander. Es bleibt eine Mehrheit: Union und SPD, 328 Sitze.');
+    expect(story.seats.body).toBe('Union und Grüne kommen auf 293 Sitze, zu wenig. Union und AfD hätten 360, regieren aber nicht miteinander. Es bleibt eine Mehrheit: Union und SPD, 328 Sitze, 12 mehr als nötig.');
     expect(story.seats.options.map(option => `${option.label} ${option.seats} ${option.verdict}`)).toEqual(['Union + SPD 328 majority', 'Union + Grüne 293 short', 'Union + AfD 360 ruled_out']);
+    expect(playerRole(night)).toBe('Ohne die SPD gibt es keine Mehrheit.');
+  });
+
+  it('tells a party no majority needs what the evening means: its own best try falls short, the government\'s margin is its lever (persona quick check, December 23)', () => {
+    // Before: „Union und SSW kommen auf 209 Sitze, zu wenig“, a pair nobody counts, and no word on what opposition means.
+    const greens = openingNight(ELECTION_2025, 'GRUNE');
+    expect(greens.nearest).toMatchObject({ parties: ['CDU', 'GRUNE'], seats: 293 });
+    const story = nightStory(greens);
+    expect(story.seats.title).toBe('Es geht ohne dich.');
+    expect(story.seats.body).toBe('Union und Grüne kommen auf 293 Sitze, zu wenig. Union und AfD hätten 360, regieren aber nicht miteinander. Es bleibt eine Mehrheit: Union und SPD, 328 Sitze, 12 mehr als nötig.');
+    expect(story.seats.voice.text).toBe('11,6 Prozent, und keine Mehrheit braucht uns. Also Opposition: Wo die Koalition uneins ist, stellen wir Anträge, und jede Stimme, die ihr fehlt, zählt.');
+    expect(playerRole(greens)).toBe('Keine Mehrheit braucht die Grünen. Also Opposition, gegen Union und SPD: 328 Sitze, 12 mehr als nötig.');
+    // The Left's own best try is with the SPD; a party every other refuses has none, and the others' nearest stands.
+    expect(openingNight(ELECTION_2025, 'LINKE').nearest).toMatchObject({ parties: ['SPD', 'LINKE'], seats: 184 });
+    expect(openingNight(ELECTION_2025, 'AFD').nearest).toMatchObject({ parties: ['CDU', 'GRUNE'], seats: 293 });
   });
 
   it('tells the Länder of 2025 from the strongest party in each', () => {
