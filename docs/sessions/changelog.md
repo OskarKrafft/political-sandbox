@@ -1,5 +1,16 @@
 # Changelog
 
+## Bündnisse mit Verbänden: ein Jahr organisieren gegen ein Versprechen (L10, T3, zweiter Teil; 23. Dez. 2026)
+
+- **Warum:** Wer heute verliert, soll Kräfte sammeln können. Bisher handelten Verbände für sich, und niemand konnte mit ihnen etwas verabreden, das über ein einzelnes Gesetz hinausgeht.
+- **Gebaut:** Eine Partei verspricht einem Verband, binnen zwölf Monaten ein bestimmtes Gesetz einzubringen. Der Verband steckt dafür Geld für bis zu zwei Kampagnen in Mitgliederwerbung und behält eine Reserve für eigene Kämpfe. Er entscheidet nach seinem Interesse: Er nimmt an, nennt den Wert, ab dem er dabei wäre, oder lehnt ab. Gründe dafür sind Schaden für die Mitglieder, keine Nähe zur Partei, ein gebrochenes Wort, ein anderes Bündnis oder eine Kasse, die er selbst braucht.
+- **Versprechen haben Folgen:** Bringt die Partei den Entwurf ein, ist das Wort gehalten, egal ob er durchkommt. Bringt sie ihn nicht ein, endet das Bündnis, die Presse berichtet, und der Verband verweigert sich ihr zwei Jahre lang. Setzt die Partei ein Gesetz gegen seinen Widerstand durch, kündigt er.
+- **Gleiche Regeln für alle:** Nach einer Niederlage suchen auch die anderen Parteien ein Bündnis und bringen ihr Gesetz vor der Frist wieder ein. Im Testspiel verbündet sich die Linke nach der gescheiterten Vermögensteuer mit den Gewerkschaften, die Grünen gehen mit den Sozialverbänden zusammen.
+- **Zu sehen:** Neuer Auftrag im Team mit der Antwort des Verbands vorab, auch über „Eigener Zug“. Das Briefing erinnert an das offene Versprechen. „Wer sich organisiert“ nennt laufende Bündnisse, auch die der Gegner.
+- **Befund:** Ein Bündnis bringt dem Mieterbund nach einem Jahr rund 2 % mehr Mitglieder, und sie bleiben. In dieser Zeit reicht seine Kasse für eine statt drei Kampagnen. Allein dreht das keine Abstimmung.
+- **Grenze (G60):** Eine Regel und ein Verband je Bündnis. Ob das Versprochene eine Mehrheit hätte, fragt der Verband nicht. Der neue Zug des Game Masters ist nur mit nachgestellten Antworten geprüft, ohne Modellaufruf.
+- **Entschieden (Lead):** `World.alliances`, `PartyAction` und `AssignmentTask` je mit der Art `alliance`, `WorldStart.model` 6, ältere Spiele ohne Bündnisse. Geschätzt: Laufzeit 12 Monate, Einsatz zwei Kampagnen, Mindestwert 3, halbes Gewicht für das Wort der Opposition, zwei Jahre Groll. Das Vokabular des Game Masters darf 40.500 statt 40.000 Zeichen lang sein.
+
 ## Verbände handeln selbst: wo sie werben, worum sie kämpfen, was ein Gesetz mit ihnen macht (L10, T3, erster Teil; 23. Dez. 2026)
 
 - **Warum:** Mieterräte änderten bisher kaum, wer stark ist: Der Mieterbund warb überall gleich, und kein Verband kämpfte um Mitsprache oder Eigentum, weil jeder nur nach Geld urteilte. Gegenwehr gab es nicht.
