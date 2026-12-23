@@ -6,11 +6,12 @@
 
 import { numbers } from '@/lib/text/model-numbers';
 import type { InstitutionChange, World, WorldChange } from '@/lib/types/world';
-import { clamp } from './math';
+import { clamp, deNumber } from './math';
 
 /** A parameter value as players read it: two decimals, years without a thousands separator. */
 export const formatParameter = (value: number, unit = ''): string =>
-  unit === 'Jahr' ? String(Math.round(value)) : (Math.round(value * 100) / 100).toLocaleString('de-DE');
+  // The cached formatter: `toLocaleString` built one for every call, a sixth of the builder's first search (December 23, 2026).
+  unit === 'Jahr' ? String(Math.round(value)) : deNumber(Math.round(value * 100) / 100, 2);
 
 /** The range an abstract scale names in its unit ("Index 0–1", "Anteil 0–1", "Index 0–100"), or null for a unit of its own. */
 export function scaleRange(unit: string): { min: number; max: number } | null {
