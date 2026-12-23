@@ -75,6 +75,10 @@ describe('the one way the server calls a model (owner: "make sure this is an AI-
     expect(classify(error('Incorrect API key', { status: 401 })).failure).toBe('auth');
     expect(classify(error('The model does not exist', { status: 404 })).failure).toBe('model');
     expect(classify(error('You exceeded your current quota', { status: 429, code: 'insufficient_quota' })).failure).toBe('quota');
+    // A key's spend limit (December 23, 2026): the quota, never waited out and retried.
+    const spent = error('429 Your API key has reached its configured spend limit. Update your limit at https://platform.openai.com/goto/api-keys/key_x.', { status: 429, code: 'api_key_spend_limit_exceeded', type: 'insufficient_quota' });
+    expect(classify(spent).failure).toBe('quota');
+    expect(rateLimitWait(spent)).toBeNull();
     expect(classify(error('Rate limit reached', { status: 429 })).failure).toBe('rate_limit');
     expect(classify(error('Request timed out.', { name: 'APIConnectionTimeoutError' })).failure).toBe('timeout');
     expect(classify(error('Connection error.', { name: 'APIConnectionError' })).failure).toBe('network');

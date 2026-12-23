@@ -14,7 +14,7 @@ const TEXT: Record<ModelFailure, string> = {
   no_key: 'Kein KI-Schlüssel eingerichtet: OPENAI_API_KEY fehlt in .env.local (danach den Server neu starten).',
   auth: 'Der API-Schlüssel wurde abgelehnt. Bitte den Schlüssel in .env.local prüfen.',
   model: 'Das gewählte Modell steht für diesen Schlüssel nicht zur Verfügung oder antwortet nicht über die Chat-Schnittstelle, die das Spiel nutzt. In den KI-Einstellungen ein anderes wählen (oder GM_MODEL in .env.local ändern).',
-  quota: 'Das Kontingent des API-Schlüssels ist erschöpft (Abrechnung bei OpenAI prüfen).',
+  quota: 'Das Kontingent des API-Schlüssels ist erschöpft (bei OpenAI das Ausgabenlimit des Schlüssels und das Guthaben prüfen).',
   rate_limit: 'OpenAI meldet ein Limit deines Kontos (Anfragen oder Tokens). Gleich noch einmal versuchen; hält es an, Guthaben und Limits bei OpenAI prüfen.',
   timeout: 'Die KI hat zu lange gebraucht und wurde abgebrochen.',
   network: 'Der Server erreicht OpenAI nicht (Netzwerk oder Proxy).',

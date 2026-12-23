@@ -137,3 +137,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/wedge-rift-lage` → PR, merge on green CI.
 *   **Current State**: views and report texts; the suggestion changes the advisers' and the office's talks on motions; no contract or save change.
 *   **Next Step**: more levers on a motion besides talks (unions, the SPD's own wing in public); shorter interpreter answers if the voice holds; the own idea's carrier search in the worker; Art. 67 GG (G13); formation memory (G13); withdrawing a doomed draft (G24).
+
+## Session 166: An Exhausted Key Says So (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: The next friction after PR 141 by a persona quick check, and the start page's wait.
+### Work Log
+*   PR 141 merged on green CI.
+*   Shorter interpreter answers measured live (12 calls, ~$0.065): 32 % fewer visible tokens, but more reasoning, only 9 % less time; dropped.
+*   The Gisela and Katrin quick check did not start: OpenAI answered 429 `api_key_spend_limit_exceeded` (type `insufficient_quota`) for the proxy's key. `classify` read it as a rate limit (wait, retry, „Gleich noch einmal versuchen“); now the quota. The owner was told; no model calls until he raises the key's limit.
+*   The start page's reading steps and bar follow the 4–8 s of a cached reading.
+### Context Handoff
+*   **Branch**: `feat/reading-pace` → PR, merge on green CI.
+*   **Current State**: no model calls possible until the key's spend limit is raised (check with one tiny call before any persona run).
+*   **Next Step**: zero-cost audit work (screens with the Game Master stood in by a Playwright route); streaming the interpreter's summary; the own idea's carrier search in the worker; Art. 67 GG (G13); formation memory (G13); withdrawing a doomed draft (G24).
