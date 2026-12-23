@@ -224,4 +224,33 @@ describe('headlines without a model (second audit, Presse)', () => {
     const tv = option.narratives.find(entry => entry.sourceLogId?.startsWith('action:wedge:rent:campaign'))!;
     expect(storyFact(option, tv)).toEqual({ topic: 'Mieten', text: 'Grüne wollen die Regierung im Fernsehen zur Rede stellen', scrutiny: true });
   });
+
+  // December 23, 2026 (G55): every debate got the same verdict from each paper, its candour, whoever asked on whatever issue.
+  it('judges a debate by each paper\'s view of the step the critic demands, so who asks and on what decides the verdict', () => {
+    const opposition = (party: 'GRUNE' | 'AFD'): GameState => {
+      const state = new GameLoop().formOpposition(openingState(createInitialState(), party, 42));
+      return { ...state, campaign: { ...state.campaign, pendingDilemma: null } };
+    };
+    const debate = (state: GameState) => {
+      const world = new GameLoop().resolveAction(state, findCard('opposition-debate', state.world)!).world!;
+      return world.narratives.find(entry => entry.sourceLogId?.startsWith('action:opposition-debate') && entry.frame === 'accountability')!;
+    };
+    const greens = opposition('GRUNE');
+    const climate = debate(greens);
+    // The demand is a step from today's course to the critic's programme.
+    expect(climate).toMatchObject({ issue: 'climate_energy', from: greens.world!.variables['policy.climate_energy'], stance: greens.world!.actors.GRUNE.preferences.ideal.climate_energy });
+    expect(climate.tones.taz).toBeLessThan(-0.2);
+    expect(climate.tones.faz).toBeGreaterThan(0.2);
+    expect(climate.tones.bild).toBeGreaterThan(0.2);
+    // The AfD on migration: BILD shares the demand and presses the government, the taz calls the attack hollow.
+    const migration = debate(opposition('AFD'));
+    expect(migration.issue).toBe('migration');
+    expect(migration.tones.bild).toBeLessThan(0);
+    expect(migration.tones.taz).toBeGreaterThan(0.2);
+    // A government owning up is no critic's story: its tone stays each outlet's candour.
+    const owned = applyActs(greens.world!, 'CDU', [{ kind: 'communicate', issues: ['climate_energy'], stance: 'platform', frame: 'accountability', intensity: 'medium', channel: 'tv', subject: 'government' }], { id: 'own', title: 'Bilanz' }).world;
+    const story = owned.narratives.find(entry => entry.sourceLogId?.startsWith('action:own'))!;
+    expect(story.toneRule).toBeUndefined();
+    expect(story.from).toBeUndefined();
+  });
 });

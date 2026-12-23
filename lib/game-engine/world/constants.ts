@@ -66,6 +66,19 @@ export const MODEL = {
   narrativeFloor: 0.03,
   /** Repeating a story that is still running reaches fewer people. */
   saturation: 1.5,
+  /**
+   * A party outside the government holds it to account on an issue (an
+   * Aktuelle Stunde, a TV appearance against its course; December 23, 2026,
+   * G55): how the government comes off in an outlet is a base tone plus a
+   * share of the outlet's agreement with the step the critic demands, from
+   * today's course to the critic's stance. A paper that wants the step covers
+   * the government harshly, one against it calls the attack cheap. Before,
+   * each outlet's candour alone, the same for every debate whoever asked and
+   * on whatever issue. Authored estimates; the mean tone stays near the old
+   * one (about 0).
+   */
+  criticTone: 0,
+  criticToneAgreement: -0.4,
 
   wingPositionWeight: 10,
   wingProfileWeight: 1.5,

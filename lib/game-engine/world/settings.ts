@@ -203,6 +203,8 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   mobilisationDecay: ['media', 'Verbleib der Mobilisierung pro Monat'],
   narrativeFloor: ['media', 'Aufmerksamkeit, unter der eine Geschichte endet'],
   saturation: ['media', 'Sättigung bei wiederholten Geschichten'],
+  criticTone: ['media', 'Ton über die Regierung, wenn die Opposition sie zur Rede stellt'],
+  criticToneAgreement: ['media', 'So viel härter urteilt ein Medium über die Regierung, das die Forderung der Opposition teilt'],
   wingPositionWeight: ['coalition', 'Flügel: Gewicht des Parteikurses'],
   wingProfileWeight: ['coalition', 'Flügel: Gewicht des Profils gegenüber dem Partner'],
   wingPollWeight: ['coalition', 'Flügel: Gewicht der Umfragen'],
