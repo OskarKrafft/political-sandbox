@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { ChevronRight, Megaphone, Handshake, Split } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
-import { moveConsequences, oppositionCards, LEVER, OPPOSITION_CARD_IDS as OPPOSITION_IDS, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
+import { moveConsequences, moveVoices, oppositionCards, LEVER, OPPOSITION_CARD_IDS as OPPOSITION_IDS, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
 import { getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { breakChain, pushTenths, pushWords, type BreakChain } from '@/lib/game-engine/opposition';
 import { formatForecast, type ForecastItem } from '@/lib/game-engine/world/forecast';
@@ -13,6 +13,10 @@ import { verbFor, withArticle } from '@/lib/game-engine/world/party-names';
 import { alternativeNames, exitFearWords } from '@/lib/game-engine/world/coalition-mood';
 import { cn } from '@/lib/utils';
 import { adviceFor } from '@/lib/advisers-client';
+import { officeOf, officeTitle } from '@/lib/game-engine/world/people-core';
+import type { VoiceAhead } from '@/lib/game-engine/world/persons';
+import type { World } from '@/lib/types/world';
+import { Portrait } from '@/components/people/Portrait';
 import { ForecastChips } from './ForecastChips';
 
 type MoveId = (typeof OPPOSITION_CARD_IDS)[number];
@@ -39,6 +43,9 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
   // The move played this month, if it was one of these: what it sets off in the coalition (quick checks 9–13).
   const played = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId)?.sourceActionId : undefined;
   const consequences = world && played ? moveConsequences(world, played) : [];
+  // Who speaks up on the motion this month, with their faces (Selin's quick check, December 23: „direkt sehen, wie SPD,
+  // Union oder Medien reagieren“); a few milliseconds, like the consequences.
+  const voices = world && played ? moveVoices(world, played) : [];
   // The advisers' forecast for these moves (the same computation, cached per state, as their panel): stakes before the
   // move, and the expectation after it (December 7: numbers on what a move sets off).
   const [forecast, setForecast] = useState<{ round: number; byId: Record<string, string[]>; effects: Record<string, ForecastItem[]> }>({ round: -1, byId: {}, effects: {} });
@@ -83,6 +90,14 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
                 {consequences.map(line => <li key={line}>{line}</li>)}
               </ul>
               {playedForecast && playedForecast.length > 0 && <ForecastChips items={playedForecast} className="mt-2" />}
+              {voices.length > 0 && (
+                <div className="mt-3 border-t border-border pt-2.5">
+                  <p className="text-xs font-semibold text-muted-foreground">Wer sich nach heutigem Stand meldet</p>
+                  <ul className="mt-2 space-y-2" aria-label="Wer sich meldet">
+                    {voices.slice(0, 4).map(voice => <VoiceRow key={voice.person.id} world={world} voice={voice} />)}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
           <p className="text-sm text-muted-foreground">Dein Zug für diesen Monat ist gespielt. Was er bewirkt, zeigt die Monatsbilanz unter „Streit in der Koalition“; im nächsten Monat stehen dir diese Züge wieder offen.</p>
@@ -124,6 +139,27 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
         </ul>
       )}
     </section>
+  );
+}
+
+/** A person who speaks up on the player's motion: face, party and role, what they do, and the line they cross. */
+function VoiceRow({ world, voice }: { world: World; voice: VoiceAhead }) {
+  const { person } = voice;
+  const party = world.actors[person.party]?.displayName ?? person.party;
+  const office = world.people?.persons[person.id] ? officeOf(world.people, person.id) : null;
+  const role = office ? officeTitle(office) : (person.role ?? person.background).split(';')[0];
+  return (
+    <li className="flex items-start gap-2.5">
+      <Portrait person={person} size="sm" className="mt-0.5" />
+      <span className="min-w-0 flex-1 text-sm leading-snug">
+        <span className="block"><span className="font-medium">{person.name}</span><span className="text-muted-foreground"> · {party}</span></span>
+        {role && <span className="block truncate text-xs text-muted-foreground">{role}</span>}
+        <span className="mt-0.5 block">
+          {voice.stance === 'for' ? 'wirbt für deinen Antrag' : 'stellt sich gegen deinen Antrag'}
+          {voice.againstLine && <span className="font-medium text-warning"> – gegen die Linie {withArticle(party, 'genitive')}</span>}
+        </span>
+      </span>
+    </li>
   );
 }
 

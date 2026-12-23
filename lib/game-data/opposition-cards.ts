@@ -1,5 +1,5 @@
 import type { ActionCard } from '../types/game-state';
-import type { ActorAct, World } from '../types/world';
+import type { ActorAct, Proposal, World } from '../types/world';
 import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { refusesCooperation } from '../game-engine/world/legislation';
 import { findFirewallWedge, findWedge, ownIssues, pressedCoalition, sorestIssue } from '../game-engine/opposition';
@@ -9,6 +9,7 @@ import { capacity, draftCost } from '../game-engine/bills';
 import { responseOptions } from '../game-engine/world/parties';
 import { model } from '../game-engine/world/settings';
 import { alternativeFor, alternativeWords } from '../game-engine/world/coalition-mood';
+import { voicesAhead, type VoiceAhead } from '../game-engine/world/persons';
 
 /**
  * The opposition's own moves, from the first month (persona run 10, December
@@ -142,7 +143,7 @@ export function moveConsequences(world: World, cardId: string): string[] {
   const chancellor = name(world, pressed.chancellor);
   const juniorSubject = subjectName(junior);
   if (cardId === 'opposition-wedge') {
-    const motion = [...(world.proposals ?? [])].reverse().find(proposal => proposal.author === world.meta.player && proposal.status === 'pending' && proposal.createdRound === world.meta.round);
+    const motion = tabledMotion(world);
     const vote = motion ? lineOutlook(world, [{ kind: 'line', proposal: motion.id, vote: 'yes' }]) : [];
     return [
       ...vote,
@@ -167,6 +168,23 @@ export function moveConsequences(world: World, cardId: string): string[] {
     `Schlagzeilen gegen die Regierung: Das kostet sie Zustimmung. Sinken die Umfragen ${withArticle(junior, 'genitive')}, wächst dort der Unmut über die Koalition.`,
     ...expectedAnswer(world, pressed.chancellor),
   ];
+}
+
+/** The motion the player tabled this month, still pending. */
+function tabledMotion(world: World): Proposal | undefined {
+  return [...(world.proposals ?? [])].reverse().find(proposal => proposal.author === world.meta.player && proposal.status === 'pending' && proposal.createdRound === world.meta.round);
+}
+
+/**
+ * Who speaks up on the motion a wedge just tabled, with their faces on Lage (persona quick check, December 23, 2026:
+ * Selin wanted to see right away how the SPD, the Union or the media react): the month's voices on it by the persons'
+ * own rule, a forecast. A member of a governing party for the motion crosses the coalition's line: the crack the wedge
+ * is for.
+ */
+export function moveVoices(world: World, cardId: string): VoiceAhead[] {
+  if (cardId !== 'opposition-wedge') return [];
+  const motion = tabledMotion(world);
+  return motion ? voicesAhead(world, motion) : [];
 }
 
 /**

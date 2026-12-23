@@ -1,5 +1,12 @@
 # Changelog
 
+## Ein Spaltantrag bekommt sofort Gesichter: wer sich meldet und wer gegen die eigene Partei wirbt (23. Dez. 2026)
+
+- **Warum:** Persona-Schnellcheck (Selin, Grüne, 5/10), Befund 2 und 4: „Oppositionsspiel ist zu wenig direkt wirksam“, „Zu wenig sofortige Rückmeldung auf politische Druckversuche“. Ihr Wunsch: „Wenn ich einen Antrag stelle, will ich direkt sehen, wie SPD, Union oder Medien reagieren.“ Nach dem Spaltantrag standen drei Absätze Text und die Anzeigen der Koalition; wer sich meldet, stand erst in der Monatsbilanz.
+- **Gebaut:** Gleich nach dem Spaltantrag zeigt „Was dein Zug auslöst“ unter „Wer sich nach heutigem Stand meldet“ die Menschen, die sich in diesem Monat zum Antrag äußern werden: Porträt, Name, Partei und Amt, was sie tun („wirbt für deinen Antrag“), und wer dabei gegen die Linie der eigenen Partei wirbt, steht in Warnfarbe („– gegen die Linie der SPD“). Das ist die Wahl der Personen nach ihrer eigenen Regel, dieselbe, die der Monat ohne Modell trifft (`voicesAhead` in `lib/game-engine/world/persons.ts`, `moveVoices` in `lib/game-data/opposition-cards.ts`); mit Modell wählt der Monat selbst, deshalb „nach heutigem Stand“.
+- **Ergebnis:** Grüne, Seed 42, Spaltantrag im März: Jana Lehmann (Die Linke) wirbt dafür, Verteidigungsminister Torsten Becker (SPD) wirbt dafür, gegen die Linie der SPD. Als Linke dasselbe Bild mit einem CDU-Abgeordneten dagegen, als AfD stellen sich Grüne und Linke dagegen. Rechenzeit 1 bis 7 ms. Tests: ein neuer (Gesichter, Rolle, Bruch der Linie); verwandte Tests 962/962, E2E 12/12.
+- **Entschieden (Lead):** Neue Projektion `voicesAhead` (Stimmen eines Entwurfs mit der Linie, die sie kreuzen; nie gespeichert). Keine Weltdaten, keine Speicheränderung.
+
 ## Ein Gesetz, das nichts Sichtbares ändert, ist kein Gesetz, und jede Abstimmung hat auf allen Bildschirmen denselben Monat (23. Dez. 2026)
 
 - **Warum:** Im Persona-Schnellcheck (Jonas, 6/10) schrieb Jonas „das Wahlalter auf 14 senken und eine Bürgerversammlung mit Losverfahren einführen“. Ein Wahlalter kennt die Welt nicht; der Game Master las die Idee als Grundgesetzänderung und setzte die Mehrheit für Grundgesetzänderungen von 2/3 auf 0,67. Der Ideen-Modus spielte „0,67 → 0,67 Anteil“ fünf Monate lang durch, mit Gesprächen und Zweidrittelmehrheit, und stempelte es „BESCHLOSSEN“, mit „−1 durch deine Idee“ auf der Stabilität. Die Entscheidung war echt, das Gesetz leer. Sein Abbruchgrund (die Ziele für 2029 kamen zu schnell) folgte direkt darauf.
