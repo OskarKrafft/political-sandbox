@@ -1,5 +1,12 @@
 # Changelog
 
+## Der Einstieg ohne Suchen: Der eine Weg weiter bleibt auf dem Handy in Reichweite, der Monat blättert ohne Ladebalken (23. Dez. 2026)
+
+- **Warum:** Persona-Schnellcheck mit Jonas (Grüne, 7/10), Befund „Die erste echte politische Entscheidung kommt zu spät“: dreizehn Schritte bis zur ersten Entscheidung, zwei davon Scrollen nach dem einzigen Knopf, den es gab. Nach dem Tippen auf „Grüne“ lag „Als Grüne beginnen“ unter dem Bildschirmrand, auf „Es geht ohne dich“ lag „In die Opposition gehen“ unter dem Plenarsaal. Und der Monatswechsel las sich als Laden: Jonas wartete, „bis der April sauber da ist“, statt dem Monat beim Umblättern zuzusehen (Befund 6, „Mehr Tempo bei Monatswechseln“).
+- **Gebaut:** Auf dem Handy klebt „Als … beginnen“ am unteren Bildschirmrand, solange der Stimmzettel zu sehen ist (`max-sm:sticky` in `components/pages/LandingPage.tsx`, mit Schatten nach oben). Wird die eigene Partei nicht gebraucht, steht „In die Opposition“ vor dem Plenarsaal (`max-lg:order-first` in `components/pages/NewTerm.tsx`); am Rechner bleiben beide Spalten, wie sie waren. Der Monatswechsel hat keinen Fortschrittsbalken mehr und ist ein Viertel kürzer: 0,875 s mindestens statt 1,15 s, die Animationen behalten ihre Proportionen (`MonthTurn.tsx`, `.month-turn` in `globals.css`, `MONTH_TURN_MS` in `GameDashboard.tsx`); die Welt rechnet weiter dahinter, ein langsames Handy zeigt den neuen Monat, bis sie fertig ist.
+- **Ergebnis:** Der Weg der Grünen bis zur ersten Entscheidung kommt ohne Scrollen aus (elf statt dreizehn Schritte im Ablauf der Persona). Neuer E2E-Test auf 390 × 844 („keeps the one way on in reach“): Stimmzettel halb im Bild, „Grüne“ antippen, beide Knöpfe ganz im Bild. E2E 11/11.
+- **Entschieden (Lead):** Der Monatswechsel ohne Balken und 0,875 s statt 1,15 s ist eine Geschmacksfrage, die ich nach dem Befund entschieden habe; Oskar kann den Balken oder die alte Dauer zurückverlangen. Der Wahlabend bleibt, wie er ist (Oskar: Wahlabend-Stimmung ja). Keine Weltdaten, keine Speicheränderung.
+
 ## Die rote Linie wird gelesen, während du baust: Nichts kippt mehr beim „Einbringen“ (23. Dez. 2026)
 
 - **Warum:** Persona-Schnellcheck mit Lena und Jonas (0,19 $, 8/10 und 7/10), wichtigster Befund: Bei der Vermögensteuer trug das Paket der Büroleiterin laut Baukasten, beim „Einbringen“ las der Game Master die rote Linie der Union härter, und das Urteil kippte nach drei bis sechs Sekunden Warten („Mist, das kippt direkt weg“).
