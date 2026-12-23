@@ -1,5 +1,13 @@
 # Changelog
 
+## Die Presse zum Anfassen (23. Dez. 2026)
+
+- **Warum:** Oskars Richtung („kreativere und interaktivere darstellungen“), als letzter der sechs Bereiche. Die Presse war eine lange Liste mit vier nummerierten Antworten, und was ein Statement auslöst, sah man erst danach.
+- **Gebaut:** Die Meldungen sind Titelseiten zum Wischen, die Punkte darunter so groß wie ihre Aufmerksamkeit. Darunter stehen BILD, taz, FAZ, ARD/ZDF und das Netz auf einer Linie von kritisch bis wohlwollend; ein Tipp druckt die Schlagzeile dieses Hauses, „Insgesamt“ ersetzt das Medienklima. Eine Antwort wird ausprobiert: Gesicht wählen, von Brücke bis Zuspitzen, und die Medien laufen dorthin, wohin das Statement sie bringt, der Umriss bleibt am alten Platz, die Titelseite zeigt den Entwurf. Erst „Abschicken“ sagt es. Die Einladung ins Studio fragt „Wer geht?“ und zeigt Gesichter.
+- **Nichts Neues gerechnet:** Der Versuch ist `assign` der Welt auf einer Kopie; was er zeigt, schreiben die Medien nach dem Abschicken.
+- **Berichtigt:** Schlagzeilen über Statements sagen, was gesagt wurde („legt bei den Löhnen nach“, „sucht den Kompromiss“, „verteidigt das eigene Gesetz“). Das eigene Statement des Monats steht immer unter den Meldungen, auch wenn sechs lauter sind. „Dafür Gewerkschaften und Gewerkschaften“ nennt jede Gruppe nur noch einmal.
+- **Entschieden (Lead):** neue Projektionen `tryStatement` und `statementLines`, neues Feld `own` an `PressItem` (nicht im Spielzustand, keine Speicheränderung). „Nicht reagieren“ entfällt als Knopf: wer nicht antwortet, wischt weiter. Beide Stimmen können jeden Tonfall wählen, vorher war die Brücke dem Fachressort vorbehalten.
+
 ## Der Kalender zum Anfassen (23. Dez. 2026)
 
 - **Warum:** Oskars Richtung („kreativere und interaktivere darstellungen“), nach Lage, Monatsbilanz, Vorhaben und Team. Auf dem Handy war der Kalender eine Liste ohne Kalender, zurück zeigte er leere Monate, und die Wahlperiode war eine Tabelle mit sieben Terminen.
