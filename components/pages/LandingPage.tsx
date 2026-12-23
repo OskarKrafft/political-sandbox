@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { Party } from '@/lib/types/enums';
@@ -9,7 +9,7 @@ import type { WedgeChallenge } from '@/lib/game-engine/wedge-daily';
 import type { DailyChallenge } from '@/lib/game-engine/daily';
 import { ELECTION_2025 } from '@/lib/game-data/election-2025';
 import { OPENING_IDEAS, votesNeeded } from '@/lib/game-data/opening-ideas';
-import { prepareQuickGovernment } from '@/lib/game-engine/quick-start';
+import { prepareExample } from '@/lib/idea-prepare';
 import { useIdleTask } from '@/hooks/use-idle-steps';
 import { useCountUp } from '@/lib/motion';
 import { cn } from '@/lib/utils';
@@ -109,10 +109,10 @@ function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: Worl
   /** The visitor's own words, once they type; null while a suggestion stands in the field. */
   const [own, setOwn] = useState<string | null>(null);
   const { walk, there, send, push, arrive, onProgress, handle } = useWalk();
-  // While the visitor reads, the government's deal is worked out ahead: the idea they take on opens at once.
-  useIdleTask(prepareQuickGovernment);
-
   const idea = OPENING_IDEAS[at];
+  // While the visitor reads, the engine worker builds the government and starts the idea in the field off this
+  // thread: „Hol sie dir“ opens its builder at once, and the vote keeps moving meanwhile (December 23, 2026).
+  useIdleTask(useCallback(() => prepareExample(idea.text, idea.changes), [idea]));
   const { tally, needed } = useMemo(() => {
     const sum = (vote: Side) => GROUPS.reduce((acc, group) => acc + (idea.votes[group.id] === vote ? group.seats : 0), 0);
     const sides = { yes: sum('yes'), no: sum('no'), abstain: sum('abstain') };

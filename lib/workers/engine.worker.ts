@@ -1,24 +1,14 @@
 /**
- * The advisers in a Web Worker: their forecasts step the world six months for
- * each candidate (about thirty world steps a month), too long for the screen's
- * thread. The worker runs the very same engine functions on a copy of the
- * game, so the advice is identical to the main thread's; it only moves where
- * the computing happens (UI layer: the engine stays synchronous and pure).
+ * The engine in a Web Worker: the advisers' forecasts step the world six
+ * months for each candidate (about thirty world steps a month), and the start
+ * page's example builds a government and plays the idea's first routes; both
+ * too long for the screen's thread on a phone. `handleEngineRequest` runs the
+ * very same engine functions on a copy of the game.
  */
-import { recommendations } from '@/lib/game-engine/briefing';
-import { adviserMoves } from '@/lib/game-engine/delegation';
-import type { AdviserRequest, AdviserResponse } from '../advisers-client';
+import { ENGINE_READY, type EngineRequest, type EngineResponse } from './engine-protocol';
+import { handleEngineRequest } from './engine-handler';
 
-const scope = self as unknown as { onmessage: ((event: MessageEvent<AdviserRequest>) => void) | null; postMessage: (message: AdviserResponse) => void };
+const scope = self as unknown as { onmessage: ((event: MessageEvent<EngineRequest>) => void) | null; postMessage: (message: EngineResponse | typeof ENGINE_READY) => void };
 
-scope.onmessage = event => {
-  const request = event.data;
-  try {
-    const result = request.kind === 'recommendations'
-      ? { kind: request.kind, value: recommendations(request.state, request.limit) }
-      : { kind: request.kind, value: adviserMoves(request.state, request.policy) };
-    scope.postMessage({ id: request.id, ok: true, ...result } as AdviserResponse);
-  } catch (error) {
-    scope.postMessage({ id: request.id, ok: false, error: (error as Error)?.message ?? String(error) });
-  }
-};
+scope.onmessage = event => scope.postMessage(handleEngineRequest(event.data));
+scope.postMessage(ENGINE_READY);

@@ -5,7 +5,7 @@ import type { WorldChange } from '../types/world';
 import { GameLoop } from './GameLoop';
 import { governmentState } from './test-helpers';
 import { billBlockReason, draftChanges } from './bills';
-import { bargainCost, findBargains } from './bargains';
+import { adoptBargainSearches, bargainCost, bargainSearches, findBargains } from './bargains';
 import { previewActs } from './world/legislation';
 import { setModelValue } from './world/settings';
 
@@ -146,5 +146,22 @@ describe('the grand bargain: what it would take to carry an idea (vision pillar 
     const again = findBargains(governmentState(2, 4).world!, WEALTH_TAX, { limit: 3 });
     expect(again).not.toBe(first);
     expect(JSON.stringify(again)).toBe(JSON.stringify(first));
+  });
+
+  it('a copy of the world on another thread takes the searches its original ran (December 23, 2026)', () => {
+    const state = governmentState(2, 4);
+    const ran = findBargains(state.world!, WEALTH_TAX, { limit: 3 });
+    // The engine worker posts a structured clone of the world and of its searches.
+    const copy = structuredClone(state.world!);
+    const sent = structuredClone(bargainSearches(state.world!));
+    adoptBargainSearches(copy, sent);
+    const taken = findBargains(copy, WEALTH_TAX, { limit: 3 });
+    expect(taken).toBe(sent[0][1]);
+    expect(JSON.stringify(taken)).toBe(JSON.stringify(ran));
+    // A search the copy ran itself stays.
+    const other = structuredClone(state.world!);
+    const own = findBargains(other, WEALTH_TAX, { limit: 3 });
+    adoptBargainSearches(other, sent);
+    expect(findBargains(other, WEALTH_TAX, { limit: 3 })).toBe(own);
   });
 });

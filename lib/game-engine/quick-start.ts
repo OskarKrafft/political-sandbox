@@ -39,7 +39,22 @@ function negotiate(mandate: NegotiationPrepData, initial: GameState): CoalitionA
  * at once. A cache, not game state: the worlds are the same with or without it.
  */
 export function prepareQuickGovernment(): void {
-  if (!defaultDeal) negotiate(DEFAULT_MANDATE, { ...createInitialState(), gameStarted: true });
+  if (!defaultDeal) quickGovernmentDeal();
+}
+
+/** The default mandate's deal (a copy), worked out once per session. */
+export function quickGovernmentDeal(): CoalitionAgreement {
+  return negotiate(DEFAULT_MANDATE, { ...createInitialState(), gameStarted: true });
+}
+
+/**
+ * Takes the default deal as the engine worker worked it out (December 23,
+ * 2026): the same code on the same inputs, so the screen's thread need not
+ * spend a second of a phone's time on it while the visitor reads. Ignored
+ * where this thread has worked it out already.
+ */
+export function adoptQuickGovernmentDeal(deal: CoalitionAgreement): void {
+  defaultDeal ??= structuredClone(deal);
 }
 
 export function quickGovernment(seed: number, mandate: NegotiationPrepData = DEFAULT_MANDATE): GameState {

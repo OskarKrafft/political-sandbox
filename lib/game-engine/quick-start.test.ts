@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CoalitionState, GameState } from '../types/game-state';
 import { createInitialState } from './GameState';
 import { roundDate } from './Campaign';
 import { formGovernment } from './government';
 import { negotiationContext, runDelegation, toAgreement } from './negotiation';
 import { DEFAULT_MANDATE } from '../game-data/scenario-2025/negotiation';
-import { prepareQuickGovernment, quickGovernment } from './quick-start';
+import { prepareQuickGovernment, quickGovernment, quickGovernmentDeal } from './quick-start';
 
 /** The world as the build made it before December 23, 2026: the talks ran again for every world. */
 function withoutCache(seed: number): GameState {
@@ -35,5 +35,30 @@ describe('the quick government: the default deal is worked out once (December 23
     one.agreement!.ministryAllocation.Finanzen = 'AFD';
     one.agreement!.protocol!.length = 0;
     expect(JSON.stringify(quickGovernment(2).agreement)).toBe(before);
+  });
+
+  it('builds its worlds on the deal the engine worker sends, and they are the same worlds', async () => {
+    // A screen's thread that has not worked the deal out takes the worker's (December 23, 2026).
+    vi.resetModules();
+    const marked = await import('./quick-start');
+    const sent = structuredClone(quickGovernmentDeal());
+    expect(sent.protocol?.length).toBeGreaterThan(0);
+    marked.adoptQuickGovernmentDeal({ ...sent, protocol: [] });
+    expect(marked.quickGovernment(42).agreement?.protocol).toEqual([]);
+    vi.resetModules();
+    const fresh = await import('./quick-start');
+    fresh.adoptQuickGovernmentDeal(sent);
+    for (const seed of [42, 7]) expect(JSON.stringify(fresh.quickGovernment(seed))).toBe(JSON.stringify(withoutCache(seed)));
+    // The worker's deal is copied: the message it came in may be changed afterwards.
+    sent.ministryAllocation.Finanzen = 'AFD';
+    expect(JSON.stringify(fresh.quickGovernment(42))).toBe(JSON.stringify(withoutCache(42)));
+  });
+
+  it('keeps the deal it worked out itself', async () => {
+    vi.resetModules();
+    const own = await import('./quick-start');
+    own.prepareQuickGovernment();
+    own.adoptQuickGovernmentDeal({ ...quickGovernmentDeal(), protocol: [] });
+    expect(JSON.stringify(own.quickGovernment(42))).toBe(JSON.stringify(withoutCache(42)));
   });
 });

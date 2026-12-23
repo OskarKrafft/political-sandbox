@@ -540,6 +540,24 @@ export function findBargains(world: World, idea: WorldChange[], options: { limit
   return search;
 }
 
+/**
+ * The searches run on this world, for a copy of it on another thread
+ * (December 23, 2026): the engine worker prepares the start page's example
+ * and hands its searches over with it, so that the builder's offers on the
+ * copy need no second search (a second and a half on a phone). A cache, not
+ * game state: the copy is the same world, so the searches are its own.
+ */
+export function bargainSearches(world: World): [string, BargainSearch][] {
+  return [...(searches.get(world) ?? [])];
+}
+
+/** Takes the searches a copy of this world ran elsewhere; a search this thread ran stays. */
+export function adoptBargainSearches(world: World, entries: [string, BargainSearch][]): void {
+  let made = searches.get(world);
+  if (!made) { made = new Map(); searches.set(world, made); }
+  for (const [key, search] of entries) if (!made.has(key)) made.set(key, search);
+}
+
 function searchBargains(world: World, idea: WorldChange[], options: { limit?: number; judgements?: RedLineJudgement[] }): BargainSearch {
   const limit = options.limit ?? 4;
   const author = world.meta.player;
