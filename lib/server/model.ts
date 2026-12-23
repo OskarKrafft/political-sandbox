@@ -64,13 +64,16 @@ export const timeoutMs = (requested?: number): number => {
 /** Sorts an error from the OpenAI client (or the network) into a failure the player can act on. */
 export function classify(error: unknown): ModelError {
   if (error instanceof ModelError) return error;
-  const e = error as { status?: number; code?: string; name?: string; message?: string; error?: { message?: string; code?: string } };
+  const e = error as { status?: number; code?: string; type?: string; name?: string; message?: string; error?: { message?: string; code?: string; type?: string } };
   const message = e?.error?.message ?? e?.message ?? '';
   const code = e?.code ?? e?.error?.code;
+  const type = e?.type ?? e?.error?.type;
   const status = typeof e?.status === 'number' ? e.status : undefined;
   if (status === 401 || status === 403) return new ModelError('auth', message, status);
   if (status === 404) return new ModelError('model', message, status);
-  if (status === 429) return new ModelError(code === 'insufficient_quota' ? 'quota' : 'rate_limit', message, status);
+  // A key's own spend limit comes as `api_key_spend_limit_exceeded` of type `insufficient_quota` (December 23, 2026): it does
+  // not clear in seconds, so it is the quota, not a rate limit to wait out and retry.
+  if (status === 429) return new ModelError(code === 'insufficient_quota' || type === 'insufficient_quota' || /spend limit/i.test(message) ? 'quota' : 'rate_limit', message, status);
   if (status === 400 || status === 422) return new ModelError('bad_request', message, status);
   if (/timeout|timed out/i.test(`${e?.name ?? ''} ${message}`)) return new ModelError('timeout', message);
   if (/connection|ECONNREFUSED|ENOTFOUND|fetch failed|network/i.test(`${e?.name ?? ''} ${message}`)) return new ModelError('network', message);

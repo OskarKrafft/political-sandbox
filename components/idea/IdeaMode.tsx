@@ -160,7 +160,7 @@ function IdeaInput() {
           <span role="status" className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground">
             {busy ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</> : <span className="hidden sm:inline">Strg/⌘ + Enter liest die Idee.</span>}
           </span>
-          {busy === READING && <ReadingProgress steps={READING_STEPS} label="Die Idee wird gelesen" />}
+          {busy === READING && <ReadingProgress steps={READING_STEPS} label="Die Idee wird gelesen" pace={READING_PACE} />}
           {/* While the office works, the footer says what it does: no grey button that looks as if the game hung (persona quick check, December 23, 2026). */}
           {!busy && <Button type="submit" form="idea-form" size="lg" className="group ml-auto h-11 gap-1 px-6" disabled={!text.trim()}>Idee lesen lassen<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>}
         </div>
@@ -739,11 +739,16 @@ function ShareResult({ text }: { text: string }) {
   );
 }
 
-/** Reading an idea takes the model ~25 s; the steps say what happens meanwhile (playtest, personas, Dec 3). */
+/**
+ * The steps say what happens while the model reads an idea (playtest, personas, Dec 3). It took ~25 s then; since its
+ * vocabulary is cached it takes 4–8 s, by the answer's length (December 23, 2026), and the bar stands at two thirds
+ * after 6 s: on the old pace it had crept to a third when the reading arrived.
+ */
 const READING_STEPS: ReadingStep[] = [
   { at: 0, text: 'Die Regierung wird gebildet …' },
-  { at: 3000, text: 'Deine Büroleiterin liest deine Idee …' },
-  { at: 9000, text: 'Sie sucht die Gesetze und Regeln, die deine Idee berührt …' },
-  { at: 16000, text: 'Sie prüft, wer zustimmen müsste …' },
-  { at: 24000, text: 'Gleich fertig: der Entwurf wird geschrieben …' },
+  { at: 1200, text: 'Deine Büroleiterin liest deine Idee …' },
+  { at: 3500, text: 'Sie sucht die Gesetze und Regeln, die deine Idee berührt …' },
+  { at: 6000, text: 'Sie prüft, wer zustimmen müsste …' },
+  { at: 9000, text: 'Gleich fertig: der Entwurf wird geschrieben …' },
 ];
+const READING_PACE = 6_000;

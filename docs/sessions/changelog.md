@@ -1,5 +1,12 @@
 # Changelog
 
+## Ein erschöpftes Kontingent heißt so, und die Ladeanzeige der Startseite folgt der heutigen Lesezeit (23. Dez. 2026)
+
+- **Warum:** Ein Persona-Kurzcheck lief nicht an: OpenAI lehnte jede Anfrage ab, weil der API-Schlüssel sein eingestelltes Ausgabenlimit erreicht hatte (429, Code `api_key_spend_limit_exceeded`, Typ `insufficient_quota`). Das Spiel las das als kurzes Ratenlimit (es prüfte nur den Code `insufficient_quota`), wartete gut zwei Sekunden, versuchte es noch einmal und sagte dann „Gleich noch einmal versuchen“, obwohl das Limit erst fällt, wenn jemand es anhebt. Und die Ladeanzeige der Startseite rechnete noch mit den 25 Sekunden vom 3. Dezember: Seit die Büroleiterin ihr Weltwissen aus dem Zwischenspeicher liest, braucht eine Lesung 4–8 Sekunden, und der Balken stand bei einem Drittel, wenn sie ankam.
+- **Gebaut:** `classify` (`lib/server/model.ts`) liest ein 429 vom Typ `insufficient_quota` oder mit „spend limit“ als erschöpftes Kontingent: kein Warten, kein zweiter Versuch, und der Satz sagt, was zu tun ist („… bei OpenAI das Ausgabenlimit des Schlüssels und das Guthaben prüfen“). Die Schritte beim Lesen einer Idee kommen nach 1,2, 3,5, 6 und 9 Sekunden, und der Balken steht nach 6 Sekunden bei zwei Dritteln (vorher 3, 9, 16, 24 Sekunden und 12 Sekunden).
+- **Ergebnis:** Verwandte Tests 186/186 (27 Dateien); der Fehler des Ausgabenlimits ist als Fall im Test der Fehlerarten.
+- **Entschieden (Lead):** Ein Ausgabenlimit ist ein erschöpftes Kontingent. Keine Vertrags- und keine Speicheränderung.
+
 ## Ein Antrag auf Lage zeigt die Koalition, die er unter Druck setzt, und ein Gespräch meldet, wie die Fraktion abstimmt (23. Dez. 2026)
 
 - **Warum:** Im Persona-Schnellcheck wünschte sich Selin sichtbarere Folgen ihrer Oppositionszüge. Nachgemessen (Grüne und Linke, Seeds 42 und 7): Nach dem Spaltantrag bewegt nur ein Gespräch die SPD (Grüne von 52 auf 62 % ihrer Bruchkante, Linke von 87 auf 99 %); Aktuelle Stunde, Gespräch mit der Fraktion und Monatswechsel ändern daran nichts. Auf Lage war davon nichts zu sehen, die Karte blieb bei „Koalitionszwang“. Der Bericht des Gesprächs sagte sogar „SPD trägt „Antrag der Grünen: …“ mit“, obwohl die SPD weiter mit der Koalition dagegen stimmt. Und bei der Linken kippen zwei Gespräche die SPD (99 %, dann 103 %), das Team schlug aber keines vor, weil eines allein nicht reicht.

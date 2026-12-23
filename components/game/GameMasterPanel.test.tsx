@@ -168,7 +168,7 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
 
   it('tests the AI connection on request and says what is wrong (owner: the connection failed silently)', async () => {
     vi.stubGlobal('fetch', vi.fn((url: string) => respond(200, String(url).includes('check=1')
-      ? { available: true, ok: false, error: 'quota', message: 'Das Kontingent des API-Schlüssels ist erschöpft (Abrechnung bei OpenAI prüfen).' }
+      ? { available: true, ok: false, error: 'quota', message: 'Das Kontingent des API-Schlüssels ist erschöpft (bei OpenAI das Ausgabenlimit des Schlüssels und das Guthaben prüfen).' }
       : { available: true })));
     renderWithI18n(<GameMasterPanel state={governmentState(4, 4)} {...handlers()} />);
     fireEvent.click(screen.getByRole('button', { name: 'KI-Verbindung testen' }));
