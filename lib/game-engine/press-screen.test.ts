@@ -4,7 +4,7 @@ import { governmentState } from './test-helpers';
 import { applyActs, stepWorld } from './world/engine';
 import { answerCounterpart, answerLine, assign, assignmentBlockReason, billIssue } from './world/people';
 import { GameLoop } from './GameLoop';
-import { adviserNote, interviewQuestions, lineOfTheWeek, mediaClimate, ownAppearances, pressItems, pressTopics, responders, tvSlot, usersSplit } from './press-screen';
+import { adviserNote, interviewQuestions, lineOfTheWeek, mediaClimate, ownAppearances, pressItems, pressTopics, responders, statementLines, tryStatement, tvSlot, usersSplit } from './press-screen';
 import { quickGovernment } from './quick-start';
 import { makeNarrative } from './world/engine';
 
@@ -24,6 +24,29 @@ describe('the press screen (concept art round 5)', () => {
       expect(Math.abs(item.lead.tone)).toBe(Math.max(...item.readings.map(reading => Math.abs(reading.tone))));
     }
     expect(mediaClimate(world).map(outlet => outlet.id).sort()).toEqual(['bild', 'faz', 'oer', 'social', 'taz']);
+  });
+
+  it('tries a statement as the engine will make it: the same tones and headlines, and the world stays as it is', () => {
+    const world = stepWorld(governmentState(2, 4).world!);
+    const issue = pressItems(world).find(item => item.issue && responders(world, item.issue).voice)!.issue!;
+    const person = responders(world, issue).voice!.person.id;
+    const before = JSON.stringify(world);
+    const lines = statementLines(world, issue);
+    expect(lines.map(line => line.line)).toEqual(['bridge', 'course', 'sharpen']);
+    const heard = lines.map(({ line }) => {
+      const echo = tryStatement(world, person, issue, line)!;
+      const said = pressItems(assign(world, person, { kind: 'statement', issue, line }), [], 99).find(item => item.own && item.issue === issue && item.title.includes('Erklärung'))!;
+      expect(echo).toEqual(said.readings);
+      return echo.find(reading => reading.id === 'oer')!.headline;
+    });
+    expect(heard[0]).toContain('Kompromiss');
+    expect(heard[2]).toMatch(/ nach$/);
+    expect(new Set(heard).size).toBe(3);
+    expect(JSON.stringify(world)).toBe(before);
+    // Whoever has no slot left cannot try one either.
+    let busy = world;
+    for (let turn = 0; turn < 5; turn++) busy = assign(busy, person, { kind: 'statement', issue, line: 'course' });
+    expect(tryStatement(busy, person, issue, 'sharpen')).toBeNull();
   });
 
   it('says which users cheer and which rage when social media are split, largest group first (G55, December 22, 2026)', () => {

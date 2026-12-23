@@ -12,7 +12,7 @@ import { actorsOfKind, segmentReading, wingsOf } from './world/model';
 import { coverageTone, exclusion } from './world/media-norm';
 import { audienceOf, userVoiceOf } from './world/platforms';
 import { withArticle } from './world/party-names';
-import { answerCounterpart, answerLine, assignmentBlockReason, billIssue } from './world/people';
+import { answerCounterpart, answerLine, assign, assignmentBlockReason, billIssue } from './world/people';
 import { freeSlots, ministryFields, officesOf } from './world/people-core';
 import { model } from './world/settings';
 import { listed } from '../text/list';
@@ -134,6 +134,8 @@ export interface PressItem {
   subject: string;
   subjectName: string;
   about: 'player' | 'other';
+  /** The player started it with an own act (`ownMessage`). */
+  own: boolean;
   frame: string;
   round: number;
   intensity: number;
@@ -176,7 +178,7 @@ export function pressItems(world: World, narrated: { outlet: string; text: strin
     const campaign = campaignOf(story);
     const group = campaign ? campaigns.get(`${campaign.bill}|${story.subject}`)! : [];
     if (!campaign || group.length < 2) return story;
-    const names = (side: 'für' | 'gegen') => group.map(campaignOf).filter(entry => entry?.side === side).map(entry => entry!.name);
+    const names = (side: 'für' | 'gegen') => [...new Set(group.map(campaignOf).filter(entry => entry?.side === side).map(entry => entry!.name))];
     const sides = [names('für').length ? `dafür ${listed(names('für'))}` : '', names('gegen').length ? `dagegen ${listed(names('gegen'))}` : ''].filter(Boolean).join(', ');
     const weight = group.reduce((sum, entry) => sum + entry.intensity, 0);
     const tones = Object.fromEntries(outlets.filter(outlet => group.some(entry => entry.tones[outlet.id] !== undefined)).map(outlet => [outlet.id,
@@ -209,7 +211,7 @@ export function pressItems(world: World, narrated: { outlet: string; text: strin
     return {
       id: story.id, title: story.title, fact: fact.text, ...(fact.sides ? { sides: fact.sides } : {}), ...(distance ? { distance } : {}), ...(users ? { users } : {}),
       issue: story.issue, issueLabel: story.issue ? world.issues[story.issue]?.label ?? story.issue : 'Allgemein',
-      subject: story.subject, subjectName: subjectName(world, story.subject), about, frame: FRAME_WORDS[story.frame], round: story.round,
+      subject: story.subject, subjectName: subjectName(world, story.subject), about, own: ownMessage(world, story), frame: FRAME_WORDS[story.frame], round: story.round,
       intensity: story.intensity, lead, readings, ...(match ? { headline: match.text } : {}),
     };
   });
@@ -415,11 +417,32 @@ const shortWing = (wing: Actor): string => wing.displayName.replace(/ Kreis$/, '
 /** An issue as someone would say it on air: "Steuern und Haushalt", not "Steuern & Haushalt". */
 const spoken = (label: string): string => label.replace(/\s*&\s*/g, ' und ');
 
-/** The questions of an interview with this person, each with the three lines the engine knows. */
-export function interviewQuestions(world: World, personId: PersonId, count = 3): InterviewQuestion[] {
+/** The lines the engine knows on an issue, each as it would be said and with what the outlets, the wings and the counterpart make of it. */
+function linesOn(world: World, issue: IssueId): InterviewOption[] {
   const counterpart = answerCounterpart(world);
   const counterpartName = counterpart ? world.actors[counterpart].displayName : null;
   const governing = (world.meta.governingParties as string[]).includes(world.meta.player);
+  const said = spoken(world.issues[issue].label);
+  const lines: InterviewAnswer['line'][] = counterpart ? ['course', 'bridge', 'sharpen'] : ['course', 'sharpen'];
+  return lines.map(line => {
+    const { stance, frame, counterpart: other, bill: own, from } = answerLine(world, { issue, line });
+    const { hints, score } = optionHints(world, issue, stance, frame, counterpart, from);
+    // With the player's own bill on the issue, holding course is standing by the bill, in the direction it moves.
+    const title = line === 'course' ? (own ? 'Zum Gesetz stehen' : 'Kurs halten') : line === 'bridge' ? `Brücke zu ${counterpartName}` : 'Zuspitzen';
+    const quote = line === 'course'
+      ? own
+        ? `Zu ‚${own.title}‘ stehen wir: Bei ${said} geht es damit Richtung ${billPole(world, issue, own.direction)}.`
+        : `Bei ${said} bleiben wir klar: ${pole(world, issue, stance)}.`
+      : line === 'bridge'
+        ? `${governing ? 'Wir regieren zusammen' : 'Wir reichen die Hand'}: Bei ${said} gibt es einen Weg, den ${other ? world.actors[other].displayName : 'alle'} und wir tragen können.`
+        : `Wer bei ${said} bremst, muss es den Leuten erklären. Wir geben da nicht nach.`;
+    const short = line === 'course' ? (own ? 'Gesetz' : 'Kurs') : line === 'bridge' ? 'Brücke' : 'Zuspitzen';
+    return { line, title, short, quote, hints, stance, frame, score };
+  });
+}
+
+/** The questions of an interview with this person, each with the three lines the engine knows. */
+export function interviewQuestions(world: World, personId: PersonId, count = 3): InterviewQuestion[] {
   void personId;
   return interviewIssues(world, count).map(({ issue, bill, conflict }) => {
     const label = world.issues[issue].label;
@@ -432,23 +455,7 @@ export function interviewQuestions(world: World, personId: PersonId, count = 3):
       : conflict
         ? `Die Koalition streitet über ${said}. Wer setzt sich durch`
         : `Viele Menschen sorgen sich um ${world.issues[issue].problemLabel}. Was ist Ihre Antwort`;
-    const lines: InterviewAnswer['line'][] = counterpart ? ['course', 'bridge', 'sharpen'] : ['course', 'sharpen'];
-    const options = lines.map(line => {
-      const { stance, frame, counterpart: other, bill: own, from } = answerLine(world, { issue, line });
-      const { hints, score } = optionHints(world, issue, stance, frame, counterpart, from);
-      // With the player's own bill on the issue, holding course is standing by the bill, in the direction it moves.
-      const title = line === 'course' ? (own ? 'Zum Gesetz stehen' : 'Kurs halten') : line === 'bridge' ? `Brücke zu ${counterpartName}` : 'Zuspitzen';
-      const quote = line === 'course'
-        ? own
-          ? `Zu ‚${own.title}‘ stehen wir: Bei ${said} geht es damit Richtung ${billPole(world, issue, own.direction)}.`
-          : `Bei ${said} bleiben wir klar: ${pole(world, issue, stance)}.`
-        : line === 'bridge'
-          ? `${governing ? 'Wir regieren zusammen' : 'Wir reichen die Hand'}: Bei ${said} gibt es einen Weg, den ${other ? world.actors[other].displayName : 'alle'} und wir tragen können.`
-          : `Wer bei ${said} bremst, muss es den Leuten erklären. Wir geben da nicht nach.`;
-      const short = line === 'course' ? (own ? 'Gesetz' : 'Kurs') : line === 'bridge' ? 'Brücke' : 'Zuspitzen';
-      return { line, title, short, quote, hints, stance, frame, score };
-    });
-    return { issue, label, lead, options };
+    return { issue, label, lead, options: linesOn(world, issue) };
   });
 }
 
@@ -462,6 +469,32 @@ export function adviserNote(world: World, interviewee: PersonId, question: Inter
   const best = [...question.options].sort((a, b) => b.score - a.score)[0];
   const why = best.hints[0] ? ` Das trägt: ${best.hints.slice(0, 2).join(', ')}.` : '';
   return { by, text: `Bei ${spoken(question.label)}: ${best.title}.${why}` };
+}
+
+/** A line a statement can take on an issue: what is said, and what the wings and the partner make of it. */
+export interface StatementLine { line: InterviewAnswer['line']; title: string; quote: string; hints: string[] }
+
+/** The lines a statement can take on this issue, from the bridge to the sharpest. */
+export function statementLines(world: World, issue: IssueId): StatementLine[] {
+  const outlets = new Set(actorsOfKind(world, 'media_outlet').map(outlet => outlet.displayName));
+  const order: InterviewAnswer['line'][] = ['bridge', 'course', 'sharpen'];
+  return linesOn(world, issue).sort((a, b) => order.indexOf(a.line) - order.indexOf(b.line))
+    // What the papers write is shown as such (`tryStatement`); the rest is said in words.
+    .map(({ line, title, quote, hints }) => ({ line, title, quote, hints: hints.filter(hint => ![...outlets].some(name => hint.startsWith(name))) }));
+}
+
+/**
+ * A statement tried before it is made: the engine's own `assign` on a copy of the world, and how every outlet writes
+ * about it. Null when the person cannot make it. Nothing here writes the world.
+ */
+export function tryStatement(world: World, person: PersonId, issue: IssueId, line: InterviewAnswer['line']): PressReading[] | null {
+  const next = assign(world, person, { kind: 'statement', issue, line });
+  const known = new Set((world.narratives ?? []).map(story => story.id));
+  const story = (next.narratives ?? []).find(candidate => !known.has(candidate.id) && candidate.issue === issue);
+  if (next === world || !story) return null;
+  const { headlines } = outletHeadlines(next, story, logIndex(next));
+  return actorsOfKind(next, 'media_outlet').filter(outlet => story.tones[outlet.id] !== undefined)
+    .map(outlet => ({ id: outlet.id, name: outlet.displayName, tone: story.tones[outlet.id], voice: outletVoice(outlet.id, story.tones[outlet.id]), headline: headlines[outlet.id] }));
 }
 
 export interface Responder { person: Person; blocked: string | null; role: string }

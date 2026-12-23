@@ -71,8 +71,8 @@ components/
                                (faces on seats with links, a reshuffle tried first: TeamBoard, TrialPanel), Struktur (government,
                                group, party, youth × Bund, Länder, Kommunen; the Länder detail), Flügel, Beziehungen,
                                Nachwuchs; projection in lib/game-engine/team-screen.ts. press/PresseScreen: theme of
-                               the week, the running stories with every outlet's reading and reactions (statement,
-                               a minister answers, let it run, own move), the TV request, media climate, line of the
+                               the week, the running stories as front pages, the outlets on a tone line, a statement tried
+                               before it is sent (Newsroom; own move beside it), the TV request, line of the
                                week; press/TvInterview: the live interview as an event screen (portal over the app);
                                projection in lib/game-engine/press-screen.ts, headlines in each outlet's voice
                                without a model in press-headlines.ts. settings/SettingsScreen: assumptions,

@@ -247,7 +247,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                   <p className={cn(procedure.passes && !procedure.risks.length ? 'text-success' : 'text-warning')}>{asSentence(formatPreview(procedure))}</p>
                   {preview?.timing && (
                     <p className={cn('text-xs', preview.timing.tooLate ? 'text-warning' : 'text-muted-foreground')} aria-label="Zeitplan">
-                      Beschluss frühestens im {monthLabel(world, preview.timing.decidedRound)}
+                      Beschluss frühestens im {monthLabel(world, preview.timing.decidedRound - 1)}
                       {preview.timing.effectiveRound > preview.timing.decidedRound ? `, voll wirksam ab ${monthLabel(world, preview.timing.effectiveRound)}` : ', sofort wirksam'}
                       {preview.timing.validForYear !== undefined && ` · Kreditermächtigung für ${preview.timing.validForYear}`}
                     </p>
