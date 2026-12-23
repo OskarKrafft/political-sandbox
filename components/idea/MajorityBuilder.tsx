@@ -132,6 +132,12 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
   if (!board) return <p className="text-sm text-muted-foreground">Für diese Idee findet die Welt kein Verfahren.</p>;
 
   const introduce = () => { void introduceBoard(board, offers, daily ? finishBest() : null, talks); };
+  // The bar's button follows the verdict (persona quick check, December 23, 2026: a package that failed for certain
+  // offered "Einbringen" in the bar while the gate's remedy stood out of view; both players brought it in, lost, and
+  // looped through defeats). Where the package fails for certain and the office has a remedy, or still searches for
+  // one, the remedy is the button. Bringing it in anyway stays one quiet tap: a defeat can be a move of its own.
+  const doomed = board.chance <= 0;
+  const remedy = doomed && (!!fix || searching);
 
   return (
     // On a desktop the track stands beside the levers and stays in view, so every lever's effect on the gates shows at
@@ -257,7 +263,7 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
         {side}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(8_15_28/0.45)] backdrop-blur-lg">
+      <section aria-label="Dein Paket" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(8_15_28/0.45)] backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[860px] lg:max-w-[1152px] items-center gap-3">
           <div className="min-w-0 flex-1" aria-live="polite">
             {busy ? (
@@ -266,14 +272,27 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
             ) : (
               <>
                 <Verdict board={board} />
-                <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.chance > 0 ? board.score.total : 0)}</span> {board.chance > 0 ? 'Punkte, wenn es so Gesetz wird' : 'Punkte, solange es scheitert'}{board.chance > 0 && board.chance < 1 ? ` · im Schnitt ${signed(board.expected)}` : ''}</p>
+                {remedy ? <RemedyLine fix={fix} />
+                  : <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.chance > 0 ? board.score.total : 0)}</span> {board.chance > 0 ? 'Punkte, wenn es so Gesetz wird' : 'Punkte, solange es scheitert'}{board.chance > 0 && board.chance < 1 ? ` · im Schnitt ${signed(board.expected)}` : ''}</p>}
               </>
             )}
           </div>
-          <Button size="lg" className="h-12 shrink-0 px-6 text-base" disabled={!!block || !!busy} onClick={introduce}>Einbringen</Button>
+          {remedy ? (
+            <div className="flex shrink-0 flex-col items-center">
+              <Button size="lg" className="h-12 px-6 text-base" disabled={!fix || !!busy} onClick={() => fix && applyFix(fix.levers)}>
+                {!fix && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}Übernehmen
+              </Button>
+              <button type="button" disabled={!!block || !!busy} onClick={introduce}
+                className="h-8 px-2 text-xs font-semibold text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50">
+                Trotzdem einbringen
+              </button>
+            </div>
+          ) : (
+            <Button size="lg" variant={doomed ? 'outline' : 'default'} className={cn('h-12 shrink-0 text-base', doomed ? 'px-4' : 'px-6')} disabled={!!block || !!busy} onClick={introduce}>{doomed ? 'Trotzdem einbringen' : 'Einbringen'}</Button>
+          )}
         </div>
         {block && <p className="mx-auto mt-1 max-w-[860px] lg:max-w-[1152px] text-xs text-warning">{block}</p>}
-      </div>
+      </section>
     </div>
   );
 }
@@ -387,6 +406,24 @@ function FixLine({ fix, gate, onFix, offers, talks }: { fix: GateFix; gate: Gate
       </div>
       <Button type="button" size="sm" variant="outline" className="h-9 shrink-0 border-primary/60 text-sm font-semibold" onClick={() => onFix(fix.levers)}>{action}</Button>
     </div>
+  );
+}
+
+/**
+ * The gate's remedy in the bar, in a few words: what „Übernehmen“ sets and what
+ * the package is worth then. The gate itself names the cards one by one.
+ */
+function RemedyLine({ fix }: { fix: GateFix | null }) {
+  if (!fix) return <p className="text-sm text-muted-foreground">Deine Büroleiterin sucht ein Paket …</p>;
+  const what = fix.kind === 'share' ? `nur ${Math.round(fix.levers.share * 100)} % deiner Idee`
+    : fix.kind === 'offer' ? `${fix.offer.head} – ${withoutNumbers(fix.offer.label).split(':')[0].trim()}`
+    : fix.kind === 'talk' ? `${fix.talk.personName} spricht mit ${withArticle(fix.talk.actorName, 'dative')}`
+    : fix.kind === 'package' ? `das Paket deiner Büroleiterin${fix.chance < 1 ? ` (${percent(fix.chance)} % Chance)` : ''}`
+    : `der Vorschlag „${fix.label}“`;
+  return (
+    <p className="text-sm text-muted-foreground">
+      <span className="font-semibold text-foreground/85">Was hilft: </span>{what} · <span className="font-numeric font-bold text-foreground">{signed(fix.score)}</span> Punkte
+    </p>
   );
 }
 

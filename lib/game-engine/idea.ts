@@ -439,10 +439,12 @@ function failedFork(run: IdeaRun, bill: Proposal): IdeaFork {
     id: route.id, label: `Neu ansetzen: ${route.kicker}`, preview: `${route.headline}. ${route.verdict}`, details: routeDetails(route),
     action: { kind: 'introduce' as const, draft: route.draft, title: route.title },
   });
+  // Only routes that carry today stand on the card. One that would fail today too was a trap (persona quick check,
+  // December 23, 2026: two players took „Der halbe Schritt“ and an unsure bargain over the Union's red line and lost
+  // again); it stays a preset in the builder, where its gates show and the office names what carries it.
   const options: IdeaOption[] = [
     ...routes.filter(route => route.passes).map(option),
     { id: 'rebuild', label: 'Selbst ein Paket schnüren', preview: 'Wie viel deiner Idee, welche Zugeständnisse an wen: Jede Station rechnet sofort neu, nach heutigem Stand.', action: { kind: 'rebuild' } },
-    ...routes.filter(route => !route.passes).map(option),
     { id: 'stop', label: 'Aufhören und auswerten', preview: 'Die Auswertung zeigt, woran es lag und was es gebraucht hätte.', action: { kind: 'stop' } },
   ];
   return {

@@ -114,7 +114,11 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     expect(wealth.fork?.kind).toBe('failed');
     expect(wealth.decisions.map(decision => decision.label)).not.toContain('Abstimmen lassen');
     expect(wealth.feed.filter(item => item.kind === 'vote').at(-1)).toMatchObject({ body: expect.stringMatching(/^Koalitionsausschuss/), passed: false });
-    expect(wealth.fork!.options.map(option => option.id)).toEqual(expect.arrayContaining(['halfway', 'stop']));
+    // Half the idea crosses the same red line: it would fail today too, so it is no option on the card (persona quick
+    // check, December 23, 2026: players took it and lost again). It stays a preset in the builder.
+    expect(wealth.fork!.routes!.find(route => route.id === 'halfway')?.passes).toBe(false);
+    expect(wealth.fork!.options.map(option => option.id)).toEqual(expect.arrayContaining(['rebuild', 'stop']));
+    expect(wealth.fork!.options.map(option => option.id)).not.toContain('halfway');
     // The minimum wage as drafted: after a talk the Union names its price, so the card asks, and the talk says what it buys.
     const wage = autopilot(choose(startIdea(quickGovernment(42), 'Mindestlohn', MINIMUM_WAGE), 'drafted'));
     expect(wage.fork?.kind).toBe('before');
@@ -139,14 +143,14 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     run = autopilot(run);
     expect(run.fork?.kind).toBe('failed');
     expect(billPath(run)).toMatchObject({ line: 'Gescheitert im Koalitionsausschuss', tone: 'negative', stations: [{ state: 'failed' }] });
-    // The card: a ready route that carries today first, then the builder, then the routes that would fail today too, then stop.
-    // The idea as drafted just failed and is no option again; the fork keeps it for the builder (its "Pur" preset, who pays).
+    // The card: a ready route that carries today first, then the builder, then stop. A route that would fail today too is
+    // no option (persona quick check, December 23, 2026: it was a trap); the fork keeps every route for the builder's
+    // presets, the idea as drafted too, which just failed and is no option again ("Pur", who pays).
     const routes = run.fork!.routes!;
     const again = routes.filter(route => route.id !== 'drafted');
     expect(routes.map(route => route.id)).toContain('drafted');
-    expect(run.fork!.options.map(option => option.id)).toEqual([
-      ...again.filter(route => route.passes).map(route => route.id), 'rebuild', ...again.filter(route => !route.passes).map(route => route.id), 'stop',
-    ]);
+    expect(again.some(route => !route.passes)).toBe(true);
+    expect(run.fork!.options.map(option => option.id)).toEqual([...again.filter(route => route.passes).map(route => route.id), 'rebuild', 'stop']);
     run = choose(run, 'rebuild');
     expect(run.fork?.kind).toBe('route');
     // The builder reuses the routes the defeat computed on this same world (the bargain search is the slow part of the tap).
