@@ -36,6 +36,7 @@ import type { AssignmentTask, GmMove, GmReading } from '@/lib/types/world';
 import { FIGURES_2025, PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
 import { REAL_POLITICIAN_SURNAMES } from './real-politicians';
 import { toneWord, toneWords, type ToneWord } from '@/lib/text/tone';
+import { withoutNumbers } from '@/lib/text/model-numbers';
 
 // ------------------------------------------------------------------
 // The vocabulary: what the model may refer to
@@ -599,6 +600,23 @@ export function gmPersonsUserPrompt(request: GmPersonsRequest): string {
 export const NARRATION_OUTLETS = ['BILD', 'taz', 'FAZ'] as const;
 export type NarrationOutlet = (typeof NARRATION_OUTLETS)[number];
 
+/** The longest fact the narrator is given (a longer one made the whole request invalid). */
+export const NARRATION_FACT_LIMIT = 500;
+
+/**
+ * A fact as the narrator is given it: in words, without the model's numbers,
+ * and within the limit, cut at a word (December 23, 2026: a vote's reasons on
+ * a package with three concessions and a talk ran past 500 characters, the
+ * route refused the request, and the month went unnarrated).
+ */
+export function narrationFact(text: string): string {
+  const plain = withoutNumbers(text);
+  if (plain.length <= NARRATION_FACT_LIMIT) return plain;
+  const cut = plain.slice(0, NARRATION_FACT_LIMIT - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > NARRATION_FACT_LIMIT / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
 export const gmNarrateRequestSchema = z.object({
   task: z.literal('narrate'),
   /** A month's story, the end of an idea's run, or an election night. */
@@ -607,7 +625,7 @@ export const gmNarrateRequestSchema = z.object({
   /** The player's idea in their words (idea mode). */
   idea: text(600).optional(),
   /** What happened, as the world computed it: one line each. */
-  facts: z.array(text(500)).min(1).max(30),
+  facts: z.array(text(NARRATION_FACT_LIMIT)).min(1).max(30),
   /** Where the player's party stands (and, in the idea mode, where it would stand without the idea); it names the party. */
   standing: text(1_000),
   /** The narrator's own last lines, so that she does not repeat herself. */
