@@ -11,6 +11,9 @@ import { failureSentence, knownReadings, optionBlock, type IdeaRun } from '@/lib
 import { percent } from '@/lib/game-engine/daily';
 import { withArticle } from '@/lib/game-engine/world/party-names';
 import { MAX_TALKS, SHARES, bestBoardSteps, boardMemo, builderAhead, carriedBefore, carrierSteps, defeatWords, gateFix, leverEffect, maxOffers, offersFor, officePackages, packageLines, readingNotes, rememberCarrier, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type LeverEffect, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
+import { lawEffectLines, projectedEffects, projectedTiming, weightiestLines, type ProjectedEffects, type ProjectedTiming } from '@/lib/game-engine/law-effects';
+import { nextElectionRound } from '@/lib/game-engine/Campaign';
+import { EffectLines } from '@/components/game/LawEffects';
 import { useIdleSteps } from '@/hooks/use-idle-steps';
 import { searchDailyBest } from '@/lib/idea-prepare';
 
@@ -56,6 +59,10 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
   const boardOf = useMemo(() => boardMemo(world, idea, offers, talks, readings), [world, idea, offers, talks, readings]);
   const board = useMemo(() => boardOf(share, chosen, chosenTalks), [boardOf, share, chosen, chosenTalks]);
   const notes = useMemo(() => (board ? readingNotes(world, board.changes, board.title, readings) : []), [world, board, readings]);
+  // What the package on screen would do once it works, the same words as after „Beschlossen“ (persona quick check,
+  // December 23, 2026: the office's package for the wealth tax cost the Bund about 93 bn € a year, said nowhere).
+  const effects = useMemo(() => (board ? projectedEffects(world, board.changes) : null), [world, board]);
+  const electionRound = useMemo(() => nextElectionRound(run.state), [run.state]);
   // A reading that came with "Einbringen" and turned the verdict: the player sees it where it is said, not only the bar.
   // One read ahead while the player builds stays where it is said: the page does not move under the player's finger.
   const readingRef = useRef<HTMLDivElement | null>(null);
@@ -212,7 +219,8 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
           <p className="text-sm text-muted-foreground">Schnür ein Paket, das durch alle Stationen kommt – mit so viel von deiner Idee und so wenig Zugeständnissen wie möglich. Jede Station rechnet sofort neu, nach heutigem Stand.</p>
         </header>
 
-        <Track board={board} fix={fix} onFix={applyFix} noFix={noFix} offers={offers} talks={talks} />
+        <Track board={board} fix={fix} onFix={applyFix} noFix={noFix} offers={offers} talks={talks}
+          effects={effects} timing={effects ? projectedTiming(world, effects, board.months, electionRound) : null} />
       </div>
 
       <div inert={!!busy} className={cn('mt-6 space-y-6 transition-opacity lg:mt-0', busy && 'opacity-60')}>
@@ -361,8 +369,8 @@ function Verdict({ board }: { board: Board }) {
   );
 }
 
-/** The procedure as a track of gates, top to bottom; each gate decides today. */
-function Track({ board, fix, onFix, noFix, offers, talks }: { board: Board; fix: GateFix | null; onFix: (levers: Levers) => void; /** What the gate says when nothing carries it (or while the office searches). */ noFix: string; offers: Offer[]; talks: TalkCard[] }) {
+/** The procedure as a track of gates, top to bottom; each gate decides today. Where it leads, what the law would do. */
+function Track({ board, fix, onFix, noFix, offers, talks, effects, timing }: { board: Board; fix: GateFix | null; onFix: (levers: Levers) => void; /** What the gate says when nothing carries it (or while the office searches). */ noFix: string; offers: Offer[]; talks: TalkCard[]; effects: ProjectedEffects | null; timing: ProjectedTiming | null }) {
   return (
     <section aria-label={`Der Weg: ${board.procedure}, rund ${board.months} Monate`} className="relative rounded-[28px] border border-border bg-card p-4 sm:p-6">
       <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -379,7 +387,53 @@ function Track({ board, fix, onFix, noFix, offers, talks }: { board: Board; fix:
           <span className={cn('font-display text-base font-bold transition-colors', board.chance >= 1 ? 'text-success' : board.chance > 0 ? 'text-warning' : 'text-muted-foreground')}>{board.chance >= 1 ? 'Gesetz – nach heutigem Stand' : board.chance > 0 ? `Gesetz – mit ${percent(board.chance)} % Chance` : 'Gesetz'}</span>
         </li>
       </ol>
+      {effects && timing && <PackageEffects effects={effects} timing={timing} />}
     </section>
+  );
+}
+
+/**
+ * Where the track leads: what the package would do once it works, at today's figures, in the words the debrief and
+ * Lage use after „Beschlossen“ (vision 3, meaningful agency: the stakes before commitment). Three lines in view, one
+ * of each kind; the rest and every household group one tap deeper. Each lever's cost shows where it lands.
+ */
+function PackageEffects({ effects, timing }: { effects: ProjectedEffects; timing: ProjectedTiming }) {
+  const lines = lawEffectLines(effects);
+  const shown = weightiestLines(lines);
+  const more = lines.filter(line => !shown.includes(line));
+  const households = [...effects.households].filter(entry => Math.abs(entry.euros) >= 0.5).sort((a, b) => a.euros - b.euros).slice(0, 8);
+  const widest = Math.max(1, ...households.map(entry => Math.abs(entry.euros)));
+  if (!shown.length && !households.length) return null;
+  return (
+    <div aria-label="Was dein Paket bewirkt" role="group" className="mt-4 border-t border-border/70 pt-3">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Wenn es voll wirkt</p>
+      {shown.length > 0 && <EffectLines lines={shown} className="mt-0.5" />}
+      <p className={cn('mt-1 text-xs', timing.afterElection ? 'text-warning' : 'text-muted-foreground')}>
+        {timing.text}{timing.afterElection ? ' – erst nach der Wahl.' : '.'} Gerechnet mit den Zahlen von heute.
+      </p>
+      {(more.length > 0 || households.length > 0) && (
+        <details className="group mt-2">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-primary [&::-webkit-details-marker]:hidden">
+            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />Alle Wirkungen, wer gewinnt, wer zahlt
+          </summary>
+          {more.length > 0 && <EffectLines lines={more} className="mt-1" />}
+          {households.length > 0 && (
+            <>
+              <p className="mt-3 text-xs text-muted-foreground">Euro pro Haushalt und Monat, Durchschnitt der Gruppe</p>
+              <ul className="mt-2 space-y-2">
+                {households.map(entry => (
+                  <li key={entry.segment} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+                    <span className="truncate">{entry.label}</span>
+                    <span className="h-2.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${(Math.abs(entry.euros) / widest) * 100}%`, background: entry.euros < 0 ? 'var(--color-nein)' : 'var(--color-ja)' }} /></span>
+                    <span className="font-numeric text-right">{entry.euros > 0 ? '+' : '−'}{Math.abs(Math.round(entry.euros)).toLocaleString('de-DE')} €</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </details>
+      )}
+    </div>
   );
 }
 

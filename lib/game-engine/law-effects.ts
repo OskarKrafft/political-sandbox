@@ -9,7 +9,7 @@
  * under a provisional budget included). Nothing is written.
  */
 
-import type { Institution, Proposal, World } from '@/lib/types/world';
+import type { Institution, Proposal, World, WorldChange } from '@/lib/types/world';
 import { distributionImpact, type DistributionEntry } from './world/distribution';
 import { assumptionValue, fiscalImpact, monthLabel } from './world/fiscal';
 import { climateImpact } from './world/emissions';
@@ -36,16 +36,8 @@ export interface LawProblem {
   push: number;
 }
 
-export interface LawEffects {
-  proposal: string;
-  title: string;
-  /** The month the last stage decided it. */
-  enactedRound: number;
-  /** The first month every rule of it is fully in effect. */
-  fullRound: number;
-  /** How far it is in effect now, 0–1: its rules' progress, the mean. */
-  progress: number;
-  rules: LawRule[];
+/** What a set of rule changes does once each works in full, at today's figures. */
+export interface ChangeEffects {
   /** € per household and month at full effect, by household group. */
   households: DistributionEntry[];
   /** The federal budget at full effect, € bn a year: positive when the Bund gains (more revenue or less spending). */
@@ -57,6 +49,31 @@ export interface LawEffects {
   /** Emissions in the next target year, Mt a year (negative = fewer); null when it moves them less than half a tonne. */
   climateMt: number | null;
 }
+
+export interface LawEffects extends ChangeEffects {
+  proposal: string;
+  title: string;
+  /** The month the last stage decided it. */
+  enactedRound: number;
+  /** The first month every rule of it is fully in effect. */
+  fullRound: number;
+  /** How far it is in effect now, 0–1: its rules' progress, the mean. */
+  progress: number;
+  rules: LawRule[];
+}
+
+/**
+ * What a package would do once it works in full, before it is decided (vision 3, meaningful agency: the stakes and
+ * trade-offs before commitment; persona quick check, December 23, 2026: the start page's first bargain doubled the
+ * defence budget and made the Deutschlandticket free for half a wealth tax, about 93 bn € of new debt a year, and
+ * nothing said so before „Beschlossen“).
+ */
+export interface ProjectedEffects extends ChangeEffects {
+  /** Months from the last decision until its slowest rule works in full (the rules' implementation lag). */
+  lag: number;
+}
+
+interface RuleChange { institution: string; parameter: string; from: number; to: number }
 
 /** The annual budget is the government's routine, not a law to watch take effect. */
 const ROUTINE = new Set(['budget_law']);
@@ -107,7 +124,7 @@ function without(world: World, rules: LawRule[]): World {
   return { ...world, institutions };
 }
 
-function problemsOf(world: World, rules: LawRule[]): LawProblem[] {
+function problemsOf(world: World, rules: RuleChange[]): LawProblem[] {
   const push: Record<string, number> = {};
   for (const rule of rules) {
     for (const effect of world.institutions[rule.institution].problemEffects) {
@@ -129,10 +146,6 @@ export function lawEffects(world: World, proposal: Proposal): LawEffects | null 
   if (proposal.status !== 'enacted') return null;
   const rules = lawRules(world, proposal);
   if (!rules.length) return null;
-  const before = without(world, rules);
-  const targets = rules.map(rule => ({ institution: rule.institution, parameter: rule.parameter, from: rule.from, to: rule.to }));
-  const fiscal = fiscalImpact(before, targets);
-  const climate = climateImpact(before, targets);
   const decided = proposal.record.at(-1);
   return {
     proposal: proposal.id,
@@ -141,12 +154,42 @@ export function lawEffects(world: World, proposal: Proposal): LawEffects | null 
     fullRound: Math.max(...rules.map(rule => rule.fullRound)),
     progress: rules.reduce((sum, rule) => sum + rule.progress, 0) / rules.length,
     rules,
+    ...effectsOf(without(world, rules), rules),
+  };
+}
+
+/**
+ * The projection both use: `before` is the world without the changes, each change at full effect against it, through
+ * the projections the bill workshop shows before a vote (households, budget, emissions) and the rules' problem effects.
+ */
+function effectsOf(before: World, rules: RuleChange[]): ChangeEffects {
+  const targets = rules.map(rule => ({ institution: rule.institution, parameter: rule.parameter, from: rule.from, to: rule.to }));
+  const fiscal = fiscalImpact(before, targets);
+  const climate = climateImpact(before, targets);
+  return {
     households: distributionImpact(before, targets),
     federal: fiscal ? -fiscal.borrowing : null,
     laender: fiscal ? fiscal.laenderRevenue : null,
-    problems: problemsOf(world, rules),
+    problems: problemsOf(before, rules),
     climateMt: climate && Math.abs(climate.changeMt) >= 0.5 ? climate.changeMt : null,
   };
+}
+
+/**
+ * What a package would do once it works in full, before it is decided: the same projection as an enacted law's,
+ * against the rules as enacted today. Null when it changes no rule. Nothing is written.
+ */
+export function projectedEffects(world: World, changes: WorldChange[]): ProjectedEffects | null {
+  const rules = new Map<string, RuleChange>();
+  for (const change of changes) {
+    if (change.kind !== 'set_parameter' || ROUTINE.has(change.institution)) continue;
+    const from = world.institutions[change.institution]?.parameters[change.parameter];
+    if (from === undefined || Math.abs(change.value - from) < 1e-9) continue;
+    rules.set(`${change.institution}.${change.parameter}`, { institution: change.institution, parameter: change.parameter, from, to: change.value });
+  }
+  if (!rules.size) return null;
+  const list = [...rules.values()];
+  return { ...effectsOf(world, list), lag: Math.max(0, ...list.map(rule => world.institutions[rule.institution].implementationLag)) };
 }
 
 /**
@@ -192,6 +235,10 @@ export interface LawEffectLine {
   label: string;
   text: string;
   tone: 'gain' | 'loss';
+  /** What the line measures: a budget, a household group, a problem, the emissions. */
+  kind: 'budget' | 'households' | 'problem' | 'climate';
+  /** Its size, for ranking lines of a kind (€ bn, € a month, the push, Mt). */
+  size: number;
 }
 
 const de = (value: number, digits = 0) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -205,25 +252,61 @@ export function problemWords(push: number): string {
 }
 
 /**
- * What the law does at full effect, one line each, the money first: the federal budget, the Länder, the household
- * group that gains most and the one that pays most (from 2 € a month), the problems it moves, the emissions.
+ * What a law or a package does at full effect, one line each, the money first: the federal budget, the Länder, the
+ * household group that gains most and the one that pays most (from 2 € a month), the problems it moves, the emissions.
  */
-export function lawEffectLines(effects: LawEffects): LawEffectLine[] {
+export function lawEffectLines(effects: ChangeEffects): LawEffectLine[] {
   const lines: LawEffectLine[] = [];
-  if (effects.federal !== null && Math.abs(effects.federal) >= 0.1) {
-    lines.push({ label: 'Bundeshaushalt', text: `${effects.federal < 0 ? 'kostet' : 'bringt'} ${billions(effects.federal)} im Jahr`, tone: effects.federal < 0 ? 'loss' : 'gain' });
-  }
-  if (effects.laender !== null && Math.abs(effects.laender) >= 0.1) {
-    lines.push({ label: 'Länderhaushalte', text: `${effects.laender < 0 ? 'kostet' : 'bringt'} ${billions(effects.laender)} im Jahr`, tone: effects.laender < 0 ? 'loss' : 'gain' });
-  }
+  const budget = (label: string, value: number | null) => {
+    if (value === null || Math.abs(value) < 0.1) return;
+    lines.push({ label, text: `${value < 0 ? 'kostet' : 'bringt'} ${billions(value)} im Jahr`, tone: value < 0 ? 'loss' : 'gain', kind: 'budget', size: Math.abs(value) });
+  };
+  budget('Bundeshaushalt', effects.federal);
+  budget('Länderhaushalte', effects.laender);
   const sorted = [...effects.households].sort((a, b) => b.euros - a.euros);
   const gainer = sorted[0];
   const payer = sorted.at(-1);
-  if (gainer && gainer.euros >= 2) lines.push({ label: gainer.label, text: euros(gainer.euros), tone: 'gain' });
-  if (payer && payer !== gainer && payer.euros <= -2) lines.push({ label: payer.label, text: euros(payer.euros), tone: 'loss' });
-  for (const problem of effects.problems.slice(0, 2)) lines.push({ label: problem.label, text: problemWords(problem.push), tone: problem.push < 0 ? 'gain' : 'loss' });
+  if (gainer && gainer.euros >= 2) lines.push({ label: gainer.label, text: euros(gainer.euros), tone: 'gain', kind: 'households', size: Math.abs(gainer.euros) });
+  if (payer && payer !== gainer && payer.euros <= -2) lines.push({ label: payer.label, text: euros(payer.euros), tone: 'loss', kind: 'households', size: Math.abs(payer.euros) });
+  for (const problem of effects.problems.slice(0, 2)) {
+    lines.push({ label: problem.label, text: problemWords(problem.push), tone: problem.push < 0 ? 'gain' : 'loss', kind: 'problem', size: Math.abs(problem.push) });
+  }
   if (effects.climateMt !== null) {
-    lines.push({ label: 'Treibhausgase', text: `${effects.climateMt < 0 ? '−' : '+'}${de(Math.abs(effects.climateMt))} Mio. t im Jahr`, tone: effects.climateMt < 0 ? 'gain' : 'loss' });
+    lines.push({ label: 'Treibhausgase', text: `${effects.climateMt < 0 ? '−' : '+'}${de(Math.abs(effects.climateMt))} Mio. t im Jahr`, tone: effects.climateMt < 0 ? 'gain' : 'loss', kind: 'climate', size: Math.abs(effects.climateMt) });
   }
   return lines;
+}
+
+/**
+ * Three lines, one of each kind where it can: the largest budget, the household group most affected, the largest
+ * problem; then the rest in order. Kept in the order of `lawEffectLines` (Lage's card, the builder, a route's option).
+ */
+export function weightiestLines(lines: LawEffectLine[], count = 3): LawEffectLine[] {
+  const largest = (kind: LawEffectLine['kind']) => lines.filter(line => line.kind === kind).sort((a, b) => b.size - a.size)[0];
+  const first = [largest('budget'), largest('households'), largest('problem')].filter((line): line is LawEffectLine => !!line);
+  return [...first, ...lines.filter(line => !first.includes(line))].slice(0, count).sort((a, b) => lines.indexOf(a) - lines.indexOf(b));
+}
+
+const MONTH_WORDS = ['', 'einen Monat', 'zwei Monate', 'drei Monate', 'vier Monate', 'fünf Monate', 'sechs Monate', 'sieben Monate', 'acht Monate', 'neun Monate', 'zehn Monate', 'elf Monate', 'ein Jahr'];
+
+/** "rund ein Jahr nach dem Beschluss": how long the slowest rule takes, in words. */
+export function lagWords(lag: number): string {
+  if (lag <= 0) return 'gleich mit dem Beschluss';
+  const span = lag < MONTH_WORDS.length ? MONTH_WORDS[lag] : lag === 18 ? 'anderthalb Jahre' : lag % 12 === 0 ? `${lag / 12} Jahre` : `${lag} Monate`;
+  return `${lag === 1 ? '' : 'rund '}${span} nach dem Beschluss`;
+}
+
+export interface ProjectedTiming {
+  /** "Voll wirksam rund ein Jahr nach dem Beschluss". */
+  text: string;
+  /** At the usual pace of its procedure, it would work in full only after the next Bundestag election. */
+  afterElection: boolean;
+}
+
+/** When a package would work in full: its slowest rule's lag after a decision about `months` from now. */
+export function projectedTiming(world: World, effects: ProjectedEffects, months: number, electionRound: number): ProjectedTiming {
+  return {
+    text: `Voll wirksam ${lagWords(effects.lag)}`,
+    afterElection: world.meta.round + Math.max(0, months) + effects.lag > electionRound,
+  };
 }
