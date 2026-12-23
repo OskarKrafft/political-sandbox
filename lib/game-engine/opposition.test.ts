@@ -13,8 +13,8 @@ import { allianceDilemma, firewallDilemma, governmentCrisisDilemma, wedgeDilemma
 import { alternativeFor, alternativeWords, courtingPull, exitFearWords, exitLine } from './world/coalition-mood';
 import { actionMenu } from './action-availability';
 import { previewActs, voteRound } from './world/legislation';
-import { assignmentBlockReason, talkTargets } from './world/people';
-import { suggestedTalk } from './team';
+import { assignmentBlockReason, talkPreview, talkTargets } from './world/people';
+import { suggestedTalk, teamOffices } from './team';
 import { adviserMoves } from './delegation';
 import { gmVocabulary } from './game-master';
 import { forecastAlternatives, formatForecast, strongestPressure } from './world/forecast';
@@ -641,11 +641,16 @@ describe('the opposition\'s own moves from the first month (persona run 10)', ()
       ['CDU', 'Regierungsfraktion, lehnt den Antrag ab'],
     ]);
     expect(targets.some(target => target.actor === 'GRUNE')).toBe(false);
-    const talk = suggestedTalk(world);
-    expect(talk).toMatchObject({ actor: 'SPD', proposal: { id: motion.id } });
+    // One talk weighs less than the SPD lacks to break ranks (0.15 against 0.8): the team suggests none, since it would change
+    // nothing, and no Land's party either, since the motion never reaches the Bundesrat.
+    expect(talkPreview(world, motion, 'SPD', teamOffices(world).find(entry => entry.person)!.person!)).toMatchObject({ bound: true, before: { vote: 'no' }, after: { vote: 'no' } });
+    expect(suggestedTalk(world)).toBeNull();
+    // Where one talk tips it, the team sends its best negotiator to the SPD.
+    const near = { ...world, settings: { ...world.settings, 'parties.breakRanks': 0.8 } };
+    const talk = suggestedTalk(near);
+    expect(talk).toMatchObject({ actor: 'SPD', proposal: { id: motion.id }, risk: undefined });
     // The bill's title stands beside the suggestion (card and briefing title); its reason does not repeat it.
     expect(talk!.reasons[0]).toBe('SPD sagt heute Nein – die Koalition lehnt Anträge der Opposition gemeinsam ab');
-    expect(talk!.risk).toBe('Ein Gespräch allein wiegt die Koalitionsdisziplin der SPD wohl noch nicht auf');
   });
 
   it('the debate and the offer wait out the card cooldown like any card', () => {

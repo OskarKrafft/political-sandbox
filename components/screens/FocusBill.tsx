@@ -8,6 +8,10 @@
  * Game Master). A view: every word comes from `previewProcedure`, the world's
  * own reading of today's majorities.
  *
+ * In opposition the card is „Dein Antrag“ and reads the motion as the wedge
+ * it is (`motionReading`, December 23, 2026): what its vote does to the
+ * coalition, in the builder's words, since a motion rarely passes.
+ *
  * Stepping stone (gap G53): the concept's card has a chance in per cent; the
  * world has no probability for a whole procedure (only tight coalition gates
  * carry a day form). The photo follows the issue the bill moves most.
@@ -19,6 +23,7 @@ import type { Proposal, World } from '@/lib/types/world';
 import { previewProcedure, remainingMonths } from '@/lib/game-engine/world/legislation';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { billOutlook } from '@/lib/game-engine/bill-outlook';
+import { motionReading } from '@/lib/game-engine/wedge';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { GmMove } from '@/components/shell/primitives';
 import { BillRooms } from '@/components/screens/BillRooms';
@@ -38,6 +43,8 @@ export function focusBill(world: World): { proposal: Proposal; preview: ReturnTy
 
 export function FocusBill({ world, onOpen, onGm, className }: { world: World; onOpen: () => void; onGm: (text: string) => void; className?: string }) {
   const focus = useMemo(() => focusBill(world), [world]);
+  // A motion in opposition reads as the wedge it is: what its vote does to the coalition, not the votes it lacks.
+  const reading = useMemo(() => (focus ? motionReading(world, focus.proposal, focus.preview) : null), [world, focus]);
   if (!focus) return null;
   const { proposal, preview } = focus;
   const procedure = world.procedures![proposal.procedure];
@@ -45,21 +52,24 @@ export function FocusBill({ world, onOpen, onGm, className }: { world: World; on
   const failed = preview.find(entry => !entry.passed);
   const months = remainingMonths(world, proposal);
   const scene = proposalScene(world, proposal);
-  const line = failed
+  const motion = !(world.meta.governingParties as string[]).includes(proposal.author);
+  const line = reading ? reading.line : failed
     ? `Nach heutigem Stand scheitert der Entwurf im ${procedure.stages[failed.stage]?.label}: ${failed.note}`
     : `Nach heutigem Stand trägt die Mehrheit durch alle Stufen.${months ? ` Abschluss frühestens in ${months} ${months === 1 ? 'Monat' : 'Monaten'}.` : ''}`;
+  const word = reading ? reading.word : billOutlook(world, proposal, failed).word;
+  const warn = reading ? reading.outcome === 'holds' : !!failed;
   return (
     <section aria-labelledby="focus-bill-title" className={cn('grid overflow-hidden rounded-2xl border border-border bg-card md:grid-cols-[minmax(0,260px)_minmax(0,1fr)]', className)}>
       {/* The bill's scene (concept art board 2): what the law is about, as a picture. */}
       <div className="relative h-36 md:h-auto"><ScenePhoto scene={scene} className="absolute inset-0" /></div>
       <div className="min-w-0 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="rounded-md border border-primary/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-primary">Dein Gesetz</span>
+          <span className="rounded-md border border-primary/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-primary">{motion ? 'Dein Antrag' : 'Dein Gesetz'}</span>
           <span className="text-xs text-muted-foreground">{stage?.label} · seit {monthLabel(world, proposal.stageStartedRound)}</span>
-          <span className={cn('ml-auto text-sm font-semibold', failed ? 'text-warning' : 'text-primary')}>{billOutlook(world, proposal, failed).word}</span>
+          <span className={cn('ml-auto text-sm font-semibold', warn ? 'text-warning' : 'text-primary')}>{word}</span>
         </div>
         <h2 id="focus-bill-title" className="mt-2 font-serif text-[1.6rem] leading-tight">{proposal.title}</h2>
-        <p className={cn('mt-2 max-w-2xl text-sm leading-relaxed', failed ? 'text-foreground/85' : 'text-muted-foreground')}><GlossaryText text={line} /></p>
+        <p className={cn('mt-2 max-w-2xl text-sm leading-relaxed', warn ? 'text-foreground/85' : 'text-muted-foreground')}><GlossaryText text={line} /></p>
         <div className="mt-4"><BillRooms key={proposal.id} world={world} proposal={proposal} preview={preview} /></div>
         <div className="mt-4 flex flex-wrap items-start gap-2">
           <Button size="sm" className="h-9 gap-1.5" onClick={onOpen}>Im Detail<ArrowRight className="h-4 w-4" aria-hidden="true" /></Button>

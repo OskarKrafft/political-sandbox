@@ -117,7 +117,9 @@ export function TeamProposal({ state, onTalk, onAssign, onTeam }: {
           <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => onTalk(talk)}><Handshake className="h-3.5 w-3.5" aria-hidden="true" />Ins Gespräch schicken</Button>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">{open ? 'Kein Gespräch drängt. Auftritte, Basisarbeit und Ressortarbeit vergibst du selbst.' : 'Alle Aufträge dieses Monats sind vergeben.'}</p>
+        <p className="text-sm text-muted-foreground">{!open ? 'Alle Aufträge dieses Monats sind vergeben.'
+          : (world.meta.governingParties as string[]).includes(world.meta.player) ? 'Kein Gespräch drängt. Auftritte, Basisarbeit und Ressortarbeit vergibst du selbst.'
+            : 'Kein Gespräch drängt. Auftritte, Basisarbeit und Kleine Anfragen vergibst du selbst.'}</p>
       )}
       {open > 0 && (
         <button type="button" onClick={onAssign} className="mt-3 flex w-full items-center justify-between rounded-lg border-t border-border pt-3 text-left text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
