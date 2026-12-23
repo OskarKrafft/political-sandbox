@@ -9,7 +9,7 @@ import type { Driver, Narrative, ProcedureStage, Proposal, World } from '@/lib/t
 import type { Party } from '@/lib/types/enums';
 import type { MechanicDefinition } from './context';
 import { model } from './settings';
-import { clamp, decayFactor, sigmoid, sigmoidSlope, softmax } from './math';
+import { clamp, decayFactor, deNumber, sigmoid, sigmoidSlope, softmax } from './math';
 import {
   actorsOfKind, approvalGroups, issueIds, issueResponsibility, memoryWeight, partyIds, partyUtilityGroups,
   lawAuthors, partyView, perceivedStance, redLineValue, beyondRedLine, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
@@ -17,7 +17,7 @@ import {
 import { coverageTone } from './media-norm';
 import { defeatStory, lawStory } from './law-stories';
 import { changeImpact, decideStage, isCourtCase, mediationCompromise, newCourtCases, powerStake } from './legislation';
-import { campaignStances, householdIncomes, householdSegments, RULES_OF_COMPETITION } from './distribution';
+import { campaignRecord, campaignStances, householdIncomes, householdSegments, RULES_OF_COMPETITION, type CampaignStance } from './distribution';
 import {
   calendarYear, evaluateBudget, monetaryConditions, monthsToNextBudgetYear, nextEffectiveRate, programmeBudget, programmeDeficit, projectBudget, stepMacro,
 } from './fiscal';
@@ -40,6 +40,7 @@ import { geopoliticsMechanic } from './geopolitics';
 import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
 import { coalitionPair } from './formation';
+import { organisationsMechanic } from './organisations';
 import { coalitionMemory, courtingPull, exitLine, seatsAtStake } from './coalition-mood';
 
 /**
@@ -998,6 +999,12 @@ const coalition: MechanicDefinition = {
   },
 };
 
+/** What a group's members and fund make of its campaign, where that differs from the start of the game (L10, T1). */
+function campaignMeans({ members = 1, funded = 1 }: CampaignStance): string {
+  const size = members >= 1.05 ? ' Hinter der Kampagne stehen mehr Mitglieder als zu Beginn.' : members <= 0.95 ? ' Hinter der Kampagne stehen weniger Mitglieder als zu Beginn.' : '';
+  return `${size}${funded < 1 ? ` Die Kampagnenkasse deckt nur noch ${deNumber(funded * 100, 0)} % einer vollen Kampagne.` : ''}`;
+}
+
 /**
  * Proposals move through their procedures. When a stage is due, its deciding
  * actors vote (legislation.ts) and the procedure's rule decides; a proposal
@@ -1011,7 +1018,8 @@ const coalition: MechanicDefinition = {
  */
 const lobbying: MechanicDefinition = {
   id: 'lobbying', label: 'Verbände', phase: 7,
-  reads: ['policy.*', 'macro.gdp'], writes: [], assumptions: ['wealth_tax_yield', GROWN_ASSUMPTIONS],
+  // The groups' members and funds are read through `campaignPower`; the `organisations` mechanic books what the campaigns cost.
+  reads: ['policy.*', 'macro.gdp', 'organisation.*'], writes: [], assumptions: ['wealth_tax_yield', 'membership_power', GROWN_ASSUMPTIONS],
   capabilities: ['proposals', 'narratives', 'log'],
   run(ctx) {
     const world = ctx.world;
@@ -1022,15 +1030,19 @@ const lobbying: MechanicDefinition = {
     const outlets = actorsOfKind(world, 'media_outlet');
     let changed = false;
     const narratives = [...world.narratives];
+    // What each group has spent this month so far: its bills share one campaign fund (L10, T1).
+    const committed: Record<string, number> = {};
     const proposals = (world.proposals ?? []).map(proposal => {
       if (!pending.includes(proposal)) return proposal;
       const impact = changeImpact(world, proposal.changes);
       const campaigns = [...(proposal.campaigns ?? [])];
       const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
-      for (const { group: groupId, stance, stake, strength } of campaignStances(world, impact.parameters, id => ctx.assumption(id), proposal.author)) {
-        const group = world.actors[groupId];
+      for (const entry of campaignStances(world, impact.parameters, id => ctx.assumption(id), proposal.author, committed)) {
+        const { stance, stake, strength } = entry;
+        const group = world.actors[entry.group];
         if (campaigns.some(campaign => campaign.actor === group.id)) continue;
-        campaigns.push({ actor: group.id, stance, strength: strength ?? group.weight, round });
+        campaigns.push(campaignRecord(entry, round));
+        committed[group.id] = (committed[group.id] ?? 0) + (entry.cost ?? 0);
         const id = `campaign:${proposal.id}:${group.id}`;
         // Civil society takes to the streets against the author (L7): a story about it in the accountability frame.
         if (group.interests?.[RULES_OF_COMPETITION]) {
@@ -1042,14 +1054,14 @@ const lobbying: MechanicDefinition = {
             tone: 'neutral',
           });
           const story = ruleChangeStory(world, proposal.author, proposal.title, round, id);
-          narratives.push({ ...story, title: `Proteste gegen „${proposal.title}“: ${group.displayName} gehen auf die Straße`, intensity: model(ctx.world).lobby.intensity + model(ctx.world).lobby.intensityPerStrength * (strength ?? group.weight) });
+          narratives.push({ ...story, title: `Proteste gegen „${proposal.title}“: ${group.displayName} gehen auf die Straße`, intensity: model(ctx.world).lobby.intensity + model(ctx.world).lobby.intensityPerStrength * strength });
           changed = true;
           continue;
         }
         ctx.appendLog({
           id, round, kind: 'decision', actor: group.id,
           title: `${group.displayName}: Kampagne ${stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`,
-          description: `${group.identity} Sie werben bei ${Object.entries(group.affinity ?? {}).filter(([, tie]) => (tie ?? 0) >= 0.5).map(([party]) => world.actors[party]?.displayName ?? party).join(', ') || 'den Parteien'} um Unterstützung.`,
+          description: `${group.identity} Sie werben bei ${Object.entries(group.affinity ?? {}).filter(([, tie]) => (tie ?? 0) >= 0.5).map(([party]) => world.actors[party]?.displayName ?? party).join(', ') || 'den Parteien'} um Unterstützung.${campaignMeans(entry)}`,
           tone: 'neutral',
         });
         // The course the bill would set on its main issue is what the campaign argues about. A bill of a governing party
@@ -1062,7 +1074,7 @@ const lobbying: MechanicDefinition = {
         const base = { issue, stance: position, from, frame: stance === 'for' ? 'mobilisation' as const : 'conflict' as const, subject };
         narratives.push({
           id, round, title: `${group.displayName} ${stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`, channel: 'press',
-          intensity: model(ctx.world).lobby.intensity + model(ctx.world).lobby.intensityPerStrength * group.weight, sourceLogId: id, ...base,
+          intensity: model(ctx.world).lobby.intensity + model(ctx.world).lobby.intensityPerStrength * strength, sourceLogId: id, ...base,
           tones: Object.fromEntries(outlets.map(outlet => [outlet.id, coverageTone(world, outlet, base)])),
         });
         changed = true;
@@ -1216,5 +1228,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, shocks, geopoliticsMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, shocks, geopoliticsMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, organisationsMechanic, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

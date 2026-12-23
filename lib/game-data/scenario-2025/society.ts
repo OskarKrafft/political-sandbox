@@ -1,4 +1,5 @@
-import type { Actor } from '@/lib/types/world';
+import type { Actor, Organisation } from '@/lib/types/world';
+import { balancedRecruitmentCost } from '@/lib/game-engine/world/organisations';
 import type { Party } from '@/lib/types/enums';
 import { byIssue } from './issues';
 
@@ -354,12 +355,37 @@ export function outletActors(): Actor[] {
 }
 
 /*
+ * Interest groups as organisations (L10, T1). Members are counted at the
+ * start of 2025; who could join, what taking part costs and what is left for
+ * campaigns are estimates with a wide range (about half to double). Every
+ * group starts in balance: its outreach wins as many members as it loses
+ * (`balancedRecruitmentCost`), its fund holds three full campaigns and its
+ * contributions pay for about seven a year
+ * (the large groups launched six to nine a year in self-play before this). Real trends are not in the start
+ * (the DGB unions lost 1.5 % in 2024). Sources, read December 23, 2026:
+ * dgb.de (Mitgliederzahlen: 5,578,915 on December 31, 2024), mieterbund.de
+ * (about 1.25 million member households), hausundgrund.de (about 957,000
+ * members), Lobbyregister R001964 (VdK: over 2.2 million) and R000534 (BDI:
+ * more than 100,000 firms). SoVD's 0.6 million are an estimate.
+ */
+interface OrganisationSpec { unit: Organisation['unit']; members: number; eligible: number; organisingEur: number; participationCost: number; acceptableCost: number; turnover: number }
+const OUTREACH_SHARE = 0.4;
+const CAMPAIGNS_IN_FUND = 3;
+const CAMPAIGNS_A_MONTH = 0.6;
+
+function organisationOf(spec: OrganisationSpec): Organisation {
+  const campaignCost = spec.members * spec.organisingEur / 1000 * (1 - OUTREACH_SHARE) / CAMPAIGNS_A_MONTH;
+  const terms = { ...spec, outreachShare: OUTREACH_SHARE, campaignCost, fund: CAMPAIGNS_IN_FUND * campaignCost };
+  return { ...terms, recruitmentCost: balancedRecruitmentCost(terms) };
+}
+
+/*
  * Interest groups (vision 4.3): they speak for distribution channels and lean
  * towards parties (`affinity`). When a bill touches their channels they
  * campaign for or against it in public and press their allies in parliament.
- * Their weight is their campaigning strength. Authored estimates.
+ * Their weight is their campaigning strength at the start. Authored estimates.
  */
-const GROUPS: { id: string; name: string; identity: string; weight: number; interests: Record<string, number>; affinity: Record<string, number> }[] = [
+const GROUPS: { id: string; name: string; identity: string; weight: number; interests: Record<string, number>; affinity: Record<string, number>; organisation?: OrganisationSpec }[] = [
   {
     // Not a distribution channel: the group judges a bill by the advantage it gives its author in the rules of competition (L7, October 26).
     id: 'zivilgesellschaft', name: 'Bündnisse für Demokratie', weight: 0.6,
@@ -372,30 +398,35 @@ const GROUPS: { id: string; name: string; identity: string; weight: number; inte
     identity: 'BDI, BDA und Familienunternehmer: niedrige Steuern und Abgaben, Schutz von Betriebsvermögen, Flexibilität am Arbeitsmarkt.',
     interests: { business: 1, wealth: 0.8, top_income: 0.6, consumption: 0.2, low_wages: -0.5, wages: -0.3 },
     affinity: { CDU: 1, FDP: 1, AFD: 0.2, SPD: 0.1 },
+    organisation: { unit: 'Unternehmen', members: 100, eligible: 3400, organisingEur: 25, participationCost: 200, acceptableCost: 200, turnover: 0.004 },
   },
   {
     id: 'gewerkschaften', name: 'Gewerkschaften', weight: 0.7,
     identity: 'DGB und Einzelgewerkschaften: gute Löhne, Tarifbindung, starke Sozialversicherung und Beiträge großer Vermögen.',
     interests: { low_wages: 1, wages: 1, pensions: 0.5, transfers: 0.4, public_services: 0.6, top_income: -0.4, wealth: -0.4, business: -0.2 },
     affinity: { SPD: 1, LINKE: 0.8, GRUNE: 0.5, CDU: 0.2 },
+    organisation: { unit: 'Personen', members: 5579, eligible: 42000, organisingEur: 0.4, participationCost: 25, acceptableCost: 25, turnover: 0.005 },
   },
   {
     id: 'sozialverbaende', name: 'Sozialverbände', weight: 0.5,
     identity: 'VdK und SoVD: sichere Renten, auskömmliche Grundsicherung, bezahlbares Leben für Ältere und Menschen mit wenig Geld.',
     interests: { pensions: 1, transfers: 1, public_services: 0.8, consumption: 0.5, wealth: -0.3 },
     affinity: { SPD: 0.8, LINKE: 0.8, GRUNE: 0.5, CDU: 0.4 },
+    organisation: { unit: 'Personen', members: 2800, eligible: 25000, organisingEur: 0.4, participationCost: 8, acceptableCost: 15, turnover: 0.005 },
   },
   {
     id: 'mieterbund', name: 'Deutscher Mieterbund', weight: 0.3,
     identity: 'Interessen der Mieterinnen und Mieter: Schutz vor Mietsteigerungen, mehr bezahlbare Wohnungen.',
     interests: { rent: 1, consumption: 0.2 },
     affinity: { SPD: 0.7, GRUNE: 0.7, LINKE: 0.8 },
+    organisation: { unit: 'Haushalte', members: 1250, eligible: 21800, organisingEur: 0.5, participationCost: 12, acceptableCost: 15, turnover: 0.007 },
   },
   {
     id: 'eigentuemer', name: 'Haus & Grund', weight: 0.4,
     identity: 'Private Haus- und Wohnungseigentümer: Schutz des Eigentums, gegen Mietregulierung und Vermögensteuer.',
     interests: { wealth: 1, rent: -1 },
     affinity: { CDU: 0.8, FDP: 0.8, AFD: 0.3 },
+    organisation: { unit: 'Haushalte', members: 957, eligible: 19500, organisingEur: 0.7, participationCost: 10, acceptableCost: 20, turnover: 0.005 },
   },
 ];
 
@@ -403,5 +434,6 @@ export function interestGroupActors(): Actor[] {
   return GROUPS.map(group => ({
     id: group.id, kind: 'interest_group', displayName: group.name, identity: group.identity, weight: group.weight,
     preferences: { ideal: {}, salience: {} }, affinity: group.affinity, interests: group.interests, traits: {}, memory: [],
+    ...(group.organisation ? { organisation: organisationOf(group.organisation) } : {}),
   }));
 }

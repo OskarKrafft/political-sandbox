@@ -138,7 +138,17 @@ export interface Proposal {
   agreedBy: ActorId[];
   record: StageRecord[];
   /** Campaigns interest groups run for or against it while it is pending. */
-  campaigns?: { actor: ActorId; stance: 'for' | 'against'; strength: number; round: number }[];
+  campaigns?: {
+    actor: ActorId;
+    stance: 'for' | 'against';
+    /** What it presses with, fixed at the launch: what later happens to the group does not change it. */
+    strength: number;
+    round: number;
+    /** Mio. € it took from the group's campaign fund, how the group's members scaled it and the share of a full campaign the fund paid for (L10, T1); absent for a group with a fixed weight. */
+    cost?: number;
+    members?: number;
+    funded?: number;
+  }[];
   /** Talks the player's people held with its deciders (data model 2.10). */
   talks?: Talk[];
   /** Changes made to it while pending, after a talk. */

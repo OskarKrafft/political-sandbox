@@ -1,6 +1,6 @@
 # Roadmap — Political Sandbox
 
-**December 23, 2026 · Building majorities over time.** The new campaign question has a benchmark in [L10](../product_vision.md#111-litmus-scenarios). The [implementation plan](#l10-implementation-plan) starts with campaign strength and housing. All steps are planned. L1–L9 remain the automated baseline. This work fits M2–M5 alongside the ongoing playtest and interface work.
+**December 23, 2026 · Building majorities over time.** The new campaign question has a benchmark in [L10](../product_vision.md#111-litmus-scenarios). The [implementation plan](#l10-implementation-plan) starts with campaign strength and housing. T1 is built (December 23, 2026), T2–T6 are planned. L1–L9 remain the automated baseline. This work fits M2–M5 alongside the ongoing playtest and interface work.
 
 **Status:** October 27, 2026 (M3: the Game Master, persons and parties as actors, asked in the background and reading with the world's law; the experience redesign with the idea mode; M4: the rule smith grows rules, assumptions, policy dimensions, voting bodies and formula mechanics; EU legislation; trade, energy, Länder and municipal budgets, the pension fund and the Länder debt brake; delegation, several terms with formation and opposition, L7 with norm-breaking, civil society and public broadcasting, segments calibrated to the 2025 vote, Land politics with heads of government, a backtest against reality, the litmus scenarios L1–L9 in CI). **Current maturity: Level 2 largely in place, Level 3 in place for interpretation, Level 4 in a first full version (data and formulas, no code tier), Level 5 begun** (every Bundestag party is playable and procedures are changeable institutions since October 27) (see [product_vision.md](../product_vision.md), Section 11.3). `main` carries all of it since October 27 (merged by the owner's decision).
 
@@ -183,7 +183,9 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 Each step ships in a separate reviewable change, split further where indicated. Start with **T1**. T1 and T2 supply T3, T4 closes the first playable loop. T5 and T6 follow once that loop is observable. Keep existing work in flight intact.
 
-### T1 · Give organisations resources that matter (M2, G21)
+### T1 · Give organisations resources that matter (M2, G21) — built December 23, 2026
+
+*Built in `world/organisations.ts`, tests in `world/organisations.test.ts`. Left for later steps: household outcomes do not move membership yet (T2 brings the rents, T3 the choice to join), so in play members only shrink where a group overspends.*
 
 - Start with a failing multi-round test in `lib/game-engine/world/`. Two groups with the same initial capacity face different participation and recruitment costs. Their next eligible campaigns can differ in strength. A group with no new state must behave exactly as today.
 - In `lib/types/world/` and `lib/game-data/scenario-2025/society.ts`, give participating groups optional membership, eligible population and available organising resources. Document units, starting evidence and estimated ranges. Keep `Actor.weight` as the baseline. Add a bounded monthly update after household outcomes. Members join or leave, contributions replenish capacity and outreach consumes it. The next month's lobbying uses the closed month's state. Zero net flows must preserve the baseline.

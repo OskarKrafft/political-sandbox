@@ -33,9 +33,9 @@ import type { IdeaRoute, IdeaRun } from './idea';
 import { PARTY_COLORS } from '../types/enums';
 import { bargainCost, findBargains, judgePackage, priceMenu, type BargainAsk, type PackageJudgement } from './bargains';
 import { describeBill, describeBillWords, partyGenitive } from './world/parties';
-import { changeImpact, constitutionalRisk, courtOutlook, scaleChanges } from './world/legislation';
+import { changeImpact, constitutionalRisk, courtOutlook, expectedCampaigns, scaleChanges } from './world/legislation';
 import { packageCrossings } from './game-master';
-import { RULES_OF_COMPETITION, campaignStances, channelImpact, groupStake } from './world/distribution';
+import { RULES_OF_COMPETITION, channelImpact, groupStake } from './world/distribution';
 import { partyPronoun, subjectName, verbFor, withArticle } from './world/party-names';
 import { percent } from './daily';
 import { billTitle } from './bills';
@@ -358,7 +358,7 @@ export function groupOffersFor(world: World, idea: WorldChange[]): Offer[] {
   const impact = changeImpact(world, idea);
   const threshold = model(world).lobby.threshold;
   const ideaKeys = new Set(idea.map(change => `${change.institution}.${change.parameter}`));
-  const against = campaignStances(world, impact.parameters, undefined, world.meta.player)
+  const against = expectedCampaigns(world, idea, world.meta.player)
     .filter(stance => stance.stance === 'against' && !world.actors[stance.group]?.interests?.[RULES_OF_COMPETITION])
     .sort((a, b) => (world.actors[b.group]?.weight ?? 0) - (world.actors[a.group]?.weight ?? 0));
   const offers: Offer[] = [];

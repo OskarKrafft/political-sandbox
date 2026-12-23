@@ -171,3 +171,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/month-headline` (PR 143 merged into main first).
 *   **Current State**: tests for both sides and two months of the chief of staff; phone walk on seed 42 reads March and April „Die SPD legt weiter zu, die CDU/CSU grollt weiter.“, May „Die SPD legt kräftig zu …“, 0 errors.
 *   **Next Step**: the items in `now.md`.
+
+## Session 169: Organised Power That Changes (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: Integrate the owner's decision on L10 (prepared as Session 167a) and build T1, starting from a failing multi-round test.
+### Work Log
+*   PR 145: the L10 patch applied cleanly on `6caca3f5`, then merged with PR 144.
+*   `world/organisations.ts`: `campaignPower`, `organisationMonth`, the `organisations` mechanic (phase 76); `campaignStances` takes what a group has committed to other bills; `expectedCampaigns` is the one preview of campaigns (drafts, pending bills, workshop, builder's offers).
+*   `WorldStart.model`: games begun earlier stay and rebuild without organisations.
+*   Checked against the build before: two of its saves play 14 months to the same fingerprint; self-play of six runs in the changelog.
+### Context Handoff
+*   **Branch**: `feat/organised-power` → PR, merge on green CI after PR 145.
+*   **Current State**: T1 done; L10 itself is open (G60). The player reads it only in a campaign's text and the new assumption.
+*   **Next Step**: T2 as described in `now.md`.

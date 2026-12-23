@@ -12,9 +12,8 @@ import { scenario2025 } from '@/lib/game-data/scenario-2025';
 import { governmentState } from '../test-helpers';
 import { applyActs, createWorld, setAssumption, stepWorld } from './engine';
 import { rebuildWorld } from './counterfactual';
-import { draftProposal, expectedCampaigns, withReactions } from './legislation';
+import { draftProposal, expectedCampaigns, lobbyPressure, withReactions } from './legislation';
 import { latestExplanation } from './explain';
-import { lobbyPressure } from './legislation';
 
 const base = (seed = 4): World => governmentState(2, seed).world!;
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
@@ -133,6 +132,29 @@ describe('a preview agrees with the campaign it foresees (L10, T1)', () => {
     const spent = bills.reduce((sum, [title]) => sum + (campaignOf(launched, title, 'gewerkschaften')?.cost ?? 0), 0);
     expect(spent).toBeCloseTo(1.5 * cost, 9);
   });
+
+  it('multi-round: over a year and a half with several bills a month, every pending bill draws the campaigns foreseen', () => {
+    const rules: [string, string, number, number][] = [['minimum_wage', 'hourlyEur', 14, 0.5], ['rent_regulation', 'strictness', 0.5, 0.03], ['wealth_tax', 'ratePct', 0.5, 0.1]];
+    let world = base();
+    let compared = 0;
+    let scaled = 0;
+    for (let month = 0; month < 18; month++) {
+      for (const [institution, parameter, from, step] of rules) world = introduce(world, `${institution} ${month}`, set(institution, parameter, Math.round((from + step * (month % 6)) * 100) / 100));
+      const plain = (proposal: Proposal) => (proposal.campaigns ?? []).map(({ actor, stance, strength, cost }) => ({ actor, stance, strength, cost }));
+      const foreseen = new Map(world.proposals!.filter(proposal => proposal.status === 'pending').map(proposal => [proposal.id, plain(withReactions(world, proposal))]));
+      world = stepWorld(world);
+      for (const proposal of world.proposals!) {
+        const before = foreseen.get(proposal.id);
+        if (!before) continue;
+        expect(plain(proposal), proposal.title).toEqual(before);
+        compared += before.length;
+        scaled += proposal.campaigns?.filter(campaign => campaign.round === world.meta.round && (campaign.funded ?? 1) < 1).length ?? 0;
+      }
+    }
+    expect(compared).toBeGreaterThan(50);
+    // The funds really ran short in this run, so the shared fund was put to the test.
+    expect(scaled).toBeGreaterThan(5);
+  }, 60_000);
 });
 
 describe('a campaign is paid for once, from what the group has (L10, T1)', () => {
@@ -194,7 +216,8 @@ describe('a campaign is paid for once, from what the group has (L10, T1)', () =>
 describe('older games and replay (L10, T1)', () => {
   /** A world as a build before T1 started it: the start names no model version. */
   function legacy(): World {
-    const { model: _version, ...start } = base().meta.start!;
+    const start = structuredClone(base().meta.start!);
+    delete start.model;
     return createWorld(scenario2025('SPD'), start);
   }
 
