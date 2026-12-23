@@ -136,6 +136,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: tests pin each fix and fail on the old code; phone walk checked; screenshots in `/mnt/project-files/screens/2026-12-23/gespielt-*.png`.
 *   **Next Step**: the month report's headline („Ein Monat mit Licht und Schatten.“ every month) and the chief of staff's repeated line; then the items in `now.md`.
 
+## Session 167a: Building Majorities Across Terms (December 23, 2026, Codex)
+**Status**: COMPLETED (documentation)
+**Goal**: Carry the owner’s decision on long-term political change into the vision and roadmap.
+### Work Log
+*   Added §7.1, litmus scenario L10, the player task, implementation steps T1–T6, a three-path acceptance test plan and G60.
+*   Checked the existing campaign, housing, replay and foreign-policy paths. No gameplay or save changes.
+### Context Handoff
+*   **Branch**: Local patch prepared on `docs/majorities-over-time` against `6caca3f5`.
+*   **Current State**: L10 is planned. The existing L1–L9 suite and the previous handoff’s work remain in place.
+*   **Next Step**: At a clean branch boundary start [T1](../ai_context/roadmap.md#l10-implementation-plan). Cover draft, anticipated and live campaigns with one shared strength calculation. Keep old saves and L7 unchanged.
+
 ## Session 168: The Month Says What Moved (December 23, 2026)
 **Status**: COMPLETED
 **Goal**: The two language findings of the SPD month walk: one headline for every month, one sentence of the chief of staff for two.
@@ -147,7 +158,33 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: tests for both sides and two months of the chief of staff; phone walk on seed 42 reads March and April „Die SPD legt weiter zu, die CDU/CSU grollt weiter.“, May „Die SPD legt kräftig zu …“, 0 errors.
 *   **Next Step**: the items in `now.md`.
 
-## Session 169: The Start Belongs to Every Party (December 23, 2026)
+## Session 169: Organised Power That Changes (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: Integrate the owner's decision on L10 (prepared as Session 167a) and build T1, starting from a failing multi-round test.
+### Work Log
+*   PR 145: the L10 patch applied cleanly on `6caca3f5`, then merged with PR 144.
+*   `world/organisations.ts`: `campaignPower`, `organisationMonth`, the `organisations` mechanic (phase 76); `campaignStances` takes what a group has committed to other bills; `expectedCampaigns` is the one preview of campaigns (drafts, pending bills, workshop, builder's offers).
+*   `WorldStart.model`: games begun earlier stay and rebuild without organisations.
+*   Checked against the build before: two of its saves play 14 months to the same fingerprint; self-play of six runs in the changelog.
+### Context Handoff
+*   **Branch**: `feat/organised-power` → PR, merge on green CI after PR 145.
+*   **Current State**: T1 done; L10 itself is open (G60). The player reads it only in a campaign's text and the new assumption.
+*   **Next Step**: T2 as described in `now.md`.
+
+## Session 170: Money Becomes Homes (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: T2, first part (L10): homes as a stock by owner, starting from a failing multi-round test.
+### Work Log
+*   PR 146 (T1) merged on green CI.
+*   `world/housing.ts`: the `housing` mechanic (phase 11), `problemUnits` for every reader of a rule's problem effect, `housingProgress`, `hastenProjects` for a minister who pushes implementation; `bindingYears`; the assumption `construction_capacity`.
+*   `law-effects.ts`: homes a year before the vote; under construction, finished and still bound afterwards. No effect is claimed before a home stands.
+*   Analyse › Haushalte: rented homes in Germany by owner, with the note that the model knows no single city.
+### Context Handoff
+*   **Branch**: `feat/housing-stock` → PR, merge on green CI.
+*   **Current State**: T2 half done; sources and estimates are named in the changelog.
+*   **Next Step**: T2, second part, as described in `now.md`.
+
+## Session 171: The Start Belongs to Every Party (December 23, 2026)
 **Status**: COMPLETED
 **Goal**: What the first three months say wrong to a player who starts as the CDU/CSU, the Greens, the Linke or the AfD (phone walks, seed 42, no model).
 ### Work Log

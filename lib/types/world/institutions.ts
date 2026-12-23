@@ -6,6 +6,7 @@
 import type { DecisionRule } from './procedures';
 import type { AssumptionId, InstitutionId, IssueId } from './core';
 import type { EmissionsEffect } from './emissions';
+import type { HousingDelivery } from './housing';
 
 export type LegalLevel =
   | 'party_statute'
@@ -173,6 +174,8 @@ export interface Institution {
   incidence?: IncidenceEffect[];
   /** How far the rule moves the emissions of sectors (October 28); absent in older saves. */
   emissions?: EmissionsEffect[];
+  /** The rule's money builds homes (L10, T2); absent: its effect phases in over the implementation lag, as in older saves. */
+  delivery?: HousingDelivery;
   /** Constitutional limits the court enforces. */
   review?: ReviewRule[];
   history: InstitutionChange[];

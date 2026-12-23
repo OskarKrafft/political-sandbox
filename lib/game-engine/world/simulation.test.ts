@@ -88,9 +88,11 @@ describe('seeded campaigns', () => {
       // the record of a term (G58, December 15) voters credit those laws too: the gap there fell from 3.1 to 1.9 points while
       // it grew from 5.5 to 8.3 at seed 3. Since a quarrelling coalition costs approval (December 16), seed 8 ends the term
       // below the passive SPD's stability; with the March election the gap is 2.9 points there (seed 3: 9.5).
+      // Since homes ease the housing problem only when they are finished (L10, T2, December 23), the housing programme pays
+      // off later in the term: the gap falls by 0.2 to 0.4 points at four seeds (seed 8: 1.2 to 1.0).
       // Playing must still pay at every seed, and clearly on average.
       const gap = cooperative.campaign.result!.voteShares.SPD - passive.campaign.result!.voteShares.SPD;
-      expect(gap).toBeGreaterThan(1);
+      expect(gap).toBeGreaterThan(0.5);
       gaps.push(gap);
       expect(cooperative.campaign.decisions.length).toBeGreaterThan(12);
       expect(cooperative.campaign.decisions.some(decision => decision.dilemmaId.startsWith('initiative:'))).toBe(true);

@@ -7,7 +7,7 @@
 import type { Party } from '@/lib/types/enums';
 import type {
   Actor, ActorAct, Assumption, IssueDefinition, LogEntry, MemoryEntry, Narrative,
-  ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure, FiscalSetup, EmissionsSetup,
+  ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure, FiscalSetup, EmissionsSetup, HousingSetup,
   PersonDefinition, TalentPool, GeoSetup,
 } from '@/lib/types/world';
 import { MODEL } from './constants';
@@ -32,6 +32,8 @@ import { coalitionPair } from './formation';
 import { withArticle } from './party-names';
 import { geoVariables } from './geopolitics';
 import { addIssue } from './grown-issues';
+import { ORGANISATIONS_SINCE } from './organisations';
+import { HOME_OWNERS, HOUSING_SINCE, OWNER_LABELS } from './housing';
 
 export interface ScenarioDefinition {
   id: string;
@@ -52,6 +54,8 @@ export interface ScenarioDefinition {
   fiscal?: FiscalSetup;
   /** Greenhouse gas emissions by sector at the start (October 28). */
   emissions?: EmissionsSetup;
+  /** The rented homes at the start (L10, T2). */
+  housing?: HousingSetup;
   /** Round of the next general election. */
   electionRound?: number;
   /** The player's party's people at the start (data model 2.10). */
@@ -136,6 +140,20 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     procedures: Object.fromEntries(scenario.procedures.map(procedure => [procedure.id, procedure])),
     proposals: [],
   };
+  // A game begun before organisations had members and funds is rebuilt with the fixed weights it was played with.
+  if ((start.model ?? 1) < ORGANISATIONS_SINCE) {
+    for (const group of actorsOfKind(world, 'interest_group')) delete group.organisation;
+    delete world.assumptions.membership_power;
+  }
+  // Before homes were a stock, a housing programme's effect phased in like any other rule's.
+  if ((start.model ?? 1) < HOUSING_SINCE) {
+    for (const { delivery, parameters, effective, parameterDefinitions, ...institution } of Object.values(world.institutions)) {
+      if (!delivery) continue;
+      const without = <T>({ [delivery.binding]: _, ...rest }: Record<string, T>) => rest;
+      world.institutions[institution.id] = { ...institution, parameters: without(parameters), effective: without(effective), parameterDefinitions: without(parameterDefinitions) };
+    }
+    delete world.assumptions.construction_capacity;
+  } else if (scenario.housing) defineHousing(world, scenario.housing);
   // The player's people in their offices (data model 2.10): the chosen team, or the recommended one.
   const people = createPeople(world, scenario.people ?? [], start.team, scenario.talentPool, scenario.figures);
   if (people) world.people = people;
@@ -322,6 +340,13 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     define(world, 'calibration.stability', logit(stability / 100) - model(world).stabilityPartnerWeight * (satisfaction - 50) / 50 - model(world).stabilityMembersWeight * (world.variables[`members.${player}`] - 50) / 50);
   }
 
+  for (const group of actorsOfKind(world, 'interest_group')) {
+    if (!group.organisation) continue;
+    family(world, 'organisation.members.*', 'Mitglieder', 'Tsd.', 0, 1e6, 'state', 'organisations');
+    family(world, 'organisation.funds.*', 'Kampagnenkasse', 'Mio. €', 0, 1e6, 'state', 'organisations');
+    define(world, `organisation.members.${group.id}`, group.organisation.members);
+    define(world, `organisation.funds.${group.id}`, group.organisation.fund);
+  }
   if (scenario.fiscal) defineFiscal(world, scenario.fiscal, getter(world));
   if (scenario.emissions && scenario.fiscal) defineEmissions(world, scenario.emissions);
   // The world outside, after the calibration: its conflict line enters neutrally (voters weigh it as it reaches the agenda).
@@ -332,6 +357,22 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
 
   for (const id of headlineVariables(world)) world.history[id] = [world.variables[id]];
   return world;
+}
+
+/** Homes at the start (L10, T2): the rented stock by owner, and nothing under construction yet. */
+function defineHousing(world: World, setup: HousingSetup) {
+  world.housing = { projects: [], funding: {} };
+  family(world, 'reference.housing.*', 'Ausgangswert: Mietwohnungen', 'Tsd. Wohnungen', 0, 1e5, 'calibration');
+  const stock = (id: string, label: string, value: number) => {
+    family(world, `housing.${id}`, label, 'Tsd. Wohnungen', 0, 1e5, 'state', 'housing');
+    define(world, `housing.${id}`, value);
+  };
+  for (const owner of HOME_OWNERS) stock(`homes.${owner}`, `Mietwohnungen: ${OWNER_LABELS[owner]}`, setup.homes[owner]);
+  stock('bound', 'Mietwohnungen mit bezahlbarer Bindung', setup.bound);
+  for (const [id, value] of [...HOME_OWNERS.map(owner => [`homes.${owner}`, setup.homes[owner]] as const), ['bound', setup.bound] as const]) define(world, `reference.housing.${id}`, value);
+  stock('building', 'Geförderte Wohnungen im Bau', 0);
+  stock('completed', 'Geförderte Wohnungen, seit dem Start fertig', 0);
+  stock('occupied', 'Geförderte Wohnungen, seit dem Start bezogen', 0);
 }
 
 /** Greenhouse gas emissions at the start (October 28): each sector at its starting rate, the year's account so far, the projection. */

@@ -1,0 +1,56 @@
+/**
+ * Homes as a stock (L10, T2; data model 2.9j): who owns the rented homes,
+ * which are bound to an affordable rent, and the projects a programme's money
+ * has started. Numbers of homes are in thousands, for Germany as a whole.
+ */
+
+import type { InstitutionId } from './core';
+
+/** Who owns a rented home: private persons and companies; municipalities, Länder and Bund; cooperatives and non-profits. */
+export type HomeOwner = 'private' | 'public' | 'cooperative';
+
+/**
+ * A rule whose money builds homes. Its yearly amount starts projects every
+ * month; a project is paid over the rule's implementation lag and is complete
+ * at its end, so the lag counts once, for the money and for the homes.
+ */
+export interface HousingDelivery {
+  /** The parameter with the yearly amount, € bn. */
+  parameter: string;
+  /** The parameter with the years a home stays bound to an affordable rent. */
+  binding: string;
+  /** Homes (thousands) € 1 bn pays for at the binding's reference and with building capacity to spare. */
+  homesPerBn: number;
+  /** Who owns the new homes: shares that add up to one. */
+  owners: Partial<Record<HomeOwner, number>>;
+  /** What a household in a bound home pays less than for a comparable one on the market, € a month. */
+  rentReliefEur: number;
+}
+
+/** The homes one month's money started. */
+export interface HousingProject {
+  institution: InstitutionId;
+  /** The month it was funded. */
+  round: number;
+  homes: number;
+  /** € bn over the whole building time, and what of it is paid. */
+  cost: number;
+  paid: number;
+  /** The month its homes are complete; people move in the month after. */
+  done: number;
+  /** The month its homes leave the binding. */
+  boundUntil: number;
+}
+
+export interface HousingState {
+  projects: HousingProject[];
+  /** Per programme: the yearly amount new projects were last funded at (€ bn), and the first month at that amount. */
+  funding: Record<InstitutionId, { rate: number; since: number }>;
+}
+
+/** The rented homes at the start (thousands). */
+export interface HousingSetup {
+  homes: Record<HomeOwner, number>;
+  /** Of them bound to an affordable rent (social housing). */
+  bound: number;
+}

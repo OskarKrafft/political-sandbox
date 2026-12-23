@@ -1,6 +1,6 @@
 import type {
   CostEffect, IncidenceEffect, Institution, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect, RevenueEffect, ReviewRule, InstitutionMedia,
-  InstitutionStage, ProcedureRule, EmissionsEffect,
+  InstitutionStage, ProcedureRule, EmissionsEffect, HousingDelivery,
 } from '@/lib/types/world';
 import { AMENDMENT_OVERRIDES, DEFAULT_AMENDMENT } from './parliament';
 
@@ -25,6 +25,8 @@ interface Spec {
   incidence?: IncidenceEffect[];
   /** How far the rule moves the emissions of sectors (October 28). */
   emissions?: EmissionsEffect[];
+  /** The rule's money builds homes (L10, T2). */
+  delivery?: HousingDelivery;
   review?: ReviewRule[];
   /** A party statute: the party whose conference alone can change it. */
   party?: string;
@@ -66,9 +68,13 @@ const SPECS: Spec[] = [
   {
     id: 'public_housing', label: 'Gemeinnütziger und kommunaler Wohnungsbau', legalLevel: 'statute', issue: 'housing', lag: 18,
     description: 'Zusätzliche Bundesmittel für dauerhaft bezahlbare Wohnungen.',
-    parameters: { bnPerYear: p('Zusätzliche Mittel', 'Mrd. €/Jahr', 0, 0, 20) },
+    parameters: { bnPerYear: p('Zusätzliche Mittel', 'Mrd. €/Jahr', 0, 0, 20), bindingYears: p('Mietbindung neuer Wohnungen', 'Jahre', 30, 10, 99) },
     positions: [{ issue: 'housing', parameter: 'bnPerYear', perUnit: 0.015 }],
+    // Per bn € a year of homes finished (10,000 a year): about 550,000 homes, the shortage the Pestel institute names for 2025, would nearly end the problem.
     problems: [{ issue: 'housing', parameter: 'bnPerYear', perUnit: -0.0012 }],
+    // A grant of about 100,000 € a home (2024: 90,000 €, 2025: 96,000 € for a new social home beside a loan, BT-Drs. 21/7212; 82 % bound for at least 30 years).
+    // Owners and the rent a bound home saves (about 65 m² at 3.80 €/m² below new lettings) are authored estimates.
+    delivery: { parameter: 'bnPerYear', binding: 'bindingYears', homesPerBn: 10, owners: { public: 0.6, cooperative: 0.4 }, rentReliefEur: 250 },
     costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'investment' }],
   },
   {
@@ -692,6 +698,7 @@ export function scenarioInstitutions(): Institution[] {
       parameterDefinitions: spec.parameters, implementationLag: spec.lag,
       positionEffects: spec.positions ?? [], problemEffects: spec.problems ?? [], costs: spec.costs ?? [], revenues: spec.revenues ?? [],
       incidence: spec.incidence ?? [], review: spec.review ?? [],
+      ...(spec.delivery ? { delivery: structuredClone(spec.delivery) } : {}),
       ...(spec.emissions ? { emissions: spec.emissions.map(effect => ({ ...effect })) } : {}),
       history: [], provenance: 'scenario',
       amendment: AMENDMENT_OVERRIDES[spec.id]?.procedure ?? DEFAULT_AMENDMENT[spec.legalLevel] ?? 'federal_law',

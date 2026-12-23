@@ -12,6 +12,8 @@ import { actorsOfKind } from './model';
 import { model } from './settings';
 import { revenueAmount, type AssumptionReader, worldAssumptions } from './fiscal';
 import { ruleGain } from './power';
+import { campaignPower, type CampaignPower } from './organisations';
+import { boundRents } from './housing';
 
 const DEFAULT_HOUSEHOLDS_MILLION = 41.3;
 
@@ -57,6 +59,8 @@ export function channelAmounts(world: World, values: (institution: Institution) 
     add('wages', -points * p.employeeEurPerPoint / 12);
     add('business', -points * p.employerEurPerPoint / 12);
   }
+  // Households in the bound homes built since the start pay less rent. The same whatever `values` say: a preview promises no homes that are not built.
+  add('rent', perHouseholdMonth(world, boundRents(world)));
   for (const institution of Object.values(world.institutions)) {
     const current = values(institution);
     for (const cost of institution.costs) {
@@ -148,15 +152,17 @@ export function groupStake(group: Actor, impact: Record<string, number>): number
   return Object.entries(group.interests ?? {}).reduce((sum, [channel, weight]) => sum + weight * (impact[channel] ?? 0), 0);
 }
 
-export interface CampaignStance {
+export interface CampaignStance extends CampaignPower {
   group: string;
   label: string;
   stance: 'for' | 'against';
   /** Weighted € per average household and month at stake for the group's clientele (for civil society: the author's advantage in the rules of competition, decision units). */
   stake: number;
-  /** The campaign's strength, where it is not the group's weight (a protest grows with what is at stake). */
-  strength?: number;
 }
+
+/** A stance as the campaign a bill keeps on record. */
+export const campaignRecord = ({ group, stance, strength, cost, members, funded }: CampaignStance, round: number) =>
+  ({ actor: group, stance, strength, round, ...(cost !== undefined ? { cost, members, funded } : {}) });
 
 /** What civil society speaks for: not a distribution channel, but the rules of competition (L7). */
 export const RULES_OF_COMPETITION = 'rules_of_competition';
@@ -165,9 +171,11 @@ export const RULES_OF_COMPETITION = 'rules_of_competition';
  * The interest groups whose stake in a set of parameter changes is large
  * enough to campaign, and on which side. Civil society protests a bill that
  * gives its author (when known) an advantage in the rules of competition, as
- * strongly as the advantage is large (L7, October 26).
+ * strongly as the advantage is large (L7, October 26). Every other group
+ * campaigns with the members and the fund it has now (`campaignPower`), less
+ * what it has `committed` to other bills of the month (Mio. € per group).
  */
-export function campaignStances(world: World, parameters: { institution: string; parameter: string; to: number; from?: number }[], assumption: AssumptionReader = worldAssumptions(world), author?: string): CampaignStance[] {
+export function campaignStances(world: World, parameters: { institution: string; parameter: string; to: number; from?: number }[], assumption: AssumptionReader = worldAssumptions(world), author?: string, committed: Record<string, number> = {}): CampaignStance[] {
   if (!world.fiscal || !parameters.length) return [];
   const channels = channelImpact(world, parameters, assumption);
   const n = model(world).norms;
@@ -179,7 +187,9 @@ export function campaignStances(world: World, parameters: { institution: string;
       return gain >= n.protestThreshold ? [{ group: group.id, label: group.displayName, stance: 'against' as const, stake: gain, strength: group.weight * (1 + n.protestScale * gain) }] : [];
     }
     const stake = groupStake(group, channels);
-    return Math.abs(stake) >= model(world).lobby.threshold ? [{ group: group.id, label: group.displayName, stance: stake > 0 ? 'for' as const : 'against' as const, stake }] : [];
+    if (Math.abs(stake) < model(world).lobby.threshold) return [];
+    const power = campaignPower(world, group, assumption, committed[group.id]);
+    return power ? [{ group: group.id, label: group.displayName, stance: stake > 0 ? 'for' as const : 'against' as const, stake, ...power }] : [];
   });
 }
 

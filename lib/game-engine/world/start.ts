@@ -7,6 +7,9 @@ import { createWorld } from './engine';
 /** The party the player leads in a game state (the SPD in saves from before the choice). */
 export const playerParty = (state: Pick<GameState, 'party'>): Party => state.party ?? 'SPD';
 
+/** The version of the model new games begin under (`WorldStart.model`); raise it when a rebuild of an earlier game would need its old rules. */
+const CURRENT_MODEL = 3;
+
 /** The calibration targets of a game state: its polls, approval, members, wings and stability. */
 function targetsOf(state: GameState, stability: number, partnerSatisfaction?: number): WorldStart['targets'] {
   return {
@@ -33,7 +36,7 @@ export function startWorld(
   team?: Record<string, string>,
 ): World {
   return createWorld(scenario2025(playerParty(state)), {
-    seed,
+    seed, model: CURRENT_MODEL,
     round: state.round.number,
     coalition: { partners: coalition.partners, leadingParty: coalition.leadingParty, ministryAllocation: coalition.ministryAllocation },
     agreement: agreement ? { policyPriorities: agreement.policyPriorities } : null,
@@ -66,7 +69,7 @@ export const CARETAKER_2025: WorldStart['coalition'] = {
  */
 export function openingWorld(state: GameState, seed: number): World {
   return createWorld(scenario2025(playerParty(state)), {
-    seed,
+    seed, model: CURRENT_MODEL,
     round: state.round.number,
     coalition: structuredClone(CARETAKER_2025),
     agreement: null,

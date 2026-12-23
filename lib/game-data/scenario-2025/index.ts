@@ -1,4 +1,5 @@
 import { EMISSIONS_2025 } from './emissions';
+import { HOUSING_2025 } from './housing';
 import type { ScenarioDefinition } from '@/lib/game-engine/world/engine';
 import type { NegotiationScenario } from '@/lib/game-engine/negotiation/model';
 import { scenarioAssumptions } from './assumptions';
@@ -45,6 +46,7 @@ export function scenario2025(player: Party = 'SPD'): ScenarioDefinition {
     seats: BUNDESTAG_SEATS_2025,
     fiscal: FISCAL_2025,
     emissions: EMISSIONS_2025,
+    housing: HOUSING_2025,
     // The 2029 Bundestag election falls 46 to 48 months after the constituent session of 25 March 2025, between
     // 26 January and 25 March 2029 (Art. 39 Abs. 1 GG; Bundeswahlleiterin): March 2029, round 50. Until December 22,
     // 2026 the game held it in September (round 56), the old autumn rhythm the early election of 2025 ended.

@@ -1,5 +1,7 @@
 # Roadmap — Political Sandbox
 
+**December 23, 2026 · Building majorities over time.** The new campaign question has a benchmark in [L10](../product_vision.md#111-litmus-scenarios). The [implementation plan](#l10-implementation-plan) starts with campaign strength and housing. T1 and the first part of T2 (homes as a stock) are built (December 23, 2026), the rest is planned. L1–L9 remain the automated baseline. This work fits M2–M5 alongside the ongoing playtest and interface work.
+
 **Status:** October 27, 2026 (M3: the Game Master, persons and parties as actors, asked in the background and reading with the world's law; the experience redesign with the idea mode; M4: the rule smith grows rules, assumptions, policy dimensions, voting bodies and formula mechanics; EU legislation; trade, energy, Länder and municipal budgets, the pension fund and the Länder debt brake; delegation, several terms with formation and opposition, L7 with norm-breaking, civil society and public broadcasting, segments calibrated to the 2025 vote, Land politics with heads of government, a backtest against reality, the litmus scenarios L1–L9 in CI). **Current maturity: Level 2 largely in place, Level 3 in place for interpretation, Level 4 in a first full version (data and formulas, no code tier), Level 5 begun** (every Bundestag party is playable and procedures are changeable institutions since October 27) (see [product_vision.md](../product_vision.md), Section 11.3). `main` carries all of it since October 27 (merged by the owner's decision).
 
 **Before the playtest (owner, October 27):** the month as decisions; a world that reacts visibly; every Bundestag party playable and procedures as changeable institutions (Level 5 grammar approved); EU fiscal rules, emissions, health and care insurance; people with relationships, rivalries and careers. Order and risks in the changelog of October 27. All six are built (October 28). **Added October 28 (owner):** save games — every game saves itself, save points, several games side by side, files, a recap on returning (vision 9.1, now part of the vision) — and a feedback channel inside the game: playtest notes in words or by voice that keep their moment and a save point of it.
@@ -44,6 +46,8 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 ## Milestone 2 — World model and parametric policy → Level 2 *(in progress)*
 
+**L10 · T1–T2.** Make organisation and housing stocks evolve in the world model. Follow resources through to a campaign and rents through to households.
+
 **Goal:** policies are real instruments, and the world computes what they do.
 
 **Done:** procedures and proposals as world objects (data model 2.4 and 3): party conference, coalition committee, cabinet, Bundestag by seats, Bundesrat by Länder votes with objection and consent laws, two-thirds amendments; which procedure a change needs follows from the institution and its legal basis; previews on cards and choices; a legislation panel with stages, votes and reasons; failed bills can be reintroduced after a cooling-off period; the term's legislative record in the final balance.
@@ -85,6 +89,8 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 ## Milestone 3 — The Game Master → Level 3 *(in progress)*
 
+**L10 · T3–T4.** Let parties build alliances in opposition, hear a refusal and revisit a blocked proposal through the same procedure. Connect “Eigener Zug” and “Warum?” to the underlying actions and records.
+
 **Goal:** the player can type any policy idea that existing mechanics can represent, and the political process decides its fate.
 
 **Done (first slice, October 13; owner's choices: "Alles, was ein Zug sein kann", judgements "wann es Sinn ergibt", then "öfter fragen", bounds ×0.25–×2, a local search without a model):** free text "Ich möchte …" into moves of every kind (bills as up to three routes, cards, assignments, reshuffles), validated against a vocabulary and again against the live game, previewed by the world; clarifying questions; approximations and gaps instead of "not supported"; the GM as judge of red-line firmness for every line a bill crosses at a decided stage; readings and judgements logged and replayed; the keyword search when no model answers.
@@ -118,6 +124,8 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 ## Milestone 4 — Growing world → Level 4 *(begun)*
 
+**L10 · T5.** Let a new rule use the same ownership, participation and dependency mechanisms as the starting library. Prove reuse outside housing.
+
 **Goal:** when the game cannot represent an idea, the GM extends it.
 
 **Done (first slice, October 15; owner: "Ja, mit Ideen-Modus", "Be very ambitious"):** the rule smith at the data level — where the chief of staff's reading or the idea mode finds a gap, the player can have the missing rule drafted: an institution in the world's grammar (parameters, legal level and procedure, effects on policy positions, problems, budget and household incomes, lag, routes), validated against the world, bounded by the scale of the scenario's rules, shown as a draft with its effects in words, its approximation and uncertainty, and taken in by the player. It is logged as an input (`extension`) and replayed without a model; from then on it is an ordinary rule — in the example of a chatbot ban, the Union blocks it in the coalition committee and the grand bargain search finds its price. Gap: G11.
@@ -143,6 +151,8 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 ## Milestone 5 — Mutable institutions everywhere → Level 5
 
+**L10 · T6.** Follow power and reversals across a change of government, apply the same options to rivals and show the consequences in “Dein Vermächtnis”.
+
 **Goal:** everyone plays by the same rules, and the rules are in play.
 
 - Procedures as institutions. *(First version October 27: the Bundesrat's objection and consent, the majority for amending the constitution and a referendum on constitutional amendments are rules that shape procedures, changed only by a constitutional amendment; a bill keeps the procedure it began with; the court guards the Länder's participation (Art. 79 Abs. 3 GG) when the Länder bring the case, and the amendment rule itself under a contested reading the player sets; parties weigh such changes by power and forbearance. Open: rules over procedures the rule smith grows, per-article consent, a citizens' initiative; G40.)*
@@ -164,3 +174,59 @@ An observed playtest is now useful for **both** the interface and the model's pl
 - **Quality:** determinism, invariants and long-run tests grow with every milestone ([testing_strategy.md](testing_strategy.md)).
 - **Infrastructure:** cost limits and logging for model calls, privacy, deployment. *Saves (October 28):* the browser keeps a library of games (IndexedDB) with autosave, save points, files and a recap; playtest notes with voice and a save point of their moment, exported as one file that `npm run feedback:report` turns into a report. *Next, by the owner's decision (architecture B.7):* accounts and saves on a server — needed for playtests on several devices, co-op, versus and workshops (G44).
 - **Calibration:** replace authored platform, segment and competence estimates with survey and expert data; check opinion inertia against poll time series.
+
+## L10 implementation plan
+
+**Player promise.** After losing a vote, I can decide whether to compromise now or spend scarce time changing the conditions for another attempt. When I return, I can see what my choice cost, who now has a say and why the same bill wins or loses. See [vision §7.1](../product_vision.md#71-power-across-terms), [G60](../sessions/technical_debt.md) and the [test plan](testing_strategy.md#l10-acceptance-tests).
+
+**First playable case.** Save a failed attempt to tighten `rent_regulation`. Negotiate support for `public_housing` with a tenant representation provision. Funded homes have to be completed, people must choose to participate and their organisation must decide to campaign. Owners can mobilise too. Try the original rent bill again. Also try building the same homes without the provision. Residents can benefit from both versions even if neither yields a majority. The examples below are acceptance cases for general mechanics. Only scenario data and tests may name the example actors and bills.
+
+Each step ships in a separate reviewable change, split further where indicated. Start with **T1**. T1 and T2 supply T3, T4 closes the first playable loop. T5 and T6 follow once that loop is observable. Keep existing work in flight intact.
+
+### T1 · Give organisations resources that matter (M2, G21) — built December 23, 2026
+
+*Built in `world/organisations.ts`, tests in `world/organisations.test.ts`. Left for later steps: household outcomes do not move membership yet (T2 brings the rents, T3 the choice to join), so in play members only shrink where a group overspends.*
+
+- Start with a failing multi-round test in `lib/game-engine/world/`. Two groups with the same initial capacity face different participation and recruitment costs. Their next eligible campaigns can differ in strength. A group with no new state must behave exactly as today.
+- In `lib/types/world/` and `lib/game-data/scenario-2025/society.ts`, give participating groups optional membership, eligible population and available organising resources. Document units, starting evidence and estimated ranges. Keep `Actor.weight` as the baseline. Add a bounded monthly update after household outcomes. Members join or leave, contributions replenish capacity and outreach consumes it. The next month's lobbying uses the closed month's state. Zero net flows must preserve the baseline.
+- Derive campaign strength once in `world/distribution.ts` (`campaignStances`). Reuse it for `draftProposal` and anticipated reactions in `world/legislation.ts`, phase 7 lobbying and media intensity in `world/mechanics.ts`. Preserve the existing civic protest path (L7). Only a real campaign spends resources, once. Store its strength at launch. Never reprice a past campaign.
+- **Exit.** A preview leaves the world untouched and agrees with launch given unchanged inputs. A later campaign can differ. The trace names the relevant flow and group. Test repeated previews, simultaneous bills, limits, unchanged old saves and save/rebuild before taking T2.
+
+### T2 · Deliver homes and allocate control (M2, G8/G54) — first part built December 23, 2026
+
+*Built in `world/housing.ts`, tests in `world/housing.test.ts`: funding, construction, completion, moving in, rent bindings and their end, repeal, building capacity, rents for tenants, the law's progress on Lage and the stock by owner in Analyse › Haushalte. **Second part:** a participation right for the tenants of new homes that feeds T1 (who can be reached, what taking part costs), and purchase and sale of public homes as a transfer between owners.*
+
+- Extend `public_housing` in `scenario-2025/institutions.ts`. Start with national stocks by tenure and ownership (private, municipal, cooperative), funded projects, completions, exits, affordability restrictions and eligibility for representation. Separate who owns a home from who can participate. Label the geographic scope in Analyse.
+- Reconcile appropriations, cost per home, capacity and delivery dates with the existing budget and 18-month implementation path. Count the lag once. Track a sale as a transfer between owners. Ending funding stops new commitments, while built homes and existing obligations persist.
+- Feed occupied stock and rents into household exposure, housing pressure and the eligible population in T1. Replace overlapping aggregate effects on the new path. Keep the legacy calculation for old worlds. A new right creates an opportunity to join. Actual participation depends on costs, outreach and experience.
+- **Exit.** Test zero funding, construction bottlenecks, expiry, transfers and repeal. Reconcile totals and spending each month. Compare equal funding with and without participation rights. Show funded, delivered and still affordable homes in the law’s progress view.
+
+### T3 · Build or contest an alliance (M3, G21/G28)
+
+- Offer a time-limited organising effort through Team, “Eigener Zug” and the rival parties’ legal options. Use an assignment or the month's move. Record the initiator, target, request, duration and opportunity cost. A group can decline, bargain or use its resources elsewhere. Opposition can broker an amendment or enlist a governing sponsor. Keep motions and binding legislation distinct.
+- Let members and voter segments update beliefs through lived outcomes and competing public accounts. For the first case, track whether a segment expects public construction to deliver affordable homes. Compare promised delivery with occupied homes, record whom the segment credits and let its expectations inform willingness to join. Keep durable beliefs distinct from salience, party affinity and polls. Expose separate assumptions for take-up, recruitment after relief and counter-mobilisation. Model benefits, demobilisation and backlash as possible outcomes. No automatic loyalty to a sponsor.
+- **Exit.** Play both sides with the same rules. Demonstrate a refusal, a rival-led campaign and a successful alliance. Explain one lost alternative to the player. A speech alone cannot enact a rule or create members by decree.
+
+### T4 · Retry the same bill and explain what changed (M3, L8–L10)
+
+- In `lib/game-engine/bills.ts` and `world/legislation.ts`, retain the original author, instrument targets, concessions, procedure, date and recorded votes or forecast. If rules change, show why the route differs or is no longer available. Recompute the new attempt from the current world, without carrying forward old campaigns or concessions already paid as free support.
+- In Vorhaben offer “Noch einmal versuchen” and “Was hat sich verändert?”. Show one decisive actor on Lage and let “Warum?” open the chain back to delivery, participation and resistance. Compare seats, applicable law, actor positions, pressure and uncertainty separately. Label forecasts, votes and alternative runs. An earlier failure remains in history.
+- **Exit.** Pass the [three-path housing case](testing_strategy.md#l10-acceptance-tests) through the ordinary procedure, including a blocked branch. On a phone, observe a player identify a next move, explain a changed or unchanged vote and recognise the cost. Record unresolved experience gaps. This establishes the first case, with generalisation and cross-term evidence still open.
+
+### T5 · Reuse the mechanisms outside housing (M4, L4/L6/L8, G51)
+
+1. **Worker representation.** Route a free-text proposal for workplace representation through the interpreter and rule smith. Expose participation rights, recruitment costs and employer responses through the same contracts. Trace a later labour proposal with no industry-specific voting shortcut. Record the interpretation and test replay without a live call.
+2. **Trade with China.** Extend `world/geopolitics.ts` and the trade and distribution mechanics with sector exposure, import prices, employment, alternative supply and the time and investment to switch. Compare households, workers and producers after the same shock. Check that cheaper imports and job losses can coexist and a second supplier reduces exposure only once available.
+3. **Ukraine and European security.** Give affected governments decisions over terms. Separate civilian safety, displacement, freedom under occupation and public services from military position, fiscal cost and perceived threat. Evaluate military and civilian aid, diplomacy and inaction. Keep deterrence and reciprocal escalation as independent, adjustable channels. Run two comparisons. Before a possible Russian attack, compare the consequences of different preparations. From a shared save where the attack has already occurred, compare defence, evacuation and negotiation options, including civilian harm and the cost of occupation. Test a refused agreement and a case where government capacity and civilian outcomes diverge. Show uncertainty where the model lacks evidence.
+
+Ship these as separate changes. The labour case tests generality for L10. Trade and security extend G51 independently and need their own scenario evidence. Keep German party preferences out of foreign actors’ decisions.
+
+### T6 · Follow a reversal across an election (M5, L7–L10)
+
+- Let a successor try to repeal or extend the reform through due process. Preserve assets, organisations and memories across terms. Distinguish an expired rule from a sold asset, a dissolved group and a surviving constituency.
+- Extend `lib/game-engine/goals.ts` and `lib/game-engine/legacy.ts` (`eraBalance`) with player-selected goals and a before/after account of control, influence, dependencies, lived outcomes and feasible proposals. Separate evidence of a change from credit claimed by a party. Use the same records for “Warum?” and the closing scenes.
+- **Exit.** Follow a government and opposition through a change of office, one surviving effect and one successful reversal. Check a second policy domain, the player task in vision §11.5 and the long-run tests before closing G60.
+
+### Delivery rules
+
+Each change updates the [data model](data_model.md) and [architecture](architecture.md) where contracts change. Declare inputs, outputs, phase order, assumptions, units and sources before wiring a mechanic. Use optional fields with legacy defaults. Persist the starting model version so rebuilds of earlier games use their original rules. Keep actor ids data-driven and engine writes deterministic. Bound feedback by available people, money and time. Charge each cost once and rule out repeated mobilisation from the same event. Keep AI calls out of monthly accounting and comparison. Measure forecasts and the turn against the existing benchmark. Keep gaps open until tested, including human playtests.

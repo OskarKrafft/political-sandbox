@@ -181,6 +181,27 @@ export const MODEL = {
     intensityPerStrength: 0.15,
   },
 
+  /** Interest groups as organisations (organisations.ts; L10, T1). Authored estimates; they bound the feedback from members to campaigns. */
+  organisation: {
+    /** Membership changes by at most this share a month, up or down. */
+    maxMonthlyChange: 0.02,
+    /** However small or large a group grows, its members scale its campaigns within these factors. */
+    minFactor: 0.25,
+    maxFactor: 2,
+    /** Below this share of a full campaign's cost a group sits a bill out. */
+    minFunding: 0.25,
+  },
+
+  /** Homes as a stock (housing.ts; L10, T2). */
+  housing: {
+    /** Homes (thousands a year) builders can add without driving up prices: about what completions fell by from 2020 (306,000) to 2024 (252,000). */
+    spareCapacity: 50,
+    /** Homes per euro fall with (years bound ÷ reference) to this power: a longer binding needs a larger grant. Authored estimate. */
+    bindingCost: 0.25,
+    /** The share of a home's relief that rests on its bound rent and is lost when the binding ends; the rest is that it exists. Authored estimate. */
+    affordableShare: 0.5,
+  },
+
   /**
    * Macroeconomy and public finances (fiscal.ts). Authored first estimates in
    * the spirit of small semi-structural models; contested elasticities

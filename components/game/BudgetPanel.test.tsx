@@ -49,6 +49,19 @@ describe('the budget panel', () => {
     expect(rows[0]).toHaveAttribute('title', expect.stringMatching(/pro Monat \(\+[\d,]+ % des Nettoeinkommens von rund 1\.900 €\)/));
   });
 
+  it('shows who owns the rented homes and what a housing programme has finished (L10, T2)', () => {
+    const ready = stepWorld(enactChanges(governmentState(5).world!, [{ kind: 'set_parameter', institution: 'budget_law', parameter: 'enactedForYear', value: 2028 }], { id: 'budget', title: 'Haushalt' }).world);
+    const { unmount } = renderWithI18n(<BudgetPanel world={ready} />);
+    const before = screen.getByRole('region', { name: 'Mietwohnungen in Deutschland' });
+    expect(before).toHaveTextContent('Kommunen, Länder und Bund2,69 Mio.');
+    expect(before).not.toHaveTextContent('Aus neuen Mitteln');
+    unmount();
+    const funded = enactChanges(ready, [{ kind: 'set_parameter', institution: 'public_housing', parameter: 'bnPerYear', value: 5 }], { id: 'homes', title: 'Wohnungsbau' }).world;
+    renderWithI18n(<BudgetPanel world={months(funded, 20)} />);
+    // 50,000 homes a year: three months' worth finished, two of them lived in, 17 under construction.
+    expect(screen.getByRole('region', { name: 'Mietwohnungen in Deutschland' })).toHaveTextContent('Aus neuen Mitteln: 12.500 fertig, davon 8.300 bezogen; 70.800 im Bau.');
+  });
+
   it('shows the ECB\'s policy, its mandate and doubts about its independence', () => {
     const world = governmentState(4).world!;
     const { unmount } = renderWithI18n(<BudgetPanel world={world} />);

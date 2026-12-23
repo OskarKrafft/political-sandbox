@@ -2,7 +2,7 @@
 
 **Status:** North Star and benchmark. This document describes the target, not the current state. It is the one document to read and review; everything else in `docs/` is working material for the agents who build the game.
 **Owner:** Oskar
-**Last updated:** December 16, 2026. A start that explains itself replaces the guided start (Section 9.4, owner's decision). December 15: The game on screen (Section 9.4), the third choice (Section 5), party structures (Section 4.1) and the ways in (Section 10) added from the December 2026 concept art the owner approved; **awaiting the owner's review**. Earlier: saves and continuity (9.1) and look and feel as part of done (9.2) on October 28, player-experience ambition on October 12. Replaces the December 2025 vision ("Progressive Politics Sandbox" / "Digital Decision Room").
+**Last updated:** December 23, 2026. New campaign goal and benchmark for building and losing majorities (Sections 7.1 and 11.1, L10). December 16, 2026. A start that explains itself replaces the guided start (Section 9.4, owner's decision). December 15: The game on screen (Section 9.4), the third choice (Section 5), party structures (Section 4.1) and the ways in (Section 10) added from the December 2026 concept art the owner approved; **awaiting the owner's review**. Earlier: saves and continuity (9.1) and look and feel as part of done (9.2) on October 28, player-experience ambition on October 12. Replaces the December 2025 vision ("Progressive Politics Sandbox" / "Digital Decision Room").
 
 > **To every AI agent working in this repository (Claude, Codex/ChatGPT, Gemini, others):**
 > This document is the bar your work is measured against. Do not lower it to match what is easy to build.
@@ -15,7 +15,7 @@
 
 *A one-page summary for review. The numbered sections below are the full text and the benchmark.*
 
-**What it is.** *Mehrheiten* ("majorities") is a political sandbox set in Germany from 2025. Any idea a player can put into words can be proposed, fought for and enacted, and once enacted it changes how the world works, including the rules of the game. The core verb is **finding a majority**: who agrees, what it costs, and where it breaks.
+**What it is.** *Mehrheiten* ("majorities") is a political sandbox set in Germany from 2025. Any idea a player can put into words can be proposed, fought for and enacted, and once enacted it changes how the world works, including the rules of the game. The core verb is **finding a majority**: who agrees, what it costs, and where it breaks. A second question carries a campaign across elections. **What can you change today to make a different majority possible tomorrow?**
 
 **Who it is for.** People of all ages across Germany who want to explore political ideas and set-ups, see what is possible and where things break, understand how politics works, and enjoy trying to make the world better. A newcomer must never feel overwhelmed; an expert must never hit a floor.
 
@@ -37,7 +37,7 @@
 
 ## 1. The vision in one sentence
 
-A political sandbox in which any idea a player can articulate can be proposed, fought for and enacted — and, once enacted, actually changes how the world works.
+A political sandbox in which any idea a player can articulate can be proposed, fought for and enacted — and, once enacted, changes how the world works, including which majorities can form in the future.
 
 ## 2. The player fantasy
 
@@ -51,6 +51,8 @@ You lead a political party through decades of German and European politics. You 
 The game never answers "not supported". It works out what your idea means, what it would take to make it real, who will fight it, and what it does once it exists. The fun is in the fight and in the consequences: your idea may survive the party conference and die in the Bundesrat, win you an election, crash the bond market, or work far better than anyone expected.
 
 Play is round-based (one round ≈ one month) and runs across multiple legislative periods. On the surface it is accessible — cards, people, headlines, charts. Underneath it is as deep as we can make it.
+
+Imagine leading a party in opposition. Your rent bill loses. You can bargain away part of it, spend your next months helping tenants organise, or back a rival’s construction bill in exchange for tenant representation. Years later, the same proposal comes back. An ally you helped build might now campaign against you. The pleasure is in discovering who moved, why, and what you can still do.
 
 ## 3. Design pillars (non-negotiable)
 
@@ -106,7 +108,7 @@ Reward comes from agency, discovery, growing competence, relationships and meani
 - **Cabinet and ministries** with their own bureaucracies, capacities and institutional views; the Chancellery; the coalition committee.
 - **The legislative pipeline:** draft → interministerial coordination → cabinet → Bundestag → Bundesrat → (court) → implementation.
 - **The budget cycle** as a recurring annual drama: benchmark figures, budget preparation, national and EU fiscal rules, special funds, Länder finances.
-- **Opposition is a full role, not a failure state:** blocking via Bundesrat majorities in the Länder, court challenges, agenda setting, building alliances, preparing to govern.
+- **Opposition is a full role, not a failure state:** blocking via Bundesrat majorities in the Länder, court challenges, agenda setting, building alliances, preparing to govern. An opposition party can spend limited time and people on organising, local experiments, public arguments or a rival’s proposal. An ally can refuse, take credit, set its own conditions or outlast the party in office.
 
 ### 4.3 The public arena
 - **Media ecosystem:** outlets with editorial lines and engagement incentives, journalists with relationships, social media dynamics, narrative battles that persist and evolve over months.
@@ -176,11 +178,26 @@ The minimum scope of the target model is set out below. Depth grows over time; t
 
 The model is calibrated on real data where data exists (election results, budget figures, macro data at the scenario's start date), and it represents uncertainty instead of hiding it.
 
+### 7.1 Power across terms
+
+A policy can change the conditions for the next policy. Follow the whole path from a rule through implementation, material conditions, the people who organise around them, and the next contested decision. This works in either direction, for every party and for actors outside parliament. A policy can improve lives, stabilise the current order, build an independent constituency and provoke resistance at the same time.
+
+Four things can change over a campaign.
+
+- **Ownership and control.** Track who owns assets, who makes decisions and who receives the income. A subsidy can expire while the homes built with it remain. A sale can change control without creating a single new home.
+- **Organised power.** Membership, resources, access and the capacity to act shape what associations, unions, firms and movements can do. Campaigning takes effort. Organisations can grow, lose members, bargain, form alliances and mobilise against their former sponsors.
+- **Political beliefs.** People can revise what they think is possible or desirable as they experience policy, hear competing explanations and see others act. Distinguish a changed conviction from a moment of attention or a vote for a party.
+- **Dependencies.** Reliance on a few employers, creditors, suppliers or security partners matters when one withdraws. A council may own its homes yet depend on private builders for every new project. Building alternatives takes resources and time. A new arrangement can shift dependence elsewhere.
+
+Players may manage the existing order, redistribute within it, expand markets, build alternative institutions, contest the system from opposition or concentrate power. They can mix strategies. Whether reforms widen future choices, absorb opposition or strengthen opponents is an open question. Where evidence is contested, vary individual mechanisms under Pillar 4 and trace their contribution. No ideology selector or universal transformation score decides the answer.
+
+**Whose security and prosperity?** Track a government’s ability to act separately from the safety, freedom, income and time of affected people, including those abroad. Let them pursue their own aims. Ukraine can reject proposed terms. Military aid, civilian protection and diplomacy have distinct consequences. If Russia attacks, an earlier investment in defence may have failed to deter the attack yet still help protect people. Deterrence and reciprocal escalation can coexist. In trade with China, households may gain from cheaper goods while workers, firms and regions face different prospects for employment, production and access to critical inputs. Show the cost of inaction as well as action.
+
 ## 8. Shape of a game
 
 - **Rounds:** one round ≈ one month. Each round: briefing → decisions (several actions, constrained by time, political capital, personnel and attention) → the world reacts → news.
 - **Horizon:** multiple legislative periods, decades if the player wants. Elections are milestones, not the end. Big projects — treaty change, the energy transition, constitutional reform — need that time.
-- **Goals:** at the start, players define their own vision with the GM's help ("by 2040 I want a Germany with X, Y and Z"), alongside optional classic goals (win elections, lead the government). The game tracks progress towards *the player's* goals, and at the end it gives an honest account of what changed, for whom and at what cost.
+- **Goals:** at the start, players define their own vision with the GM's help ("by 2040 I want a Germany with X, Y and Z"), alongside optional classic goals (win elections, lead the government). The game tracks progress towards *the player's* goals, and at the end it gives an honest account of what changed, for whom and at what cost. In “Dein Vermächtnis”, show who gained influence, which dependencies changed, what survived a change of government and which proposals became easier or harder to pass. Attribute credit only where the history supports it.
 - **Scenarios:** curated starting points (collapse of the traffic-light coalition 2024 and the 2025 Bundestag election; later historical starts such as Weimar 1928) plus custom worlds. A scenario is a starting world state, not a script.
 - **Losing** is possible and interesting: you can lose the party leadership, the coalition, the majority — or democracy itself.
 
@@ -204,7 +221,7 @@ The core experience is **orient → choose → act → experience consequences �
 - **Premium, tactile, never a spreadsheet:** collectible politician cards, living poll charts, the hemicycle, headlines, satisfying feedback on wins and losses.
 - **Look and feel are part of done** (added October 28, 2026, owner's decision): every screen reads at a glance — a number carries its meaning in a word and the line at which things turn dangerous; the language is plain, short and consistent; motion has a purpose (numbers count to their new value, the month turns, a decision lands) and gives way to reduced motion; the game introduces its dynamics while it is played, not in a manual; and the same quality holds in light and dark themes and on a phone. A mechanic is not finished while its screen is merely correct.
 - **The briefing:** each round opens with an adviser-style summary of what matters, with drill-down into data, causal traces and assumptions.
-- **Transparency tools:** "why?" on every number; an assumptions panel; a history of institutional changes; a comparison between your world and the real one.
+- **Transparency tools:** "why?" on every number; an assumptions panel; a history of institutional changes; a comparison between your world and the real one. For a proposal tried twice, “Warum?” can compare the same draft at both dates, name the affected decision-makers and separate a new electoral majority from changed pressure on the same representatives. Players can revisit an assumption in a separate replay.
 
 ### 9.3 The player's view in every design and review
 
@@ -267,6 +284,8 @@ Each scenario must work end-to-end in the game **without a developer writing sce
 
 **L9 — Replay.** Reloading a save after L4 and replaying with the same seed reproduces the same outcomes, without asking the AI again for rules or code it already generated.
 
+**L10 — A reform that changes the next majority.** Start with a proposal that lacks a majority. Keep the text, author and concessions fixed. Win an intermediate reform through the ordinary process, let it take effect and try the original proposal again. A change in control, resources, beliefs or dependence alters an actor’s choices and can turn a blocking vote. Show the player the chain, the cost and a possible response. A comparable run without the intermediate reform must help explain the difference. Demonstrate a case where resistance keeps the proposal blocked or reverses the gain. The same rules apply to rival parties and to initiatives begun in opposition. See the [implementation plan](ai_context/roadmap.md#l10-implementation-plan).
+
 ### 11.2 Forbidden shortcuts
 An implementation that does any of the following does not meet this vision, no matter how many tests pass:
 
@@ -318,6 +337,7 @@ Use these alongside the simulation litmus scenarios. Observe actual players on t
 3. **Depth by choice:** a player directing at a high level and an expert inspecting assumptions can both pursue their goals. Deeper inspection is available without becoming compulsory; switching presentation detail preserves the world and its history.
 4. **A rewarding stretch of play:** across several rounds, players can identify decisions they cared about, moments of progress, tension or discovery, and reasons to continue or change strategy. Record boredom, overload and frustration as carefully as enthusiasm; winning alone is not evidence of enjoyment.
 5. **Return and access:** a returning player — after a break, or after loading a save — can recover their aims, pending commitments and next choices. The critical path remains usable with the supported input and accessibility settings, including keyboard navigation, zoom and reduced motion.
+6. **A different majority.** After a defeat, a player can choose between a compromise now and an attempt to change the conditions for a later vote. On retry they can identify who changed position or held firm, how an earlier choice contributed, and what a rival could do next.
 
 Record the build, player context, expectations, unaided actions, points of confusion, assistance and the player's own account of the experience. Capture feedback where it arises: players and observers can write or speak a note inside the game, and the note keeps its moment — the game, the month, the screen and a save point of that state — so that every observation can be reloaded and examined in the world the player saw. Separate observation from interpretation and proposed fixes. Automated tests establish functional behaviour; observed play establishes whether people can understand and enjoy it. Use [testing_strategy.md](ai_context/testing_strategy.md) and the guides in `docs/playtesting/`; track unmet criteria in the gap register.
 

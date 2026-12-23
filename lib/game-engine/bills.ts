@@ -22,9 +22,9 @@ import { climateImpact, type ClimateImpact } from './world/emissions';
 import type { ActorAct, Institution, ParameterDefinition, Proposal, RedLineJudgement, World, WorldChange } from '../types/world';
 import type { GameState } from '../types/game-state';
 import { forming } from './Campaign';
-import { changeImpact, courseMessage, governmentOnlyReason, previewActs, procedureFor, procedureParts, stagePhrase, type ProcedurePreview } from './world/legislation';
+import { changeImpact, courseMessage, expectedCampaigns, governmentOnlyReason, previewActs, procedureFor, procedureParts, stagePhrase, type ProcedurePreview } from './world/legislation';
 import { fiscalImpact, type FiscalImpact } from './world/fiscal';
-import { campaignStances, type CampaignStance } from './world/distribution';
+import type { CampaignStance } from './world/distribution';
 import { clamp } from './world/math';
 import { formatParameter } from './world/changes';
 import { calendarYear, monthLabel } from './world/fiscal';
@@ -293,7 +293,7 @@ export function previewBill(world: World, draft: BillDraft, judgements?: RedLine
     title, changes, cost: draftCost(world, changes), capacity: available, timing: billTiming(world, changes),
     procedure: previewActs(world, world.meta.player, [{ kind: 'propose', changes, title }], judgements)[0] ?? null,
     fiscal: fiscalImpact(world, impact.parameters),
-    campaigns: campaignStances(world, impact.parameters, undefined, world.meta.player),
+    campaigns: expectedCampaigns(world, changes, world.meta.player),
     promises: promisesAt(world, world.meta.player, changes),
     climate: climateImpact(world, impact.parameters),
   };

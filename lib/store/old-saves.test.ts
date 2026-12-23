@@ -63,6 +63,9 @@ describe('games saved on earlier builds play on (December 22, 2026)', () => {
       // Settings a later build introduced stay off where the save has none (here: the newsrooms' distance).
       expect(world.assumptions.media_firewall).toBeUndefined();
       expect(distanceWords(world, 'AFD')).toBe('');
+      // Its interest groups keep campaigning with their fixed weight (L10, T1).
+      expect(Object.keys(world.variables).filter(id => id.startsWith('organisation.'))).toEqual([]);
+      expect((world.proposals ?? []).flatMap(proposal => proposal.campaigns ?? []).some(campaign => campaign.cost !== undefined)).toBe(false);
     }
   }, 120_000);
 });
