@@ -49,6 +49,7 @@ import { decisionsIn } from './decisions';
 import { model } from './world/settings';
 import { exitLine } from './world/coalition-mood';
 import { listed } from '../text/list';
+import { narrationFact } from '../modules/game-master';
 
 export type Tone = 'positive' | 'negative' | 'neutral' | 'warning';
 
@@ -901,5 +902,5 @@ export function chiefOfStaffLine(report: MonthReport | null): string {
 /** The month's facts for the narrator, as the report states them. */
 export function monthFacts(report: MonthReport): string[] {
   const line = (entry: ReportLine) => (entry.detail ? `${entry.text} (${entry.detail})` : entry.text);
-  return [...(report.decisions ?? []).map(entry => ({ ...entry, text: `Entscheidung der Parteiführung: ${entry.text}` })), ...report.laws, ...report.numbers, ...report.events, ...report.persons, ...report.parties, ...report.team].map(line).slice(0, 30);
+  return [...(report.decisions ?? []).map(entry => ({ ...entry, text: `Entscheidung der Parteiführung: ${entry.text}` })), ...report.laws, ...report.numbers, ...report.events, ...report.persons, ...report.parties, ...report.team].map(line).slice(0, 30).map(narrationFact);
 }

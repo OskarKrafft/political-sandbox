@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import type { WorldChange } from '../types/world';
 import { quickGovernment } from './quick-start';
-import { choose, introducePackage, nextFork, startIdea, stepMonth, type IdeaRun } from './idea';
+import { choose, debriefNarration, introducePackage, monthNarration, nextFork, startIdea, stepMonth, type IdeaRun, type NarrationAsk } from './idea';
+import { gmNarrateRequestSchema } from '../modules/game-master';
 import { coalitionChance, dayForm, decideStage, draftProposal, previewActs, procedureFor, withProcedure, withReactions, yesChance } from './world/legislation';
 import { MAX_TALKS, NO_EFFECT, SHARES, TALK_COST, bestBoard, boardMemo, buildBoard, defeatWords, enactedShare, findCarrier, gateFix, leverEffect, maxOffers, offersFor, officePackages, packageLines, scorePackage, shareLabel, startValues, talksFor, toggleOffer, type Board, type Levers } from './majority';
 import { splitNumbers, withoutNumbers } from '../text/model-numbers';
@@ -352,19 +353,36 @@ describe('a package that carries, where no single lever does (persona quick chec
     expect(findCarrier(world, IDEAS.drafted, offers, talksFor(world, IDEAS.drafted))!.share).toBe(1);
   });
 
-  it('the package goes in and becomes law, month by month', () => {
-    const idea = IDEAS.read;
-    const offers = offersFor(world, idea);
-    const talks = talksFor(world, idea);
-    const carrier = findCarrier(world, idea, offers, talks)!;
-    const board = buildBoard(world, idea, carrier.share, offers, carrier.offers, talks, carrier.talks)!;
-    const held = carrier.talks.map(id => talks.find(talk => talk.id === id)!).map(talk => ({ actor: talk.actor, person: talk.person, label: `${talk.personName} spricht mit ${talk.actorName}` }));
-    const run = playOut(introducePackage(startIdea(state, 'Ich möchte die Vermögensteuer wieder einführen.', idea), board.changes, board.title, 'Dein Paket', held));
-    const bill = run.state.world!.proposals!.find(proposal => proposal.id === run.proposals[0])!;
-    expect(bill.record.map(record => `${record.kind}:${record.passed}`)).toEqual(['coalition:true', 'cabinet:true', 'bundestag:true', 'bundesrat:true']);
-    expect(bill.status).toBe('enacted');
-    expect(run.outcome).toBe('enacted');
-    expect(() => checkInvariants(run.state.world!)).not.toThrow();
+  it('the package goes in and becomes law, month by month, and every month reaches the narrator', () => {
+    for (const [name, idea] of Object.entries(IDEAS)) {
+      const offers = offersFor(world, idea);
+      const talks = talksFor(world, idea);
+      const carrier = findCarrier(world, idea, offers, talks)!;
+      const board = buildBoard(world, idea, carrier.share, offers, carrier.offers, talks, carrier.talks)!;
+      const held = carrier.talks.map(id => talks.find(talk => talk.id === id)!).map(talk => ({ actor: talk.actor, person: talk.person, label: `${talk.personName} spricht mit ${talk.actorName}` }));
+      let run = introducePackage(startIdea(state, 'Ich möchte die Vermögensteuer wieder einführen.', idea), board.changes, board.title, 'Dein Paket', held);
+      const asks: NarrationAsk[] = [];
+      for (let guard = 0; guard < 42 && run.outcome === 'running'; guard++) {
+        if (run.fork) { run = choose(run, run.fork.options.find(option => option.id === 'proceed')?.id ?? run.fork.options[0].id); continue; }
+        const fork = nextFork(run);
+        if (fork) { run = { ...run, fork }; continue; }
+        run = stepMonth(run);
+        const asked = monthNarration(run);
+        if (asked) asks.push(asked.ask);
+      }
+      const bill = run.state.world!.proposals!.find(proposal => proposal.id === run.proposals[0])!;
+      expect(bill.record.map(record => `${record.kind}:${record.passed}`), name).toEqual(['coalition:true', 'cabinet:true', 'bundestag:true', 'bundesrat:true']);
+      expect(bill.status, name).toBe('enacted');
+      expect(run.outcome, name).toBe('enacted');
+      expect(() => checkInvariants(run.state.world!), name).not.toThrow();
+      // The narrator gets every month and the end within the request's limits, in words (the live check on December 23,
+      // 2026: the committee's reasons on the drafted tax's package ran past 500 characters, and the route refused the month).
+      expect(asks.length, name).toBeGreaterThan(2);
+      for (const ask of [...asks, debriefNarration(run)!]) {
+        expect(gmNarrateRequestSchema.safeParse({ task: 'narrate', ...ask }).success, `${name}: ${ask.month}`).toBe(true);
+        expect(ask.facts.join(' '), name).not.toContain('Festigkeit');
+      }
+    }
   });
 
   it('where none carries, it says so, and what bringing it in anyway costs at that gate', () => {

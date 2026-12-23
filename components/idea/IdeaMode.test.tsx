@@ -32,9 +32,13 @@ describe('the idea mode on screen', () => {
     renderWithI18n(<IdeaMode onLeave={onLeave} onContinue={vi.fn()} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Was soll die SPD durchsetzen?');
     expect(screen.getByRole('list', { name: 'Ablauf' })).toHaveTextContent('IdeeMehrheitDurchspielenBilanz');
+    // A tap on an example starts it on its own rule: no second tap, no reading of words whose rule the game knows, only
+    // the world being built (persona quick check, December 23, 2026).
     fireEvent.click(screen.getByRole('button', { name: 'Eine Vermögensteuer einführen' }));
     expect(screen.getByLabelText('Ich möchte …')).toHaveValue('Ich möchte die Vermögensteuer wieder einführen.');
-    fireEvent.click(screen.getByRole('button', { name: 'Idee lesen lassen' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Die Regierung wird gebildet …');
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Idee lesen lassen' })).toBeNull();
 
     // The majority builder: the gates as decided today, the share, the concessions; the routes as presets.
     const path = await screen.findByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ }, { timeout: 15_000 });
@@ -97,7 +101,7 @@ describe('the idea mode on screen', () => {
     expect(onLeave).toHaveBeenCalled();
   }, 30_000);
 
-  it('shows the idea being read, from the start page too, holds the field and the examples still meanwhile, and lets the player take another', async () => {
+  it('shows the idea while the office takes it up, from the start page too, holds the field and the examples still meanwhile, and lets the player take another', async () => {
     renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
     // As the start page does it: the idea goes straight to the office (persona run, December 22, 2026: the field stood
     // empty, an example tapped meanwhile was ignored, and the builder opened on the other idea).
@@ -321,12 +325,51 @@ describe('the idea mode on screen', () => {
     }));
     renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Tempolimit 130' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Idee lesen lassen' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Regel entwerfen lassen' }, { timeout: 15_000 }));
     const card = await screen.findByRole('region', { name: 'Neue Regel: Tempolimit auf Autobahnen' });
     fireEvent.click(within(card).getByRole('button', { name: 'Aufnehmen und durchspielen' }));
     await screen.findByRole('region', { name: /^Der Weg/ });
     expect(screen.getAllByText(/Tempolimit auf Autobahnen: Tempolimit 0 → 70/).length).toBeGreaterThan(0);
     expect(useIdeaStore.getState().run!.state.world!.institutions.gen_tempolimit_auf_autobahnen.provenance).toBe('generated');
+  }, 30_000);
+
+  it('starts an example on its own rule without asking the model to read it, also when a model is there (December 23, 2026)', async () => {
+    pinSeed(42);
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method === 'GET') return respond(200, { available: true });
+      asked.push(JSON.parse(String(init?.body)).task);
+      return respond(200, { ok: false, error: 'unreadable' });
+    }));
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mindestlohn auf 15 Euro' }));
+    await screen.findByRole('region', { name: /^Der Weg/ }, { timeout: 15_000 });
+    expect(useIdeaStore.getState().run!.changes).toEqual([{ kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 }]);
+    expect(asked).not.toContain('interpret');
+    // Nothing failed: no note that the keyword search stood in for the model.
+    expect(screen.queryByText(/Stichwortsuche statt KI/)).toBeNull();
+    // The intent is logged as the example's words, read without a model (replay asks no one).
+    expect(useIdeaStore.getState().run!.state.world!.log.some(entry => entry.kind === 'intent' && entry.text === 'Ich möchte den Mindestlohn auf 15 Euro erhöhen.')).toBe(true);
+  }, 30_000);
+
+  it("reads the player's own words with the model and says so meanwhile, with no grey button", async () => {
+    pinSeed(42);
+    let answer: (response: Response) => void = () => undefined;
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method === 'GET') return respond(200, { available: true });
+      return new Promise<Response>(resolve => { answer = resolve; });
+    }));
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'Ich möchte den Mindestlohn auf 14 Euro erhöhen.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Idee lesen lassen' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Die Regierung wird gebildet, und deine Büroleiterin liest deine Idee …');
+    expect(screen.getByRole('progressbar', { name: 'Die Idee wird gelesen' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Idee lesen lassen' })).toBeNull();
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true), { timeout: 10_000 });
+    // No answer the game can use: the keyword search reads the words, and the builder opens on them.
+    answer(new Response(JSON.stringify({ ok: false, error: 'unreadable' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    await screen.findByRole('region', { name: /^Der Weg/ }, { timeout: 15_000 });
+    expect(useIdeaStore.getState().run!.changes).toEqual([{ kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 14 }]);
+    expect(screen.getByText(/^Stichwortsuche statt KI: /)).toBeInTheDocument();
   }, 30_000);
 });

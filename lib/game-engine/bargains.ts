@@ -515,11 +515,32 @@ export function priceMenu(world: World, idea: WorldChange[], scales: number[], o
 export const forWhom = (world: World, party: ActorId): string => `für die Zustimmung ${partyGenitive(world, party)}`;
 
 /**
+ * The searches made in a world, by idea and options. The search is pure, and
+ * a new idea asks it twice for the same package: the routes in `startIdea`
+ * and the builder's offers (December 23, 2026: on a slow phone the start
+ * page's wealth tax took four seconds to open its builder, half of it the
+ * second search). Worlds are values: a new month is a new world. Callers read
+ * the result and never change it.
+ */
+const searches = new WeakMap<World, Map<string, BargainSearch>>();
+
+/**
  * What it would take to carry the player's idea today: packages of the idea
  * (as drafted or met halfway) with what the blocking deciders want in return,
  * judged through the whole procedure. Pure; nothing is introduced.
  */
 export function findBargains(world: World, idea: WorldChange[], options: { limit?: number; judgements?: RedLineJudgement[] } = {}): BargainSearch {
+  const key = `${options.limit ?? 4}|${JSON.stringify(idea)}|${JSON.stringify(options.judgements ?? null)}`;
+  let made = searches.get(world);
+  if (!made) { made = new Map(); searches.set(world, made); }
+  const known = made.get(key);
+  if (known) return known;
+  const search = searchBargains(world, idea, options);
+  made.set(key, search);
+  return search;
+}
+
+function searchBargains(world: World, idea: WorldChange[], options: { limit?: number; judgements?: RedLineJudgement[] }): BargainSearch {
   const limit = options.limit ?? 4;
   const author = world.meta.player;
   const judgements = options.judgements;

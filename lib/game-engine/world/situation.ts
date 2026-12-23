@@ -14,7 +14,7 @@
 
 import type { Actor, Proposal, RedLine, RedLineJudgement, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
-import { clamp } from './math';
+import { clamp, deNumber } from './math';
 import type { Getter } from './model';
 import { ministersFactor } from './people-core';
 import { rivalryFactor } from './relations';
@@ -288,4 +288,4 @@ export function agendaCapacity(world: World, impactOf: (changes: WorldChange[]) 
 
 /** "wachsender Haushaltsdruck ×1,2 · Wahl naht ×0,8" */
 export const formatFactors = (factors: Factor[]): string =>
-  factors.map(factor => `${factor.label} ×${factor.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })}`).join(' · ');
+  factors.map(factor => `${factor.label} ×${deNumber(factor.value, 2)}`).join(' · ');

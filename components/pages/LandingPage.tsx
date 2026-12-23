@@ -9,6 +9,8 @@ import type { WedgeChallenge } from '@/lib/game-engine/wedge-daily';
 import type { DailyChallenge } from '@/lib/game-engine/daily';
 import { ELECTION_2025 } from '@/lib/game-data/election-2025';
 import { OPENING_IDEAS, votesNeeded } from '@/lib/game-data/opening-ideas';
+import { prepareQuickGovernment } from '@/lib/game-engine/quick-start';
+import { useIdleTask } from '@/hooks/use-idle-steps';
 import { useCountUp } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { ContinuePanel } from '@/components/saves/ContinuePanel';
@@ -107,6 +109,8 @@ function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: Worl
   /** The visitor's own words, once they type; null while a suggestion stands in the field. */
   const [own, setOwn] = useState<string | null>(null);
   const { walk, there, send, push, arrive, onProgress, handle } = useWalk();
+  // While the visitor reads, the government's deal is worked out ahead: the idea they take on opens at once.
+  useIdleTask(prepareQuickGovernment);
 
   const idea = OPENING_IDEAS[at];
   const { tally, needed } = useMemo(() => {

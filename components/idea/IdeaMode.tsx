@@ -9,10 +9,12 @@ import { Logo } from '@/components/common/Mark';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
-import { useIdeaStore, type IdeaPhase } from '@/lib/store/ideaStore';
+import { READING, useIdeaStore, type IdeaPhase } from '@/lib/store/ideaStore';
 import { billPath, debrief, epilogueOf, ideaRoutes, narratedFeed, optionBlock, type BillPath, type IdeaFeedItem, type IdeaFork, type IdeaRun } from '@/lib/game-engine/idea';
 import { gameMasterAvailable } from '@/lib/game-master-client';
 import { monthLabel } from '@/lib/game-engine/bills';
+import { prepareQuickGovernment } from '@/lib/game-engine/quick-start';
+import { useIdleTask } from '@/hooks/use-idle-steps';
 import { VoteCards } from './VoteCards';
 import { MajorityBuilder } from './MajorityBuilder';
 import { DailyResultCard } from './DailyResult';
@@ -86,9 +88,14 @@ function IdeaInput() {
   // found no rule it keeps them, until the player writes their own (persona run, December 22, 2026).
   const [typed, setTyped] = useState<string | null>(null);
   const text = pending ?? typed ?? reading?.text ?? '';
-  const [preset, setPreset] = useState<WorldChange[] | undefined>(undefined);
   const withModel = gameMasterAvailable();
   const examples = EXAMPLES.filter(example => withModel || !example.needsModel);
+  useIdleTask(prepareQuickGovernment);
+  // An example's words bring its rule along, also when they stand in the field again after a run.
+  const preset = examples.find(example => example.text === text.trim() && example.changes.length)?.changes;
+  /** A tap on an example starts it, as a suggestion does in a chat (persona quick check, December 23, 2026: the first
+   * tap only filled the field, and the player waited for a reading of words whose rule the game knew). */
+  const start = (example: (typeof EXAMPLES)[number]) => { setTyped(example.text); void submit(example.text, example.changes.length ? example.changes : undefined); };
   return (
     <>
       <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-center gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-16 lg:px-12 lg:py-14">
@@ -103,14 +110,14 @@ function IdeaInput() {
               rows={3}
               readOnly={!!busy}
               aria-busy={!!busy}
-              onChange={event => { setTyped(event.target.value); setPreset(undefined); }}
+              onChange={event => setTyped(event.target.value)}
               onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && text.trim()) { event.preventDefault(); void submit(text, preset); } }}
               placeholder="zum Beispiel: eine Vermögensteuer einführen"
               className="w-full max-w-3xl resize-none rounded-2xl border-2 border-foreground/80 bg-card px-5 py-4 text-xl leading-snug text-foreground placeholder:text-muted-foreground read-only:border-border read-only:text-foreground/75 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-2xl"
             />
             <div className="flex max-w-3xl flex-wrap gap-2" aria-label="Beispiele">
               {examples.map(example => (
-                <button key={example.label} type="button" disabled={!!busy} onClick={() => { setTyped(example.text); setPreset(example.changes.length ? example.changes : undefined); }}
+                <button key={example.label} type="button" disabled={!!busy} onClick={() => start(example)}
                   title={example.needsModel ? 'Diese Regel kennt die Welt noch nicht: Die KI entwirft sie.' : undefined}
                   className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-2 text-sm hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border">
                   {example.needsModel && <Hammer className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}{example.label}
@@ -149,8 +156,9 @@ function IdeaInput() {
           <span role="status" className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground">
             {busy ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</> : <span className="hidden sm:inline">Strg/⌘ + Enter liest die Idee.</span>}
           </span>
-          {busy && <ReadingProgress />}
-          <Button type="submit" form="idea-form" size="lg" className="group ml-auto h-11 gap-1 px-6" disabled={!text.trim() || !!busy}>Idee lesen lassen<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>
+          {busy === READING && <ReadingProgress />}
+          {/* While the office works, the footer says what it does: no grey button that looks as if the game hung (persona quick check, December 23, 2026). */}
+          {!busy && <Button type="submit" form="idea-form" size="lg" className="group ml-auto h-11 gap-1 px-6" disabled={!text.trim()}>Idee lesen lassen<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>}
         </div>
       </footer>
     </>

@@ -32,7 +32,7 @@ import { PARTY_COLORS, partyDisplayName } from '../types/enums';
 import { describeBillWords } from './world/parties';
 import { subjectName, verbFor, withArticle } from './world/party-names';
 import { formatDistribution } from './world/distribution';
-import type { GmNarrateRequest, NarrationOutlet } from '../modules/game-master';
+import { narrationFact, type GmNarrateRequest, type NarrationOutlet } from '../modules/game-master';
 import { landsView, type LandView } from './laender-view';
 import { headlineTones } from './press-tone';
 import { reasonWords, blockSentence } from './reason-words';
@@ -1003,7 +1003,7 @@ export function monthNarration(run: IdeaRun): { at: number; ask: NarrationAsk } 
   if (run.fork) facts.push(`Die Spielerin muss jetzt entscheiden: ${run.fork.title}`);
   return {
     at: marker.round,
-    ask: { occasion: 'month', month: marker.label, idea: run.text.slice(0, 600), facts: facts.slice(0, 30), standing: standingOf(run), previous: previousAsides(run), headlines: facts.length > 1, tones: headlineTones(world) },
+    ask: { occasion: 'month', month: marker.label, idea: run.text.slice(0, 600), facts: facts.slice(0, 30).map(narrationFact), standing: standingOf(run), previous: previousAsides(run), headlines: facts.length > 1, tones: headlineTones(world) },
   };
 }
 
@@ -1062,5 +1062,5 @@ export function debriefNarration(run: IdeaRun): NarrationAsk | null {
     ...result.decisions.map(decision => `Entscheidung der Spielerin (${decision.fork}): ${decision.label}`),
   ];
   const world = run.state.world!;
-  return { occasion: 'debrief', month: monthLabel(world, world.meta.round), idea: run.text.slice(0, 600), facts: facts.slice(0, 30), standing: standingOf(run), previous: previousAsides(run), headlines: false };
+  return { occasion: 'debrief', month: monthLabel(world, world.meta.round), idea: run.text.slice(0, 600), facts: facts.slice(0, 30).map(narrationFact), standing: standingOf(run), previous: previousAsides(run), headlines: false };
 }

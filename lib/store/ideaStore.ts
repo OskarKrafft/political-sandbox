@@ -12,7 +12,7 @@ import { nextIntentId } from '../game-engine/world/gm-records';
 import { choose, debriefNarration, introducePackage, knownReadings, monthNarration, narratedFeed, nextFork, startIdea, stepMonth, withJudgedAhead, withWords, type IdeaRun, type NarrationAnswer } from '../game-engine/idea';
 import { buildBoard, startValues, type Board, type Offer, type TalkCard } from '../game-engine/majority';
 import type { DailyChallenge } from '../game-engine/daily';
-import { askGameMaster, checkGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, judgeLines, narrate } from '../game-master-client';
+import { askGameMaster, checkGameMaster, decidePersons, exampleAnswer, gameMasterAvailable, judgeDueBills, judgeLines, narrate } from '../game-master-client';
 import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { chooseSeed } from './gameStore';
 
@@ -152,6 +152,10 @@ interface IdeaStore {
   showDebrief: () => void;
 }
 
+/** What the idea screen waits for: the world alone (an example brings its rule), or the world and the reading of the player's words. */
+export const BUILDING = 'Die Regierung wird gebildet …';
+export const READING = 'Die Regierung wird gebildet, und deine Büroleiterin liest deine Idee …';
+
 const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null };
 
 /** Whether two runs are the same play (a narration may have arrived in between, which changes no world). */
@@ -200,12 +204,14 @@ export const useIdeaStore = create<IdeaStore>()(
         if (!words || get().busy) return;
         // A new idea starts on the idea screen: an earlier run's debrief must not show while this one is read
         // (persona run 5: from the start page, an example opened the old „Abgebrochen“ debrief).
-        set({ ...INITIAL, open: true, pending: words, busy: 'Die Regierung wird gebildet, und deine Büroleiterin liest deine Idee …' });
+        const example = !!preset?.length;
+        set({ ...INITIAL, open: true, pending: words, busy: example ? BUILDING : READING });
         // Let the busy state paint before the world is built.
         await new Promise(resolve => setTimeout(resolve, 20));
         let state: GameState = quickGovernment(chooseSeed());
-        // The Game Master reads the words; an example's own rule stands in when only the keyword search answers.
-        const answer = await askGameMaster(state, words);
+        // The Game Master reads the player's own words. An example starts on its own rule at once (December 23, 2026);
+        // its rule also stands in when only the keyword search answers.
+        const answer = example ? exampleAnswer(state, words) : await askGameMaster(state, words);
         const id = nextIntentId(state.world!);
         state = loop.recordIntent(state, words, answer.reading, answer.provenance);
         const intent = { id, text: words };

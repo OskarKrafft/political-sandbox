@@ -33,3 +33,19 @@ export function useIdleSteps<T>(make: (() => Generator<void, T, void>) | null): 
   const done = !!make && result?.make === make;
   return { done, value: done ? result!.value : undefined };
 }
+
+/**
+ * Runs a task once the browser has a quiet moment after the screen appeared
+ * (Safari has no requestIdleCallback: a short timeout stands in). For work
+ * that only makes a later tap faster; `task` must keep its identity.
+ */
+export function useIdleTask(task: () => void): void {
+  useEffect(() => {
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(task, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(task, 1200);
+    return () => clearTimeout(timer);
+  }, [task]);
+}

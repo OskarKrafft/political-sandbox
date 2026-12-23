@@ -8,9 +8,10 @@ import { buildBoard, offersFor, officePackages, readingNotes } from './majority'
 import { dueJudgements, readingsDue, ruleFirmnessOf } from './game-master';
 import { rebuildWorld } from './world/counterfactual';
 import { SCENARIO_2025 } from '../game-data/scenario-2025';
-import { splitNumbers, withoutNumbers } from '@/lib/text/model-numbers';
+import { numbers, splitNumbers, withoutNumbers } from '@/lib/text/model-numbers';
 import { recordPersons } from './world/gm-records';
 import { partyOptions } from './world/parties';
+import { narrationFact } from '../modules/game-master';
 
 const WEALTH_TAX: WorldChange[] = [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
 const MINIMUM_WAGE: WorldChange[] = [{ kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 }];
@@ -279,6 +280,14 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     expect(end.facts[0]).toMatch(/^Gescheitert\. /);
     expect(epilogueOf(run).text).toContain('Gescheitert ist eine Idee erst');
     expect(epilogueOf(run, { text: 'Nächstes Mal mit Paket.', by: 'gpt-test' })).toEqual({ text: 'Nächstes Mal mit Paket.', by: 'gpt-test' });
+  });
+
+  it('gives the narrator facts in words and within the request\'s limit, cut at a word (December 23, 2026)', () => {
+    expect(narrationFact(`CDU/CSU: trägt es mit · wackelt ${numbers('Festigkeit 0,76: Lücke unter der Schuldenbremse ×0,85')}, inhaltlich vertretbar`)).toBe('CDU/CSU: trägt es mit · wackelt, inhaltlich vertretbar');
+    const long = narrationFact(`Koalitionsausschuss: angenommen. Gründe: ${'Druck von Wirtschaftsverbänden, '.repeat(30)}SPD: eigener Vorschlag`);
+    expect(long.length).toBeLessThanOrEqual(500);
+    expect(long).toMatch(/^Koalitionsausschuss: angenommen\. Gründe: Druck von .*\S…$/);
+    expect(long).not.toMatch(/ …$/);
   });
 
   it('asks for the SPD\'s line when the opposition tables the same rule, and turns the player\'s words into moves', () => {
