@@ -97,8 +97,9 @@ import { PlansScreen } from '@/components/screens/PlansScreen';
 import { termProgress, upcoming } from '@/lib/game-engine/calendar';
 import { cn } from '@/lib/utils';
 
-/** How long the calendar takes to turn at the end of a month (the world computes meanwhile). */
-const MONTH_TURN_MS = 1_150;
+/** How long the calendar takes to turn at the end of a month (the world computes meanwhile): 92 % of the turn in
+ *  globals.css (.month-turn), a quarter shorter since December 23, 2026. */
+const MONTH_TURN_MS = 875;
 
 /** How long the move rests before the Game Master is asked about it (a burst of moves is one question). */
 const GM_SYNC_DELAY_MS = 1_200;

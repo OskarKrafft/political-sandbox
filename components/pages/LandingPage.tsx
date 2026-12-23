@@ -251,8 +251,10 @@ function Ballot({ onStartGame }: { onStartGame: (party: Party) => void }) {
             );
           })}
         </div>
+        {/* On a phone the button stays in reach while the ballot is in view (persona quick check, December 23, 2026: a
+            tap on the third party left „Als Grüne beginnen“ below the screen, and the player had to scroll for it). */}
         <button type="button" onClick={() => onStartGame(party)}
-          className="start-press mt-6 inline-flex min-h-14 w-full items-center justify-center gap-3 bg-foreground px-7 text-lg font-extrabold text-card focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-foreground">
+          className="start-press mt-6 inline-flex min-h-14 w-full items-center justify-center gap-3 bg-foreground px-7 text-lg font-extrabold text-card shadow-[0_-10px_24px_-12px_rgb(0_0_0/0.45)] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-foreground max-sm:sticky max-sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:z-10 sm:shadow-none">
           {t(`parties.${party}.start`)}<ArrowRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
         </button>
         <p className="mt-3 text-center text-xs text-muted-foreground">{t('reassure')}</p>

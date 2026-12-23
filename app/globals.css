@@ -648,14 +648,11 @@
     0%, 30% { transform: translateY(100%); opacity: 0; }
     62%, 100% { transform: translateY(0); opacity: 1; }
   }
-  @keyframes monthTurnBar {
-    from { transform: translateX(-100%); }
-    to { transform: translateX(0); }
-  }
-  .month-turn { animation: monthTurnFade 1250ms ease both; }
-  .month-turn-out { animation: monthTurnOut 1250ms cubic-bezier(0.6, 0, 0.2, 1) both; }
-  .month-turn-in { animation: monthTurnIn 1250ms cubic-bezier(0.6, 0, 0.2, 1) both; }
-  .month-turn-bar > span { animation: monthTurnBar 1100ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+  /* A quarter faster since December 23, 2026 (persona quick check: the month turn held up the flow); it keeps the
+     proportions, and GameDashboard's MONTH_TURN_MS ends it at the same point (92 %). */
+  .month-turn { animation: monthTurnFade 950ms ease both; }
+  .month-turn-out { animation: monthTurnOut 950ms cubic-bezier(0.6, 0, 0.2, 1) both; }
+  .month-turn-in { animation: monthTurnIn 950ms cubic-bezier(0.6, 0, 0.2, 1) both; }
 
   /* Things that arrive one after another (a report's sections, a list): --i sets the order */
   @keyframes riseIn {

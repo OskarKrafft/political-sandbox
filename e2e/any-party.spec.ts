@@ -56,3 +56,32 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   // Right after the move: what it sets off in the coalition (quick checks 9–13).
   await expect(pressure.getByRole('list', { name: 'Was dein Zug auslöst' })).toContainText('Koalitionszwang');
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  // Persona quick check, December 23, 2026: on a phone the Greens' player scrolled twice before the first decision,
+  // once for „Als Grüne beginnen“ under the ballot and once for „In die Opposition gehen“ under the chamber.
+  test('keeps the one way on in reach, from the ballot to the opposition', async ({ page }) => {
+    await page.route('**/api/game-master**', route => route.request().method() === 'GET'
+      ? route.fulfill({ json: { available: false } })
+      : route.fulfill({ status: 503, json: { error: 'no_model' } }));
+    await page.route('**/api/goals', route => route.fulfill({ status: 503, json: { error: 'no_model' } }));
+    await page.goto('/de?seed=42');
+    const ballot = page.getByRole('radiogroup', { name: 'Deine Partei' });
+    // A player who has scrolled until the ballot shows halfway down the screen.
+    await ballot.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().top - 400));
+    await ballot.getByRole('radio', { name: /Grüne/ }).click();
+    await expect(page.getByText(/jetzt nicht gebraucht/)).toBeVisible();
+    const start = page.getByRole('button', { name: 'Als Grüne beginnen' });
+    await expect(start).toBeInViewport({ ratio: 1 });
+    await start.click();
+    const toNumbers = page.getByRole('button', { name: 'Zu den Zahlen', exact: true });
+    if (await toNumbers.isVisible().catch(() => false)) await toNumbers.click();
+    const skip = page.getByRole('button', { name: 'Überspringen', exact: true });
+    if (await skip.isVisible().catch(() => false)) await skip.click();
+    await page.getByRole('button', { name: 'Wer regiert jetzt?' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es geht ohne dich');
+    await expect(page.getByRole('button', { name: 'In die Opposition gehen' })).toBeInViewport({ ratio: 1 });
+  });
+});
