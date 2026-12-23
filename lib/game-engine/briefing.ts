@@ -891,9 +891,14 @@ export function chiefOfStaffLine(report: MonthReport | null): string {
   // The player's own bills: those decided in the stages, and those that failed as they were introduced (screen audit 2:
   // "Es geht voran" in a month whose own bill had just failed in the coalition committee, and no name for a failure).
   const failed = [...(report.decisions ?? []), ...report.laws].find(line => line.tone === 'negative' && /^Gescheitert/.test(line.text));
+  // A law the month enacted is a law, not a bill that "comes along" (persona quick check, December 23, 2026: Lage said
+  // „kommt voran“ of the law the idea's debrief had just stamped „Beschlossen“).
+  const enacted = report.laws.find(line => line.tone === 'positive' && /^Beschlossen/.test(line.text));
   const passed = report.laws.find(line => line.tone === 'positive');
   const poll = report.numbers.find(line => /Umfrage/.test(line.text));
   const named = (line: ReportLine | undefined, fallback: string) => (line?.bill ? `„${line.bill}“` : fallback);
+  if (enacted && failed) return `${named(enacted, 'Dein Gesetz')} ist beschlossen, ${named(failed, 'ein anderer Entwurf')} gescheitert. Heute anstoßen, ab morgen fragen alle, ob es wirkt.`;
+  if (enacted) return `${named(enacted, 'Dein Gesetz')} ist beschlossen. Genieß den Abend – ab morgen fragen alle, ob es wirkt.`;
   if (failed && passed) return `${named(failed, 'Ein Entwurf')} ist gescheitert, ${named(passed, 'ein anderer')} kommt voran. Einen Abend ärgern, dann weiter.`;
   if (failed) return `${named(failed, 'Ein Entwurf')} ist gescheitert. In Berlin nennt man das Erfahrung sammeln.`;
   if (passed) return `${named(passed, 'Dein Entwurf')} kommt voran. Genieß den Abend – morgen will die Fraktion das Nächste.`;
