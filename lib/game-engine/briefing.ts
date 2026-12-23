@@ -36,7 +36,7 @@ import { describeCondition, evaluateGoal, formatMeasureValue, goalVocabulary, is
 import { calendarMonth, calendarYear } from './world/fiscal';
 import { forecastAlternatives, forecastSources, formatForecast, type ForecastItem } from './world/forecast';
 import { latestExplanation } from './world/explain';
-import { asSentence, atStage, changeImpact, formatPreview, landTolerance, previewActs, previewProcedure, remainingMonths } from './world/legislation';
+import { asSentence, atStage, changeImpact, finalVoteRound, formatPreview, landTolerance, previewActs, previewProcedure } from './world/legislation';
 import { mediaRules } from './world/broadcasting';
 import { pensionOutlook } from './world/pensions';
 import { healthOutlook } from './world/health';
@@ -146,12 +146,11 @@ function lawLines(world: World, round: number): ReportLine[] {
     } else {
       const next = procedure?.stages[proposal.stage];
       const passed = decided.map(record => procedure?.stages[record.stage]?.label).filter(Boolean).join(' und ');
-      const months = remainingMonths(world, proposal);
       lines.push({
         tone: own ? 'positive' : 'neutral',
         bill: proposal.title,
         text: `${proposal.title}: ${passed} passiert`,
-        detail: next ? `Als Nächstes ${atStage(next)}${months ? `, Entscheidung frühestens im ${monthLabel(world, world.meta.round + months)}` : ''}.` : undefined,
+        detail: next ? `Als Nächstes ${atStage(next)}, Entscheidung frühestens im ${monthLabel(world, finalVoteRound(world, proposal))}.` : undefined,
       });
     }
     for (const entry of judged) {
@@ -530,7 +529,6 @@ function billLine(world: World, proposal: Proposal): ReportLine {
   const own = proposal.author === player || proposal.agreedBy.includes(player);
   const procedure = world.procedures?.[proposal.procedure];
   const stage = procedure?.stages[proposal.stage];
-  const months = remainingMonths(world, proposal);
   const failing = previewProcedure(world, proposal).find(record => !record.passed);
   const verdict = failing ? `nach heutigem Stand scheitert er ${atStage(procedure?.stages[failing.stage])}` : 'nach heutigem Stand geht er durch';
   // A party's own bill carries its name in the title ("Antrag der Grünen: …").
@@ -542,7 +540,7 @@ function billLine(world: World, proposal: Proposal): ReportLine {
   return {
     tone: own ? (failing ? 'warning' : 'positive') : 'neutral',
     text: `${proposal.title}${author}: ${stage ? atStage(stage) : 'im Verfahren'}`,
-    detail: `${months ? `Beschluss frühestens im ${monthLabel(world, world.meta.round + months)}; ` : ''}${verdict}${failing?.note ? ` – ${asSentence(failing.note)}` : '.'}${hint}`,
+    detail: `Beschluss frühestens im ${monthLabel(world, finalVoteRound(world, proposal))}; ${verdict}${failing?.note ? ` – ${asSentence(failing.note)}` : '.'}${hint}`,
   };
 }
 
@@ -693,7 +691,7 @@ export function briefing(state: GameState): Briefing | null {
     agenda.push({ ...billLine(world, proposal), ...(lead ? { lead } : {}) });
   }
   const courts = (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && world.procedures?.[proposal.procedure]?.stages.some(stage => stage.kind === 'court'));
-  for (const proposal of courts) agenda.push({ tone: 'warning', text: proposal.title, detail: `Entscheidung frühestens im ${monthLabel(world, round + remainingMonths(world, proposal))}.` });
+  for (const proposal of courts) agenda.push({ tone: 'warning', text: proposal.title, detail: `Entscheidung frühestens im ${monthLabel(world, finalVoteRound(world, proposal))}.` });
 
   const months = monthsToElection(world, round);
   if (months !== null && months <= 12 && !state.campaign.result) {

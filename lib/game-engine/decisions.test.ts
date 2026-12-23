@@ -4,7 +4,7 @@ import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import { GameLoop } from './GameLoop';
 import { governmentState, stateWithMotion } from './test-helpers';
 import { decisionsIn, monthDecisions } from './decisions';
-import { monthFacts, monthReport } from './briefing';
+import { chiefOfStaffLine, monthFacts, monthReport } from './briefing';
 import { motionView, pendingMotions } from './motions';
 
 const loop = new GameLoop();
@@ -52,6 +52,26 @@ describe('the month as decisions (vision 9.1; owner, October 27)', () => {
     expect(report.decisions.find(line => line.text === played.events.at(-1)!.title)!.detail).toMatch(new RegExp(`^Eingebracht als „${introduced[0].title}“ · Vorschlag`));
     expect(monthFacts(report)[0]).toMatch(/^Entscheidung der Parteiführung: /);
     expect(decisionsIn(next, next.round.number)).toEqual([]);
+  });
+
+  it('leaves what the month turn decided to the month it happened in: other parties\' failed motions are no decisions of the player (multi-round)', () => {
+    // Month walk, December 23, 2026: the AfD's and the Left's motions failed at the end of April as the SPD wanted, and
+    // the May report listed them as „Deine Entscheidungen“ in red, with „Einen Abend ärgern“ from the chief of staff.
+    let state = governmentState(1, 42);
+    const reports = [];
+    for (let i = 0; i < 4; i++) {
+      state = { ...loop.advanceRound(state), campaign: { ...state.campaign, pendingDilemma: null } };
+      reports.push(monthReport(state)!);
+    }
+    const failedIn = reports.find(report => report.laws.some(line => line.text === 'Gescheitert im Bundestag: Antrag der AfD: Asyl- und Grenzpolitik'))!;
+    expect(failedIn.month).toBe('April 2025');
+    expect(failedIn.laws.find(line => line.text === 'Gescheitert im Bundestag: Antrag der AfD: Asyl- und Grenzpolitik')!.tone).toBe('neutral');
+    for (const report of reports) {
+      expect(report.decisions.filter(line => /^(Gescheitert|Beschlossen)/.test(line.text))).toEqual([]);
+      expect(chiefOfStaffLine(report)).not.toMatch(/Antrag der/);
+    }
+    // The events themselves stay in the log as they were (old saves carry them).
+    expect(state.events.some(event => /^decision:\d+:\d+$/.test(event.id) && event.title.startsWith('Gescheitert (Bundestag): Antrag der AfD'))).toBe(true);
   });
 
   it('reports a quiet month as one in which the player decided nothing', () => {

@@ -267,8 +267,15 @@ describe('the game screen (Lagezentrum)', () => {
         const state = new GameLoop().resolveAction(governmentState(4), card);
         store(state);
         renderWithI18n(<GameDashboard />);
-        expect(screen.getByRole('status', { name: 'Gespielt' })).toHaveTextContent(/^Gespielt: /);
-        expect(screen.getByRole('status', { name: 'Eingebracht' })).toHaveTextContent('Eingebracht: Gesetz zur Erhöhung des Mindestlohns – die nächste Entscheidung fällt im Koalitionsausschuss.');
+        // The card's bill is said in its note, with whether it carries and when (month walk, December 23): no second
+        // „Eingebracht“ line under another name, and a way up to its card on Lage.
+        const note = screen.getByRole('status', { name: 'Gespielt' });
+        expect(note).toHaveTextContent(/^Gespielt: Mindestlohn-Paket vorgelegtNach heutigem Stand trägt die Mehrheit durch alle Stufen\. Beschluss frühestens im September 2025\.Gesetzlicher Mindestlohn: Mindestlohn etwas höher/);
+        expect(screen.queryByRole('status', { name: 'Eingebracht' })).toBeNull();
+        const scroll = vi.fn();
+        document.getElementById('focus-bill')!.scrollIntoView = scroll;
+        fireEvent.click(within(note).getByRole('button', { name: 'Zum Gesetz' }));
+        expect(scroll).toHaveBeenCalledOnce();
         // The menu folds away until the next month; it can still be read.
         expect(screen.queryByRole('tab', { name: /Party Affairs|Parteiinternes/ })).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Für den nächsten Monat ansehen' }));

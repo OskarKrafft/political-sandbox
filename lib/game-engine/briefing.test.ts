@@ -140,7 +140,15 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
       reports.push(monthReport(state)!);
     }
     expect(reports[0]).toMatchObject({ round: 2, month: 'Februar 2025' });
-    expect(reports[0].laws[0]).toMatchObject({ tone: 'positive', text: 'Gesetz zur Erhöhung des Mindestlohns: Koalitionsausschuss passiert', detail: 'Als Nächstes im Kabinett, Entscheidung frühestens im Juli 2025.' });
+    expect(reports[0].laws[0]).toMatchObject({ tone: 'positive', text: 'Gesetz zur Erhöhung des Mindestlohns: Koalitionsausschuss passiert', detail: 'Als Nächstes im Kabinett, Entscheidung frühestens im Juni 2025.' });
+    // The month named is the month whose report enacts it, and every report on the way names the same one (month walk,
+    // December 23: the reports said July of a law the stage track dated June and the turn enacted in June).
+    const enactedIn = reports.find(report => report.laws.some(line => line.text === 'Beschlossen: Gesetz zur Erhöhung des Mindestlohns'));
+    expect(enactedIn?.month).toBe('Juni 2025');
+    for (const report of reports) {
+      const line = report.laws.find(entry => entry.text.startsWith('Gesetz zur Erhöhung des Mindestlohns: '));
+      if (line) expect(line.detail).toMatch(/Entscheidung frühestens im Juni 2025\.$/);
+    }
     // The groups' campaigns on the bill share one line.
     expect(reports[0].events.map(line => line.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Verbände zu „Gesetz zur Erhöhung des Mindestlohns“: dafür Gewerkschaften/)]));
     // (Motions of the opposition are reported with the laws too; the player's bill is looked up by its title.)

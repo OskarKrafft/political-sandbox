@@ -4,7 +4,7 @@ import { GlossaryText } from './GlossaryText';
 import { useMemo } from 'react';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import type { Proposal, StageRecord, World } from '@/lib/types/world';
-import { atStage, changeImpact, decidedRound, firstStageFor, isCourtCase, previewProcedure, remainingMonths, stagePhrase, voteRound } from '@/lib/game-engine/world/legislation';
+import { atStage, changeImpact, decidedRound, finalVoteRound, firstStageFor, isCourtCase, previewProcedure, stagePhrase, voteRound } from '@/lib/game-engine/world/legislation';
 import { distributionImpact, formatDistribution } from '@/lib/game-engine/world/distribution';
 import { roundDate } from '@/lib/game-engine/Campaign';
 import { findPerson, personName } from '@/lib/game-engine/world/persons';
@@ -123,12 +123,12 @@ function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) 
   const preview = useMemo(() => previewProcedure(world, proposal), [world, proposal]);
   if (!procedure) return null;
   const failed = preview.find(record => !record.passed);
-  const months = remainingMonths(world, proposal);
+  const end = finalVoteRound(world, proposal);
   return (
     <article className="rounded-lg border border-border p-4" aria-label={`Gesetzentwurf: ${proposal.title}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-medium">{proposal.title}</h3>
-        <span className="text-xs text-muted-foreground">{months > 0 ? `Abschluss frühestens in ${months} ${months === 1 ? 'Monat' : 'Monaten'}` : 'Entscheidung diesen Monat'}</span>
+        <span className="text-xs text-muted-foreground">{end > world.meta.round ? `Beschluss frühestens ${monthLabel(end)}` : 'Entscheidung am Ende dieses Monats'}</span>
       </div>
       <p className="text-xs text-muted-foreground mt-1">Entwurf: {world.actors[proposal.author]?.displayName ?? proposal.author} · {procedure.label} ({procedure.legalBasis})</p>
       <ol className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-2 text-xs" aria-label="Verfahrensstufen">

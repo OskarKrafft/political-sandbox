@@ -1686,6 +1686,16 @@ export function stageVoteRound(world: World, proposal: Proposal): number {
   return world.meta.round + Math.max(1, left) - 1;
 }
 
+/**
+ * The month whose end decides a pending proposal's last stage if every later stage takes its usual months: the month
+ * the stage track shows under the last stage. Lines that name the month of the final vote read it here (month walk,
+ * December 23, 2026: the month report said „frühestens im Juli“ of a law the track dated June and the turn enacted in June).
+ */
+export function finalVoteRound(world: World, proposal: Proposal): number {
+  const stages = world.procedures?.[proposal.procedure]?.stages ?? [];
+  return stageVoteRound(world, proposal) + stages.slice(proposal.stage + 1).reduce((sum, stage) => sum + stage.months, 0);
+}
+
 /** How a proposal in a set of acts would fare if every stage were decided today. */
 export interface ProcedurePreview {
   title: string;

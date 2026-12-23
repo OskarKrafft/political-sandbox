@@ -8,6 +8,8 @@
  */
 
 import type { Proposal, StageRecord, World } from '@/lib/types/world';
+import { finalVoteRound, previewProcedure } from '@/lib/game-engine/world/legislation';
+import { monthLabel } from '@/lib/game-engine/world/fiscal';
 
 export interface BillOutlook {
   word: 'Mehrheit' | 'knapp' | 'keine Mehrheit' | 'blockiert';
@@ -34,4 +36,16 @@ export function billOutlook(world: World, proposal: Proposal, failed: StageRecor
   const missing = missingVotes(world, proposal, failed);
   if (missing === null) return { word: 'blockiert', passes: false };
   return { word: missing <= closeMargin(failed.votes!.required) ? 'knapp' : 'keine Mehrheit', passes: false };
+}
+
+/**
+ * A pending bill's outlook in one sentence: the stage it would fail in today and why, or, where it carries, the month of
+ * its final vote (the month the stage track shows). Lage's card, the plans list and the note of a card just played say
+ * the same (month walk, December 23, 2026: after „Spielen“ the note listed the bill's parameters but not whether it
+ * carries, and the card's „in 5 Monaten“ read as August under a track that said July).
+ */
+export function billVerdict(world: World, proposal: Proposal, preview = previewProcedure(world, proposal)): { passes: boolean; text: string } {
+  const failed = preview.find(entry => !entry.passed);
+  if (failed) return { passes: false, text: `Nach heutigem Stand scheitert der Entwurf im ${world.procedures?.[proposal.procedure]?.stages[failed.stage]?.label ?? 'Verfahren'}: ${failed.note}` };
+  return { passes: true, text: `Nach heutigem Stand trägt die Mehrheit durch alle Stufen. Beschluss frühestens im ${monthLabel(world, finalVoteRound(world, proposal))}.` };
 }

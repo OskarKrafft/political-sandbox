@@ -22,9 +22,9 @@
 import { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { Proposal, World } from '@/lib/types/world';
-import { previewProcedure, remainingMonths } from '@/lib/game-engine/world/legislation';
+import { previewProcedure } from '@/lib/game-engine/world/legislation';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
-import { billOutlook } from '@/lib/game-engine/bill-outlook';
+import { billOutlook, billVerdict } from '@/lib/game-engine/bill-outlook';
 import { motionReading } from '@/lib/game-engine/wedge';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { GmMove } from '@/components/shell/primitives';
@@ -53,17 +53,14 @@ export function FocusBill({ world, onOpen, onGm, className }: { world: World; on
   const procedure = world.procedures![proposal.procedure];
   const stage = procedure.stages[proposal.stage];
   const failed = preview.find(entry => !entry.passed);
-  const months = remainingMonths(world, proposal);
   const scene = proposalScene(world, proposal);
   const motion = !(world.meta.governingParties as string[]).includes(proposal.author);
-  const line = reading ? reading.line : failed
-    ? `Nach heutigem Stand scheitert der Entwurf im ${procedure.stages[failed.stage]?.label}: ${failed.note}`
-    : `Nach heutigem Stand trägt die Mehrheit durch alle Stufen.${months ? ` Abschluss frühestens in ${months} ${months === 1 ? 'Monat' : 'Monaten'}.` : ''}`;
+  const line = reading ? reading.line : billVerdict(world, proposal, preview).text;
   const word = reading ? reading.word : billOutlook(world, proposal, failed).word;
   const warn = reading ? reading.outcome === 'holds' : !!failed;
   const rift = reading?.rift ? { ...reading.rift, outcome: reading.outcome } : null;
   return (
-    <section aria-labelledby="focus-bill-title" className={cn('grid overflow-hidden rounded-2xl border border-border bg-card md:grid-cols-[minmax(0,260px)_minmax(0,1fr)]', className)}>
+    <section id="focus-bill" aria-labelledby="focus-bill-title" className={cn('grid scroll-mt-28 overflow-hidden rounded-2xl border border-border bg-card md:grid-cols-[minmax(0,260px)_minmax(0,1fr)]', className)}>
       {rift ? (
         // A motion: the coalition it presses instead of the issue's photo, so that a talk shows where it moved the partner.
         <div className="flex flex-col justify-center gap-2 bg-muted/30 px-6 pt-4 md:px-5">

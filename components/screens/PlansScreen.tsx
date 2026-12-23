@@ -14,12 +14,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, FilePen } from 'lucide-react';
 import type { GameState } from '@/lib/types/game-state';
 import type { Proposal, World } from '@/lib/types/world';
-import { decidedRound, firstStageFor, previewProcedure, remainingMonths, voteRound } from '@/lib/game-engine/world/legislation';
+import { decidedRound, firstStageFor, previewProcedure, voteRound } from '@/lib/game-engine/world/legislation';
 import { isPlan } from '@/lib/game-engine/bill-course';
 import { stageRound } from '@/lib/game-engine/calendar';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { playerGoverns } from '@/lib/game-engine/Campaign';
-import { billOutlook } from '@/lib/game-engine/bill-outlook';
+import { billOutlook, billVerdict } from '@/lib/game-engine/bill-outlook';
 import { describeCondition, evaluateGoal } from '@/lib/game-engine/goals';
 import { GlossaryText, ModelText } from '@/components/game/GlossaryText';
 import { BillDetail } from '@/components/game/LegislationPanel';
@@ -80,7 +80,6 @@ function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; prop
   const failed = preview.find(record => !record.passed);
   const stage = procedure?.stages[proposal.stage];
   const owner = procedure?.label ?? '';
-  const months = proposal.status === 'pending' ? remainingMonths(world, proposal) : 0;
   const status = proposal.status === 'pending'
     ? { text: billOutlook(world, proposal, failed).word, tone: failed ? 'text-warning' : 'text-primary' }
     : proposal.status === 'enacted' ? { text: 'in Kraft', tone: 'text-primary' } : { text: 'gescheitert', tone: 'text-destructive' };
@@ -112,9 +111,7 @@ function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; prop
           {proposal.status === 'pending' && (
             <div className="flex flex-wrap items-center gap-3">
               <p className={cn('min-w-0 flex-1 text-xs', failed ? 'text-warning' : 'text-muted-foreground')}>
-                <GlossaryText text={failed && procedure
-                  ? `Nach heutigem Stand scheitert der Entwurf im ${procedure.stages[failed.stage]?.label}: ${failed.note}`
-                  : `Nach heutigem Stand findet der Entwurf in allen verbleibenden Stufen eine Mehrheit.${months ? ` Abschluss frühestens in ${months} ${months === 1 ? 'Monat' : 'Monaten'}.` : ''}`} />
+                <GlossaryText text={billVerdict(world, proposal, preview).text} />
               </p>
               <GmMove compact context={`Zum Entwurf „${proposal.title}“`} onSubmit={onGm} />
             </div>
