@@ -51,6 +51,22 @@ describe('the Game Master interpreter contract', () => {
     expect(gmInterpretUserPrompt('Druck machen', opposition)).toContain('Anfrage möglich');
   });
 
+  it('takes an alliance with a listed group for exactly one known rule, held within its range (L10, T3)', () => {
+    const vocabulary: GmVocabulary = { ...VOCABULARY, allies: [{ ref: 'actor:gewerkschaften', label: 'Gewerkschaften' }] };
+    const move = (extra: object) => ({ type: 'assignment', person: 'person:pistorius', task: 'alliance', actor: 'actor:gewerkschaften', rationale: 'Kräfte sammeln', ...extra });
+    const reading = parseGmReading({
+      understood: true, summary: 'Mit den Gewerkschaften verbünden.', level: 'Parteiarbeit', anchors: [], gaps: [], note: '',
+      moves: [
+        move({ changes: [{ ref: 'rule:wealth_tax.ratePct', value: 1 }] }),
+        move({ actor: 'actor:unbekannt', changes: [{ ref: 'rule:wealth_tax.ratePct', value: 1 }] }),
+        move({ changes: [{ ref: 'rule:erfunden.x', value: 1 }] }),
+        move({}),
+      ],
+    }, vocabulary)!;
+    expect(reading.moves).toEqual([{ kind: 'assignment', person: 'pistorius', task: { kind: 'alliance', group: 'gewerkschaften', demand: { institution: 'wealth_tax', parameter: 'ratePct', value: 1 } }, rationale: 'Kräfte sammeln' }]);
+    expect(gmInterpretUserPrompt('Verbünden', vocabulary)).toContain('actor:gewerkschaften | Gewerkschaften');
+  });
+
   it('turns an answer into moves of every kind, with references stripped to the world\'s ids', () => {
     const reading = parseGmReading({
       understood: true, summary: 'Du willst eine Vermögensteuer.', level: 'Bundesgesetz', anchors: ['Art. 106 Abs. 2 GG'],

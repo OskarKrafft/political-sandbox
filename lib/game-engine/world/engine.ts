@@ -32,6 +32,7 @@ import { coalitionPair } from './formation';
 import { withArticle } from './party-names';
 import { geoVariables } from './geopolitics';
 import { addIssue } from './grown-issues';
+import { ALLIANCES_SINCE } from './alliances';
 import { ORGANISATIONS_SINCE, ORGANISING_SINCE } from './organisations';
 import { TENANT_CONTROL } from './distribution';
 import { HOME_OWNERS, HOUSING_SINCE, OWNER_LABELS, OWNERSHIP_SINCE } from './housing';
@@ -146,6 +147,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     for (const group of actorsOfKind(world, 'interest_group')) delete group.organisation;
     delete world.assumptions.membership_power;
   }
+  if ((start.model ?? 1) >= ALLIANCES_SINCE) world.alliances = [];
   // Before groups chose where to organise and fought for their ground, they weighed money only.
   if ((start.model ?? 1) < ORGANISING_SINCE) {
     for (const group of actorsOfKind(world, 'interest_group')) {

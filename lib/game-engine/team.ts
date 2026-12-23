@@ -14,7 +14,7 @@ import { fieldMatch, freeSlots, officeFit, officeOf, officesOf, officeSlots, off
 import { talkPreview, talkTargets, talkValue, talkVerdict, type TalkTarget } from './world/people';
 import { baseActor, decideContest, personOptions, selfFillWords, type ContestForecast } from './world/persons';
 import { monthLabel } from './bills';
-import { verbFor, withArticle } from './world/party-names';
+import { groupDative, verbFor, withArticle } from './world/party-names';
 
 type Tone = 'positive' | 'negative' | 'warning' | 'neutral';
 
@@ -407,6 +407,7 @@ export function assignmentTitle(world: World, personId: string, task: Assignment
   if (task.kind === 'statement') return `${name}: Erklärung zu ${world.issues[task.issue]?.label ?? task.issue}`;
   if (task.kind === 'base') return task.target === 'members' ? `${name}: Mitglieder mobilisieren` : `${name}: Gespräch mit ${world.actors[task.target]?.displayName ?? task.target}`;
   if (task.kind === 'group') return `${name}: Gespräch mit der Fraktion ${world.actors[task.party]?.displayName ?? task.party}`;
+  if (task.kind === 'alliance') return `${name}: Bündnis mit ${groupDative(world.actors[task.group]?.displayName ?? task.group)}`;
   if (task.kind === 'inquiry') return `${name}: Kleine Anfrage zu ${world.issues[task.issue]?.label ?? task.issue}`;
   if (task.kind === 'reconcile') {
     const a = world.people?.persons[task.a]?.name ?? task.a;

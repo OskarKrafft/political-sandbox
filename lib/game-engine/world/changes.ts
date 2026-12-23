@@ -5,7 +5,7 @@
  */
 
 import { numbers } from '@/lib/text/model-numbers';
-import type { InstitutionChange, World, WorldChange } from '@/lib/types/world';
+import type { Institution, InstitutionChange, ParameterDefinition, World, WorldChange } from '@/lib/types/world';
 import { clamp, deNumber } from './math';
 
 /** A parameter value as players read it: two decimals, years without a thousands separator. */
@@ -88,4 +88,25 @@ export function applyChange(world: World, change: WorldChange, logId: string): s
   const record: InstitutionChange = { round: world.meta.round, parameter: change.parameter, from, to, sourceLogId: logId };
   institution.history.push(record);
   return [`${institution.label}: ${parameterChangeText(definition.label, definition.unit, from, to)}`];
+}
+
+/** A grid step for a parameter (about a hundred positions), as in the bill workshop. */
+export function stepOf(definition: ParameterDefinition): number {
+  if (definition.unit === '0/1') return 1;
+  const raw = (definition.max - definition.min) / 100;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map(factor => factor * magnitude).find(step => step >= raw) ?? magnitude * 10;
+}
+
+export const snap = (value: number, step: number) => Math.round(value / step) * step;
+
+/** Values a party might ask for: a quarter or half of the range either way (rounded to the grid), or the switch flipped. */
+export function candidateValues(institution: Institution, parameter: string): number[] {
+  const definition = institution.parameterDefinitions[parameter];
+  const current = institution.parameters[parameter];
+  if (definition.unit === '0/1') return [current >= 0.5 ? 0 : 1];
+  const range = definition.max - definition.min;
+  const step = stepOf(definition);
+  const values = [-0.5, -0.25, 0.25, 0.5].map(share => Math.min(definition.max, Math.max(definition.min, snap(current + share * range, step))));
+  return [...new Set(values)].filter(value => Math.abs(value - current) > 1e-9);
 }

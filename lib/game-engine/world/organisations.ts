@@ -26,8 +26,11 @@
  * (`organisation.alarm.<id>`, `threat_mobilisation`) and one it won
  * (`organisation.victory.<id>`, `victory_effect`). Both readings are contested.
  *
- * Stepping stone (G60): what members live through (their rent, a home) and
- * agreements with parties or other groups do not move the stocks yet.
+ * An alliance with a party (`alliances.ts`) moves part of the fund into
+ * outreach for a while.
+ *
+ * Stepping stone (G60): what members live through (their rent, a home) does
+ * not move the stocks yet.
  */
 
 import type { Actor, Driver, Institution, Organisation, World } from '@/lib/types/world';
@@ -156,6 +159,11 @@ export function balancedRecruitmentCost(organisation: Omit<Organisation, 'recrui
 
 export interface OrganisationMonth { members: number; joins: number; /** Of the joins, those a say where people live made possible. */ bySay: number; /** Of the joins, those a law lost and a law won added (or kept away). */ byAlarm: number; byVictory: number; leaves: number; funds: number; contributions: number; outreach: number; services: number }
 
+/** Mio. € a month a group takes from its fund for organising under an alliance in force (alliances.ts). */
+export const allianceEffort = (world: World, group: string): number => (world.alliances ?? [])
+  .filter(alliance => alliance.group === group && alliance.round < world.meta.round && alliance.until >= world.meta.round && (alliance.status === 'running' || alliance.status === 'kept'))
+  .reduce((sum, alliance) => sum + alliance.effort, 0);
+
 /** What changes how many a month's outreach wins. */
 export interface OrganisingConditions {
   say?: Say | null;
@@ -166,6 +174,8 @@ export interface OrganisingConditions {
   /** More or fewer joins (shares) after laws lost and won. */
   alarm?: number;
   victory?: number;
+  /** Mio. € an alliance takes from the fund for outreach this month; meanwhile the fund is not refilled. */
+  effort?: number;
 }
 
 /**
@@ -175,12 +185,15 @@ export interface OrganisingConditions {
  * which grows with the members, and the rest goes into services. The net
  * change of members is bounded a month, and by the people there are.
  */
-export function organisationMonth(world: World, organisation: Organisation, members: number, funds: number, spent: number, { say = null, power = 0, focus = 0, alarm = 0, victory = 0 }: OrganisingConditions = {}): OrganisationMonth {
-  const cash = Math.max(0, funds - spent);
+export function organisationMonth(world: World, organisation: Organisation, members: number, funds: number, spent: number, { say = null, power = 0, focus = 0, alarm = 0, victory = 0, effort = 0 }: OrganisingConditions = {}): OrganisationMonth {
+  const left = Math.max(0, funds - spent);
+  const extra = Math.min(effort, left);
+  const cash = left - extra;
   const contributions = organisingIncome(organisation, members);
-  const outreach = contributions * organisation.outreachShare * Math.min(1, organisation.campaignCost > 0 ? cash / organisation.campaignCost : 1);
+  const regular = contributions * organisation.outreachShare * Math.min(1, organisation.campaignCost > 0 ? cash / organisation.campaignCost : 1);
   const target = organisation.fund * members / organisation.members;
-  const refill = Math.min(contributions - outreach, Math.max(0, target - cash));
+  const refill = effort > 0 ? 0 : Math.min(contributions - regular, Math.max(0, target - cash));
+  const outreach = regular + extra;
 
   const bound = model(world).organisation.maxMonthlyChange * members;
   const usual = joinsFrom(organisation, members, outreach);
@@ -197,7 +210,7 @@ export function organisationMonth(world: World, organisation: Organisation, memb
   const held = willing > 0 ? joins / willing : 0;
   // Flows that balance leave the stock exactly where it was, not a rounding error beside it.
   const net = Math.abs(joins - leaves) <= 1e-9 * members ? 0 : joins - leaves;
-  return { members: members + net, joins, bySay: bySay * held, byAlarm: byAlarm * held, byVictory: byVictory * held, leaves, funds: cash + refill, contributions, outreach, services: contributions - outreach - refill };
+  return { members: members + net, joins, bySay: bySay * held, byAlarm: byAlarm * held, byVictory: byVictory * held, leaves, funds: cash + refill, contributions, outreach, services: contributions - regular - refill };
 }
 
 /** How many more households, persons or firms (thousands) join a group in a year at one level of a right than at another, at the members and homes of today. */
@@ -271,7 +284,7 @@ export const organisationsMechanic: MechanicDefinition = {
       const chooses = world.variables[focusId(group.id)] !== undefined;
       const [focus, alarm, victory] = chooses ? [focusId, alarmId, victoryId].map(id => ctx.get(id(group.id))) : [0, 0, 0];
       const month = organisationMonth(world, state.organisation, state.members, state.funds, -paid.reduce((sum, driver) => sum + driver.value, 0), {
-        say, power, focus, alarm: m.lawResponse * threat * alarm, victory: m.lawResponse * success * victory,
+        say, power, focus, alarm: m.lawResponse * threat * alarm, victory: m.lawResponse * success * victory, effort: allianceEffort(world, group.id),
       });
       const book = (metric: string, label: string, before: number, after: number, drivers: Driver[]) => {
         ctx.set(metric, after);

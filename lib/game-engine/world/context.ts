@@ -4,14 +4,14 @@
  * (data model, Section 2.6).
  */
 
-import type { ElectionRecord, HousingState, LandHead, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
+import type { ElectionRecord, HousingState, Alliance, LandHead, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import { nextRandom } from './rng';
 import { definitionFor } from './model';
 import { applyChange } from './changes';
 import { addParty, type PartyFounding } from './founding';
 
-export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors' | 'housing';
+export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors' | 'housing' | 'alliances';
 
 export interface MechanicContext {
   readonly world: World;
@@ -48,6 +48,8 @@ export interface MechanicContext {
   setPeople(people: PeopleState): void;
   /** Replaces the housing projects and what they are funded at. */
   setHousing(housing: HousingState): void;
+  /** Replaces the alliances between parties and interest groups. */
+  setAlliances(alliances: Alliance[]): void;
 }
 
 export interface MechanicDefinition {
@@ -165,6 +167,7 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
     },
     setPeople(people) { allowed('people'); world.people = people; },
     setHousing(housing) { allowed('housing'); world.housing = housing; },
+    setAlliances(alliances) { allowed('alliances'); world.alliances = alliances; },
   };
   mechanic.run(ctx);
 }

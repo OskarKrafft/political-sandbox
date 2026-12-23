@@ -11,7 +11,7 @@ import { TeamMoves } from './TeamMoves';
 import { AssignmentDialog } from './AssignmentDialog';
 import { ContestCard } from './ContestCard';
 import { backContest } from '@/lib/game-engine/world/people';
-import { briefing } from '@/lib/game-engine/briefing';
+import { briefing, worldWatch } from '@/lib/game-engine/briefing';
 import { CabinetSelectionView } from '@/components/modules/coalition/CabinetSelectionView';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { openingState } from '@/lib/game-engine/government';
@@ -37,6 +37,32 @@ function Harness({ initial }: { initial?: { person?: string; task?: AssignmentTa
 }
 
 describe('the team on screen (data model 2.10)', () => {
+  it('offers a group an alliance: its answer before the offer, what the promise binds you to, and the deadline in the briefing (L10, T3)', () => {
+    renderWithI18n(<Harness />);
+    fireEvent.click(screen.getByLabelText('Bündnis mit einem Verband'));
+    fireEvent.change(screen.getByLabelText('Verband'), { target: { value: 'eigentuemer' } });
+    const preview = screen.getByRole('region', { name: 'Vorschau des Auftrags' });
+    // No tie to the party: the refusal and its reason, and no law to promise.
+    expect(preview).toHaveTextContent('Haus & Grund: „Mit der SPD arbeiten wir nicht zusammen.“');
+    expect(screen.queryByLabelText('Versprochenes Gesetz')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Verband'), { target: { value: 'mieterbund' } });
+    expect(preview).toHaveTextContent(/Deutscher Mieterbund: „Das hilft unseren Mitgliedern\. Wir sind dabei\.“ 12 Monate lang/);
+    expect(preview).toHaveTextContent('Bringst du das Gesetz nicht ein, bricht das Bündnis');
+    const promised = (screen.getByLabelText('Versprochenes Gesetz') as HTMLSelectElement).value;
+    fireEvent.click(screen.getByRole('button', { name: 'Auftrag erteilen' }));
+    expect(screen.getByRole('region', { name: 'Ergebnis des Auftrags' })).toHaveTextContent(promised.split(':')[0]);
+  });
+
+  it('reminds you of the promise until it is kept', () => {
+    const state = governmentState(2, 4);
+    const task: AssignmentTask = { kind: 'alliance', group: 'mieterbund', demand: { institution: 'rent_regulation', parameter: 'strictness', value: 0.8 } };
+    const world = stepWorld(assign(state.world!, 'spd-lorenz', task));
+    expect(world.alliances).toHaveLength(1);
+    expect(worldWatch(world).map(line => line.text).join()).toMatch(/Versprochen im Bündnis mit dem Deutschen Mieterbund: ein Gesetz bis /);
+    const kept = stepWorld(applyActs(world, 'SPD', [{ kind: 'propose', changes: [set('rent_regulation', 'strictness', 0.8)] }], { id: 'rent', title: 'Mietrecht' }).world);
+    expect(worldWatch(kept).some(line => line.text.startsWith('Versprochen'))).toBe(false);
+  });
+
   it('puts a challenge for the chair before the manager: who, when, how it would go today and why, and three choices', () => {
     const state = governmentState(2, 4);
     const world = structuredClone(state.world!);

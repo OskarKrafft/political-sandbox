@@ -36,7 +36,7 @@ import { describeBill, describeBillWords, partyGenitive } from './world/parties'
 import { changeImpact, constitutionalRisk, courtOutlook, expectedCampaigns, scaleChanges } from './world/legislation';
 import { packageCrossings } from './game-master';
 import { RULES_OF_COMPETITION, channelImpact, groupStake } from './world/distribution';
-import { partyPronoun, subjectName, verbFor, withArticle } from './world/party-names';
+import { groupAccusative, partyPronoun, subjectName, verbFor, withArticle } from './world/party-names';
 import { percent } from './daily';
 import { billTitle } from './bills';
 import { model } from './world/settings';
@@ -336,12 +336,6 @@ function partyOffersFor(world: World, idea: WorldChange[]): Offer[] {
 const GROUP_STEPS = [0.125, 0.25, 0.5];
 /** Offers per group and groups with an offer: the builder's menu stays short and the best package stays cheap to find. */
 const GROUP_OFFERS = { perGroup: 1, groups: 2, shortlist: 3 };
-
-/** "die Gewerkschaften", "den Deutschen Mieterbund", "Haus & Grund" (accusative, after „an“). */
-export function groupAccusative(name: string): string {
-  if (name.startsWith('Deutscher ')) return `den Deutschen ${name.slice('Deutscher '.length)}`;
-  return /^[^ &]+e(n)?\b/.test(name) && !name.includes('&') ? `die ${name}` : name;
-}
 
 /**
  * Offers to the interest groups that would campaign against the idea

@@ -31,6 +31,8 @@ import { teamBlockReason } from './GameLoop';
 import { assignmentTitle, strengths } from './team';
 import { changeImpact, decideStage, draftProposal, isCourtCase, judgeProposal, lineCrossings, procedureFor, TAX_LIMIT_LINE, withProcedure } from './world/legislation';
 import { freeSlots, officeOf, officesOf, officesTitle, officeTitle } from './world/people-core';
+import { allianceDemands, alliablePartners } from './world/alliances';
+import { groupDative } from './world/party-names';
 import { appointmentBlockReason, assignmentBlockReason, describeChanges, groupBlockReason, talkTargets } from './world/people';
 import { budgetGapShare, formatFactors, judgementFor, monthsToElection, recentCrisis } from './world/situation';
 import { euDeficit, hasEuRules } from './world/eu-fiscal';
@@ -122,7 +124,8 @@ export function gmVocabulary(state: GameState): GmVocabulary {
   const junior = pressedCoalition(world)?.junior;
   const groups = people ? partyIds(world).filter(party => !groupBlockReason(world, party))
     .map(party => ({ ref: `actor:${party}`, label: `${world.actors[party]?.displayName ?? party}${party === junior ? ' (Juniorpartner der Regierung)' : ''}` })) : [];
-  return { situation: gmSituation(state), rules, cards, persons, offices, bills, issues, bases, ...(groups.length ? { groups } : {}), ...gmLaw(world) };
+  const allies = people ? alliablePartners(world).map(group => ({ ref: `actor:${group.id}`, label: group.displayName })) : [];
+  return { situation: gmSituation(state), rules, cards, persons, offices, bills, issues, bases, ...(groups.length ? { groups } : {}), ...(allies.length ? { allies } : {}), ...gmLaw(world) };
 }
 
 /**
@@ -274,6 +277,7 @@ function score(query: string[], text: string, weight: number): { score: number; 
 const UP = /(erhöh|erhoeh|anheb|höher|hoeher|\bmehr\b|ausbau|verdoppel|einführ|einfuehr|wiedereinführ|stärk|staerk|aufstock|steiger|investier)/;
 const DOWN = /(senk|kürz|kuerz|weniger|abschaff|streich|abbau|reduzier|halbier|ausset|lockern|entlast)/;
 const MEDIA = /(talkshow|fernseh|interview|auftritt|medien|\btv\b|sendung|kamera)/;
+const ALLIANCE = /(bündnis|buendnis|verbünde|verbuende|organisier|zusammen mit|gemeinsam mit)/;
 const BASE = /(basis|mitglieder|flügel|fluegel|parteitag|ortsverein)/;
 
 function numbersIn(text: string): number[] {
@@ -366,6 +370,17 @@ export function localReading(state: GameState, text: string): GmReading {
         moves.push({ kind: 'assignment', person: named.id, task, rationale: wing ? `${named.name} spricht mit der ${wing.displayName}.` : `${named.name} mobilisiert die Mitglieder.` });
       }
     }
+  }
+
+  // An alliance with an interest group named in the text: the free person who organises best offers it the law asked for,
+  // or, where the text names no rule, the one the group wants most (L10, T3).
+  if (people && ALLIANCE.test(lower)) {
+    const ally = alliablePartners(world).find(group => stems(group.displayName).some(stem => query.some(word => matches(word, stem))));
+    const wish = ally && allianceDemands(world, world.meta.player, ally.id);
+    const asked = wish?.find(entry => chosen.some(rule => rule.institution.id === entry.demand.institution && rule.parameter === entry.demand.parameter)) ?? wish?.[0];
+    const task: AssignmentTask | null = ally && asked ? { kind: 'alliance', group: ally.id, demand: asked.demand } : null;
+    const envoy = task && Object.values(people.persons).filter(person => !assignmentBlockReason(world, person.id, task)).sort((a, b) => b.skills.organisation - a.skills.organisation || a.id.localeCompare(b.id))[0];
+    if (task && envoy) moves.push({ kind: 'assignment', person: envoy.id, task, rationale: `${envoy.name} bietet ${groupDative(ally!.displayName)} ein Bündnis an.` });
   }
 
   // A person sent somewhere or a card is the move; rules merely named alongside (no new value) would be noise then.

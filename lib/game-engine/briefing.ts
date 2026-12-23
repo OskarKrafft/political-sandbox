@@ -18,7 +18,8 @@
  * "reward reflects the world").
  */
 
-import { withArticle } from './world/party-names';
+import { demandWords } from './world/alliances';
+import { groupDative, withArticle } from './world/party-names';
 import { pressedCoalition } from './opposition';
 import { assignmentTitle, contestView, freeAssignments, suggestedTalk, teamWarnings } from './team';
 import type { ActionCard, GameState } from '../types/game-state';
@@ -653,6 +654,16 @@ export function worldWatch(world: World): ReportLine[] {
     if (reach < 0.9) lines.push({ tone: 'neutral', text: `${name} erreicht ${pctText(reach)} seines früheren Publikums`, detail: 'Ein niedrigerer Beitrag kostet Reichweite; das Publikum wandert zu den anderen Medien, die es nutzt.' });
   }
   const player = world.meta.player;
+  // A law promised to an ally and not yet brought in (L10, T3).
+  for (const alliance of world.alliances ?? []) {
+    if (alliance.party !== player || alliance.status !== 'running') continue;
+    const ally = world.actors[alliance.group]?.displayName ?? alliance.group;
+    const left = alliance.until - world.meta.round;
+    lines.push({
+      tone: left <= 3 ? 'warning' : 'neutral', text: `Versprochen im Bündnis mit ${groupDative(ally)}: ein Gesetz bis ${monthLabel(world, alliance.until)}`,
+      detail: `${demandWords(world, alliance.demand)}. Du musst es einbringen; ob es durchkommt, ist nicht Teil der Abmachung. Bis dahin wirbt der Verband mit Geld aus seiner Kampagnenkasse um Mitglieder.`,
+    });
+  }
   const broken = v[`promises.${player}`] ?? 0;
   if (broken >= 0.5) {
     lines.push({ tone: 'warning', text: `Gebrochene Versprechen wirken nach (${broken.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })})`, detail: `Deine eigenen Wählerinnen und Wähler rechnen es ${withArticle(world.actors[player]?.displayName ?? player, 'dative')} an; nach ${model(world).promises.halfLife} Monaten ist es zur Hälfte vergessen.` });

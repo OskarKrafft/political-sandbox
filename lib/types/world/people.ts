@@ -6,6 +6,7 @@
  * mechanics as everything else; no person changes a metric directly.
  */
 
+import type { AllianceDemand } from './alliances';
 import type { Party, PolicyCluster } from '../enums';
 import type { ActorId, IssueId } from './core';
 import type { WorldChange } from './institutions';
@@ -166,6 +167,8 @@ export type AssignmentTask =
   | { kind: 'statement'; issue: IssueId; line: InterviewAnswer['line'] }
   /** Work with a wing of the party, or mobilise the members. */
   | { kind: 'base'; target: ActorId | 'members' }
+  /** Offer an interest group an alliance for a year: it organises, the party brings the law it wants (L10, T3). */
+  | { kind: 'alliance'; group: ActorId; demand: AllianceDemand }
   /** Push the implementation of enacted rules in the ministry's fields. */
   | { kind: 'ministry' }
   /**

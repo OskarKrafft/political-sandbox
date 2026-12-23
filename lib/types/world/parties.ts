@@ -11,6 +11,7 @@
  * procedures decide what becomes of a bill.
  */
 
+import type { AllianceDemand } from './alliances';
 import type { ActorId, IssueId } from './core';
 
 export type PartyAction =
@@ -18,6 +19,8 @@ export type PartyAction =
   | { kind: 'bill'; institution: string; parameter: string; value: number }
   /** Attacks the government's course on an issue in public. */
   | { kind: 'campaign'; issue: IssueId }
+  /** Signs an alliance with an interest group after a defeat: the group organises, the party brings the law again (L10, T3). */
+  | { kind: 'alliance'; group: ActorId; demand: AllianceDemand }
   /**
    * Answers the player's move of last month (opposition, December 7): the junior partner answers an offer
    * or a motion of the player's (`open`: leaves the door open or shows sympathy, which its senior partner holds

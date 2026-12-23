@@ -206,6 +206,26 @@ export const MODEL = {
     lawHalfLife: 8,
   },
 
+  /** Alliances between parties and interest groups (alliances.ts; L10, T3). Authored estimates. */
+  alliances: {
+    /** Months the group organises and the party has to bring the law. */
+    term: 12,
+    /** What the group puts in, in campaigns its fund could have paid for. */
+    campaigns: 2,
+    /** What it keeps for a fight of its own, in campaigns. */
+    reserve: 1,
+    /** What the law must be worth to it (the units of `lobby.threshold`), from a governing party with a full tie to it. */
+    worth: 3,
+    /** How much the word of a party outside the government counts: it can bring a law, not pass it. */
+    opposition: 0.5,
+    /** How much more the word of a party counts that kept its last one. */
+    kept: 1.25,
+    /** Months a group remembers a broken word. */
+    grudge: 24,
+    /** Months before the deadline from which a party acting on its own brings the law it promised. */
+    delivery: 4,
+  },
+
   /** Homes as a stock (housing.ts; L10, T2). */
   housing: {
     /** Homes (thousands a year) builders can add without driving up prices: about what completions fell by from 2020 (306,000) to 2024 (252,000). */
@@ -607,6 +627,8 @@ export const MODEL = {
     campaignIntensity: 0.15,
     /** A party answers the player's move of last month before anything else it would do (rules' motive; estimate, December 7). */
     responseMotive: 10,
+    /** What the word given to an ally adds to a party's motive for the bill it owes (alliances.ts; below an answer to the player). */
+    owedMotive: 6,
     /** Below this satisfaction the junior partner leaves the door open to an opposition offer; above it, it closes ranks (estimate). */
     respondOpenBelow: 50,
     /** Months before a party answers the player again: answers wear out like offers (a year of monthly offers must not topple a government alone). */

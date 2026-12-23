@@ -63,7 +63,7 @@ describe('the Game Master\'s vocabulary', () => {
     expect(vocabulary.world).toContain('Bundesverfassungsgericht');
     // Ministry work is offered only where an implementation runs: none at the start.
     expect(vocabulary.persons.some(person => person.ministry)).toBe(false);
-    expect(JSON.stringify(vocabulary).length).toBeLessThan(40_000);
+    expect(JSON.stringify(vocabulary).length).toBeLessThan(40_500);
     // Anchors the world's law cites are told apart from those only the model names.
     expect(anchorSources(state.world!, ['Art. 127 AEUV', 'Art. 88 GG', 'Art. 3 Abs. 2 GG', 'Art. 23 GG', 'Art. 50 EUV', 'EU-Vertragsänderungsverfahren']))
       .toEqual({ held: ['Art. 127 AEUV', 'Art. 88 GG', 'Art. 3 Abs. 2 GG', 'Art. 23 GG'], named: ['Art. 50 EUV', 'EU-Vertragsänderungsverfahren'] });
@@ -126,6 +126,14 @@ describe('the Game Master without a model: keyword search', () => {
     expect(localReading(state, 'Lorenz soll die Basis mobilisieren').moves).toEqual([
       expect.objectContaining({ kind: 'assignment', person: 'spd-lorenz', task: { kind: 'base', target: 'members' } }),
     ]);
+  });
+
+  it('offers an alliance to a group named in the text, for the rule asked for (L10, T3)', () => {
+    const moves = localReading(state, 'Bündnis mit dem Mieterbund für eine strengere Mietpreisbremse').moves;
+    expect(moves).toContainEqual(expect.objectContaining({ kind: 'assignment', task: { kind: 'alliance', group: 'mieterbund', demand: expect.objectContaining({ institution: 'rent_regulation' }) } }));
+    const move = moves.find(entry => entry.kind === 'assignment')!;
+    expect(resolveMove(state, move)).toMatchObject({ block: null, title: expect.stringMatching(/Bündnis mit dem Deutschen Mieterbund$/) });
+    expect(gmVocabulary(state).allies!.map(ally => ally.ref)).toContain('actor:mieterbund');
   });
 
   it('never answers "not supported": it records what it could not find as a gap', () => {

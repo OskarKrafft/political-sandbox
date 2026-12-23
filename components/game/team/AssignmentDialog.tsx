@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { assignmentBlockReason, describeChanges, groupTalkOutcome, implementationsInProgress, inquiryOutcome, talkPreview } from '@/lib/game-engine/world/people';
 import { scaleChanges } from '@/lib/game-engine/world/legislation';
 import { skillLevel } from '@/lib/game-engine/world/people-core';
+import { allianceDemands, allianceOutcome, alliablePartners } from '@/lib/game-engine/world/alliances';
 import { model } from '@/lib/game-engine/world/settings';
 import { assignmentTitle, talkOptions, teamOnDuty } from '@/lib/game-engine/team';
 import { partyIds, wingsOf } from '@/lib/game-engine/world/model';
@@ -22,6 +23,7 @@ const KINDS: { kind: Kind; label: string; hint: string }[] = [
   { kind: 'talk', label: 'Gespräch über einen Entwurf', hint: 'Mit jemandem, der über einen deiner Entwürfe entscheidet: Es zählt bei dieser Entscheidung, und du erfährst den Preis.' },
   { kind: 'appearance', label: 'Fernsehinterview', hint: `„${TV_SHOW.name} ${TV_SHOW.accent}“: ${TV_SHOW.host} fragt nach euren Themen, und deine Antworten entscheiden, wie es ankommt.` },
   { kind: 'base', label: 'Basisarbeit', hint: 'Mit einem Parteiflügel sprechen oder die Mitglieder mobilisieren.' },
+  { kind: 'alliance', label: 'Bündnis mit einem Verband', hint: 'Er wirbt ein Jahr lang Mitglieder mit Geld aus seiner Kampagnenkasse. Du versprichst ihm ein Gesetz, das er will.' },
   { kind: 'ministry', label: 'Ressortarbeit', hint: 'Die Umsetzung beschlossener Regeln im eigenen Ministerium beschleunigen.' },
   { kind: 'group', label: 'Gespräch mit einer anderen Fraktion', hint: 'Dem Juniorpartner der Regierung einen Ausweg anbieten – oder mit der übrigen Opposition zusammenrücken.' },
   { kind: 'inquiry', label: 'Kleine Anfrage', hint: 'Die Fraktion fragt die Regierung zu einem Thema; ihre Antwort landet in der Presse. Stellt der Fraktionsvorsitz.' },
@@ -30,6 +32,13 @@ const KINDS: { kind: Kind; label: string; hint: string }[] = [
 /** What a government's team does and what an opposition's does. */
 const GOVERNMENT_ONLY = new Set<Kind>(['ministry']);
 const OPPOSITION_ONLY = new Set<Kind>(['group', 'inquiry']);
+
+/** Any rule stands in where a group would sign nothing: the answer is then about the party, not about the law. */
+const FALLBACK_DEMAND = (world: World) => {
+  const institution = Object.values(world.institutions).find(entry => entry.amendment && Object.keys(entry.parameters).length)!;
+  const parameter = Object.keys(institution.parameters)[0];
+  return { institution: institution.id, parameter, value: institution.parameters[parameter] };
+};
 
 const selectClass = 'w-full rounded-md border border-input bg-background px-2.5 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -61,7 +70,9 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
     .sort((a, b) => b.salience - a.salience), [world]);
   const wings = useMemo(() => wingsOf(world, world.meta.player), [world]);
   const opposition = !(world.meta.governingParties as string[]).includes(world.meta.player);
-  const kinds = KINDS.filter(entry => (opposition ? !GOVERNMENT_ONLY.has(entry.kind) : !OPPOSITION_ONLY.has(entry.kind)));
+  const partners = useMemo(() => alliablePartners(world).map(group => ({ id: group.id, label: group.displayName, wishes: allianceDemands(world, world.meta.player, group.id) }))
+    .sort((a, b) => Number(b.wishes.some(wish => wish.retry)) - Number(a.wishes.some(wish => wish.retry)) || Number(b.wishes.length > 0) - Number(a.wishes.length > 0)), [world]);
+  const kinds = KINDS.filter(entry => (entry.kind !== 'alliance' || partners.length > 0) && (opposition ? !GOVERNMENT_ONLY.has(entry.kind) : !OPPOSITION_ONLY.has(entry.kind)));
   // The groups worth talking to: the government's junior partner first, then the rest by seats.
   const groups = useMemo(() => {
     const junior = pressedCoalition(world)?.junior;
@@ -80,6 +91,10 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
   const [baseTarget, setBaseTarget] = useState(initial?.task?.kind === 'base' ? initial.task.target : 'members');
   const [groupParty, setGroupParty] = useState(initial?.task?.kind === 'group' ? initial.task.party : groups[0]?.id ?? '');
   const [inquiryIssue, setInquiryIssue] = useState(initial?.task?.kind === 'inquiry' ? initial.task.issue : sorestIssue(world) ?? issues[0]?.id ?? '');
+  const [ally, setAlly] = useState(initial?.task?.kind === 'alliance' ? initial.task.group : partners[0]?.id ?? '');
+  const [wishLabel, setWishLabel] = useState('');
+  const partner = partners.find(entry => entry.id === ally) ?? partners[0];
+  const wish = partner?.wishes.find(entry => entry.label === wishLabel) ?? partner?.wishes[0];
   const [submitted, setSubmitted] = useState<number | null>(null);
 
   const people = world.people!;
@@ -93,7 +108,9 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
     : kind === 'base' ? { kind: 'base', target: baseTarget }
     : kind === 'group' ? (groupParty ? { kind: 'group', party: groupParty } : null)
     : kind === 'inquiry' ? (inquiryIssue ? { kind: 'inquiry', issue: inquiryIssue } : null)
-    : { kind: 'ministry' }), [kind, optionId, targetActor, issues, baseTarget, groupParty, inquiryIssue]);
+    // A group that signs nothing now still answers why: asked about any rule, it refuses before it weighs the law.
+    : kind === 'alliance' ? (partner ? { kind: 'alliance', group: partner.id, demand: wish?.demand ?? FALLBACK_DEMAND(world) } : null)
+    : { kind: 'ministry' }), [kind, optionId, targetActor, issues, baseTarget, groupParty, inquiryIssue, partner, wish, world]);
   const reason = blocked ?? (task && person ? assignmentBlockReason(world, personId, task) : 'Kein Entwurf, über den sich jetzt sprechen ließe.');
   const result = submitted !== null && people.assignments.length > submitted ? people.assignments.at(-1)! : null;
   const p = model(world).people;
@@ -140,10 +157,18 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
       const expertise = person.skills.expertise;
       return [{ tone: 'neutral' as const, text: `${inquiryOutcome(world, task.issue, expertise >= p.appearanceHigh ? 'high' : expertise >= p.appearanceMedium ? 'medium' : 'low')} (Fachwissen ${skillLevel(expertise)})` }];
     }
+    if (task.kind === 'alliance') {
+      const { text, tone } = allianceOutcome(world, world.meta.player, task.group, task.demand);
+      return [
+        { tone, text },
+        ...(tone === 'positive' ? [{ tone: 'warning' as const, text: 'Bringst du das Gesetz nicht ein, bricht das Bündnis, die Presse berichtet, und der Verband verweigert sich zwei Jahre lang.' }] : []),
+        ...(tone === 'positive' && wish?.against ? [{ tone: 'warning' as const, text: 'Das läuft gegen euer eigenes Programm.' }] : []),
+      ];
+    }
     const office = entry?.offices.find(held => held.kind === 'minister');
     const running = office ? implementationsInProgress(world, office) : [];
     return [{ tone: 'neutral' as const, text: `Je ein Monat früher: ${running.map(item => item.label).join(', ')}.` }];
-  }, [world, person, task, reason, entry, p]);
+  }, [world, person, task, reason, entry, p, wish]);
 
   const submit = () => {
     if (!task || reason) return;
@@ -265,6 +290,24 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
                   {groups.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
                 </select>
               </label>
+            )}
+            {kind === 'alliance' && partner && (
+              <div className="grid gap-3">
+                <label className="block space-y-1.5">
+                  <span className="text-sm font-medium">Mit welchem Verband?</span>
+                  <select className={selectClass} value={partner.id} onChange={event => { setAlly(event.target.value); setWishLabel(''); }} aria-label="Verband">
+                    {partners.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+                  </select>
+                </label>
+                {wish && (
+                  <label className="block space-y-1.5">
+                    <span className="text-sm font-medium">Welches Gesetz versprichst du?</span>
+                    <select className={selectClass} value={wish.label} onChange={event => setWishLabel(event.target.value)} aria-label="Versprochenes Gesetz">
+                      {partner.wishes.map(entry => <option key={entry.label} value={entry.label}>{entry.label}{entry.retry ? ' – schon einmal gescheitert' : ''}</option>)}
+                    </select>
+                  </label>
+                )}
+              </div>
             )}
             {kind === 'inquiry' && (
               <label className="block space-y-1.5">
