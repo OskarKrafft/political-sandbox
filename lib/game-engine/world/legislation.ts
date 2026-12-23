@@ -8,6 +8,7 @@
  * functions over a world; the `legislation` mechanic applies the results.
  */
 
+import { habituated, voterDemand } from './voters';
 import { verbFor, withArticle } from './party-names';
 import { clamp, deNumber } from './math';
 import type { Party } from '@/lib/types/enums';
@@ -99,8 +100,8 @@ export function policyGain(world: World, actor: Actor, impact: ChangeImpact, get
   const total = issues.reduce((sum, issue) => sum + (actor.preferences.salience[issue] ?? 0), 0) || 1;
   let gain = 0;
   for (const [issue, delta] of Object.entries(impact.course)) {
-    const ideal = actor.preferences.ideal[issue];
-    if (ideal === undefined) continue;
+    if (actor.preferences.ideal[issue] === undefined) continue;
+    const ideal = habituated(world, actor, issue, actor.preferences.ideal[issue]);
     const weight = (actor.preferences.salience[issue] ?? 0) / total;
     const current = get(`policy.${issue}`);
     gain += weight * ((ideal - current) ** 2 - (ideal - Math.min(1, Math.max(0, current + delta))) ** 2);
@@ -876,8 +877,11 @@ export function coalitionClimate(world: World, decider: ActorId, author: ActorId
   return { goodwill: (satisfaction - 50) / 50, remembered: Math.max(-0.5, Math.min(0.5, memory)) };
 }
 
+/** What a party's own voters add to its judgement, in words, where it shows. */
+const voterWords = (demand: number): string => demand >= 0.05 ? 'die eigenen Wähler wollen es heute eher' : demand <= -0.05 ? 'die eigenen Wähler wollen es heute seltener' : '';
+
 /** What a party's judgement of a bill is made of; the parts add up to its margin (L10, T4). */
-export type JudgementPart = 'base' | 'policy' | 'power' | 'contract' | 'goodwill' | 'memory' | 'fiscal' | 'laender' | 'lobby' | 'lines';
+export type JudgementPart = 'base' | 'policy' | 'voters' | 'power' | 'contract' | 'goodwill' | 'memory' | 'fiscal' | 'laender' | 'lobby' | 'lines';
 export type JudgementParts = Partial<Record<JudgementPart, number>>;
 
 /** A governing party judging another governing party's proposal in the coalition committee. */
@@ -918,13 +922,15 @@ export function coalitionAssessment(world: World, decider: Party, author: ActorI
   // The agreement does not cover loosening the debt brake: the coalition committed to it (authored reading of the 2025 agreement).
   if ((fiscal.fiscal?.allowance ?? 0) > 0.05) { commitment = 0; agreementNote = ''; }
   const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
-  const score = model(world).legislation.coalitionBase + policy + power.value + commitment + goodwill + reciprocity + fiscal.score + lobby.value - lineCost;
-  const weighed: JudgementParts = { base: model(world).legislation.coalitionBase, policy, power: power.value, contract: commitment, goodwill, memory: reciprocity, fiscal: fiscal.score, lobby: lobby.value, lines: -lineCost };
+  const voters = voterDemand(world, decider, impact.course, get);
+  const score = model(world).legislation.coalitionBase + policy + voters + power.value + commitment + goodwill + reciprocity + fiscal.score + lobby.value - lineCost;
+  const weighed: JudgementParts = { base: model(world).legislation.coalitionBase, policy, voters, power: power.value, contract: commitment, goodwill, memory: reciprocity, fiscal: fiscal.score, lobby: lobby.value, lines: -lineCost };
   if (lines.length && score < 0) return { score, crossed: true, parts: weighed, vote: { vote: 'no', weight: 1, reason: lines.map(entry => entry.reason).join('; ') } };
   const parts = [
     power.reason,
     acceptedLines(lines),
     power.reason && Math.abs(policy) < 0.05 ? '' : policy >= 0 ? 'inhaltlich vertretbar' : 'gegen ihre Linie',
+    voterWords(voters),
     fiscal.reason,
     lobby.reason,
     goodwill >= 0.05 ? 'gutes Koalitionsklima' : goodwill <= -0.05 ? 'angespanntes Koalitionsklima' : '',
@@ -993,7 +999,8 @@ export function oppositionAssessment(world: World, party: Party, impact: ChangeI
   const power = powerStake(world, party, impact, author, get);
   const fiscal = fiscalJudgement(world, actor, impact, get);
   const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
-  const score = policy + power.value + fiscal.score + landInterest + lobby.value - model(world).legislation.oppositionReluctance - lineCost;
+  const voters = voterDemand(world, party, impact.course, get);
+  const score = policy + voters + power.value + fiscal.score + landInterest + lobby.value - model(world).legislation.oppositionReluctance - lineCost;
   const vote = power.reason && Math.abs(power.value) >= Math.max(Math.abs(policy), Math.abs(fiscal.score)) && Math.abs(score) > model(world).legislation.abstainBand && !lines.length
     ? { vote: score > 0 ? 'yes' as const : 'no' as const, weight: 0, reason: power.reason }
     : oppositionVote(world, score, lines, policy, fiscal, landInterest, lobby);
@@ -1001,7 +1008,7 @@ export function oppositionAssessment(world: World, party: Party, impact: ChangeI
   const band = lines.length ? 0 : model(world).legislation.abstainBand;
   return {
     vote, margin: score - band,
-    parts: { base: -model(world).legislation.oppositionReluctance - band, policy, power: power.value, fiscal: fiscal.score, laender: landInterest, lobby: lobby.value, lines: -lineCost },
+    parts: { base: -model(world).legislation.oppositionReluctance - band, policy, voters, power: power.value, fiscal: fiscal.score, laender: landInterest, lobby: lobby.value, lines: -lineCost },
   };
 }
 
@@ -1119,7 +1126,7 @@ function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, g
  * meter reads the same number).
  */
 export function ranksGain(world: World, party: string, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY, proposal: Pick<Proposal, 'author'> | null = null, cooperation = proposal ? cooperationWith(world, party, proposal.author) : 1): number {
-  return cooperation * (model(world).legislation.policyWeight * policyGain(world, world.actors[party], impact, get) + powerStake(world, party, impact, proposal?.author ?? null, get).value + lobby.value);
+  return cooperation * (model(world).legislation.policyWeight * policyGain(world, world.actors[party], impact, get) + voterDemand(world, party, impact.course, get) + powerStake(world, party, impact, proposal?.author ?? null, get).value + lobby.value);
 }
 
 /** Procedures only a government can start: its own regulations, the budget, emergency credit, an initiative for an EU treaty change. */

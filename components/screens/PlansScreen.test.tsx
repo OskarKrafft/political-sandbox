@@ -63,6 +63,18 @@ describe('a bill that failed, tried again (L10, T4)', () => {
     expect(onWorkshop).toHaveBeenCalledWith({ title: 'Mietpreisregulierung', changes: [{ institution: 'rent_regulation', parameter: 'strictness', value: 1 }] });
   });
 
+  it('asks on a tap how the vote would stand without a law passed since', async () => {
+    const act = (title: string, institution: string, parameter: string, value: number) => ({ kind: 'propose' as const, title, changes: [{ kind: 'set_parameter' as const, institution, parameter, value }] });
+    const state = governmentState(2, 4);
+    let world = state.world!;
+    for (const [id, bill] of [['say', act('Mieterräte', 'tenant_councils', 'say', 1)], ['rent', act('Mietpreisregulierung', 'rent_regulation', 'strictness', 1)]] as const) world = applyActs(world, 'SPD', [bill], { id, title: bill.title }).world;
+    for (let i = 0; i < 9; i++) world = stepWorld(world);
+    renderWithI18n(<PlansScreen state={{ ...state, world }} start={world.proposals!.find(bill => bill.title === 'Mietpreisregulierung')!.id} onGameMaster={vi.fn()} onWorkshop={vi.fn()} />);
+    const laws = screen.getByRole('list', { name: 'Gesetze seit damals' });
+    fireEvent.click(within(laws).getByRole('button', { name: 'Mieterräte' }));
+    expect(await within(laws).findByText(/^Ohne „Mieterräte“ (wäre|wären) die CDU\/CSU heute /, {}, { timeout: 10_000 })).toBeDefined();
+  }, 20_000);
+
   it('offers no second attempt where the rule is what the bill wanted', () => {
     const state = failed();
     state.world.institutions.rent_regulation.parameters.strictness = 1;

@@ -33,6 +33,7 @@ import { withArticle } from './party-names';
 import { geoVariables } from './geopolitics';
 import { addIssue } from './grown-issues';
 import { ALLIANCES_SINCE } from './alliances';
+import { VOTERS_SINCE } from './voters';
 import { EXPERIENCE_SINCE, expectationId, learntFrom, UNDECIDED } from './experience';
 import { ORGANISATIONS_SINCE, ORGANISING_SINCE } from './organisations';
 import { TENANT_CONTROL } from './distribution';
@@ -149,6 +150,11 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     delete world.assumptions.membership_power;
   }
   if ((start.model ?? 1) >= ALLIANCES_SINCE) world.alliances = [];
+  if ((start.model ?? 1) >= VOTERS_SINCE) world.voters = { follow: 0, start: {}, now: {}, habituation: 0, courses: {} };
+  if ((start.model ?? 1) < VOTERS_SINCE) {
+    delete world.assumptions.voter_responsiveness;
+    delete world.assumptions.reform_habituation;
+  }
   if ((start.model ?? 1) < EXPERIENCE_SINCE) {
     delete world.assumptions.lived_experience;
     delete world.assumptions.relief_organising;

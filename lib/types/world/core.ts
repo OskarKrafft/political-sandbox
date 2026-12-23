@@ -16,6 +16,7 @@ import type { BudgetLineDefinition } from './fiscal';
 import type { EmissionsSetup } from './emissions';
 import type { HousingState } from './housing';
 import type { Alliance } from './alliances';
+import type { VotersState } from './voters';
 import type { GeneratedMechanic, GmProvenance, GmReading, RedLineJudgement, RuleDraft } from './game-master';
 import type { PartyChoice } from './parties';
 import type { CrisisTemplate } from './foreign';
@@ -461,6 +462,8 @@ export interface World {
   housing?: HousingState;
   /** Alliances between parties and interest groups, running and past (L10, T3); absent in games begun before. */
   alliances?: Alliance[];
+  /** What each party's own voters care about and want, at the start and now (L10, T4). Absent in games begun before December 24, 2026: parties do not weigh it. */
+  voters?: VotersState;
   /**
    * The player's own model values (owner, October 2026: "everything adjustable
    * and clear"): overrides of the model's coefficients by path, e.g.

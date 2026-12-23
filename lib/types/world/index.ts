@@ -10,5 +10,6 @@ export * from './people';
 export * from './game-master';
 export * from './parties';
 export * from './alliances';
+export * from './voters';
 export * from './foreign';
 export * from './housing';
