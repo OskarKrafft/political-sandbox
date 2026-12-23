@@ -19,7 +19,7 @@
  */
 
 import { demandWords } from './world/alliances';
-import { groupDative, withArticle } from './world/party-names';
+import { groupDative, partyPronoun, subjectName, verbFor, withArticle } from './world/party-names';
 import { pressedCoalition } from './opposition';
 import { assignmentTitle, contestView, freeAssignments, suggestedTalk, teamWarnings } from './team';
 import type { ActionCard, GameState } from '../types/game-state';
@@ -150,7 +150,8 @@ function lawLines(world: World, round: number): ReportLine[] {
     } else if (proposal.status === 'failed') {
       const stage = procedure?.stages[last.stage];
       lines.push({ tone: own ? 'negative' : 'neutral', text: `Gescheitert ${atStage(stage)}: ${proposal.title}`, detail: last.note, bill: proposal.title });
-      if (own && stage) lines.push({ tone: 'neutral', text: 'Was jetzt?', detail: nextMoves(stage.kind, last.note) });
+      const blocker = Object.entries(last.votes?.byActor ?? {}).find(([party, vote]) => vote.vote !== 'yes' && world.actors[party]?.kind === 'party')?.[0];
+      if (own && stage) lines.push({ tone: 'neutral', text: 'Was jetzt?', detail: nextMoves(stage.kind, last.note, blocker ? world.actors[blocker]?.displayName ?? blocker : undefined) });
     } else if (proposal.status === 'enacted') {
       lines.push({ tone: own ? 'positive' : 'neutral', text: `Beschlossen: ${proposal.title}`, detail: `${decided.map(record => procedure?.stages[record.stage]?.label).filter(Boolean).join(', ')} – damit gilt es; die Umsetzung folgt.`, bill: proposal.title });
     } else {
@@ -178,11 +179,13 @@ function lawLines(world: World, round: number): ReportLine[] {
  * who blocks it and what the player can still do). Advice from the stage and
  * the reason, not a promise.
  */
-export function nextMoves(stage: string, note: string): string {
+export function nextMoves(stage: string, note: string, blocker = 'CDU/CSU'): string {
   if (stage === 'coalition') {
+    // The partner that blocked, by name (December 23, 2026: a CDU/CSU government read „Die Union hält hier eine rote Linie“ about the SPD).
+    const its = partyPronoun(blocker) === 'es' ? 'sein' : 'ihr';
     return /Rote Linie/.test(note)
-      ? 'Die Union hält hier eine rote Linie. Möglich: in der Werkstatt einen kleineren Schritt prüfen, den Game Master nach einem Weg fragen, bei dem die Union ihr Gesicht wahren kann, auf eine Lage warten, in der die Linie weicher wird (Krise, Haushaltslücke), oder das Ziel anders erreichen.'
-      : 'Möglich: beim nächsten Versuch vorher ein Gespräch mit der Union führen (Auftrag an dein Team) und ihren Preis erfahren, in der Werkstatt einen kleineren oder anders zugeschnittenen Schritt prüfen, das Koalitionsklima pflegen oder es nach der Abkühlzeit erneut versuchen.';
+      ? `${subjectName(blocker)} ${verbFor(blocker, 'hält', 'halten')} hier eine rote Linie. Möglich: in der Werkstatt einen kleineren Schritt prüfen, den Game Master nach einem Weg fragen, bei dem ${withArticle(blocker, 'nominative')} ${its} Gesicht wahren ${verbFor(blocker, 'kann', 'können')}, auf eine Lage warten, in der die Linie weicher wird (Krise, Haushaltslücke), oder das Ziel anders erreichen.`
+      : `Möglich: beim nächsten Versuch vorher ein Gespräch mit ${withArticle(blocker, 'dative')} führen (Auftrag an dein Team) und ${its}en Preis erfahren, in der Werkstatt einen kleineren oder anders zugeschnittenen Schritt prüfen, das Koalitionsklima pflegen oder es nach der Abkühlzeit erneut versuchen.`;
   }
   if (stage === 'bundestag') return 'Im Bundestag fehlen Stimmen. Möglich: einen Schritt wählen, den die Koalition allein trägt, oder Teile der Opposition im Gespräch gewinnen.';
   if (stage === 'bundesrat') return 'Die Länder sagen nein. Möglich: Länderanteile ausgleichen, die Zustimmungspflicht vermeiden oder Landesregierungen mit eigenen Partnern gewinnen.';
