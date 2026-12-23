@@ -174,6 +174,8 @@ export const MODEL = {
   lobby: {
     /** A group campaigns when a bill moves its channels by at least this much (€ per average household and month, weighted by its interests). */
     threshold: 3,
+    /** What control over all public homes weighs for a tenants' or owners' group, in the threshold's units: the right to have a say in them, or their sale within four years. Authored estimate. */
+    controlStake: 25,
     /** Decision units per unit of campaign strength × the party's tie to the group. */
     weight: 0.15,
     /** Attention a campaign draws, plus this much per unit of strength. */
@@ -194,6 +196,14 @@ export const MODEL = {
     sayReach: 3,
     /** With a full say, by how much taking part costs less in time and dues. Authored estimate. */
     sayCostCut: 0.5,
+    /** The most of its outreach a group puts where people have a say; the rest stays with everyone else. Authored estimate. */
+    maxFocus: 0.5,
+    /** How much of its outreach a group shifts in a month. */
+    focusStep: 0.05,
+    /** A law won or lost changes joins by at most this share (scaled by the assumptions `threat_mobilisation` and `victory_effect`). Authored estimate. */
+    lawResponse: 0.5,
+    /** Months until half of that has worn off. */
+    lawHalfLife: 8,
   },
 
   /** Homes as a stock (housing.ts; L10, T2). */

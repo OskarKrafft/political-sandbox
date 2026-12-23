@@ -1064,7 +1064,7 @@ const lobbying: MechanicDefinition = {
         ctx.appendLog({
           id, round, kind: 'decision', actor: group.id,
           title: `${group.displayName}: Kampagne ${stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`,
-          description: `${group.identity} Sie werben bei ${Object.entries(group.affinity ?? {}).filter(([, tie]) => (tie ?? 0) >= 0.5).map(([party]) => world.actors[party]?.displayName ?? party).join(', ') || 'den Parteien'} um Unterstützung.${campaignMeans(entry)}`,
+          description: `${group.identity} Sie werben bei ${Object.entries(group.affinity ?? {}).filter(([, tie]) => (tie ?? 0) >= 0.5).map(([party]) => world.actors[party]?.displayName ?? party).join(', ') || 'den Parteien'} um Unterstützung.${entry.about === 'control' ? ' Es geht ihnen darum, wem die Wohnungen gehören und wer dort mitredet.' : ''}${campaignMeans(entry)}`,
           tone: 'neutral',
         });
         // The course the bill would set on its main issue is what the campaign argues about. A bill of a governing party

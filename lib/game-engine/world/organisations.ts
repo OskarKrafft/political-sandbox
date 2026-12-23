@@ -20,9 +20,14 @@
  * outreach and makes taking part cheaper. It makes nobody a member; without
  * outreach nothing grows. How much it helps is contested (`tenant_say`).
  *
- * Stepping stone (G60): only costs, spending and rights move the stocks. A
- * group spreads its outreach evenly instead of going where it wins most.
- * Lived outcomes, relief that demobilises and counter-mobilisation come with T3.
+ * Groups act on their own (T3): each month a group shifts part of its
+ * outreach to where it wins most (`organisation.focus.<id>`), and a law it
+ * fought over changes who joins for a while: one it lost
+ * (`organisation.alarm.<id>`, `threat_mobilisation`) and one it won
+ * (`organisation.victory.<id>`, `victory_effect`). Both readings are contested.
+ *
+ * Stepping stone (G60): what members live through (their rent, a home) and
+ * agreements with parties or other groups do not move the stocks yet.
  */
 
 import type { Actor, Driver, Institution, Organisation, World } from '@/lib/types/world';
@@ -35,8 +40,14 @@ import { model } from './settings';
 /** The model version (`WorldStart.model`) from which groups carry an organisation; games begun earlier are rebuilt without it. */
 export const ORGANISATIONS_SINCE = 2;
 
+/** The model version from which groups choose where to organise and laws they fought over change who joins. */
+export const ORGANISING_SINCE = 5;
+
 const membersId = (group: string) => `organisation.members.${group}`;
 const fundsId = (group: string) => `organisation.funds.${group}`;
+const focusId = (group: string) => `organisation.focus.${group}`;
+const alarmId = (group: string) => `organisation.alarm.${group}`;
+const victoryId = (group: string) => `organisation.victory.${group}`;
 
 /** A group's organisation and its state now, or null for a group with a fixed weight. */
 export function organisationState(world: World, group: Actor): { organisation: Organisation; members: number; funds: number } | null {
@@ -104,7 +115,13 @@ export function groupSay(world: World, group: string, values: (institution: Inst
  * more join. Who joined since the start counts as won there first, so those
  * homes fill up like any others.
  */
-function sayFactor(world: World, organisation: Organisation, members: number, say: Say, power: number): number {
+function sayFactor(world: World, organisation: Organisation, members: number, say: Say, power: number, focus = 0): number {
+  const { spread, focused } = sayYields(world, organisation, members, say, power);
+  return (1 - focus) * spread + focus * focused;
+}
+
+/** What outreach wins compared with the usual without a say (1): spread evenly over everyone, and kept to the homes with a say. */
+function sayYields(world: World, organisation: Organisation, members: number, say: Say, power: number): { spread: number; focused: number } {
   const m = model(world).organisation;
   const { eligible } = organisation;
   const homes = Math.min(say.homes, eligible);
@@ -114,7 +131,17 @@ function sayFactor(world: World, organisation: Organisation, members: number, sa
   const start = Math.min(members, organisation.members) / eligible;
   const free = Math.max(0, 1 - members / eligible);
   const freeThere = Math.max(0, homes * (1 - start) - Math.max(0, members - organisation.members)) / eligible;
-  return free > 0 ? 1 + (pull - 1) * Math.min(1, freeThere / free) : 1;
+  if (free <= 0) return { spread: 1, focused: 0 };
+  return { spread: 1 + (pull - 1) * Math.min(1, freeThere / free), focused: pull * freeThere / (homes / eligible) / free };
+}
+
+/** The focus a group chooses for next month: a step towards the homes with a say while its outreach wins more there than spread evenly, a step back otherwise. */
+function nextFocus(world: World, organisation: Organisation, members: number, say: Say | null, power: number, focus: number): number {
+  const { focusStep, maxFocus } = model(world).organisation;
+  const yields = say && power > 0 ? sayYields(world, organisation, members, say, power) : null;
+  const wanted = yields && yields.focused > yields.spread + 1e-9 ? focus + focusStep : focus - focusStep;
+  const next = clamp(wanted, 0, maxFocus);
+  return next < 1e-9 ? 0 : next;
 }
 
 /** New members (thousands) that `outreach` (Mio. €) wins from the people not yet organised. */
@@ -127,7 +154,19 @@ export function balancedRecruitmentCost(organisation: Omit<Organisation, 'recrui
   return joinsFrom({ ...organisation, recruitmentCost: 1 }, organisation.members, outreach) / (organisation.turnover * organisation.members);
 }
 
-export interface OrganisationMonth { members: number; joins: number; /** Of the joins, those a say where people live made possible. */ bySay: number; leaves: number; funds: number; contributions: number; outreach: number; services: number }
+export interface OrganisationMonth { members: number; joins: number; /** Of the joins, those a say where people live made possible. */ bySay: number; /** Of the joins, those a law lost and a law won added (or kept away). */ byAlarm: number; byVictory: number; leaves: number; funds: number; contributions: number; outreach: number; services: number }
+
+/** What changes how many a month's outreach wins. */
+export interface OrganisingConditions {
+  say?: Say | null;
+  /** How much a say helps (`tenant_say`). */
+  power?: number;
+  /** The share of outreach kept to the homes with a say. */
+  focus?: number;
+  /** More or fewer joins (shares) after laws lost and won. */
+  alarm?: number;
+  victory?: number;
+}
 
 /**
  * One month of a group's stocks, after `spent` Mio. € on campaigns.
@@ -136,7 +175,7 @@ export interface OrganisationMonth { members: number; joins: number; /** Of the 
  * which grows with the members, and the rest goes into services. The net
  * change of members is bounded a month, and by the people there are.
  */
-export function organisationMonth(world: World, organisation: Organisation, members: number, funds: number, spent: number, say: Say | null = null, power = 0): OrganisationMonth {
+export function organisationMonth(world: World, organisation: Organisation, members: number, funds: number, spent: number, { say = null, power = 0, focus = 0, alarm = 0, victory = 0 }: OrganisingConditions = {}): OrganisationMonth {
   const cash = Math.max(0, funds - spent);
   const contributions = organisingIncome(organisation, members);
   const outreach = contributions * organisation.outreachShare * Math.min(1, organisation.campaignCost > 0 ? cash / organisation.campaignCost : 1);
@@ -145,14 +184,20 @@ export function organisationMonth(world: World, organisation: Organisation, memb
 
   const bound = model(world).organisation.maxMonthlyChange * members;
   const usual = joinsFrom(organisation, members, outreach);
-  let joins = say && power > 0 ? usual * sayFactor(world, organisation, members, say, power) : usual;
+  const bySay = say && power > 0 ? usual * (sayFactor(world, organisation, members, say, power, focus) - 1) : 0;
+  // A law lost or won changes how many of those reached join, wherever they live.
+  const byAlarm = (usual + bySay) * alarm;
+  const byVictory = (usual + bySay) * victory;
+  const willing = Math.max(0, usual + bySay + byAlarm + byVictory);
+  let joins = willing;
   let leaves = organisation.turnover * members;
   joins = Math.min(joins, leaves + bound, leaves + Math.max(0, organisation.eligible - members));
   leaves = Math.min(leaves, joins + bound);
-  const bySay = Math.max(0, joins - usual);
+  // Where people or the monthly bound hold the joins back, every cause counts in the same proportion.
+  const held = willing > 0 ? joins / willing : 0;
   // Flows that balance leave the stock exactly where it was, not a rounding error beside it.
   const net = Math.abs(joins - leaves) <= 1e-9 * members ? 0 : joins - leaves;
-  return { members: members + net, joins, bySay, leaves, funds: cash + refill, contributions, outreach, services: contributions - outreach - refill };
+  return { members: members + net, joins, bySay: bySay * held, byAlarm: byAlarm * held, byVictory: byVictory * held, leaves, funds: cash + refill, contributions, outreach, services: contributions - outreach - refill };
 }
 
 /** How many more households, persons or firms (thousands) join a group in a year at one level of a right than at another, at the members and homes of today. */
@@ -161,32 +206,81 @@ export function joinsBySay(world: World, institution: Institution, from: number,
   const group = right && world.actors[right.group];
   const state = group ? organisationState(world, group) : null;
   if (!right || !state || !world.assumptions.tenant_say) return 0;
-  const joins = (level: number) => organisationMonth(world, state.organisation, state.members, state.funds, 0,
-    groupSay(world, right.group, other => other.id === institution.id ? { ...other.parameters, [right.parameter]: level } : other.parameters), assumption('tenant_say')).joins;
+  const power = assumption('tenant_say');
+  // The group will move its outreach there as the right grows (T3); one that cannot choose spreads it.
+  const chooses = world.variables[focusId(right.group)] !== undefined && power > 0;
+  const joins = (level: number) => organisationMonth(world, state.organisation, state.members, state.funds, 0, {
+    say: groupSay(world, right.group, other => other.id === institution.id ? { ...other.parameters, [right.parameter]: level } : other.parameters),
+    power, focus: chooses ? model(world).organisation.maxFocus * clamp(level, 0, 1) : 0,
+  }).joins;
   return 12 * (joins(to) - joins(from));
+}
+
+/** What the player sees of a group's power: its size against the start, what its fund pays for, and what moves it now. */
+export interface GroupStanding {
+  id: string;
+  name: string;
+  unit: Organisation['unit'];
+  /** Thousands. */
+  members: number;
+  /** Change since the start, 1 = as then. */
+  growth: number;
+  /** Full campaigns the fund pays for today. */
+  campaigns: number;
+  /** The share of outreach it keeps to homes with a tenants' council. */
+  focus: number;
+  /** A law it lost or won still changes who joins: more (positive) or fewer, as a share. */
+  echo: number;
+}
+
+/** Every group with members and a fund, the one that changed most first. */
+export function groupStandings(world: World, assumption: AssumptionReader): GroupStanding[] {
+  const reads = (id: string) => (world.assumptions[id] ? assumption(id) : 0);
+  const response = model(world).organisation.lawResponse;
+  return actorsOfKind(world, 'interest_group').flatMap(group => {
+    const state = organisationState(world, group);
+    if (!state) return [];
+    const { organisation, members, funds } = state;
+    return [{
+      id: group.id, name: group.displayName, unit: organisation.unit, members, growth: members / organisation.members,
+      campaigns: organisation.campaignCost > 0 ? funds / organisation.campaignCost : 0,
+      focus: world.variables[focusId(group.id)] ?? 0,
+      echo: response * (reads('threat_mobilisation') * (world.variables[alarmId(group.id)] ?? 0) + reads('victory_effect') * (world.variables[victoryId(group.id)] ?? 0)),
+    }];
+  }).sort((a, b) => Math.abs(b.growth - 1) - Math.abs(a.growth - 1) || a.name.localeCompare(b.name));
 }
 
 /** Members join and leave, contributions fill the campaign fund, and the month's campaigns are paid from it (phase 76). */
 export const organisationsMechanic: MechanicDefinition = {
   id: 'organisations', label: 'Mitglieder und Mittel der Verbände', phase: 76,
-  reads: ['housing.*'], writes: ['organisation.*'], assumptions: ['tenant_say'], capabilities: ['trace'],
+  reads: ['housing.*'], writes: ['organisation.*'], assumptions: ['tenant_say', 'threat_mobilisation', 'victory_effect'], capabilities: ['trace', 'log'],
   run(ctx) {
     const world = ctx.world;
     const round = world.meta.round;
     const power = world.assumptions.tenant_say ? ctx.assumption('tenant_say') : 0;
+    const m = model(world).organisation;
+    const threat = world.assumptions.threat_mobilisation ? ctx.assumption('threat_mobilisation') : 0;
+    const success = world.assumptions.victory_effect ? ctx.assumption('victory_effect') : 0;
     for (const group of actorsOfKind(world, 'interest_group')) {
       const state = organisationState(world, group);
       if (!state) continue;
       const paid = (world.proposals ?? []).flatMap(proposal => (proposal.campaigns ?? [])
         .filter(campaign => campaign.actor === group.id && campaign.round === round && campaign.cost)
         .map(campaign => ({ id: `campaign:${proposal.id}`, label: `Kampagne ${campaign.stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`, value: -campaign.cost! })));
-      const month = organisationMonth(world, state.organisation, state.members, state.funds, -paid.reduce((sum, driver) => sum + driver.value, 0), power > 0 ? groupSay(world, group.id) : null, power);
+      const say = power > 0 ? groupSay(world, group.id) : null;
+      const chooses = world.variables[focusId(group.id)] !== undefined;
+      const [focus, alarm, victory] = chooses ? [focusId, alarmId, victoryId].map(id => ctx.get(id(group.id))) : [0, 0, 0];
+      const month = organisationMonth(world, state.organisation, state.members, state.funds, -paid.reduce((sum, driver) => sum + driver.value, 0), {
+        say, power, focus, alarm: m.lawResponse * threat * alarm, victory: m.lawResponse * success * victory,
+      });
       const book = (metric: string, label: string, before: number, after: number, drivers: Driver[]) => {
         ctx.set(metric, after);
         if (after !== before) ctx.explain({ metric, label: `${group.displayName}: ${label}`, before, after, target: after, drivers });
       };
       book(membersId(group.id), 'Mitglieder', state.members, month.members, [
-        { id: 'joins', label: 'Eintritte', value: month.joins - month.bySay },
+        { id: 'joins', label: 'Eintritte', value: month.joins - month.bySay - month.byAlarm - month.byVictory },
+        ...(month.byAlarm ? [{ id: 'alarm', label: 'Eintritte nach einem Gesetz, das der Verband verhindern wollte', value: month.byAlarm }] : []),
+        ...(month.byVictory ? [{ id: 'victory', label: month.byVictory > 0 ? 'Eintritte nach einem gewonnenen Gesetz' : 'Ausbleibende Eintritte nach einem gewonnenen Gesetz', value: month.byVictory }] : []),
         ...(month.bySay > 0 ? [{ id: 'say', label: 'Eintritte, die Mieterräte möglich machen', value: month.bySay }] : []),
         { id: 'leaves', label: 'Austritte', value: -month.leaves },
       ]);
@@ -196,6 +290,22 @@ export const organisationsMechanic: MechanicDefinition = {
         { id: 'outreach', label: 'Werbung um neue Mitglieder', value: -month.outreach },
         { id: 'services', label: 'Beratung und Service für Mitglieder', value: -month.services },
       ]);
+      if (!chooses) continue;
+      const shifted = nextFocus(world, state.organisation, month.members, say, power, focus);
+      ctx.set(focusId(group.id), shifted);
+      if ((focus > 0) !== (shifted > 0)) ctx.appendLog({
+        id: `focus:${group.id}:${round}`, round, kind: 'decision', actor: group.id, tone: 'neutral',
+        title: shifted > 0 ? `${group.displayName}: Werbung gezielt in Häusern mit Mieterrat` : `${group.displayName}: wirbt wieder überall gleich`,
+        description: shifted > 0
+          ? 'Dort kennt der Verband die Nachbarschaft und gewinnt mit demselben Aufwand mehr Mitglieder. Entschieden hat das der Verband selbst.'
+          : 'Gezielte Werbung bringt dem Verband nicht mehr Mitglieder als Werbung überall.',
+      });
+      // The laws decided this month that the group fought over echo in who joins from the next month on.
+      const fade = 0.5 ** (1 / m.lawHalfLife);
+      const fought = (stance: 'for' | 'against') => (world.proposals ?? []).filter(proposal => proposal.status === 'enacted' && proposal.record.at(-1)?.round === round
+        && proposal.campaigns?.some(campaign => campaign.actor === group.id && campaign.stance === stance)).length;
+      ctx.set(alarmId(group.id), Math.min(2, alarm * fade + fought('against')));
+      ctx.set(victoryId(group.id), Math.min(2, victory * fade + fought('for')));
     }
   },
 };
