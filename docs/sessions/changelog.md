@@ -1,5 +1,11 @@
 # Changelog
 
+## Building majorities across terms (December 23, 2026)
+
+- **Owner decision.** Add a second strategic question to the product vision and roadmap. How can players change what a future majority will support? Section 7.1 covers ownership, organised power, beliefs and dependencies, including the distinction between state capacity and people’s welfare. Section 11 adds L10 and an observed player task. The design question behind it is contested among theories of social transformation: whether reforms relieve people, stabilise the existing order, build counter-power or provoke a backlash. Several can hold at once. The game makes the rival claims testable through its mechanics and leaves the result open: no hard-coded outcome, no transformation score, no ideological win condition.
+- **Plan and risks.** Start with organisations and housing. Separate household benefits from participation, protect the existing civic protest mechanism, guard against self-reinforcing growth and double counting, and check replay across model versions. See the [roadmap](../ai_context/roadmap.md#l10-implementation-plan), [acceptance tests](../ai_context/testing_strategy.md#l10-acceptance-tests) and gap G60.
+- **Entschieden (Lead):** T1–T6 are proposed implementation steps within M2–M5. Keep the ten pillars and current delivery work intact. No runtime, save, model contract, balance estimate or new live model call in this change.
+
 ## Die Monatsbilanz sagt in ihrer Überschrift, was stieg und was fiel, und die Büroleiterin, was dein Gesetz geschafft hat (23. Dez. 2026)
 
 - **Warum:** Im Durchlauf der ersten vier SPD-Monate stand über jeder Monatsbilanz „Ein Monat mit Licht und Schatten.“ (`monthVerdict` las nur, ob mindestens eine Kennzahl stieg und eine fiel, und das ist fast jeden Monat so). Die Büroleiterin sagte im März und im April Wort für Wort „„Gesetz für gemeinnützigen Wohnungsbau“ kommt voran. Genieß den Abend – morgen will die Fraktion das Nächste.“, obwohl das Gesetz einmal den Koalitionsausschuss und einmal das Kabinett genommen hatte.
