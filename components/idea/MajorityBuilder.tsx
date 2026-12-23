@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle, Check, ChevronDown, Dices, Landmark, Megaphone, MessagesSquare, Plus, Scale, Users, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, Dices, Landmark, Loader2, Megaphone, MessagesSquare, Plus, Scale, Sparkles, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
 import { withoutNumbers } from '@/lib/text/model-numbers';
 import { useIdeaStore } from '@/lib/store/ideaStore';
-import { failureSentence, optionBlock, type IdeaRun } from '@/lib/game-engine/idea';
+import { failureSentence, knownReadings, optionBlock, type IdeaRun } from '@/lib/game-engine/idea';
 import { percent } from '@/lib/game-engine/daily';
 import { withArticle } from '@/lib/game-engine/world/party-names';
-import { MAX_TALKS, SHARES, bestBoardSteps, boardMemo, gateFix, leverEffect, maxOffers, offersFor, officePackages, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type LeverEffect, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
+import { MAX_TALKS, SHARES, bestBoardSteps, boardMemo, gateFix, leverEffect, maxOffers, offersFor, officePackages, readingNotes, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type LeverEffect, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
 
 /**
  * The majority builder (December 13, 2026): the routes phase as a puzzle the
@@ -25,8 +25,12 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
   const introduceBoard = useIdeaStore(store => store.introduceBoard);
   const reset = useIdeaStore(store => store.reset);
   const daily = useIdeaStore(store => store.daily);
+  const busy = useIdeaStore(store => store.busy);
   const world = run.state.world!;
   const idea = run.changes;
+  // How the parties read their red lines, once the Game Master judged them (before "Einbringen" or on a bill so far):
+  // every board weighs them, as the bill's decision will (persona run, December 22, 2026).
+  const readings = useMemo(() => knownReadings(run), [run]);
   // Back after a defeat (December 22, 2026): the builder says why the last draft failed, on the world as it stands now.
   const lastBill = run.proposals.length ? world.proposals?.find(proposal => proposal.id === run.proposals.at(-1)) : undefined;
   const lastFailure = lastBill?.status === 'failed' ? failureSentence(world, lastBill) : '';
@@ -38,8 +42,14 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
   const talks = useMemo(() => talksFor(world, idea), [world, idea]);
   const [chosenTalks, setChosenTalks] = useState<string[]>([]);
   // Every board is built once: each card's effect, the lever at the failing gate and the player's next tap judge the same packages.
-  const boardOf = useMemo(() => boardMemo(world, idea, offers, talks), [world, idea, offers, talks]);
+  const boardOf = useMemo(() => boardMemo(world, idea, offers, talks, readings), [world, idea, offers, talks, readings]);
   const board = useMemo(() => boardOf(share, chosen, chosenTalks), [boardOf, share, chosen, chosenTalks]);
+  const notes = useMemo(() => (board ? readingNotes(world, board.changes, board.title, readings) : []), [world, board, readings]);
+  // A reading that came with "Einbringen" and turned the verdict: the player sees it where it is said, not only the bar.
+  const readingRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (run.judgedAhead) readingRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [run.judgedAhead]);
   // What each talk would change, against the package without it.
   const talkEffects = useMemo(() => Object.fromEntries(talks.map(talk => {
     const without = chosenTalks.filter(id => id !== talk.id);
@@ -109,26 +119,36 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
 
   if (!board) return <p className="text-sm text-muted-foreground">Für diese Idee findet die Welt kein Verfahren.</p>;
 
-  const introduce = () => introduceBoard(board, offers, daily ? finishBest() : null, talks);
+  const introduce = () => { void introduceBoard(board, offers, daily ? finishBest() : null, talks); };
 
   return (
     // On a desktop the track stands beside the levers and stays in view, so every lever's effect on the gates shows at
     // once (screen audit 2: the right column stood empty and the levers began below the fold). On a phone: one column.
     <div className="pb-32 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
-      <div className="space-y-6 lg:sticky lg:top-6 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+      {/* While the partner reads its red lines, the package holds still: the reading is about this package. */}
+      <div inert={!!busy} className={cn('space-y-6 transition-opacity lg:sticky lg:top-6 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto', busy && 'opacity-60')}>
         <header className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{daily ? `Mehrheit des Tages · Nr. ${daily.number}` : lastFailure ? 'Neuer Anlauf' : 'Finde deine Mehrheit'}</p>
           <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">{daily ? <><span aria-hidden="true">{daily.icon} </span>{daily.title}</> : run.text}</h1>
           {/* Another idea without leaving: the start page's idea is read at once, the player's own may be another. */}
           {!daily && <button type="button" onClick={reset} className="text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary">Andere Idee</button>}
           {lastFailure && <p className="rounded-xl border border-warning/40 bg-signal-surface px-3 py-2 text-sm"><GlossaryText text={daily ? `${lastFailure} Für den Tag zählt dein erstes Paket.` : lastFailure} /></p>}
+          {notes.length > 0 && <div ref={readingRef} className="space-y-2">{notes.map(note => (
+            <p key={note.actor + note.text} className={cn('rounded-xl border px-3 py-2 text-sm', note.harder ? 'border-warning/40 bg-signal-surface' : 'border-border bg-card')}>
+              <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 align-[1px] text-[11px] font-bold text-primary" title={`Von der KI eingeschätzt (${note.model})`}>
+                <Sparkles className="h-3 w-3" aria-hidden="true" /><span aria-hidden="true">KI</span><span className="sr-only">von der KI eingeschätzt:</span>
+              </span>
+              <GlossaryText text={`${note.text}.`} />
+              {note.reason && <span className="mt-1 block text-muted-foreground">„{note.reason}“</span>}
+            </p>
+          ))}</div>}
           <p className="text-sm text-muted-foreground">Schnür ein Paket, das durch alle Stationen kommt – mit so viel von deiner Idee und so wenig Zugeständnissen wie möglich. Jede Station rechnet sofort neu, nach heutigem Stand.</p>
         </header>
 
-        <Track board={board} fix={fix} onFix={applyFix} />
+        <Track board={board} fix={fix} onFix={applyFix} noFix={daily ? 'Kombiniere Angebote und Gespräche.' : lastFailure ? 'Kombiniere Angebote und Gespräche – oder versuch eine andere Idee.' : 'Kombiniere Angebote – oder bring es ein: Nach einer Niederlage zeigt dir deine Büroleiterin neue Wege.'} />
       </div>
 
-      <div className="mt-6 space-y-6 lg:mt-0">
+      <div inert={!!busy} className={cn('mt-6 space-y-6 transition-opacity lg:mt-0', busy && 'opacity-60')}>
         {canScale && (
           <section aria-labelledby="share-title" className="space-y-2">
             <h2 id="share-title" className="flex items-center gap-2 font-display text-lg font-bold"><Scale className="h-5 w-5 text-primary" aria-hidden="true" />Wie viel deiner Idee?</h2>
@@ -228,10 +248,17 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(8_15_28/0.45)] backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[860px] lg:max-w-[1152px] items-center gap-3">
           <div className="min-w-0 flex-1" aria-live="polite">
-            <Verdict board={board} />
-            <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.chance > 0 ? board.score.total : 0)}</span> Punkte, wenn es so Gesetz wird{board.chance > 0 && board.chance < 1 ? ` · im Schnitt ${signed(board.expected)}` : ''}</p>
+            {busy ? (
+              // The partner reads its red lines before the package goes in: the verdict waits for that reading.
+              <p role="status" className="flex items-center gap-2 text-sm font-semibold"><Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />{busy}</p>
+            ) : (
+              <>
+                <Verdict board={board} />
+                <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.chance > 0 ? board.score.total : 0)}</span> Punkte, wenn es so Gesetz wird{board.chance > 0 && board.chance < 1 ? ` · im Schnitt ${signed(board.expected)}` : ''}</p>
+              </>
+            )}
           </div>
-          <Button size="lg" className="h-12 shrink-0 px-6 text-base" disabled={!!block} onClick={introduce}>Einbringen</Button>
+          <Button size="lg" className="h-12 shrink-0 px-6 text-base" disabled={!!block || !!busy} onClick={introduce}>Einbringen</Button>
         </div>
         {block && <p className="mx-auto mt-1 max-w-[860px] lg:max-w-[1152px] text-xs text-warning">{block}</p>}
       </div>
@@ -255,7 +282,7 @@ function Verdict({ board }: { board: Board }) {
 }
 
 /** The procedure as a track of gates, top to bottom; each gate decides today. */
-function Track({ board, fix, onFix }: { board: Board; fix: GateFix | null; onFix: (levers: Levers) => void }) {
+function Track({ board, fix, onFix, noFix }: { board: Board; fix: GateFix | null; onFix: (levers: Levers) => void; /** What to try when no single lever carries (after a defeat its routes are behind the player). */ noFix: string }) {
   return (
     <section aria-label={`Der Weg: ${board.procedure}, rund ${board.months} Monate`} className="relative rounded-[28px] border border-border bg-card p-4 sm:p-6">
       <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -264,7 +291,7 @@ function Track({ board, fix, onFix }: { board: Board; fix: GateFix | null; onFix
       </div>
       <ol className="relative space-y-3">
         <span aria-hidden="true" className="absolute bottom-6 left-[19px] top-6 w-0.5 rounded-full bg-border" />
-        {board.gates.map(gate => <GateRow key={gate.stage} gate={gate} fix={gate.stage === board.failsAt?.stage ? fix : undefined} onFix={onFix} />)}
+        {board.gates.map(gate => <GateRow key={gate.stage} gate={gate} fix={gate.stage === board.failsAt?.stage ? fix : undefined} onFix={onFix} noFix={noFix} />)}
         <li className="relative flex items-center gap-3 pl-0">
           <span className={cn('relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 transition-colors duration-500', board.chance >= 1 ? 'border-success bg-success text-success-foreground' : board.chance > 0 ? 'border-warning bg-card text-warning' : 'border-border bg-muted text-muted-foreground')} aria-hidden="true">
             <Landmark className="h-5 w-5" />
@@ -283,7 +310,7 @@ const VERDICT_STYLE: Record<Gate['verdict'], string> = {
   fail: 'border-destructive bg-destructive text-destructive-foreground',
 };
 
-function GateRow({ gate, fix, onFix }: { gate: Gate; /** What carries the package through, when this is the gate where it fails (null: nothing within reach). */ fix?: GateFix | null; onFix: (levers: Levers) => void }) {
+function GateRow({ gate, fix, onFix, noFix }: { gate: Gate; /** What carries the package through, when this is the gate where it fails (null: nothing within reach). */ fix?: GateFix | null; onFix: (levers: Levers) => void; noFix: string }) {
   const [open, setOpen] = useState(false);
   const odds = gate.chance > 0 && gate.chance < 1;
   const Icon = gate.verdict === 'fail' ? X : odds ? Dices : gate.verdict === 'tight' ? AlertTriangle : Check;
@@ -311,7 +338,7 @@ function GateRow({ gate, fix, onFix }: { gate: Gate; /** What carries the packag
             <div className="mt-1.5 space-y-1">
               <p className="text-sm font-medium text-destructive"><GlossaryText text={gate.blocker} /></p>
               {fix ? <FixLine fix={fix} gate={gate} onFix={onFix} />
-                : fix === null ? <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground/85">Was hilft: </span>Kein einzelner Hebel trägt es heute. Kombiniere Angebote – oder bring es ein: Nach einer Niederlage zeigt dir deine Büroleiterin neue Wege.</p>
+                : fix === null ? <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground/85">Was hilft: </span>Kein einzelner Hebel trägt es heute. {noFix}</p>
                 : gate.remedy && <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground/85">Was hilft: </span>{gate.remedy}</p>}
             </div>
           )

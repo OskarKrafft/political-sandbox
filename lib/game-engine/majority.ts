@@ -28,19 +28,20 @@
  * moves are later slices.
  */
 
-import type { ActorId, StageRecord, World, WorldChange } from '../types/world';
+import type { ActorId, RedLineJudgement, StageRecord, World, WorldChange } from '../types/world';
 import type { IdeaRoute, IdeaRun } from './idea';
 import { PARTY_COLORS } from '../types/enums';
 import { bargainCost, findBargains, judgePackage, priceMenu, type BargainAsk, type PackageJudgement } from './bargains';
 import { describeBill, describeBillWords, partyGenitive } from './world/parties';
 import { changeImpact, constitutionalRisk, courtOutlook, scaleChanges } from './world/legislation';
+import { packageCrossings } from './game-master';
 import { RULES_OF_COMPETITION, campaignStances, channelImpact, groupStake } from './world/distribution';
-import { subjectName, verbFor, withArticle } from './world/party-names';
+import { partyPronoun, subjectName, verbFor, withArticle } from './world/party-names';
 import { percent } from './daily';
 import { model } from './world/settings';
 import { teamOffices } from './team';
 import { officeTitle } from './world/people-core';
-import { withoutNumbers } from '@/lib/text/model-numbers';
+import { numbers, withoutNumbers } from '@/lib/text/model-numbers';
 import { blockSentence, remedyOf } from './reason-words';
 
 /** How much of the idea the player can push: the whole, three quarters, half, a quarter. */
@@ -463,11 +464,15 @@ export function scorePackage(share: number, offers: (Pick<Offer, 'partyName' | '
   return { total: enactedShare === null ? 0 : lineItems.reduce((total, line) => total + line.points, 0), lines: lineItems };
 }
 
-/** The idea at a share, with the chosen concessions, judged at every gate today. */
-export function buildBoard(world: World, idea: WorldChange[], share: Share, offers: Offer[], chosen: string[], talks: TalkCard[] = [], chosenTalks: string[] = []): Board | null {
+/**
+ * The idea at a share, with the chosen concessions, judged at every gate today. `readings` are the
+ * Game Master's readings of red lines this run already knows (`knownReadings` in idea.ts): the board
+ * judges with them, as the bill's decision will.
+ */
+export function buildBoard(world: World, idea: WorldChange[], share: Share, offers: Offer[], chosen: string[], talks: TalkCard[] = [], chosenTalks: string[] = [], readings?: RedLineJudgement[]): Board | null {
   const picked = chosen.map(id => offers.find(offer => offer.id === id)).filter((offer): offer is Offer => !!offer);
   const planned = chosenTalks.map(id => talks.find(talk => talk.id === id)).filter((talk): talk is TalkCard => !!talk);
-  const judged = judgePackage(world, idea, share, picked.map(offer => offer.ask), undefined, planned.map(talk => ({ actor: talk.actor, person: talk.person })));
+  const judged = judgePackage(world, idea, share, picked.map(offer => offer.ask), readings?.length ? readings : undefined, planned.map(talk => ({ actor: talk.actor, person: talk.person })));
   if (!judged) return null;
   // A talk with someone who has no say on this package (another procedure) does nothing and costs nothing.
   const held = planned.filter(talk => judged.targets.some(target => target.actor === talk.actor));
@@ -489,6 +494,31 @@ export function buildBoard(world: World, idea: WorldChange[], share: Share, offe
   };
 }
 
+/** How a party reads one of its red lines on this package, as the Game Master judged it (the board weighs it). */
+export interface ReadingNote { actor: ActorId; text: string; reason: string; model: string; harder: boolean }
+
+/**
+ * The Game Master's readings of red lines this package crosses (December 22,
+ * 2026), in words with the factor on tap: "Die CDU/CSU liest ihre rote Linie
+ * „…“ härter als nach den Regeln". The reason is the model's own sentence.
+ */
+export function readingNotes(world: World, changes: WorldChange[], title: string, readings: RedLineJudgement[]): ReadingNote[] {
+  if (!readings.length) return [];
+  // The partner's lines always (its committee weighs every lever against them, also where the package fails anyway: live
+  // run, December 23, 2026, after a defeat no lever carried and nothing said why); other parties' where they can decide a
+  // stage (the opposition's lines on a coalition bill do not).
+  const governing = new Set(world.meta.governingParties);
+  const deciding = new Set((packageCrossings(world, changes, title, readings)?.crossings ?? [])
+    .filter(crossing => crossing.matters || governing.has(crossing.actor)).map(crossing => `${crossing.actor}\u0000${crossing.line}`));
+  return readings.flatMap(reading => {
+    const actor = world.actors[reading.actor];
+    if (!actor || !deciding.has(`${reading.actor}\u0000${reading.line}`)) return [];
+    const way = reading.factor >= 1.1 ? 'härter als nach den Regeln' : reading.factor <= 0.9 ? 'weicher als nach den Regeln' : 'so fest wie nach den Regeln';
+    const factor = numbers(`Festigkeit ×${reading.factor.toLocaleString('de-DE', { maximumFractionDigits: 2 })}`);
+    return [{ actor: reading.actor, text: `${subjectName(actor.displayName)} ${verbFor(actor.displayName, 'liest', 'lesen')} ${partyPronoun(actor.displayName) === 'es' ? 'seine' : 'ihre'} rote Linie „${reading.line}“ ${way} ${factor}`, reason: reading.reason, model: reading.model, harder: reading.factor >= 1.1 }];
+  });
+}
+
 /** Builds a package's board from its levers. */
 export type BoardOf = (share: Share, chosen: string[], chosenTalks?: string[]) => Board | null;
 
@@ -501,12 +531,12 @@ const MEMO_BOARDS = 400;
  * gate, then the player's tap on one of them, whose board is already known).
  * Keyed by the levers in their order, as `toggleOffer` keeps them.
  */
-export function boardMemo(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = []): BoardOf {
+export function boardMemo(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = [], readings?: RedLineJudgement[]): BoardOf {
   const known = new Map<string, Board | null>();
   return (share, chosen, chosenTalks = []) => {
     const key = `${share}|${chosen.join(',')}|${chosenTalks.join(',')}`;
     if (known.has(key)) return known.get(key)!;
-    const board = buildBoard(world, idea, share, offers, chosen, talks, chosenTalks);
+    const board = buildBoard(world, idea, share, offers, chosen, talks, chosenTalks, readings);
     known.set(key, board);
     if (known.size > MEMO_BOARDS) known.delete(known.keys().next().value!);
     return board;

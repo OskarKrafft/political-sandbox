@@ -14,12 +14,13 @@
 
 import { withoutNumbers } from '@/lib/text/model-numbers';
 import type { GameState } from '../types/game-state';
-import type { ActorVote, AssignmentTask, GmReading, PartyLine, Proposal, StageRecord, World, WorldChange } from '../types/world';
-import { GameLoop } from './GameLoop';
+import type { ActorVote, AssignmentTask, GmReading, PartyLine, Proposal, RedLineJudgement, StageRecord, World, WorldChange } from '../types/world';
+import { GameLoop, type BillFromGameMaster } from './GameLoop';
 import { dilemmaFor } from '../game-data/campaign-events';
 import { billBlockReason, billTitle, draftChanges, monthLabel, type BillDraft } from './bills';
 import { findCard, getCardBlockReason } from './action-availability';
-import { resolveReading } from './game-master';
+import { draftCrossings, resolveReading } from './game-master';
+import { judgementKey, toJudgements } from './world/gm-records';
 import { assignmentBlockReason } from './world/people';
 import { teamBlockReason } from './GameLoop';
 import { findBargains, describeBargain, type Bargain } from './bargains';
@@ -85,11 +86,12 @@ function shortList(items: string[]): string {
  * (owner's live run, October 15: "nicht ganz verständlich und user centric" —
  * headlines were change lists, two bargains read the same).
  */
-export function ideaRoutes(world: World, changes: WorldChange[]): IdeaRoute[] {
+export function ideaRoutes(world: World, changes: WorldChange[], readings: RedLineJudgement[] = []): IdeaRoute[] {
   const routes: IdeaRoute[] = [];
+  const judgements = readings.length ? readings : undefined;
   const add = (id: string, kicker: string, routeChanges: WorldChange[], extra: Partial<IdeaRoute> = {}) => {
     const title = extra.title ?? billTitle(world, routeChanges);
-    const preview = previewActs(world, world.meta.player, [{ kind: 'propose', changes: routeChanges, title }])[0];
+    const preview = previewActs(world, world.meta.player, [{ kind: 'propose', changes: routeChanges, title }], judgements)[0];
     if (!preview) return;
     const draft: BillDraft = { changes: routeChanges.flatMap(change => (change.kind === 'set_parameter' ? [{ institution: change.institution, parameter: change.parameter, value: change.value }] : [])) };
     const change = describeChanges(world, routeChanges);
@@ -105,7 +107,7 @@ export function ideaRoutes(world: World, changes: WorldChange[]): IdeaRoute[] {
   add('drafted', 'Wie gedacht', changes);
   const half = scaleChanges(world, changes, 0.5);
   if (half.some((change, index) => JSON.stringify(change) !== JSON.stringify(changes[index]))) add('halfway', 'Der halbe Schritt', half);
-  const search = findBargains(world, changes, { limit: 3 });
+  const search = findBargains(world, changes, { limit: 3, judgements });
   let bargains = 0;
   for (const bargain of [...search.bargains, ...(search.bargains.length ? [] : search.partial.slice(0, 1))]) {
     if (bargains >= 2) break;
@@ -206,6 +208,12 @@ export interface IdeaRun {
    * and whether the court voided the law. Absent when the law was clean.
    */
   court?: { since: number; case?: string; voided?: boolean; basis?: string };
+  /**
+   * The Game Master's reading of red lines, asked before a package went in
+   * (December 22, 2026): held until the next bill takes it (logged then, with
+   * its provenance). Absent when none was asked or the bill took it.
+   */
+  judgedAhead?: NonNullable<BillFromGameMaster['judgements']>;
 }
 
 const partnerOf = (state: GameState) => state.world?.meta.partner ?? 'CDU';
@@ -362,7 +370,8 @@ function failedFork(run: IdeaRun, bill: Proposal): IdeaFork {
   const world = run.state.world!;
   const stage = world.procedures?.[bill.procedure]?.stages[bill.record.at(-1)?.stage ?? bill.stage];
   // All routes are kept on the fork for the builder (its presets, who pays); the idea as drafted is no option again.
-  const all = ideaRoutes(world, run.changes);
+  // They weigh the red lines as the Game Master read them on the bills so far, as the next bill's decision will.
+  const all = ideaRoutes(world, run.changes, knownReadings(run));
   const routes = all.filter(route => route.id !== 'drafted' || run.proposals.length === 0);
   const option = (route: IdeaRoute): IdeaOption => ({
     id: route.id, label: `Neu ansetzen: ${route.kicker}`, preview: `${route.headline}. ${route.verdict}`, details: routeDetails(route),
@@ -436,6 +445,8 @@ export function choose(run: IdeaRun, optionId: string): IdeaRun {
     next.state = loop.introduceBill(run.state, { ...action.draft, title: action.title }, run.intent ? { intent: run.intent } : {});
     const bill = (next.state.world?.proposals ?? []).find(proposal => !before.has(proposal.id));
     if (bill) {
+      next.state = withReadings(next.state, run, bill);
+      delete next.judgedAhead;
       next.proposals = [...run.proposals, bill.id];
       next.feed = [...run.feed, { kind: 'step', round, text: `Die SPD bringt „${bill.title}“ ein: ${describeChanges(next.state.world!, bill.changes)}.`, tone: 'neutral' }, aside(round, 'introduced', next.proposals.length)];
     }
@@ -472,6 +483,58 @@ export function choose(run: IdeaRun, optionId: string): IdeaRun {
     next.outcome = 'stopped';
   }
   return next;
+}
+
+/**
+ * The Game Master's latest reading of each red line on the idea's bills
+ * (December 22, 2026). The builder, the routes after a defeat and the next bill
+ * weigh a line as the last bill was judged, so that the preview and the
+ * decision agree and no model is asked twice about the same line. Persona run,
+ * December 22: a package the builder called "Trägt heute, mit Puffer" failed
+ * in the coalition committee when the reading came only before the vote.
+ */
+export function knownReadings(run: IdeaRun): RedLineJudgement[] {
+  const world = run.state.world;
+  const latest = new Map<string, RedLineJudgement>();
+  for (const id of run.proposals) {
+    for (const judgement of world?.proposals?.find(proposal => proposal.id === id)?.judgements ?? []) latest.set(judgementKey(judgement.actor, judgement.line), judgement);
+  }
+  const ahead = run.judgedAhead;
+  if (ahead && world) for (const judgement of toJudgements(world, ahead.lines, ahead.ruleFirmness, ahead.provenance.model)) latest.set(judgementKey(judgement.actor, judgement.line), judgement);
+  return [...latest.values()];
+}
+
+/** Holds a reading the Game Master gave before a package went in (merged by party and line with one held before). */
+export function withJudgedAhead(run: IdeaRun, judged: NonNullable<BillFromGameMaster['judgements']>): IdeaRun {
+  const held = run.judgedAhead;
+  if (!held) return { ...run, judgedAhead: judged };
+  const fresh = new Set(judged.lines.map(line => judgementKey(line.actor, line.line)));
+  return {
+    ...run,
+    judgedAhead: {
+      lines: [...held.lines.filter(line => !fresh.has(judgementKey(line.actor, line.line))), ...judged.lines],
+      ruleFirmness: { ...held.ruleFirmness, ...judged.ruleFirmness },
+      provenance: judged.provenance,
+    },
+  };
+}
+
+/**
+ * The readings a new bill takes, for the lines it crosses: the one asked
+ * before it went in (logged with its provenance), then the latest of the
+ * idea's earlier bills (carried, no model call). The month's judge asks again
+ * only once the situation has moved.
+ */
+function withReadings(state: GameState, run: IdeaRun, bill: Proposal): GameState {
+  if (!state.world || (!run.judgedAhead && !run.proposals.length)) return state;
+  const crossed = new Set(draftCrossings(state.world, bill).map(crossing => judgementKey(crossing.actor, crossing.line)));
+  let next = state;
+  const ahead = run.judgedAhead;
+  const fresh = (ahead?.lines ?? []).filter(line => crossed.has(judgementKey(line.actor, line.line)));
+  if (ahead && fresh.length) next = loop.recordJudgements(next, bill.id, fresh, ahead.ruleFirmness, ahead.provenance);
+  const taken = new Set(fresh.map(line => judgementKey(line.actor, line.line)));
+  const earlier = knownReadings({ ...run, judgedAhead: undefined }).filter(reading => crossed.has(judgementKey(reading.actor, reading.line)) && !taken.has(judgementKey(reading.actor, reading.line)));
+  return earlier.length ? loop.carryJudgements(next, bill.id, earlier, run.proposals) : next;
 }
 
 /**

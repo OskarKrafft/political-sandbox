@@ -173,6 +173,74 @@ describe('the idea mode on screen', () => {
     expect(useIdeaStore.getState().run!.decisions.map(decision => decision.label)).toEqual([expect.stringMatching(/^Wie gedacht/), 'Selbst ein Paket schnüren', expect.stringMatching(/^Dein Paket: 50 % deiner Idee – /)]);
   }, 30_000);
 
+  it('asks the partner\'s reading of its red line when the package goes in: a hard one keeps the builder open with the reading and its reason, the next tap puts it in without asking again (persona run, December 22, 2026)', async () => {
+    const judgeCalls: string[] = [];
+    let answer: (response: Response) => void = () => {};
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method === 'GET') return respond(200, { available: true });
+      const body = JSON.parse(String(init?.body)) as { task: string; crossings?: { party: string; line: string }[] };
+      if (body.task !== 'judge') return respond(200, { ok: false, error: 'unreadable' });
+      judgeCalls.push(JSON.stringify(body.crossings));
+      return new Promise<Response>(resolve => { answer = resolve; });
+    }));
+    pinSeed(42);
+    await act(async () => { await useIdeaStore.getState().submitIdea('Ich möchte die Vermögensteuer wieder einführen.', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }]); });
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    const path = screen.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ });
+    fireEvent.click(within(path).getByRole('button', { name: 'Übernehmen' }));
+    expect(screen.getByText(/^Trägt heute/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
+
+    // The verdict waits for the Union's reading; the package cannot go in twice meanwhile.
+    expect(await screen.findByText('Die CDU/CSU prüft deinen Entwurf …')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Einbringen' })).toBeDisabled();
+    expect(path.closest('[inert]')).not.toBeNull();
+    expect(judgeCalls).toHaveLength(1);
+    await act(async () => {
+      answer(new Response(JSON.stringify({
+        ok: true, provenance: { model: 'gpt-test', hash: 'j' },
+        judgements: [{ actor: 'CDU', line: 'Keine Wiedereinführung der Vermögensteuer', factor: 2, reason: 'Die Union hat im Wahlkampf ein klares Nein versprochen.' }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    });
+
+    // Read harder than the rules said, the package would fail: the builder stays open, says why in words and judges with it.
+    const reason = await screen.findByText('„Die Union hat im Wahlkampf ein klares Nein versprochen.“');
+    const note = reason.closest('p')!;
+    expect(note).toHaveTextContent(/Die CDU\/CSU liest ihre rote Linie „Keine Wiedereinführung der Vermögensteuer“ härter als nach den Regeln/);
+    expect(within(note).getByTitle('Von der KI eingeschätzt (gpt-test)')).toBeInTheDocument();
+    expect(screen.queryByText(/^Trägt heute/)).not.toBeInTheDocument();
+    expect(useIdeaStore.getState().run!.proposals).toHaveLength(0);
+    expect(useIdeaStore.getState().run!.judgedAhead?.lines).toHaveLength(1);
+
+    // The player may still put it in: no second question, the bill takes the reading, and the month's judge does not ask again.
+    fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
+    expect(await screen.findByRole('region', { name: 'Was geschieht' })).toBeInTheDocument();
+    useIdeaStore.setState({ paused: true });
+    const run = useIdeaStore.getState().run!;
+    expect(run.state.world!.proposals!.find(proposal => proposal.id === run.proposals[0])!.judgements).toEqual([expect.objectContaining({ actor: 'CDU', factor: 2, model: 'gpt-test' })]);
+    await act(async () => { await useIdeaStore.getState().advance(); });
+    expect(judgeCalls).toHaveLength(1);
+    expect(useIdeaStore.getState().run!.fork?.title).toBe('Gescheitert im Koalitionsausschuss');
+  }, 40_000);
+
+  it('puts the package in at once when the partner reads its red line no harder than the rules, the reading on the bill (persona run, December 22, 2026)', async () => {
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method === 'GET') return respond(200, { available: true });
+      const body = JSON.parse(String(init?.body)) as { task: string };
+      if (body.task !== 'judge') return respond(200, { ok: false, error: 'unreadable' });
+      return respond(200, { ok: true, provenance: { model: 'gpt-test', hash: 'j' }, judgements: [{ actor: 'CDU', line: 'Keine Wiedereinführung der Vermögensteuer', factor: 0.6, reason: 'Ein Tausch lässt die Union das Gesicht wahren.' }] });
+    }));
+    pinSeed(42);
+    await act(async () => { await useIdeaStore.getState().submitIdea('Ich möchte die Vermögensteuer wieder einführen.', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }]); });
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    fireEvent.click(within(screen.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ })).getByRole('button', { name: 'Übernehmen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
+    expect(await screen.findByRole('region', { name: 'Was geschieht' })).toBeInTheDocument();
+    const run = useIdeaStore.getState().run!;
+    expect(run.judgedAhead).toBeUndefined();
+    expect(run.state.world!.proposals!.find(proposal => proposal.id === run.proposals[0])!.judgements).toEqual([expect.objectContaining({ actor: 'CDU', model: 'gpt-test', reason: 'Ein Tausch lässt die Union das Gesicht wahren.' })]);
+  }, 40_000);
+
   it('counts the first package for the day\'s challenge, also when a new attempt after its defeat is enacted', async () => {
     const wealthTax = [{ kind: 'set_parameter' as const, institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
     const store = () => useIdeaStore.getState();
@@ -182,7 +250,7 @@ describe('the idea mode on screen', () => {
     useIdeaStore.setState({ daily: { number: 1, seed: 42, ideaId: 'wealth-tax', title: 'Vermögensteuer', icon: '💶' } });
     let world = store().run!.state.world!;
     let offers = offersFor(world, wealthTax);
-    act(() => store().introduceBoard(buildBoard(world, wealthTax, 1, offers, [])!, offers, null));
+    await act(async () => { await store().introduceBoard(buildBoard(world, wealthTax, 1, offers, [])!, offers, null); });
     const first = store().run!.proposals[0];
     expect(store().plan).toMatchObject({ bill: first, daily: { number: 1 } });
     await act(async () => { await store().advance(); });
@@ -197,7 +265,7 @@ describe('the idea mode on screen', () => {
     world = store().run!.state.world!;
     offers = offersFor(world, wealthTax);
     const preset = officePackages(store().run!, offers).find(entry => entry.label.startsWith('Tausch:'))!;
-    act(() => store().introduceBoard(buildBoard(world, wealthTax, preset.share, offers, preset.offers)!, offers, null));
+    await act(async () => { await store().introduceBoard(buildBoard(world, wealthTax, preset.share, offers, preset.offers)!, offers, null); });
     expect(store().run!.proposals).toHaveLength(2);
     expect(store().plan!.bill).toBe(first);
     for (let guard = 0; guard < 16 && store().run!.outcome === 'running'; guard++) {

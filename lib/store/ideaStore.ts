@@ -7,12 +7,13 @@ import type { GmProvenance, GmReading, RuleDraft, WorldChange } from '../types/w
 import { GameLoop } from '../game-engine/GameLoop';
 import { quickGovernment } from '../game-engine/quick-start';
 import { draftChanges } from '../game-engine/bills';
-import { resolveReading } from '../game-engine/game-master';
+import { readingsDue, resolveReading } from '../game-engine/game-master';
 import { nextIntentId } from '../game-engine/world/gm-records';
-import { choose, debriefNarration, introducePackage, monthNarration, narratedFeed, nextFork, startIdea, stepMonth, withWords, type IdeaRun, type NarrationAnswer } from '../game-engine/idea';
-import { startValues, type Board, type Offer, type TalkCard } from '../game-engine/majority';
+import { choose, debriefNarration, introducePackage, knownReadings, monthNarration, narratedFeed, nextFork, startIdea, stepMonth, withJudgedAhead, withWords, type IdeaRun, type NarrationAnswer } from '../game-engine/idea';
+import { buildBoard, startValues, type Board, type Offer, type TalkCard } from '../game-engine/majority';
 import type { DailyChallenge } from '../game-engine/daily';
-import { askGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, narrate } from '../game-master-client';
+import { askGameMaster, checkGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, judgeLines, narrate } from '../game-master-client';
+import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { chooseSeed } from './gameStore';
 
 const loop = new GameLoop();
@@ -136,8 +137,11 @@ interface IdeaStore {
   growIdea: (draft: RuleDraft, provenance: GmProvenance) => RuleDraft | null;
   /** Starts the day's challenge: its seeded world and idea, straight to the builder, without a model. */
   startDaily: (challenge: DailyChallenge) => void;
-  /** Introduces the builder's package as the route and starts the play. */
-  introduceBoard: (board: Board, offers: Offer[], best: Board | null, talks?: TalkCard[]) => void;
+  /**
+   * Introduces the builder's package as the route and starts the play. Where the Game Master's reading of a red line
+   * could decide a stage, it is asked first; if it turns the package's verdict, the builder stays open with it.
+   */
+  introduceBoard: (board: Board, offers: Offer[], best: Board | null, talks?: TalkCard[]) => Promise<void>;
   /** Takes an option at the current fork; a route starts the play. */
   chooseOption: (optionId: string) => void;
   /** One month on autopilot (with the Game Master's decisions when a model answers), or the next fork. */
@@ -239,9 +243,32 @@ export const useIdeaStore = create<IdeaStore>()(
         set({ ...INITIAL, open: true, run, phase: 'routes', daily, reading: { text: idea.text, summary: idea.title, gaps: [], source: 'local' } });
       },
 
-      introduceBoard: (board, offers, best, talks = []) => {
-        const run = get().run;
-        if (!run?.fork || run.fork.kind !== 'route') return;
+      introduceBoard: async (shown, offers, best, talks = []) => {
+        let run = get().run;
+        let board = shown;
+        if (!run?.fork || run.fork.kind !== 'route' || get().busy) return;
+        // The partner's reading of its red lines before the package goes in (persona run, December 22, 2026: "Trägt
+        // heute, mit Puffer" failed when the Game Master read the Union's line harder only before the vote). The day's
+        // challenge asks no model; without a model the rules decide, as before.
+        const due = !get().daily && gameMasterAvailable() ? readingsDue(run.state.world!, shown.changes, shown.title, knownReadings(run)) : null;
+        if (due && await checkGameMaster()) {
+          const asked = run;
+          // "Die CDU/CSU prüft deinen Entwurf …": the parties whose reading can decide a stage (the others are asked along).
+          const names = [...new Set(due.crossings.filter(crossing => crossing.matters).map(crossing => crossing.name))];
+          const who = names.length === 1 ? subjectName(names[0]) : `${subjectName(names[0])} und ${names.slice(1).map(name => withArticle(name, 'nominative')).join(' und ')}`;
+          set({ busy: `${who} ${names.length === 1 ? verbFor(names[0], 'prüft', 'prüfen') : 'prüfen'} deinen Entwurf …` });
+          const judged = await judgeLines(asked.state.world!, due.proposal, due.crossings, due.stages);
+          if (!sameRun(get().run, asked) || get().run?.fork?.kind !== 'route') { set({ busy: null }); return; }
+          set({ busy: null });
+          if (judged) {
+            run = withJudgedAhead(asked, { lines: judged.lines, ruleFirmness: judged.ruleFirmness, provenance: judged.provenance });
+            // A reading that turns the verdict keeps the builder open: it now judges with it, and the player decides.
+            const reread = buildBoard(run.state.world!, run.changes, shown.share, offers, shown.offers, talks, shown.talks, knownReadings(run));
+            if (reread && ((shown.today && !reread.today) || reread.chance < shown.chance - 0.05)) { set({ run }); return; }
+            // Otherwise the package goes in as the reading judges it (the debrief's plan, its chance).
+            if (reread) board = reread;
+          }
+        }
         const picked = board.offers.map(id => offers.find(offer => offer.id === id)).filter((offer): offer is Offer => !!offer);
         const label = `Dein Paket: ${Math.round(board.share * 100)} % deiner Idee${picked.length ? ` – ${picked.map(offer => `${offer.label} (${offer.group ? 'für' : 'Preis'} ${offer.partyName})`).join('; ')}` : ', ohne Zugeständnis'}`;
         const held = board.talks.map(id => talks.find(talk => talk.id === id)).filter((talk): talk is TalkCard => !!talk);

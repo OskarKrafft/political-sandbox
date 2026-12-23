@@ -17,9 +17,9 @@ import { partyIds, wingsOf } from './world/model';
 import { amend, amendmentBlockReason, appoint, appointmentBlockReason, assign, assignmentBlockReason, backContest, backingBlockReason, describeChanges } from './world/people';
 import { officeTitle } from './world/people-core';
 import { assignmentTitle } from './team';
-import type { AssignmentTask, GmProvenance, GmReading, IssueId, PartyChoice, PartyLine, PersonChoice, PersonId, RuleDraft } from '../types/world';
+import type { AssignmentTask, GmProvenance, GmReading, IssueId, PartyChoice, PartyLine, PersonChoice, PersonId, RedLineJudgement, RuleDraft } from '../types/world';
 import { lineBlockReason } from './motions';
-import { recordIntent, recordJudgements, recordPersons, type JudgedLine } from './world/gm-records';
+import { carryJudgements, recordIntent, recordJudgements, recordPersons, type JudgedLine } from './world/gm-records';
 import { extendWorld } from './world/extensions';
 import { decisionFirst } from './decision-first';
 import { wedgeMenu } from './wedge';
@@ -242,6 +242,13 @@ export class GameLoop {
   recordJudgements(state: GameState, proposalId: string, lines: JudgedLine[], ruleFirmness: Record<string, number>, provenance: GmProvenance): GameState {
     if (!state.world || state.campaign.result) return state;
     const world = recordJudgements(state.world, proposalId, lines, ruleFirmness, provenance);
+    return world === state.world ? state : { ...state, world };
+  }
+
+  /** Carries the Game Master's readings of red lines from earlier bills onto a new one (logged, no model call). */
+  carryJudgements(state: GameState, proposalId: string, readings: RedLineJudgement[], from: string[]): GameState {
+    if (!state.world || state.campaign.result) return state;
+    const world = carryJudgements(state.world, proposalId, readings, from);
     return world === state.world ? state : { ...state, world };
   }
 
