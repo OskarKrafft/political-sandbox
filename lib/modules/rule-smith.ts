@@ -18,7 +18,7 @@
  */
 
 import { z } from 'zod';
-import type { AssumptionOption, GeneratedMechanic, GrownBody, GrownIssue, LegalLevel, MechanicPort, RuleDraft } from '@/lib/types/world';
+import type { AssumptionOption, GeneratedMechanic, GrownBody, GrownIssue, LegalLevel, MechanicPort, ParticipationRight, RuleDraft } from '@/lib/types/world';
 import { FormulaError, formulaNames, parseFormula } from '@/lib/game-engine/world/formula';
 import { nameProblem, type NameScope } from '@/lib/game-engine/world/generated';
 
@@ -45,6 +45,8 @@ export const ruleCatalogSchema = z.object({
   ministries: z.array(z.object({ ref: text(80), label: text(120) })).max(30).default([]),
   /** The sectors of the emissions inventory (October 28). */
   sectors: z.array(z.object({ ref: text(80), label: text(120) })).max(12).default([]),
+  /** The groups with members (L10, T5): who a right to take part can help to organise, how many they could reach (thousands), and the assumption such a right of theirs rests on already. */
+  groups: z.array(z.object({ ref: text(80), label: text(120), eligible: z.number().min(0), unit: text(40), assumption: text(120).optional() })).max(20).default([]),
 });
 export type RuleCatalog = z.infer<typeof ruleCatalogSchema>;
 
@@ -161,6 +163,8 @@ export interface RuleAnswer {
   };
   /** A body the rule creates, with a say in the procedures it names. */
   newBody?: { label: string; description: string; members: string; size?: number; procedures: string[]; rule: string; months?: number; activeParameter: string; delayParameter: string };
+  /** A say the rule gives people, which makes it easier (or harder) for a group to organise them. */
+  participation?: { parameter: string; group: string; against: string[]; people?: number; body: string; place: string; assumption?: string };
   /** A policy dimension the world does not have yet; the rule and its effects name it with "new". */
   newIssue?: {
     label: string; lowPole: string; highPole: string; problemLabel: string; cluster: string; ministry: string;
@@ -262,6 +266,7 @@ export function readRuleAnswer(raw: unknown): RuleAnswer | null {
     ...readIssue(source.newIssue),
     ...readBody(source.newBody),
     ...readMechanic(source.mechanic),
+    ...readParticipation(source.participation),
     ...(maybe(600).parse(source.approximation) ? { approximation: maybe(600).parse(source.approximation) } : {}),
     sources: (Array.isArray(source.sources) ? source.sources : []).flatMap(entry => (typeof entry === 'string' && entry.trim() ? [entry.trim().slice(0, 240)] : [])).slice(0, 8),
   };
@@ -311,6 +316,19 @@ function readBody(raw: unknown): Pick<RuleAnswer, 'newBody'> {
       ...(size !== undefined ? { size } : {}), ...(months !== undefined ? { months } : {}),
     },
   };
+}
+
+/** A right to take part as the model wrote it; nothing without a group. */
+function readParticipation(raw: unknown): Pick<RuleAnswer, 'participation'> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const source = raw as Record<string, unknown>;
+  const text = (key: string, max: number) => words(max).parse(source[key]);
+  const group = text('group', 80);
+  if (!group) return {};
+  const people = num.safeParse(source.people);
+  const against = (Array.isArray(source.against) ? source.against : [source.against]).flatMap(entry => (typeof entry === 'string' && entry.trim() ? [entry.trim()] : []));
+  const assumption = maybe(160).parse(source.assumption);
+  return { participation: { parameter: text('parameter', 120), group, against, body: text('body', 60), place: text('place', 80), ...(people.success ? { people: people.data } : {}), ...(assumption ? { assumption } : {}) } };
 }
 
 /** A new policy dimension as the model wrote it; nothing without a name. Parties may come as a list or as an object by party. */
@@ -370,6 +388,47 @@ function ownAssumption(answer: RuleAnswer['assumption'], id: string, notes: stri
   const chosen = (named ? options.find(option => option.label.toLowerCase() === named || option.id === named) : undefined)
     ?? [...options].sort((a, b) => Math.abs(a.value - 1) - Math.abs(b.value - 1))[0];
   return { id, question: answer.question.trim(), options, defaultOption: chosen.id };
+}
+
+/** What a say does for organising is contested: the options where the draft and the world have no reading of their own. */
+const sayAssumption = (body: string, group: string): NonNullable<RuleAnswer['assumption']> => ({
+  question: `Was bringt die Mitsprache (${body}) der Organisation: ${group}?`, defaultOption: 'Einiges',
+  options: [
+    { label: 'Nichts', value: 0, rationale: 'Mitsprache bindet Engagierte in die Verwaltung ein, statt sie zu organisieren.', sources: ['Autorenschätzung'] },
+    { label: 'Einiges', value: 0.5, rationale: 'Wer mitredet, kennt die anderen und tritt eher ein; wie weit, hängt an den Aktiven vor Ort.', sources: ['Autorenschätzung'] },
+    { label: 'Viel', value: 1, rationale: 'Rechte geben Verbänden Zugang, und wer mitentscheidet, erlebt, dass Organisation etwas bewirkt.', sources: ['Autorenschätzung'] },
+  ],
+});
+
+/**
+ * The draft's right to take part, held to the world: a group with members, no
+ * more people than it could organise, and an assumption for how much it helps
+ * (the draft's own, the one the group's rights rest on, or the usual three
+ * readings), so that no draft can decide a contested question.
+ */
+function ownParticipation(answer: RuleAnswer['participation'], ownAssumptionId: string | undefined, parameterOf: (key: string) => string | null, catalog: RuleCatalog, notes: string[]): { right: Omit<ParticipationRight, 'owners'>; group: RuleCatalog['groups'][number]; open: boolean } | undefined {
+  if (!answer) return undefined;
+  const find = (value: string) => catalog.groups.find(entry => strip(entry.ref, 'group') === strip(value, 'group') || entry.label.toLowerCase() === value.trim().toLowerCase());
+  const group = find(answer.group);
+  const parameter = parameterOf(answer.parameter);
+  if (!group || !parameter) {
+    notes.push('Das Mitspracherecht nannte keinen Verband oder keine Stellschraube dieser Welt; es hilft deshalb niemandem, sich zu organisieren.');
+    return undefined;
+  }
+  const people = Math.min(group.eligible, Math.max(0, answer.people ?? 0));
+  if (people <= 0) {
+    notes.push('Das Mitspracherecht sagte nicht, für wie viele Menschen es gilt; es hilft deshalb niemandem, sich zu organisieren.');
+    return undefined;
+  }
+  if (answer.people! > group.eligible) notes.push(`Das Mitspracherecht galt für mehr Menschen, als ${group.label} organisieren können; es gilt für ${de(group.eligible)} Tausend.`);
+  const id = strip(group.ref, 'group');
+  const against = [...new Set(answer.against.flatMap(value => { const other = find(value); return other && other !== group ? [strip(other.ref, 'group')] : []; }))].slice(0, 2);
+  const named = answer.assumption && ownAssumptionId && (NEW_ASSUMPTION.test(answer.assumption) || !group.assumption) ? ownAssumptionId : undefined;
+  const assumption = named ?? group.assumption;
+  return {
+    right: { parameter, people, group: id, ...(against.length ? { against } : {}), ...(assumption ? { assumption } : {}), body: answer.body.trim() || 'Räte', place: answer.place.trim() || 'dort, wo Menschen mitreden' },
+    group, open: !assumption,
+  };
 }
 
 export const MECHANIC_LIMITS = { variables: 4, updates: 6, outputs: 4, checks: 4 } as const;
@@ -755,7 +814,19 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
   }));
   // A new assumption no effect names is the uncertainty of the rule's effect on the problems; without one it is dropped.
   let assumption = own;
-  if (own && ![...problems, ...revenues, ...incidence, ...emissions].some(effect => effect.assumption === own.id)) {
+  // What a say does for a group is always an assumption the player can change: without one of its own the draft gets the usual readings.
+  const say = ownParticipation(answer.participation, own?.id, parameterOf, catalog, notes);
+  if (say?.open) {
+    if (own) {
+      say.right.assumption = own.id;
+      notes.push(`Wie sehr das Mitspracherecht dem Verband hilft, hängt an derselben Annahme: „${own.question}“`);
+    }
+    else {
+      assumption = ownAssumption(sayAssumption(say.right.body!, say.group.label), id, notes);
+      say.right.assumption = id;
+    }
+  }
+  if (own && say?.right.assumption !== own.id && ![...problems, ...revenues, ...incidence, ...emissions].some(effect => effect.assumption === own.id)) {
     const open = problems.filter(effect => !effect.assumption);
     if (open.length) {
       for (const effect of open) {
@@ -858,7 +929,7 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
       id, label, description: answer.description.trim(), legalLevel, procedure,
       basis: answer.basis.trim() || procedures.get(procedure)?.basis || '', issue,
       lag: Math.round(Math.min(RULE_LIMITS.lagMonths, Math.max(0, answer.lag))),
-      parameters, positions, problems, costs, revenues, incidence, ...(emissions.length ? { emissions } : {}), routes,
+      parameters, positions, problems, costs, revenues, incidence, ...(emissions.length ? { emissions } : {}), ...(say ? { participation: say.right } : {}), routes,
       uncertainty: answer.uncertainty.trim(), ...(assumption ? { assumption } : {}), ...(grown ? { newIssue: grown } : {}), ...(body ? { newBody: body } : {}), ...(mechanic ? { mechanic } : {}), ...(approximation ? { approximation } : {}),
       sources: answer.sources.map(source => source.trim()).filter(Boolean), notes: [...new Set(notes)],
     },
@@ -897,6 +968,7 @@ export function gmExtendSystemPrompt(): string {
     '- "revenues": Steueraufkommen in Mrd. € pro Jahr je Einheit ("level": "federal" oder "laender"), mit dem Kanal, der es trägt.',
     '- "incidence": Wirkung auf Haushaltseinkommen ohne Haushaltsweg in € pro Durchschnittshaushalt und Jahr je Einheit, über einen Kanal (negativ = verlieren). Verbände machen danach Kampagnen.',
     '- "emissions" (optional): wie weit die Regel die Treibhausgase eines Sektors senkt oder erhöht, wenn sie voll wirkt, als Anteil des Sektors je Einheit (−0,05 = 5 % weniger; ein Tempolimit von 130 km/h etwa −0,045 im Verkehr). Mit einer Annahme, wenn die Forschung streitet.',
+    '- "participation" (optional): Gibt die Idee Menschen ein Mitspracherecht, wo sie arbeiten, wohnen, lernen oder versorgt werden (Räte, gewählte Vertretungen, Zugangsrechte), beschreibe es: "parameter" (die Stellschraube, wie weit es geht: ihr Minimum = gar nicht, ihr Maximum = voll), "group" (der Verband aus der Liste, der die Betroffenen organisieren kann), "against" (Verbände der Liste, die dadurch Boden verlieren, oder []), "people" (für wie viele der Betroffenen es gilt, in Tausend), "body" (wie die Räte heißen, im Plural: „Betriebsräte“) und "place" (wo der Verband dann wirbt: „in Betrieben mit Betriebsrat“). Es macht niemanden zum Mitglied; ob und wie stark es dem Verband hilft, ist eine Annahme. Die Verbände entscheiden selbst, wo sie werben und wofür sie kämpfen.',
     '- "legalLevel" ("statute", "constitution", "regulation", "eu_secondary_law", "eu_treaty", "party_statute", …), "procedure" (eine Referenz aus der Liste) und "basis" (Rechtsgrundlage in Worten).',
     '- "routes": ein bis drei Einstellungen, was die Idee in dieser Regel heißt ("label", "values" je Parameter), die erste so, wie die Spielerin es meint, gern dazu ein halber Schritt.',
     '- "lag": Monate bis zur vollen Wirkung.',
@@ -929,6 +1001,7 @@ export function gmExtendUserPrompt(request: GmExtendRequest): string {
     `Kanäle der Haushaltseinkommen:\n${catalog.channels.map(channel => `${channel.ref} | ${channel.label}`).join('\n')}`,
     `Haushaltslinien des Bundes:\n${catalog.lines.map(line => `${line.ref} | ${line.label}`).join('\n')}`,
     ...(catalog.sectors.length ? [`Sektoren der Emissionen:\n${catalog.sectors.map(sector => `${sector.ref} | ${sector.label}`).join('\n')}`] : []),
+    ...(catalog.groups.length ? [`Verbände mit Mitgliedern (group | Name | wen sie organisieren können, in Tausend):\n${catalog.groups.map(group => `${group.ref} | ${group.label} | ${de(group.eligible)} ${group.unit}`).join('\n')}`] : []),
     `Annahmen (strittige Zusammenhänge):\n${catalog.assumptions.map(assumption => `${assumption.ref} | ${assumption.question}`).join('\n') || '(keine)'}`,
     `Verfahren:\n${catalog.procedures.map(procedure => `${procedure.ref} | ${procedure.label} | ${procedure.basis}`).join('\n')}`,
     ...(catalog.parties.length ? [`Parteien (für ein neues Thema; Wert = höchste Wichtigkeit eines Themas für sie):\n${catalog.parties.map(party => `${party.ref} | ${party.label} | ${party.salience.toLocaleString('de-DE', { maximumFractionDigits: 3 })}`).join('\n')}`] : []),

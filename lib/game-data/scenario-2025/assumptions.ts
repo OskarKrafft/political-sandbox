@@ -101,6 +101,31 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // L10, T5 (December 23, 2026): whether councils at work carry the unions or stand in for them is contested.
+      id: 'workplace_say',
+      question: 'Was bringen Betriebsräte der Organisation der Gewerkschaften?',
+      usedBy: ['organisations'],
+      defaultOption: 'partly',
+      options: [
+        { id: 'replaces', label: 'Sie schwächt', value: -0.3, rationale: 'Der Betriebsrat vertritt alle, auch ohne Beitrag, und bindet die Beschäftigten an das Wohl des Betriebs; wozu dann noch eintreten?', sources: ['Autorenschätzung', 'Olson (1965): The Logic of Collective Action'] },
+        { id: 'none', label: 'Nichts', value: 0, rationale: 'Dass es einen Betriebsrat gibt, macht für sich genommen niemanden zum Mitglied; es kommt darauf an, wer darin sitzt.', sources: ['Goerke und Pannenberg (2007): Trade union membership and works councils in West Germany'] },
+        { id: 'partly', label: 'Einiges', value: 0.5, rationale: 'Betriebsräte werben Mitglieder und öffnen den Gewerkschaften die Tür; wie weit, hängt am Betrieb und an den Gewählten.', sources: ['Behrens (2009)', 'Jirjahn und Smith (2017): Nonunion Employee Representation'] },
+        { id: 'strong', label: 'Viel', value: 1, rationale: 'In Betrieben mit Betriebsrat sind deutlich mehr Beschäftigte organisiert; Mitbestimmung ist der wichtigste Zugang der Gewerkschaften.', sources: ['FitzRoy und Kraft (1985)', 'Klodt und Meyer (1998)'] },
+      ],
+    },
+    {
+      // L10, T5 (December 23, 2026): what councils mean for firms is contested between employers, unions and economists.
+      id: 'works_council_firms',
+      question: 'Was bedeutet mehr Mitbestimmung für die Betriebe?',
+      usedBy: ['problems'],
+      defaultOption: 'neutral',
+      options: [
+        { id: 'burden', label: 'Eine Last', value: 1, rationale: 'Entscheidungen dauern länger, Umbau wird teurer, und wer investieren will, tut es anderswo.', sources: ['Position der Arbeitgeberverbände'] },
+        { id: 'neutral', label: 'Es gleicht sich aus', value: 0, rationale: 'Kosten und Nutzen hängen an Größe, Tarifbindung und Führung des Betriebs; im Schnitt bleibt wenig übrig.', sources: ['Autorenschätzung zwischen beiden Positionen'] },
+        { id: 'gain', label: 'Ein Gewinn', value: -1, rationale: 'Weniger Beschäftigte gehen, Wissen bleibt im Betrieb, und die Produktivität steigt eher.', sources: ['Jirjahn und Smith (2017): Nonunion Employee Representation', 'Müller (2012)'] },
+      ],
+    },
+    {
       // L10, T3 (December 23, 2026): whether losing organises people is contested.
       id: 'threat_mobilisation',
       question: 'Treibt ein Gesetz gegen ihre Interessen Menschen in den Verband, der dagegen gekämpft hat?',

@@ -275,6 +275,12 @@ describe('a law that shifts who controls homes (L10, T2)', () => {
     ]);
   });
 
+  it('says for a right at work who can win more members with it, or fewer (L10, T5)', () => {
+    const union = (value: number) => lines(set('works_councils', 'say', value)).find(line => line.kind === 'control');
+    expect(union(0.9)).toMatchObject({ label: 'Gewerkschaften', text: expect.stringMatching(/^\d+\.000 Eintritte mehr im Jahr$/), tone: 'neutral' });
+    expect(union(0.1)).toMatchObject({ label: 'Gewerkschaften', text: expect.stringMatching(/^\d+\.000 Eintritte weniger im Jahr$/), tone: 'neutral' });
+  });
+
   it('says month by month how far the councils already help, until the law works in full (multi-round)', () => {
     const changes = [set('tenant_councils', 'say', 1)];
     let world = enactChanges(ready, changes, { id: 'say', title: 'Mieterräte' }).world;

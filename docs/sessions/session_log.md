@@ -270,3 +270,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/three-paths` → PR, merge on green CI after PR 153.
 *   **Current State**: T1–T4 done; the rent law stays blocked on every housing path at the default assumptions.
 *   **Next Step**: T5, worker representation: a law that changes how unions and employers organise, as described in `now.md`.
+
+## Session 178: A Say at Work (December 24, 2026)
+**Status**: COMPLETED
+**Goal**: T5, first part (L10): the mechanisms of T1–T4 outside housing, starting with worker representation, for the library and for drafted rules.
+### Work Log
+*   PR 154 (T4, second part) merged on green CI.
+*   `Institution.participation` in its own type file: homes or people, groups on both sides, its own assumption, words. `groupSays` replaces `groupSay`; what a right was at the start counts as already in the members, so today's rules are neutral.
+*   `works_councils`, assumptions `workplace_say` and `works_council_firms`, model 9; `sayImpact` for campaigns, alliances and previews alike.
+*   Rule smith: `participation` in the answer, the prompt, the validation and the world's second check; the draft brings an assumption where the world has none.
+*   Sources read December 23, 2026: WSI-Mitteilungen 4/2025 (IAB-Betriebspanel 2024), DGB press release of April 6, 2022, Jirjahn and Smith 2017, Trier research paper 2013-03 on works councils and membership.
+### Context Handoff
+*   **Branch**: `feat/worker-say` → PR, merge on green CI.
+*   **Current State**: no paid model call made; the new field of the drafts has only met synthetic answers.
+*   **Next Step**: T5, second part: trade with China (roadmap, T5.2).

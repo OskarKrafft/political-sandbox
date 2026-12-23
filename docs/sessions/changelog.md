@@ -1,5 +1,16 @@
 # Changelog
 
+## Mitbestimmung im Betrieb: Mitsprache verändert, wer sich organisiert (L10, T5, erster Teil; 24. Dez. 2026)
+
+- **Warum:** Bisher konnte ein Gesetz nur beim Wohnen ändern, wie leicht sich Menschen organisieren. Gewerkschaften und Arbeitgeber haben seit T1 Mitglieder und eine Kasse, aber kein Gesetz veränderte ihre Kraft.
+- **Gebaut:** Neues Gesetz „Mitbestimmung im Betrieb“ von keinen Betriebsräten bis zu Räten in fast jedem Betrieb. Heute hat gut ein Drittel der Beschäftigten in privaten Betrieben ab fünf Personen einen. Wird es ausgebaut, werben die Gewerkschaften von selbst gezielt dort. Wird es zurückgenommen, treten weniger ein. Die Arbeitgeber kämpfen dagegen, und eine Niederlage treibt Unternehmen in ihre Verbände. Der Ausgangszustand verändert nichts.
+- **Eigene Ideen:** Auch eine Regel, die die KI für eine freie Idee entwirft, kann Menschen Mitsprache geben, etwa Räte in Pflegeheimen: für wie viele, welcher Verband sie organisieren kann und wer dadurch Boden verliert. Wie viel das bringt, ist immer eine Annahme, die du ändern kannst.
+- **Zwei neue umstrittene Annahmen:** „Was bringen Betriebsräte der Organisation der Gewerkschaften?“ (sie schwächt, nichts, einiges, viel) und „Was bedeutet mehr Mitbestimmung für die Betriebe?“ (eine Last, es gleicht sich aus, ein Gewinn).
+- **Zu sehen:** Unter dem Gesetz steht, wie viele im Jahr mehr oder weniger eintreten, in Analyse › Haushalte, wo die Gewerkschaften werben, auf der Karte einer neuen Regel, wer sich leichter organisiert.
+- **Befund:** Eine starke Reform lässt die Gewerkschaften in gut drei Jahren um rund 6 % wachsen, ein Rückbau kostet sie 2 bis 3 %. Mit der Union als Partner hilft die Reform einem höheren Mindestlohn aber nicht: Sie braucht den Spielraum auf, den die Union beim Thema Arbeit hat. Umgekehrt lässt ein Rückbau Raum für höhere Löhne. Das ist gerechnet, nicht gesetzt.
+- **Grenze (G60):** Stärkere Gewerkschaften setzen noch keine höheren Löhne oder mehr Tarifverträge durch. Der neue Teil der KI-Entwürfe ist nur mit künstlichen Antworten geprüft, weil bezahlte Aufrufe pausieren.
+- **Entschieden (Lead):** `Institution.participation` gilt jetzt auch für Menschen außerhalb von Wohnungen (`people`, `against`, `assumption`, `body`, `place`), dasselbe Feld im Regelentwurf (`RuleDraft.participation`), Regel `works_councils`, Annahmen `workplace_say` (Standard „Einiges“) und `works_council_firms` (Standard „Es gleicht sich aus“), `WorldStart.model` 9; ältere Spiele rechnen wie bisher. Geschätzt: Heutiger Stand 0,4 (IAB-Betriebspanel 2024: 37 % der Beschäftigten), 28 Mio. Beschäftigte in Betrieben, die einen Rat wählen können, 24 Monate bis zur vollen Wirkung, Wirkung auf den Kurs beim Thema Arbeit 0,25. Die rote Linie der Union beim Thema Arbeit nennt jetzt auch neue Auflagen für Betriebe.
+
 ## Ohne dieses Gesetz? Welche Reform eine Mehrheit verschiebt (L10, T4, zweiter Teil; 24. Dez. 2026)
 
 - **Warum:** Wer nach einer Niederlage etwas verändert, will wissen, ob es daran lag. Und eine veränderte Gesellschaft hatte bisher keinen Weg zu einer Partei, die denen nicht nahesteht, die sie verändert haben.

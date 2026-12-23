@@ -13,3 +13,4 @@ export * from './alliances';
 export * from './voters';
 export * from './foreign';
 export * from './housing';
+export * from './participation';

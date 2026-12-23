@@ -35,7 +35,7 @@ import { addIssue } from './grown-issues';
 import { ALLIANCES_SINCE } from './alliances';
 import { VOTERS_SINCE } from './voters';
 import { EXPERIENCE_SINCE, expectationId, learntFrom, UNDECIDED } from './experience';
-import { ORGANISATIONS_SINCE, ORGANISING_SINCE } from './organisations';
+import { ORGANISATIONS_SINCE, ORGANISING_SINCE, WORKPLACES_SINCE } from './organisations';
 import { TENANT_CONTROL } from './distribution';
 import { HOME_OWNERS, HOUSING_SINCE, OWNER_LABELS, OWNERSHIP_SINCE } from './housing';
 
@@ -151,6 +151,12 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   }
   if ((start.model ?? 1) >= ALLIANCES_SINCE) world.alliances = [];
   if ((start.model ?? 1) >= VOTERS_SINCE) world.voters = { follow: 0, start: {}, now: {}, habituation: 0, courses: {} };
+  // Before the mechanisms left housing, no law changed who organises at work.
+  if ((start.model ?? 1) < WORKPLACES_SINCE) {
+    delete world.institutions.works_councils;
+    delete world.assumptions.workplace_say;
+    delete world.assumptions.works_council_firms;
+  }
   if ((start.model ?? 1) < VOTERS_SINCE) {
     delete world.assumptions.voter_responsiveness;
     delete world.assumptions.reform_habituation;

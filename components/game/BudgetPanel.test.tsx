@@ -95,6 +95,13 @@ describe('the budget panel', () => {
     expect(groups).toHaveTextContent(/Gewerkschaften5\.\d{3}\.\d00 Personen/);
   });
 
+  it('says where a group recruits and whose councils have more of a say than at the start (L10, T5)', () => {
+    const changed = enactChanges(governmentState(5).world!, [{ kind: 'set_parameter', institution: 'works_councils', parameter: 'say', value: 0.9 }], { id: 'work', title: 'Mitbestimmung' }).world;
+    renderWithI18n(<BudgetPanel world={months(changed, 18)} />);
+    const unions = within(screen.getByRole('region', { name: 'Wer sich organisiert' })).getAllByRole('listitem').find(item => /^Gewerkschaften/.test(item.textContent ?? ''));
+    expect(unions).toHaveTextContent(/Betriebsräte: mehr Mitsprache als zum Start\. Wirbt gezielt in Betrieben mit Betriebsrat\./);
+  });
+
   it('names the party a group is allied with, a rival as well as one\'s own (L10, T3)', () => {
     const world = governmentState(2).world!;
     const demand = { institution: 'wealth_tax', parameter: 'ratePct', value: 1, from: 0 };
