@@ -158,6 +158,30 @@ export interface CampaignStance extends CampaignPower {
   stance: 'for' | 'against';
   /** Weighted € per average household and month at stake for the group's clientele (for civil society: the author's advantage in the rules of competition, decision units). */
   stake: number;
+  /** The group fights over who has control rather than over money (L10, T3). */
+  about?: 'control';
+}
+
+/** What tenants' and owners' groups speak for besides rents: who owns the homes and who has a say in them (L10, T3). */
+export const TENANT_CONTROL = 'tenant_control';
+
+/**
+ * How far changes shift control over public homes towards tenants, 1 = a full
+ * say in all of them or all of them bought anew within four years; negative
+ * for a right withdrawn or homes sold.
+ */
+export function controlImpact(world: World, parameters: { institution: string; parameter: string; to: number; from?: number }[]): number {
+  const homes = world.variables['housing.homes.public'] ?? 0;
+  if (homes <= 0) return 0;
+  return parameters.reduce((sum, change) => {
+    const institution = world.institutions[change.institution];
+    const delta = change.to - (change.from ?? institution?.parameters[change.parameter] ?? change.to);
+    const { participation, transfer } = institution ?? {};
+    if (participation?.parameter === change.parameter) return sum + delta;
+    if (transfer?.purchase === change.parameter) return sum + 4 * delta * transfer.homesPerBn / homes;
+    if (transfer?.sale === change.parameter) return sum - 4 * delta / homes;
+    return sum;
+  }, 0);
 }
 
 /** A stance as the campaign a bill keeps on record. */
@@ -172,12 +196,14 @@ export const RULES_OF_COMPETITION = 'rules_of_competition';
  * enough to campaign, and on which side. Civil society protests a bill that
  * gives its author (when known) an advantage in the rules of competition, as
  * strongly as the advantage is large (L7, October 26). Every other group
- * campaigns with the members and the fund it has now (`campaignPower`), less
+ * weighs what the bill does to its clientele's money and to the ground it
+ * organises on (`controlImpact`), and campaigns with the members and the fund it has now (`campaignPower`), less
  * what it has `committed` to other bills of the month (Mio. € per group).
  */
 export function campaignStances(world: World, parameters: { institution: string; parameter: string; to: number; from?: number }[], assumption: AssumptionReader = worldAssumptions(world), author?: string, committed: Record<string, number> = {}): CampaignStance[] {
   if (!world.fiscal || !parameters.length) return [];
   const channels = channelImpact(world, parameters, assumption);
+  const control = model(world).lobby.controlStake * controlImpact(world, parameters);
   const n = model(world).norms;
   return actorsOfKind(world, 'interest_group').flatMap(group => {
     const civic = group.interests?.[RULES_OF_COMPETITION] ?? 0;
@@ -186,10 +212,12 @@ export function campaignStances(world: World, parameters: { institution: string;
       const gain = author && world.actors[author]?.kind === 'party' ? civic * ruleGain(world, author, { parameters: changes }) : 0;
       return gain >= n.protestThreshold ? [{ group: group.id, label: group.displayName, stance: 'against' as const, stake: gain, strength: group.weight * (1 + n.protestScale * gain) }] : [];
     }
-    const stake = groupStake(group, channels);
+    const money = groupStake(group, channels);
+    const ground = (group.interests?.[TENANT_CONTROL] ?? 0) * control;
+    const stake = money + ground;
     if (Math.abs(stake) < model(world).lobby.threshold) return [];
     const power = campaignPower(world, group, assumption, committed[group.id]);
-    return power ? [{ group: group.id, label: group.displayName, stance: stake > 0 ? 'for' as const : 'against' as const, stake, ...power }] : [];
+    return power ? [{ group: group.id, label: group.displayName, stance: stake > 0 ? 'for' as const : 'against' as const, stake, ...(Math.abs(ground) > Math.abs(money) ? { about: 'control' as const } : {}), ...power }] : [];
   });
 }
 

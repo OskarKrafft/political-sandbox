@@ -210,3 +210,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/tenant-councils` → PR, merge on green CI.
 *   **Current State**: T1 and T2 done; sources and estimates are named in the changelog.
 *   **Next Step**: T3, as described in `now.md`.
+
+## Session 172: Groups Act on Their Own (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: T3, first part (L10): interest groups choose where they organise and what they fight for, starting from a failing multi-round test.
+### Work Log
+*   PR 148 (T2, second part) merged on green CI.
+*   `world/organisations.ts`: focus, the echo of laws won and lost, `groupStandings`; `world/distribution.ts`: `controlImpact`; assumptions `threat_mobilisation` and `victory_effect`.
+*   Analyse › Haushalte: „Wer sich organisiert“.
+### Context Handoff
+*   **Branch**: `feat/organising-choices` → PR, merge on green CI.
+*   **Current State**: T1, T2 and the first part of T3 done.
+*   **Next Step**: T3, second part, as described in `now.md`.
