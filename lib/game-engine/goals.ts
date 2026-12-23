@@ -8,7 +8,8 @@
 import { subjectName, verbFor } from './world/party-names';
 import type { GameState } from '../types/game-state';
 import type { Goal, GoalCondition, GoalEvaluation, GoalMeasure, World } from '../types/world';
-import { definitionFor, issueIds, partyIds, wingsOf } from './world/model';
+import { courseLean, definitionFor, issueIds, partyIds, wingsOf } from './world/model';
+import { compatibleBy } from './world/coalition-mood';
 import { householdSegments } from './world/distribution';
 import { calendarYear } from './world/fiscal';
 import { levelWord } from './world/changes';
@@ -334,11 +335,64 @@ export function setGoals(world: World, drafts: (GoalDraft & Partial<Pick<Goal, '
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-/** Ready-made goals for players without a model connection (and as inspiration). */
+/** A goal on an issue: what success would be at the next election for a party that wants to move it this way. */
+type IssueGoal = (world: World, has: (ref: string) => GoalMeasureOption | undefined) => GoalDraft | null;
+
+/** A problem's pressure clearly lower than today (the measure every side of an issue can claim as its success). */
+const relief = (issue: string, text: string, summary: string): IssueGoal => (_world, has) => {
+  const option = has(`problem.${issue}`);
+  return option ? { text, summary, conditions: [{ measure: { kind: 'variable', variable: `problem.${issue}` }, op: '<=', target: round2(Math.max(0, option.current - 0.15)) }] } : null;
+};
+
+/** A quantity at or past a mark, if the world measures it and the mark lies in its range. */
+const mark = (ref: string, op: '>=' | '<=', target: number | ((current: number) => number), text: string, summary: string): IssueGoal => (_world, has) => {
+  const option = has(ref);
+  if (!option) return null;
+  const value = typeof target === 'number' ? target : target(option.current);
+  if (value < option.min || value > option.max || (op === '>=' ? option.current >= value : option.current <= value)) return null;
+  return { text, summary, conditions: [{ measure: option.measure, op, target: value }] };
+};
+
+/**
+ * What a party that cares about an issue would set as its goal, by the way it wants to move the government's course
+ * (its ideal against `policy.<issue>`): up, down, or either way. In the order the suggestions list them. Issues without
+ * a measurable success on one side have none there.
+ */
+const ISSUE_GOALS: { issue: string; up?: IssueGoal; down?: IssueGoal }[] = [
+  { issue: 'housing', up: relief('housing', 'Wohnen wird wieder bezahlbar.', 'Der Druck bei Mietbelastung und Wohnungsmangel sinkt deutlich'),
+    down: relief('housing', 'Wohnen wird wieder bezahlbar.', 'Der Druck bei Mietbelastung und Wohnungsmangel sinkt deutlich') },
+  { issue: 'labour', up: mark('minimum_wage.hourlyEur', '>=', 15, 'Ein Mindestlohn von 15 Euro.', 'Mindestlohn mindestens 15 €/h'),
+    down: mark('macro.unemployment', '<=', 6, 'Weniger Arbeitslose als zum Start.', 'Arbeitslosenquote höchstens 6 %') },
+  { issue: 'economy_industry', up: mark('macro.growth', '>=', 1, 'Die Wirtschaft wächst wieder.', 'Wirtschaftswachstum mindestens 1 % im Jahr'),
+    down: mark('macro.growth', '>=', 1, 'Die Wirtschaft wächst wieder.', 'Wirtschaftswachstum mindestens 1 % im Jahr') },
+  { issue: 'budget_taxes', up: mark('income.precarious', '>=', 50, 'Geringverdiener spürbar entlasten.', 'Prekär Beschäftigte & Geringverdienende: mindestens 50 € mehr netto pro Haushalt und Monat'),
+    down: mark('gg.debtRatio', '<=', 60, 'Die Staatsschulden sinken unter 60 Prozent.', 'Schuldenquote des Staates nach Maastricht höchstens 60 % des BIP') },
+  { issue: 'migration', up: relief('migration', 'Integration gelingt besser.', 'Der Druck bei Integration und gefühltem Kontrollverlust sinkt deutlich'),
+    down: relief('migration', 'Migration ordnen und begrenzen.', 'Der Druck bei Integration und gefühltem Kontrollverlust sinkt deutlich') },
+  { issue: 'pensions_social', up: relief('pensions_social', 'Weniger Angst vor Altersarmut.', 'Der Druck bei Altersarmut und sozialem Abstieg sinkt deutlich'),
+    down: mark('social.contributionRate', '<=', current => Math.floor(current * 10) / 10, 'Die Sozialabgaben steigen nicht weiter.', 'Sozialversicherungsbeiträge nicht höher als heute') },
+  { issue: 'climate_energy', up: mark('emissions.gap', '<=', 0, 'Deutschland erreicht sein Klimaziel.', 'Keine Lücke mehr zum nächsten Klimaziel'),
+    down: mark('energy_relief.bnPerYear', '>=', 10, 'Strom und Heizen werden billiger.', 'Energiepreisentlastung mindestens 10 Mrd. € im Jahr') },
+  { issue: 'security_defence', up: relief('security_defence', 'Deutschland wird sicherer.', 'Der Druck beim Bedrohungsgefühl nach innen und außen sinkt deutlich') },
+  { issue: 'care_health', up: relief('care_health', 'Die Pflege wird besser.', 'Der Druck bei Pflegenotstand und Versorgungslücken sinkt deutlich') },
+  { issue: 'education', up: relief('education', 'Gute Schulen, gleiche Chancen.', 'Der Druck bei Lehrkräftemangel und ungleichen Chancen sinkt deutlich') },
+  { issue: 'infrastructure', up: relief('infrastructure', 'Brücken, Schienen und Netze werden saniert.', 'Der Druck bei maroder Infrastruktur sinkt deutlich') },
+  { issue: 'democracy_society', up: relief('democracy_society', 'Die Gesellschaft rückt wieder zusammen.', 'Der Druck bei Polarisierung und Vertrauensverlust sinkt deutlich') },
+];
+
+/** How many of the party's issues the suggestions take up. */
+const ISSUE_SUGGESTIONS = 4;
+
+/**
+ * Ready-made goals for players without a model connection (and as inspiration): the party's own strength, the term,
+ * the members, and the issues it cares about most (its salience), each as a success in the direction it wants to move
+ * the government's course. Walk of all five parties, December 23, 2026: every party was offered the SPD's goals, the
+ * Union a minimum wage of 15 euros and the AfD a goal of staying under 20 %.
+ */
 export function goalSuggestions(world: World): GoalDraft[] {
   const player = world.meta.player;
   const vocabulary = new Map(goalVocabulary(world).map(option => [option.ref, option]));
-  const has = (ref: string) => vocabulary.has(ref);
+  const has = (ref: string) => vocabulary.get(ref);
   const drafts: GoalDraft[] = [];
   // The next election (several terms): its year, and a share worth reaching from where the party stands.
   const year = calendarYear(world, world.meta.electionRound ?? 56);
@@ -354,27 +408,25 @@ export function goalSuggestions(world: World): GoalDraft[] {
     text: 'Die Koalition hält bis zur Wahl.', summary: 'Die Regierung ist bei der Wahl noch im Amt',
     conditions: [{ measure: { kind: 'term_completed' }, op: '>=', target: 1 }],
   });
-  if (has('problem.housing')) drafts.push({
-    text: 'Wohnen wird wieder bezahlbar.', summary: 'Der Druck bei Mietbelastung und Wohnungsmangel sinkt deutlich',
-    conditions: [{ measure: { kind: 'variable', variable: 'problem.housing' }, op: '<=', target: round2(Math.max(0, vocabulary.get('problem.housing')!.current - 0.15)) }],
-  });
-  if (has('minimum_wage.hourlyEur')) drafts.push({
-    text: 'Ein Mindestlohn von 15 Euro.', summary: 'Mindestlohn mindestens 15 €/h',
-    conditions: [{ measure: { kind: 'parameter', institution: 'minimum_wage', parameter: 'hourlyEur' }, op: '>=', target: 15 }],
-  });
+  // The party's own issues: the most salient ones with a goal in the direction it wants, listed in the catalogue's order.
+  const preferences = world.actors[player]?.preferences;
+  const chosen = ISSUE_GOALS
+    .map((entry, order) => {
+      const direction = courseLean(world, player, entry.issue);
+      const draft = direction ? entry[direction]?.(world, has) ?? null : null;
+      return { draft, order, salience: preferences?.salience[entry.issue] ?? 0 };
+    })
+    .filter((entry): entry is { draft: GoalDraft; order: number; salience: number } => !!entry.draft && entry.salience > 0)
+    .sort((a, b) => b.salience - a.salience || a.order - b.order)
+    .slice(0, ISSUE_SUGGESTIONS)
+    .sort((a, b) => a.order - b.order);
+  for (const { draft } of chosen) if (!drafts.some(entry => entry.text === draft.text)) drafts.push(draft);
   if (has(`members.${player}`)) drafts.push({
     text: 'Die Partei steht geschlossen hinter der Führung.', summary: 'Zustimmung der Parteibasis mindestens 50 von 100',
     conditions: [{ measure: { kind: 'variable', variable: `members.${player}` }, op: '>=', target: 50 }],
   });
-  if (has('macro.unemployment')) drafts.push({
-    text: 'Weniger Arbeitslose als zum Start.', summary: 'Arbeitslosenquote höchstens 6 %',
-    conditions: [{ measure: { kind: 'variable', variable: 'macro.unemployment' }, op: '<=', target: 6 }],
-  });
-  if (has('income.precarious')) drafts.push({
-    text: 'Geringverdiener spürbar entlasten.', summary: 'Prekär Beschäftigte & Geringverdienende: mindestens 50 € mehr netto pro Haushalt und Monat',
-    conditions: [{ measure: { kind: 'variable', variable: 'income.precarious' }, op: '>=', target: 50 }],
-  });
-  if (has('poll.AFD')) drafts.push({
+  // Keeping the AfD small is a goal of the parties that will not govern with it, never of the AfD itself.
+  if (has('poll.AFD') && player !== 'AFD' && !compatibleBy(world.actors)(player, 'AFD')) drafts.push({
     text: 'Die AfD bleibt unter 20 Prozent.', summary: 'AfD bei der Wahl höchstens 20 %',
     conditions: [{ measure: { kind: 'variable', variable: 'poll.AFD' }, op: '<=', target: 20 }],
   });

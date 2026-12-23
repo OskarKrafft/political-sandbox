@@ -16,6 +16,7 @@ import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { checkGameMaster, narrate } from '@/lib/game-master-client';
+import { withArticle } from '@/lib/game-engine/world/party-names';
 
 /** Seating from the left of the chair to the right, as in the Bundestag. */
 const SEATING = ['LINKE', 'BSW', 'SPD', 'GRUNE', 'SSW', 'CDU', 'FDP', 'AFD'];
@@ -34,6 +35,10 @@ const de = (value: number, digits = 1) => value.toLocaleString('de-DE', { minimu
 const shareText = (value: number) => `${de(value, value < 5 && value >= 4.9 ? 2 : 1)} %`;
 const delta = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : '±'}${de(Math.abs(value))}`;
 const eased = (t: number) => 1 - (1 - t) ** 3;
+
+/** Where a party waits for the numbers: its headquarters where the evening is known to be held there, else its party in Berlin. */
+const VENUES: Record<string, string> = { SPD: 'Willy-Brandt-Haus, Berlin', CDU: 'Konrad-Adenauer-Haus, Berlin' };
+const venue = (party: string, name: string | undefined) => VENUES[party] ?? `Wahlparty ${withArticle(name ?? party, 'genitive')}, Berlin`;
 
 /** The phone on the night of 2025: the Union's candidate calls; the party writes. Fiction, like everything real people do in the game. */
 const CALLER = { name: 'Konrad Berger', role: 'CDU, Kanzlerkandidat', initials: 'KB' };
@@ -137,11 +142,11 @@ export function ElectionNight({ night, kicker, continueLabel, onContinue, note, 
 
   const content: Record<SceneId, Scene> = {
     countdown: {
-      kicker: 'Willy-Brandt-Haus, Berlin',
+      kicker: venue(night.player, player?.name),
       title: 'Noch zehn Sekunden.',
-      body: opening
-        ? 'Seit Wochen sehen die Umfragen die SPD nur auf Platz drei. Gleich zeigen ARD und ZDF die ersten Zahlen, und die Partei schaut auf dich.'
-        : 'Vier Jahre Regierung stehen zur Wahl. Gleich zeigen ARD und ZDF die ersten Zahlen, und die Partei schaut auf dich.',
+      // Where the party stands as the vote closes comes from the night (walk of all five parties, December 23, 2026: every
+      // party waited in the Willy-Brandt-Haus with „Vier Jahre Regierung stehen zur Wahl“, the Union and the AfD too).
+      body: `${night.before ? `${night.before} ` : ''}Gleich zeigen ARD und ZDF die ersten Zahlen, und die Partei schaut auf dich.`,
       voice: { by: 'Deine Büroleiterin', text: 'Die Kameras laufen schon. Bitte nicht seufzen.' },
     },
     result: { kicker: '18:00 Uhr', title: story.result.title, body: story.result.body, voice: story.result.voice },

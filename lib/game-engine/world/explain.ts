@@ -79,6 +79,10 @@ const GENERAL: Record<string, string> = {
   partner_catch_up: 'Nachwirkung beim Partner',
   members: 'Rückhalt in der eigenen Partei',
   income: 'Einkommen der Haushalte',
+  // Labels the mechanics give these drivers; the trace stores ids only (walk, December 23, 2026: „courted (−0,3)“).
+  courted: 'Angebote der Opposition',
+  norms: 'Normbrüche (Urteil der Wähler)',
+  promises: 'Gebrochene Wahlversprechen',
 };
 
 const ISSUE_SUFFIX: Record<string, Record<string, string>> = {

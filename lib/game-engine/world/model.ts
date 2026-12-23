@@ -72,6 +72,19 @@ export function overallResponsibility(world: World, party: Party): number {
   return party === world.meta.chancellorParty ? 0.6 : 0.4 / (governing.length - 1);
 }
 
+/**
+ * Which way a party's own line on an issue (its ideal) leans from the
+ * government's course (`policy.<issue>`): 'up' towards the issue's high pole,
+ * 'down' towards its low pole; null within a twentieth of the course, or where
+ * the world knows neither. The goal suggestions and the budget's drafts read it.
+ */
+export function courseLean(world: Pick<World, 'actors' | 'variables'>, party: string | null | undefined, issue: string): 'up' | 'down' | null {
+  const ideal = party ? world.actors[party]?.preferences?.ideal[issue] : undefined;
+  const course = world.variables[`policy.${issue}`];
+  if (ideal === undefined || course === undefined || Math.abs(ideal - course) < 0.05) return null;
+  return ideal > course ? 'up' : 'down';
+}
+
 const CHANNEL_WEIGHTS: Record<MediaChannel, Record<string, number>> = {
   press: {},
   tv: { oer: 1.3, bild: 1.1, social: 0.8, faz: 0.8, taz: 0.8 },

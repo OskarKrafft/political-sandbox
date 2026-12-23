@@ -22,6 +22,7 @@ import { LAND_SHAPES } from '../game-data/geo/laender';
 import { partyActors } from '../game-data/scenario-2025/parties';
 import { allocateSeats, ELECTORAL_THRESHOLD, THRESHOLD_EXEMPT } from './world/elections';
 import { compatibleBy } from './world/coalition-mood';
+import { withArticle } from './world/party-names';
 
 export interface NightParty {
   id: string;
@@ -67,6 +68,11 @@ export interface ElectionNight {
   lines: string[];
   /** The chief of staff's line for the player's party (the game's own; the Game Master may replace it). */
   aside: string;
+  /**
+   * Where the player's party stands as the vote closes, said before the first numbers: its years in government or in
+   * opposition („Drei Jahre Opposition, und seit Monaten sehen die Umfragen die Union vorn.“). Absent: nothing said.
+   */
+  before?: string;
 }
 
 // The electoral law lives in the world (a rule politics can change); the 2025 opening uses the law of 2023.
@@ -126,6 +132,8 @@ export interface NightInput {
   threshold?: number;
   /** Whether two parties would govern together (the world's incompatibilities). */
   compatible: (a: string, b: string) => boolean;
+  /** Where the player's party stands as the vote closes (see `ElectionNight.before`). */
+  before?: string;
 }
 
 /** The evening as a broadcast tells it: results, seats, majorities and the lines that matter. */
@@ -188,16 +196,30 @@ export function electionNight(input: NightInput): ElectionNight {
   else if (found.length) lines.push(`Keine Mehrheit zu zweit oder zu dritt; zu viert: ${found.slice(0, 2).map(entry => `${entry.names} (${entry.seats})`).join(', ')}.`);
   else lines.push('Keine Mehrheit ohne Parteien, mit denen niemand regieren will.');
 
+  // The strongest party that every majority needs is not consoled with „trotzdem“, and a party whose only majority is
+  // one the parties rule out hears that it is (walk of all five parties, December 23, 2026: the Union's 28,6 % read
+  // „und trotzdem führt an uns kein Weg vorbei“, the AfD's 20,8 % „keine Mehrheit braucht uns“ beside Union and AfD's 360).
+  const share = player ? `${de(player.share)} Prozent` : '';
+  const only = found.length === 1 ? found[0].parties.filter(party => party !== input.player) : [];
+  const blocked = player ? ruledOut.find(pair => pair.parties.includes(input.player)) : undefined;
+  const opposition = withoutPlayer.length === 1
+    ? 'Also Opposition: Wo die Koalition uneins ist, stellen wir Anträge, und jede Stimme, die ihr fehlt, zählt.'
+    : 'Das wird eine Oppositionszeit.';
   const aside = !player ? 'Ein langer Abend.'
-    : withPlayer.length && !withoutPlayer.length ? `${de(player.share)} Prozent – und trotzdem führt an uns kein Weg vorbei. Ohne uns gibt es keine Mehrheit. Merk dir das für die Verhandlungen.`
-    : withPlayer.length ? `${de(player.share)} Prozent. Es gibt Mehrheiten mit uns und ohne uns. Ab morgen zählt, wer den anderen mehr braucht.`
+    : player.seats >= majority ? `${share} und die absolute Mehrheit. Wir können allein regieren.`
+    : withPlayer.length && !withoutPlayer.length && player === first
+      ? only.length === 1
+        ? `${share} und stärkste Kraft. Die einzige Mehrheit geht nur mit ${dativeOf(only[0], input.names)}, und ${calledBy(only[0], input.names)} ${pluralParty(only[0]) ? 'wissen' : 'weiß'} das. Merk dir das für die Verhandlungen.`
+        : `${share} und stärkste Kraft. Ohne uns gibt es keine Mehrheit, und ab morgen suchen wir uns aus, mit wem.`
+    : withPlayer.length && !withoutPlayer.length ? `${share} – und trotzdem führt an uns kein Weg vorbei. Ohne uns gibt es keine Mehrheit. Merk dir das für die Verhandlungen.`
+    : withPlayer.length ? `${share}. Es gibt Mehrheiten mit uns und ohne uns. Ab morgen zählt, wer den anderen mehr braucht.`
+    : blocked ? `${share}. Rechnerisch reicht es mit ${dativeOf(blocked.parties.find(party => party !== input.player)!, input.names)}, aber zusammen regieren wir nicht. ${opposition}`
     // What opposition means here: the government's margin is its lever (persona quick check, December 23: the numbers needed their meaning).
-    : withoutPlayer.length === 1 ? `${de(player.share)} Prozent, und keine Mehrheit braucht uns. Also Opposition: Wo die Koalition uneins ist, stellen wir Anträge, und jede Stimme, die ihr fehlt, zählt.`
-    : `${de(player.share)} Prozent, und keine Mehrheit braucht uns. Das wird eine Oppositionszeit.`;
+    : `${share}, und keine Mehrheit braucht uns. ${opposition}`;
 
   return {
     title: input.title, date: input.date, player: input.player, ...(input.previousYear ? { previousYear: input.previousYear } : {}), ...(input.lowest !== undefined ? { lowest: input.lowest } : {}),
-    parties, totalSeats, majority, majorities: found, ruledOut, nearest, lines, aside,
+    parties, totalSeats, majority, majorities: found, ruledOut, nearest, lines, aside, ...(input.before ? { before: input.before } : {}),
   };
 }
 
@@ -207,6 +229,35 @@ export function electionNight(input: NightInput): ElectionNight {
 
 const NIGHT_NAMES: Record<string, string> = { CDU: 'CDU/CSU', AFD: 'AfD', SPD: 'SPD', GRUNE: 'Grüne', LINKE: 'Die Linke', BSW: 'BSW', FDP: 'FDP', SSW: 'SSW' };
 
+/**
+ * Where each party stood as the 2025 vote closed, before the first numbers (real parties as they were: the Ampel of
+ * SPD, Greens and FDP from December 2021, broken in November 2024; the polls of that winter).
+ */
+const BEFORE_2025: Record<string, string> = {
+  SPD: 'Seit Wochen sehen die Umfragen die SPD nur auf Platz drei.',
+  CDU: 'Drei Jahre Opposition, und seit Monaten sehen die Umfragen die Union vorn.',
+  GRUNE: 'Drei Jahre Ampel stehen zur Wahl.',
+  LINKE: 'Drei Jahre Opposition, und im Herbst sahen die Umfragen die Linke noch unter fünf Prozent.',
+  AFD: 'Drei Jahre Opposition, und seit Monaten sehen die Umfragen die AfD auf Platz zwei.',
+};
+
+const YEARS = ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];
+
+/**
+ * Where the player's party stands as a vote the world holds closes: its years in government or opposition since the
+ * election before (the outgoing government still governs on the night), and whether the coalition broke early.
+ */
+function termBefore(world: World, record: { round: number; early: boolean }, since: number): string {
+  const governed = (world.meta.governingParties as string[]).includes(world.meta.player);
+  // Whole years, a term of four years and some months counting as four (a legislative term is four years).
+  const years = Math.max(1, Math.floor((record.round - since) / 12 + 0.25));
+  const count = YEARS[years] ?? String(years);
+  const span = years === 1 ? 'einem Jahr' : `${count} Jahren`;
+  if (record.early) return governed ? `Die Koalition ist zerbrochen; nach ${span} Regierung wird früher gewählt.` : `Die Regierung ist zerbrochen; nach ${span} Opposition wird früher gewählt.`;
+  const amount = years === 1 ? 'Ein Jahr' : `${capital(count)} Jahre`;
+  return governed ? `${amount} Regierung ${years === 1 ? 'steht' : 'stehen'} zur Wahl.` : `${amount} Opposition ${years === 1 ? 'liegt' : 'liegen'} hinter euch.`;
+}
+
 /** The 2025 opening: the official result, its seats, and the changes against 2021, seen by the player's party. */
 export function openingNight(election: ElectionResult = ELECTION_2025, player: Party = 'SPD'): ElectionNight {
   const shares = Object.fromEntries(Object.entries(election.results).map(([party, result]) => [party, result.percentage]));
@@ -214,7 +265,7 @@ export function openingNight(election: ElectionResult = ELECTION_2025, player: P
   const actors = Object.fromEntries(partyActors().map(actor => [actor.id, actor]));
   return electionNight({
     title: 'Bundestagswahl 2025', date: '23. Februar 2025', shares, seats, previous: PREVIOUS_ELECTION_2021, previousYear: 2021, ...(player === 'SPD' ? { lowest: SPD_LOWEST_BEFORE_2025 } : {}), names: NIGHT_NAMES, player,
-    totalSeats: election.totalSeats, compatible: compatibleBy(actors),
+    totalSeats: election.totalSeats, compatible: compatibleBy(actors), ...(BEFORE_2025[player] ? { before: BEFORE_2025[player] } : {}),
   });
 }
 
@@ -238,6 +289,7 @@ export function termNight(world: World, index = (world.meta.elections?.length ??
     title: `${record.early ? 'Vorgezogene ' : ''}Bundestagswahl ${year}`, date: monthLabel(world, record.round), shares: record.shares, seats: record.seats,
     previous, previousSeats, previousYear, names, player, totalSeats: record.totalSeats, threshold: record.threshold,
     ...(player === 'SPD' ? { lowest: lowestBefore } : {}), compatible: compatibleBy(world.actors),
+    before: termBefore(world, record, before ? before.round : world.meta.startRound),
   });
 }
 
@@ -256,6 +308,7 @@ export function closingNight(state: GameState): ElectionNight | null {
   return electionNight({
     title: `Bundestagswahl ${result.endedAt.year}`, date: `${MONTHS[result.endedAt.month - 1] ?? 'September'} ${result.endedAt.year}`, shares: result.voteShares as Record<string, number>, previous, previousSeats, previousYear: 2025, names,
     player, ...(player === 'SPD' ? { lowest: Math.min(SPD_LOWEST_BEFORE_2025, previous.SPD ?? SPD_LOWEST_BEFORE_2025) } : {}), compatible: compatibleBy(actors),
+    ...(state.world ? { before: termBefore(state.world, { round: result.endedAt.number, early: false }, state.world.meta.startRound) } : {}),
   });
 }
 
@@ -267,6 +320,11 @@ export function closingNight(state: GameState): ElectionNight | null {
 const CALLED: Record<string, string> = { CDU: 'die Union', AFD: 'die AfD', SPD: 'die SPD', LINKE: 'die Linke', GRUNE: 'die Grünen', FDP: 'die FDP', BSW: 'das BSW', SSW: 'der SSW' };
 const SHORT: Record<string, string> = { CDU: 'Union', AFD: 'AfD', SPD: 'SPD', LINKE: 'Linke', GRUNE: 'Grüne', FDP: 'FDP', BSW: 'BSW', SSW: 'SSW' };
 const called = (party: NightParty) => CALLED[party.id] ?? party.name;
+const DATIVE: Record<string, string> = { CDU: 'der Union', AFD: 'der AfD', SPD: 'der SPD', LINKE: 'der Linken', GRUNE: 'den Grünen', FDP: 'der FDP', BSW: 'dem BSW', SSW: 'dem SSW' };
+/** A party by id as a sentence names it, from the night's names where the game knows no short form („das Bündnis …“). */
+const calledBy = (id: string, names: Record<string, string>) => CALLED[id] ?? withArticle(names[id] ?? id, 'nominative');
+const dativeOf = (id: string, names: Record<string, string>) => DATIVE[id] ?? withArticle(names[id] ?? id, 'dative');
+const pluralParty = (id: string) => id === 'GRUNE';
 const short = (id: string, night: ElectionNight) => SHORT[id] ?? night.parties.find(party => party.id === id)?.name ?? id;
 const pairWords = (entry: Majority, night: ElectionNight) => entry.parties.map(id => short(id, night)).join(entry.parties.length === 2 ? ' und ' : ', ').replace(/, ([^,]+)$/, ' und $1');
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

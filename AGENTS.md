@@ -77,7 +77,7 @@ The owner delegated leadership to the AI agents so that the game moves fast with
 - **The lead agent decides** everything else that serves the vision: plans, new kinds and fields in the data contract, model values and start values, merges to `main` on green CI. A change that would trade away a pillar is a vision question and goes to the owner.
 - **The lead agent is whichever agent is working now.** The owner alternates between Claude and ChatGPT/Codex as his budgets run out; an agent may arrive after another one changed things. Every agent starts by reading `docs/sessions/now.md` and `git log --oneline -20 origin/main`, and leaves `now.md` current before it stops. Same rights, same rules, no tool-specific files.
 - **No more "Noch zu bestätigen" lists.** Each changelog entry ends with **„Entschieden (Lead):“** naming the contract changes and estimates the lead took, so the owner can object in his review. An objection reverts or changes the item in the next change.
-- **Validation does not wait for the owner.** Self-playtests (`npm run playtest`, AI playtester personas) test the game; the owner's taste reaches the agent through the feedback page (see `docs/playtesting/feedback-loop.md`), in small modular judgements on one screen, scene or text at a time.
+- **Validation does not wait for the owner.** Self-playtests (`npm run playtest`, the self-play suite, scripted phone walks) test the game (the AI playtester personas are off since December 23, 2026: the owner's budget, `docs/sessions/now.md`, *Model cost*); the owner's taste reaches the agent through the feedback page (see `docs/playtesting/feedback-loop.md`), in small modular judgements on one screen, scene or text at a time.
 
 ## 6. Engineering rules that protect the vision
 
@@ -102,10 +102,9 @@ npm run build
 npm run test:e2e       # Playwright on a production build (port 3100)
 npm run bench          # month-turn benchmark (also a CI job); a speed-up must keep self-play fingerprints identical
 npm run feedback:report -- <notes.json>   # exported playtest notes → docs/playtesting/notes/<date>/bericht.md
-npm run playtest:personas -- --publish   # AI playtester personas play on a phone viewport → docs/playtesting/personas/<date>/digest.md (needs a key)
+npm run playtest:personas -- --publish   # AI playtester personas on a phone viewport: OFF since December 23, 2026 (the owner's budget; read "Model cost" in now.md)
 npx vitest run --config vitest.playtest.config.ts   # self-play suite: every party plays 18–48 months against 24 targets (~8 min; run after engine changes)
 npx vitest run --config vitest.playtest.config.ts playtest/reward.playtest.ts   # good vs. bad vs. passive governing (SPD, end poll and approval; ~2 min per seed; after opinion-model changes)
-PERSONAS=selin PERSONA_STEPS=28 npm run playtest:personas   # quick check with one persona (~$0.10); read the cost rules in now.md first
 ```
 
 In cloud sessions, whose preinstalled Chromium is not the build Playwright expects: `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium npm run test:e2e` (`E2E_SKIP_BUILD=1` reuses an existing build). CI (`.github/workflows/ci.yml`) runs all of the above except `test:coverage`; the litmus scenarios L1–L9 are in `lib/game-engine/litmus.test.ts`.
