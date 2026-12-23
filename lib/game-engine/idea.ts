@@ -12,7 +12,7 @@
  * months and the model calls.
  */
 
-import { withoutNumbers } from '@/lib/text/model-numbers';
+import { numbers, plainNumbers, withoutNumbers } from '@/lib/text/model-numbers';
 import type { GameState } from '../types/game-state';
 import type { ActorVote, AssignmentTask, GmReading, PartyLine, Proposal, RedLineJudgement, StageRecord, World, WorldChange } from '../types/world';
 import { GameLoop, type BillFromGameMaster } from './GameLoop';
@@ -263,6 +263,64 @@ const latest = (run: IdeaRun): Proposal | undefined => {
 const touches = (changes: WorldChange[], proposal: Proposal) =>
   proposal.changes.some(change => changes.some(own => own.institution === change.institution && own.parameter === change.parameter));
 
+export interface PathStation { label: string; state: 'passed' | 'failed' | 'current' | 'open' }
+
+/** Where the idea's bill stands on its way: its stations and one line on what comes next. */
+export interface BillPath { stations: PathStation[]; line: string; tone: 'neutral' | 'positive' | 'negative' }
+
+/**
+ * The idea's bill on its way, for the story's head (December 23, 2026): the
+ * goal is the end of the line, the stations show how far it is, the line says
+ * what comes next and when. Persona quick check on PR 105 (Murat, 6/10): on a
+ * phone the path stood above the story, out of sight, and after a few minutes
+ * he still did not see what counts and how far he was from it.
+ */
+export function billPath(run: IdeaRun): BillPath | null {
+  const world = run.state.world;
+  const bill = latest(run);
+  const procedure = bill && world?.procedures?.[bill.procedure];
+  if (!world || !bill || !procedure) return null;
+  const stations = procedure.stages.flatMap((stage, index): PathStation[] => {
+    const record = bill.record.find(entry => entry.stage === index);
+    const state = record ? (record.passed ? 'passed' : 'failed') : bill.status !== 'pending' ? null : index === bill.stage ? 'current' : index > bill.stage ? 'open' : null;
+    return state ? [{ label: stage.label, state }] : [];
+  });
+  if (bill.status === 'failed') {
+    const failed = bill.record.find(entry => !entry.passed);
+    return { stations, line: `Gescheitert ${atStage(failed ? procedure.stages[failed.stage] : undefined)}`.trim(), tone: 'negative' };
+  }
+  if (bill.status === 'enacted') {
+    const court = run.court;
+    if (court?.voided) return { stations, line: 'Beschlossen, dann von Karlsruhe gekippt', tone: 'negative' };
+    if (court?.case && court.voided === undefined) return { stations, line: 'Beschlossen – Karlsruhe prüft das Gesetz', tone: 'neutral' };
+    return { stations, line: 'Beschlossen: Deine Idee ist Gesetz', tone: 'positive' };
+  }
+  const stage = procedure.stages[bill.stage];
+  const at = stations.findIndex(station => station.state === 'current');
+  const decides = bill.stageStartedRound + (stage?.months ?? 0);
+  // One line on a phone: the year only when it is not this one ("im April", "im Januar 2026").
+  const [month, year] = monthLabel(world, decides).split(' ');
+  const when = decides <= world.meta.round ? ', als Nächstes' : ` im ${month}${year === monthLabel(world, world.meta.round).split(' ')[1] ? '' : ` ${year}`}`;
+  return { stations, line: `Station ${at + 1} von ${stations.length}: ${stage?.label ?? ''}${when}`, tone: 'neutral' };
+}
+
+/**
+ * The story's line for a bill going in (December 23, 2026): the idea's own
+ * rules in full, the concessions of a package by name, their details on tap
+ * (Murat, PR 105: one line listed six rules with every number).
+ */
+export function introductionLine(world: World, ideaChanges: WorldChange[], bill: Proposal): string {
+  const isIdea = (change: WorldChange) => ideaChanges.some(own => own.institution === change.institution && own.parameter === change.parameter);
+  const own = bill.changes.filter(isIdea);
+  const extra = bill.changes.filter(change => !isIdea(change));
+  if (!own.length || !extra.length) return `Die SPD bringt „${bill.title}“ ein: ${describeChanges(world, bill.changes)}.`;
+  const names = [...new Set(extra.map(change => world.institutions[change.institution]?.label ?? change.institution))];
+  // The title often names them already („… Vermögensteuer, Asyl- und Grenzpolitik und …“); then the count says enough.
+  const listed = names.every(name => bill.title.includes(name)) ? '' : `: ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} und ${names.at(-1)}`}`;
+  const count = extra.length === 1 ? 'ein Zugeständnis' : `${extra.length} Zugeständnisse`;
+  return `Die SPD bringt „${bill.title}“ ein: ${describeChanges(world, own)}; dazu ${count}${listed} ${numbers(plainNumbers(describeChanges(world, extra)))}.`;
+}
+
 /**
  * Whether the idea needs the player before the month ends: a motion on the
  * same rule waiting for the SPD's line, or the idea's bill facing a decision
@@ -323,7 +381,9 @@ export function nextFork(run: IdeaRun): IdeaFork | null {
   if (!options.length) return null;
   // Plain words, not the engine's reason list (persona run Dec 15: "say at once why").
   const why = stageBlock(world, record);
-  options.push({ id: 'proceed', label: 'Abstimmen lassen', preview: `Nach heutigem Stand scheitert der Entwurf ${atStage(stage)}. ${why}`, action: { kind: 'proceed' } });
+  // The card's text already says why it would fail; the option says what follows, as the talk's does ("Danach: …"). Murat's
+  // quick check on PR 105: the reason stood twice on one card.
+  options.push({ id: 'proceed', label: 'Abstimmen lassen', preview: `Danach: abgelehnt ${atStage(stage)}, dann ein neuer Anlauf.`, action: { kind: 'proceed' } });
   return {
     id, kind: 'before', round,
     title: `${stage.label}: dein Entwurf würde heute scheitern`,
@@ -448,7 +508,7 @@ export function choose(run: IdeaRun, optionId: string): IdeaRun {
       next.state = withReadings(next.state, run, bill);
       delete next.judgedAhead;
       next.proposals = [...run.proposals, bill.id];
-      next.feed = [...run.feed, { kind: 'step', round, text: `Die SPD bringt „${bill.title}“ ein: ${describeChanges(next.state.world!, bill.changes)}.`, tone: 'neutral' }, aside(round, 'introduced', next.proposals.length)];
+      next.feed = [...run.feed, { kind: 'step', round, text: introductionLine(next.state.world!, run.changes, bill), tone: 'neutral' }, aside(round, 'introduced', next.proposals.length)];
     }
   } else if (action.kind === 'talk') {
     next.state = loop.assignTask(run.state, action.person, { kind: 'talk', proposal: action.proposal, actor: action.actor });

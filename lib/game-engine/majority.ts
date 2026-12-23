@@ -38,6 +38,7 @@ import { packageCrossings } from './game-master';
 import { RULES_OF_COMPETITION, campaignStances, channelImpact, groupStake } from './world/distribution';
 import { partyPronoun, subjectName, verbFor, withArticle } from './world/party-names';
 import { percent } from './daily';
+import { billTitle } from './bills';
 import { model } from './world/settings';
 import { teamOffices } from './team';
 import { officeTitle } from './world/people-core';
@@ -482,8 +483,12 @@ export function buildBoard(world: World, idea: WorldChange[], share: Share, offe
   const chance = judged.chance * (court?.chance ?? 1);
   const lines = judged.cost.lines.map(line => line.label);
   const score = scorePackage(share, picked, lines, judged.cost.conference, undefined, held);
+  // A package is titled after the idea, as German omnibus laws are and as the office's routes are („… und weiterer Regeln“):
+  // a title naming every concession stood in every campaign line of the story (Murat, PR 105).
+  const own = judged.changes.filter(change => idea.some(rule => rule.institution === change.institution && rule.parameter === change.parameter));
+  const title = picked.length && own.length && own.length < judged.changes.length ? `${billTitle(world, own)} und weiterer Regeln` : judged.title;
   return {
-    share, offers: picked.map(offer => offer.id), talks: held.map(talk => talk.id), changes: judged.changes, title: judged.title, gates,
+    share, offers: picked.map(offer => offer.id), talks: held.map(talk => talk.id), changes: judged.changes, title, gates,
     today: judged.today && court?.verdict !== 'fail', secure: judged.secure && (!court || court.verdict === 'pass'), chance, expected: Math.round(score.total * chance),
     failsAt: gates.find(gate => gate.verdict === 'fail') ?? null,
     procedure: judged.procedure.label,

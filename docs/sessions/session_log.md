@@ -1,22 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 121) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md), [Session 119](https://github.com/OskarKrafft/political-sandbox/blob/2b5b50b780bc27eddac37aed70c10503358d56fb/docs/sessions/session_log.md), [Session 120](https://github.com/OskarKrafft/political-sandbox/blob/e4aeab53c89d8eb1638ce05fc8025674154c8cfb/docs/sessions/session_log.md), [Session 121](https://github.com/OskarKrafft/political-sandbox/blob/d905478cef7e79b61ced35b0652e559e873e040f/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 122) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md), [Session 119](https://github.com/OskarKrafft/political-sandbox/blob/2b5b50b780bc27eddac37aed70c10503358d56fb/docs/sessions/session_log.md), [Session 120](https://github.com/OskarKrafft/political-sandbox/blob/e4aeab53c89d8eb1638ce05fc8025674154c8cfb/docs/sessions/session_log.md), [Session 121](https://github.com/OskarKrafft/political-sandbox/blob/d905478cef7e79b61ced35b0652e559e873e040f/docs/sessions/session_log.md), [Session 122](https://github.com/OskarKrafft/political-sandbox/blob/7b477b148b0148718daa212026048798737d9d06/docs/sessions/session_log.md).
 
 ---
-
-## Session 122: Social Media Speak With Their Users' Voice (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: G55: social media cheered any moderate reform (ideal 0.5 on every issue, no line), even a tax cut most of their users reject; carry what the users think, and let the player decide how far each group sees only its own side.
-### Work Log
-*   `world/platforms.ts`: `audienceOf` (segments weighted by size × the platform's share of their diet), `withUsersTone` (inside `coverageTone`, trait `userVoice`); `world/model.ts`: `segmentAgreement`, `segmentReading` (`USER_LINE` 0.7), `echoOf` (trait `echo` × assumption `social_echo`), the echo blend in `segmentExposure`; the tone code split into `agreementFrom` and `toneFrom` so a reader's view needs no copied actor.
-*   `Narrative.toneRule`: the blockade and the firewall vote declare how their tone follows agreement (same newsroom tones as before) and go through `coverageTone`; the ECB's warning too.
-*   Scenario: assumption `social_echo` with three steps and sources (Bakshy, Messing & Adamic 2015; Cinelli et al. 2021; Guess et al. 2023; Bruns 2019); social media `userVoice` 1, `echo` 1.
-*   Press screen: `usersSplit` names the largest group on each side when a tenth or more of the users stand on each (`PressItem.users`).
-*   Tests: `world/platforms.test.ts` (users' tone, audience weights, echo by setting, the blockade read the right way round, old saves, multi-round: a tax cut costs the government among the young and wins it the self-employed, more with the echo); `press-screen.test.ts` (the split line).
-### Context Handoff
-*   **Branch**: `feat/social-users` → PR, merged on green CI.
-*   **Current State**: every self-play run changes, none breaks (the coalition breaks again in two of four Linke runs); reward test: best 23.1, first 19.7, worst 18.4, passive 12.8 (before 22.8, 19.1, 17.9, 12.7); bench p50 567, p95 667 ms.
-*   **Next Step**: a change of government without an election where a majority stands (Art. 67 GG, G13); the formation reads what parties remember (G13).
 
 ## Session 123: The Press Reports What Becomes of a Bill (December 22, 2026)
 **Status**: COMPLETED
@@ -140,3 +126,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `fix/red-line-reading` → PR, merged on green CI.
 *   **Current State**: one optional run field (`IdeaRun.judgedAhead`); carried readings are ordinary `judgement` entries, so saves and replays play on; without a model nothing changes.
 *   **Next Step**: the persona's open findings (goal and progress visible sooner, feedback after a decision, actions that sound alike); Art. 67 GG (G13); formation memory (G13); withdrawing a doomed draft (G24).
+
+## Session 132: Goal and Progress in View (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: Murat's quick check on PR 105, findings 1, 2 and 4: after a few minutes he still did not see how to win („oben einen simplen Fortschrittsbalken“), waited for the next real decision without feedback, and read too much text per effect.
+### Work Log
+*   `idea.ts`: `billPath` (the latest bill's stations and one line: „Station 1 von 4: Koalitionsausschuss im April“, „Gescheitert im Koalitionsausschuss“, „Beschlossen: Deine Idee ist Gesetz“); `introductionLine` (a package's line: the idea in full, the concessions once by name, their numbers on tap; `plainNumbers` keeps the tap's detail flat); „Abstimmen lassen“ says what follows instead of repeating the card's reason.
+*   `IdeaMode.tsx`: `PathStrip` in the story's sticky head on a phone (segments up to „Gesetz“; the station under way lighter and breathing, since accent and success share a colour); the path panel above the story only from `lg`; story lines and vote results through `GlossaryText` (numbers on tap).
+*   `majority.ts`: a builder package with concessions is titled „<idea> und weiterer Regeln“, as the office's routes are (the full title stood in every campaign line).
+*   Tests: idea engine (the way at introduction, defeat, the new package and the law; the package's line with one tap of numbers; the vote option's text), idea screen (the head after a new attempt, the package's line). Related 905/905, build, E2E 10/10. Phone check (390 px, seed 42): the head from „Station 1 von 4“ through the defeat and the new attempt to „Beschlossen nach 6 Monaten“, one line throughout.
+### Context Handoff
+*   **Branch**: `feat/progress-in-view` → PR, merged on green CI.
+*   **Current State**: projections and texts only; no world field, no change to self-play or saves.
+*   **Next Step**: a persona quick check of the play-through (~$0.10); Art. 67 GG (G13); formation memory (G13); withdrawing a doomed draft (G24).

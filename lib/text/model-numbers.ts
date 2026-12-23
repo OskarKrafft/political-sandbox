@@ -31,6 +31,9 @@ export function splitNumbers(text: string): TextPart[] {
   return parts;
 }
 
+/** The text with its model numbers as plain parentheses (for detail that goes behind one tap as a whole). */
+export const plainNumbers = (text: string): string => text.split(OPEN).join('(').split(CLOSE).join(')');
+
 /** The text without its model numbers, trimmed of the space before them. */
 export const withoutNumbers = (text: string): string =>
   splitNumbers(text).map(part => (part.kind === 'text' ? part.text : '')).join('').replace(/\s+([.,;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();

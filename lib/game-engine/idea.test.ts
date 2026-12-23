@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import type { GmReading, PartyAction, WorldChange } from '../types/world';
 import { GameLoop } from './GameLoop';
 import { quickGovernment } from './quick-start';
-import { choose, debrief, debriefNarration, epilogueOf, ideaRoutes, ideaStances, introducePackage, knownReadings, monthNarration, narratedFeed, nextFork, optionBlock, startIdea, stepMonth, withJudgedAhead, withNarration, withWords, type IdeaRun } from './idea';
+import { billPath, choose, debrief, debriefNarration, epilogueOf, ideaRoutes, ideaStances, introducePackage, knownReadings, monthNarration, narratedFeed, nextFork, optionBlock, startIdea, stepMonth, withJudgedAhead, withNarration, withWords, type IdeaRun } from './idea';
 import { buildBoard, offersFor, officePackages, readingNotes } from './majority';
 import { dueJudgements, readingsDue, ruleFirmnessOf } from './game-master';
 import { rebuildWorld } from './world/counterfactual';
 import { SCENARIO_2025 } from '../game-data/scenario-2025';
-import { withoutNumbers } from '@/lib/text/model-numbers';
+import { splitNumbers, withoutNumbers } from '@/lib/text/model-numbers';
 import { recordPersons } from './world/gm-records';
 import { partyOptions } from './world/parties';
 
@@ -119,6 +119,8 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     expect(wage.fork?.kind).toBe('before');
     expect(wage.fork!.options.map(option => option.id)).toEqual(['talk', 'proceed']);
     expect(wage.fork!.options[0].preview).toMatch(/^Danach ginge CDU\/CSU mit, wenn du auf \d+ % abschwächst\.$/);
+    // The card says why it would fail; the vote's option says what follows, not the reason again (Murat, PR 105).
+    expect(wage.fork!.options[1].preview).toBe('Danach: abgelehnt im Koalitionsausschuss, dann ein neuer Anlauf.');
     // Taking the talk brings the price as its own option at the same decision; the vote stays the alternative.
     const talked = choose(wage, 'talk');
     const again = nextFork(talked);
@@ -128,8 +130,13 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
   }, 20_000);
 
   it('after a defeat the player builds the next package in the builder, on the world as it stands (multi-round; persona run, December 22, 2026)', () => {
-    let run = autopilot(choose(startIdea(quickGovernment(42), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX), 'drafted'));
+    let run = choose(startIdea(quickGovernment(42), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX), 'drafted');
+    // The way in the story's head: the stations up to the law, what comes next and when (persona quick check on PR 105).
+    expect(billPath(run)!.stations.map(station => station.state)).toEqual(['current', 'open', 'open', 'open']);
+    expect(billPath(run)!.line).toMatch(/^Station 1 von 4: Koalitionsausschuss im [A-ZÄÖÜ][a-zäöü]+( 20\d\d)?$/);
+    run = autopilot(run);
     expect(run.fork?.kind).toBe('failed');
+    expect(billPath(run)).toMatchObject({ line: 'Gescheitert im Koalitionsausschuss', tone: 'negative', stations: [{ state: 'failed' }] });
     // The card: a ready route that carries today first, then the builder, then the routes that would fail today too, then stop.
     // The idea as drafted just failed and is no option again; the fork keeps it for the builder (its "Pur" preset, who pays).
     const routes = run.fork!.routes!;
@@ -153,12 +160,19 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     run = introducePackage(run, board.changes, board.title, `Dein Paket: ${preset.label}`);
     expect(run.fork).toBeNull();
     expect(run.proposals).toHaveLength(2);
+    // The story names the package's concessions, their numbers on tap; the idea's own rule stays in full.
+    const introduced = run.feed.filter(item => item.kind === 'step').at(-1)!;
+    expect(introduced.kind === 'step' && withoutNumbers(introduced.text)).toMatch(/^Die SPD bringt „[^“]+“ ein: Vermögensteuer: Steuersatz 0 → 0,5 %; dazu (ein Zugeständnis|\d Zugeständnisse)(: [^→]+)?\.$/);
+    expect(introduced.kind === 'step' && splitNumbers(introduced.text).filter(part => part.kind === 'numbers')).toHaveLength(1);
+    expect(billPath(run)!.stations.map(station => station.state)).toEqual(['current', 'open', 'open', 'open']);
     for (let guard = 0; guard < 4 && run.outcome === 'running'; guard++) {
       run = autopilot(run);
       if (run.fork?.kind !== 'before') break;
       run = choose(run, 'proceed');
     }
     expect(run.outcome).toBe('enacted');
+    expect(billPath(run)).toMatchObject({ line: 'Beschlossen: Deine Idee ist Gesetz', tone: 'positive' });
+    expect(billPath(run)!.stations.every(station => station.state === 'passed')).toBe(true);
     expect(debrief(run).decisions.map(decision => decision.label)).toEqual(['Wie gedacht: Vermögensteuer: Steuersatz 0 → 1 %', 'Selbst ein Paket schnüren', `Dein Paket: ${preset.label}`]);
   }, 30_000);
 
