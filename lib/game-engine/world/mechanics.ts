@@ -41,6 +41,7 @@ import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
 import { coalitionPair } from './formation';
 import { alliancesMechanic } from './alliances';
+import { experienceMechanic } from './experience';
 import { organisationsMechanic } from './organisations';
 import { housingMechanic, isDelivery, problemUnits } from './housing';
 import { coalitionMemory, courtingPull, exitLine, seatsAtStake } from './coalition-mood';
@@ -640,7 +641,7 @@ const distribution: MechanicDefinition = {
 
 const opinion: MechanicDefinition = {
   id: 'opinion', label: 'Öffentliche Meinung', phase: 80,
-  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*', 'attention.*', 'norms.*', 'promises.*', 'record.*', 'coalition.stability'],
+  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*', 'attention.*', 'norms.*', 'promises.*', 'record.*', 'coalition.stability', 'expectation.*'],
   writes: ['approval.*', 'gov.approval', 'poll.*', 'salience.*'],
   // social_echo is read through `segmentExposure` (`echoOf`), media_firewall when the stories are written (`coverageTone`).
   assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting', 'norm_punishment', 'promise_punishment', 'credit_for_results', 'disunity_punishment', 'social_echo'],
@@ -706,7 +707,7 @@ const opinion: MechanicDefinition = {
           drivers.push({ id: key, label: `${world.issues[issue].label}: ${label}`, value });
         }
       }
-      for (const [key, label] of [['record', 'Bilanz der Gesetze'], ['unity', 'Geschlossenheit der Koalition'], ['media', 'Medienecho'], ['attrition', 'Abnutzung im Amt'], ['income', 'Einkommen der Haushalte']] as const) {
+      for (const [key, label] of [['record', 'Bilanz der Gesetze'], ['belief', 'Was Menschen erlebt haben und deshalb wollen'], ['unity', 'Geschlossenheit der Koalition'], ['media', 'Medienecho'], ['attrition', 'Abnutzung im Amt'], ['income', 'Einkommen der Haushalte']] as const) {
         const value = 100 * inertia * segments.reduce((sum, segment, k) => sum + segment.weight * slope[k] * ((approvalByGroup[key]?.[k] ?? 0) - (previous[`a:${key}`]?.[k] ?? 0)), 0);
         drivers.push({ id: key, label, value });
       }
@@ -756,6 +757,7 @@ const opinion: MechanicDefinition = {
       }
       drivers.push({ id: 'retro', label: 'Regierungsbilanz', value: own('retro') });
       drivers.push({ id: 'credit', label: 'Eigene Erfolge: was deine Gesetze bewirken', value: own('credit') });
+      drivers.push({ id: 'belief', label: 'Was Menschen erlebt haben und deshalb wollen', value: own('belief') });
       drivers.push({ id: 'ruling', label: 'Abnutzung im Amt', value: own('ruling') });
       drivers.push({ id: 'media', label: 'Medienecho', value: own('media') });
       drivers.push({ id: 'mobil', label: 'Mobilisierung', value: own('mobil') });
@@ -1232,5 +1234,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, organisationsMechanic, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

@@ -27,13 +27,13 @@ export const LOOP_LABELS: Record<LoopNode, string> = {
 const MECHANIC_NODE: Record<string, LoopNode> = {
   opinion: 'opinion', party: 'parties', parties: 'parties', coalition: 'parties', legislation: 'laws', court: 'laws',
   economy: 'money', public_finances: 'money', monetary_policy: 'money', geopolitics: 'money', emissions: 'households',
-  problems: 'households', distribution: 'households', narratives: 'media', broadcasting: 'media',
+  problems: 'households', distribution: 'households', narratives: 'media', broadcasting: 'media', experience: 'opinion', organisations: 'households',
 };
 
 export const MECHANIC_LABELS: Record<string, string> = {
   opinion: 'Meinung', party: 'Parteien', parties: 'Parteien', coalition: 'Koalition', legislation: 'Gesetzgebung', court: 'Gericht',
   economy: 'Wirtschaft', public_finances: 'Haushalt', monetary_policy: 'Zentralbank', geopolitics: 'Außenpolitik', emissions: 'Klima',
-  problems: 'Probleme', distribution: 'Haushalte', narratives: 'Medien', broadcasting: 'Rundfunk',
+  problems: 'Probleme', distribution: 'Haushalte', narratives: 'Medien', broadcasting: 'Rundfunk', experience: 'Erfahrungen', organisations: 'Verbände',
 };
 
 export function loopNodes(assumption: Pick<Assumption, 'usedBy'>): LoopNode[] {
@@ -45,7 +45,7 @@ export function assumptionTheme(assumption: Pick<Assumption, 'id' | 'usedBy'>): 
   if (used.has('geopolitics')) return 'world';
   if (used.has('problems') || /rent|wage|housing|labour|employment|mindest|minimum/i.test(assumption.id)) return 'housing_labour';
   if (used.has('court') || used.has('legislation') || used.has('parties') || used.has('coalition')) return 'institutions';
-  if (used.has('opinion') || used.has('party') || used.has('narratives')) return 'voters';
+  if (used.has('opinion') || used.has('party') || used.has('narratives') || used.has('experience') || used.has('organisations')) return 'voters';
   return 'economy';
 }
 

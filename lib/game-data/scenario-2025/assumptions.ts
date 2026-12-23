@@ -125,6 +125,30 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // L10, T3 (December 23, 2026): whether results reach voters, or only their camp's account of them.
+      id: 'lived_experience',
+      question: 'Lernen Menschen aus dem, was der Staat vor ihrer Haustür liefert oder schuldig bleibt?',
+      usedBy: ['experience'],
+      defaultOption: 'some',
+      options: [
+        { id: 'little', label: 'Kaum', value: 0.2, rationale: 'Menschen sehen Ergebnisse durch die Brille ihrer Partei; dieselbe Lage gilt den einen als Erfolg, den anderen als Versagen.', sources: ['Bartels (2002): Beyond the Running Tally, Political Behavior 24(2)'] },
+        { id: 'some', label: 'Etwas', value: 1, rationale: 'Was man selbst erlebt, ändert das Urteil über den Staat, aber langsam und vor allem bei den Betroffenen.', sources: ['Autorenschätzung zwischen beiden Positionen'] },
+        { id: 'strong', label: 'Deutlich', value: 2, rationale: 'Programme prägen, was Menschen vom Staat erwarten und wofür sie sich einsetzen.', sources: ['Mettler und Soss (2004): The Consequences of Public Policy for Democratic Citizenship, Perspectives on Politics 2(1)'] },
+      ],
+    },
+    {
+      // L10, T3 (December 23, 2026): relief can end a movement or feed it.
+      id: 'relief_organising',
+      question: 'Was tun Mieterinnen und Mieter, wenn öffentliches Bauen ihnen hilft?',
+      usedBy: ['organisations'],
+      defaultOption: 'neutral',
+      options: [
+        { id: 'lulls', label: 'Sie brauchen den Verband weniger', value: -1, rationale: 'Wer versorgt ist, hat weniger Grund, sich zu organisieren; bleibt Hilfe aus, wächst der Druck.', sources: ['Piven und Cloward (1977): Poor People’s Movements'] },
+        { id: 'neutral', label: 'Beides hebt sich auf', value: 0, rationale: 'Die einen treten ein, weil sich etwas bewegt, die anderen lassen es, weil es ihnen besser geht.', sources: ['Autorenschätzung zwischen beiden Positionen'] },
+        { id: 'carries', label: 'Sie trauen sich mehr zu', value: 1, rationale: 'Leistungen geben Menschen Mittel und Selbstvertrauen, sich politisch zu beteiligen; Enttäuschung lähmt.', sources: ['Campbell (2003): How Policies Make Citizens'] },
+      ],
+    },
+    {
       id: 'rent_control_supply',
       question: 'Bremst strengere Mietregulierung den Wohnungsneubau?',
       usedBy: ['problems'],

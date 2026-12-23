@@ -53,7 +53,7 @@ const readAssumption = (world: World): number => {
 };
 
 /** Homes (thousands) a yearly amount builds, less what building beyond the spare capacity costs. */
-function homesFor(world: World, institution: Institution, values: Record<string, number>, lost: number): number {
+export function homesFor(world: World, institution: Institution, values: Record<string, number>, lost: number): number {
   const delivery = institution.delivery!;
   const m = model(world).housing;
   const amount = values[delivery.parameter] ?? institution.parameters[delivery.parameter];
