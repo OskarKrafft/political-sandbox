@@ -643,6 +643,9 @@ describe('the opposition\'s own moves from the first month (persona run 10)', ()
     expect(targets.some(target => target.actor === 'GRUNE')).toBe(false);
     const talk = suggestedTalk(world);
     expect(talk).toMatchObject({ actor: 'SPD', proposal: { id: motion.id } });
+    // The bill's title stands beside the suggestion (card and briefing title); its reason does not repeat it.
+    expect(talk!.reasons[0]).toBe('SPD sagt heute Nein – die Koalition lehnt Anträge der Opposition gemeinsam ab');
+    expect(talk!.risk).toBe('Ein Gespräch allein wiegt die Koalitionsdisziplin der SPD wohl noch nicht auf');
   });
 
   it('the debate and the offer wait out the card cooldown like any card', () => {

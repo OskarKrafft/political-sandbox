@@ -18,6 +18,7 @@ import { openingState } from '@/lib/game-engine/government';
 import { createInitialState } from '@/lib/game-engine/GameState';
 import { findCard } from '@/lib/game-engine/action-availability';
 import { suggestedTalk } from '@/lib/game-engine/team';
+import { TeamProposal } from '@/components/cockpit/ContextColumn';
 
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
 const withRailBill = (): World => applyActs(governmentState(2, 4).world!, 'SPD', [{ kind: 'propose', changes: [set('rail_investment', 'bnPerYear', 15)] }], { id: 'rail', title: 'Schienenoffensive' }).world;
@@ -222,6 +223,17 @@ describe('the assignment dialog in opposition and while a decision waits (Decemb
     expect(partners.some(partner => partner?.startsWith('Grüne'))).toBe(false);
     expect(screen.getByText('Heute: SPD stimmt mit der Koalition dagegen (Koalitionsdisziplin).')).toBeInTheDocument();
     expect(screen.getByText('Danach wohl weiter dagegen: Ein Gespräch allein wiegt die Koalitionsdisziplin nicht auf.')).toBeInTheDocument();
+  });
+
+  it('the team\'s suggestion speaks of a party with its article and names the bill once (December 23)', () => {
+    const loop = new GameLoop();
+    const base = loop.formOpposition(openingState(createInitialState(), 'GRUNE', 42));
+    const state = loop.resolveAction({ ...base, campaign: { ...base.campaign, pendingDilemma: null } }, findCard('opposition-wedge', base.world)!);
+    const talk = suggestedTalk(state.world!)!;
+    renderWithI18n(<TeamProposal state={state} onTalk={() => undefined} onAssign={() => undefined} onTeam={() => undefined} />);
+    const card = screen.getByRole('region', { name: 'Vorschlag deines Teams' });
+    expect(within(card).getByText(`Ich spreche mit der SPD über „${talk.proposal.title}“.`)).toBeInTheDocument();
+    expect(card.textContent!.split(talk.proposal.title)).toHaveLength(2);
   });
 
   it('points to the waiting decision instead of a button that cannot be sent', () => {

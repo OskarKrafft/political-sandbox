@@ -363,8 +363,9 @@ export function suggestedTalk(world: World): SuggestedTalk | null {
       const best = candidates.sort((a, b) => b.person!.skills.negotiation - a.person!.skills.negotiation)[0];
       if (!best) continue;
       const preview = talkPreview(world, proposal, target.actor, best.person!);
+      // The bill's title stands beside the suggestion wherever it shows (card, briefing title), so the reason does not repeat it.
       const reasons = [
-        `${blockSentence(target.label, verdict.reason).replace(/\.$/, '')} („${proposal.title}“)`,
+        blockSentence(target.label, verdict.reason).replace(/\.$/, ''),
         `${best.person!.name} (${officeTitle(best.office)}) verhandelt ${skillLevel(best.person!.skills.negotiation)}`,
       ];
       const risk = preview.after?.vote === 'yes' ? undefined

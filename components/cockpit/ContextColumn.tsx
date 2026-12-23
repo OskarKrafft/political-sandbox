@@ -7,6 +7,7 @@ import type { Party } from '@/lib/types/enums';
 import { PARTY_COLORS } from '@/lib/types/enums';
 import { bundesratBlocs, landsView } from '@/lib/game-engine/laender-view';
 import { freeAssignments, suggestedTalk, type SuggestedTalk } from '@/lib/game-engine/team';
+import { withArticle } from '@/lib/game-engine/world/party-names';
 import { officeTitle } from '@/lib/game-engine/world/people-core';
 import { GermanyMap } from '@/components/map/GermanyMap';
 import { Portrait } from '@/components/people/Portrait';
@@ -111,7 +112,7 @@ export function TeamProposal({ state, onTalk, onAssign, onTeam }: {
               <span className="block truncate text-xs text-muted-foreground">{officeTitle(talk.office)}</span>
             </span>
           </div>
-          <p className="text-sm leading-snug">Ich spreche mit {talk.actorName} über „{talk.proposal.title}“.</p>
+          <p className="text-sm leading-snug">Ich spreche mit {world.actors[talk.actor]?.kind === 'party' ? withArticle(talk.actorName, 'dative') : talk.actorName} über „{talk.proposal.title}“.</p>
           <p className="text-xs text-muted-foreground">{talk.reasons[0]}{talk.risk ? `. ${talk.risk}.` : '.'}</p>
           <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => onTalk(talk)}><Handshake className="h-3.5 w-3.5" aria-hidden="true" />Ins Gespräch schicken</Button>
         </div>
