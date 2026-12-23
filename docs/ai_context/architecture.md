@@ -219,8 +219,9 @@ lib/
                                workers/engine-handler.ts): the same engine functions on a copy of the game, off the
                                screen's thread; `askEngine` answers null where no worker runs and the caller computes itself
   advisers-client.ts           the advisers' recommendations and month moves through the engine worker
-  idea-prepare.ts              the start page's example prepared in the engine worker while the visitor reads (December 23,
-                               2026): the run, the coalition deal and the bargain searches on its world, taken once by the tap
+  idea-prepare.ts              the start page's example and the day's challenge prepared in the engine worker while the
+                               visitor reads (December 23, 2026): the run, the coalition deal and the bargain searches on its
+                               world, taken once by the tap (the day's run only when finished; the tap never waits for it)
   store/narrationStore.ts      the Game Master's words on the full game's months (beside the save, keyed by world and month)
   store/                       gameStore (dispatches to GameLoop, persists, picks the seed; `adoptState` takes over a
                                world the idea mode played); ideaStore (the idea mode's run, the months on autopilot with

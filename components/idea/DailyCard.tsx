@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { dailyChallenge, dailyNumber, streakOf, type DailyChallenge } from '@/lib/game-engine/daily';
 import { loadDailyResults, todayParts } from '@/lib/daily-results';
 import { CalendarHead } from './CalendarHead';
+import { prepareDaily } from '@/lib/idea-prepare';
+import { useIdleTask } from '@/hooks/use-idle-steps';
 
 /**
  * The day's challenge on the start page (December 13, 2026): one idea, the
@@ -18,6 +20,9 @@ export function DailyCard({ onStart }: { onStart: (challenge: DailyChallenge) =>
     const results = loadDailyResults();
     return { challenge: dailyChallenge(today), played: results[today] ?? null, streak: streakOf(Object.keys(results).map(Number), today) };
   }, []);
+  // While the visitor reads, the engine worker prepares the day's world, after the start page's example: the tap
+  // opens the builder at once (December 23, 2026: it froze a slow phone for about two seconds).
+  useIdleTask(useCallback(() => prepareDaily(challenge.number), [challenge.number]));
   return (
     <button type="button" onClick={() => onStart(challenge)}
       className="start-sheet start-paper flex h-full w-full flex-col bg-card text-left text-card-foreground focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-foreground">

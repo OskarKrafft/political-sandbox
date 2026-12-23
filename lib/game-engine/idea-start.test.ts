@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { GmReading } from '../types/world';
 import { OPENING_IDEAS } from '../game-data/opening-ideas';
-import { beginIdea, exampleAnswer, exampleStart } from './idea-start';
+import { beginIdea, dailyStart, exampleAnswer, exampleStart } from './idea-start';
+import { dailyChallenge } from './daily';
+import { startIdea } from './idea';
 import { choose, nextFork, stepMonth, type IdeaRun } from './idea';
 import { quickGovernment } from './quick-start';
 
@@ -55,5 +57,19 @@ describe('the start of an idea, the same on either thread (December 23, 2026)', 
     // An example's own rule stands in where its words draft nothing.
     const preset = beginIdea(state, words, { ...exampleAnswer(state, words), reading }, wealthTax.changes);
     expect(preset.kind === 'run' && preset.run.changes).toEqual(wealthTax.changes);
+  });
+});
+
+describe('the day\'s challenge, the same on either thread (December 23, 2026)', () => {
+  it('starts on the day\'s own world as the tap always did, and plays on alike from the worker\'s copy (multi-round)', () => {
+    const challenge = dailyChallenge(11);
+    const run = dailyStart(challenge);
+    // What the store computed on the tap before: the same government by the day's seed, the idea on its own rule.
+    expect(JSON.stringify(run)).toBe(JSON.stringify(startIdea(quickGovernment(challenge.seed), challenge.idea.text, challenge.idea.changes)));
+    expect(run.changes).toEqual(challenge.idea.changes);
+    const copy = structuredClone(run);
+    const played = play(run, 6);
+    expect(played.state.world!.meta.round).toBeGreaterThan(run.state.world!.meta.round + 3);
+    expect(JSON.stringify(play(copy, 6))).toBe(JSON.stringify(played));
   });
 });

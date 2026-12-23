@@ -11,8 +11,8 @@ import { choose, debriefNarration, introducePackage, knownReadings, monthNarrati
 import { buildBoard, startValues, type Board, type Offer, type TalkCard } from '../game-engine/majority';
 import type { DailyChallenge } from '../game-engine/daily';
 import { askGameMaster, checkGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, judgeLines, narrate } from '../game-master-client';
-import { beginIdea, exampleAnswer, type IdeaReading } from '../game-engine/idea-start';
-import { takePreparedExample } from '../idea-prepare';
+import { beginIdea, dailyStart, exampleAnswer, type IdeaReading } from '../game-engine/idea-start';
+import { takePreparedDaily, takePreparedExample } from '../idea-prepare';
 import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { chooseSeed } from './gameStore';
 
@@ -231,8 +231,8 @@ export const useIdeaStore = create<IdeaStore>()(
 
       startDaily: (challenge) => {
         const idea = challenge.idea;
-        const state = quickGovernment(challenge.seed);
-        const run = startIdea(state, idea.text, idea.changes);
+        // Prepared by the engine worker while the start page was idle, else computed here: the same run either way.
+        const run = takePreparedDaily(challenge.number) ?? dailyStart(challenge);
         const daily = { number: challenge.number, seed: challenge.seed, ideaId: idea.id, title: idea.title, icon: idea.icon };
         set({ ...INITIAL, open: true, run, phase: 'routes', daily, reading: { text: idea.text, summary: idea.title, gaps: [], source: 'local' } });
       },
