@@ -6,7 +6,8 @@ import { ChevronRight, Megaphone, Handshake, Split } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
 import { moveConsequences, oppositionCards, LEVER, OPPOSITION_CARD_IDS as OPPOSITION_IDS, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
 import { getCardBlockReason } from '@/lib/game-engine/action-availability';
-import { breakChain, type BreakChain } from '@/lib/game-engine/opposition';
+import { breakChain, pushTenths, pushWords, type BreakChain } from '@/lib/game-engine/opposition';
+import { formatForecast, type ForecastItem } from '@/lib/game-engine/world/forecast';
 import { wedgeMenu } from '@/lib/game-engine/wedge';
 import { verbFor, withArticle } from '@/lib/game-engine/world/party-names';
 import { alternativeNames, exitFearWords } from '@/lib/game-engine/world/coalition-mood';
@@ -40,19 +41,31 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
   const consequences = world && played ? moveConsequences(world, played) : [];
   // The advisers' forecast for these moves (the same computation, cached per state, as their panel): stakes before the
   // move, and the expectation after it (December 7: numbers on what a move sets off).
-  const [forecast, setForecast] = useState<{ round: number; byId: Record<string, string[]> }>({ round: -1, byId: {} });
+  const [forecast, setForecast] = useState<{ round: number; byId: Record<string, string[]>; effects: Record<string, ForecastItem[]> }>({ round: -1, byId: {}, effects: {} });
   const opposition = cards.length > 0;
   useEffect(() => {
     if (!opposition || state.actionPlayed || state.campaign.pendingDilemma) return;
     let alive = true;
     void adviceFor(state).then(advice => {
-      const byId = Object.fromEntries(advice.filter(entry => entry.kind === 'card' && entry.forecast.length && (OPPOSITION_IDS as readonly string[]).includes(entry.id)).map(entry => [entry.id, entry.forecast]));
-      if (alive) setForecast(current => ({ round: state.round.number, byId: current.round === state.round.number ? { ...current.byId, ...byId } : byId }));
+      const moves = advice.filter(entry => entry.kind === 'card' && entry.forecast.length && (OPPOSITION_IDS as readonly string[]).includes(entry.id));
+      const byId = Object.fromEntries(moves.map(entry => [entry.id, entry.forecast]));
+      const effects = Object.fromEntries(moves.filter(entry => entry.effects).map(entry => [entry.id, entry.effects!]));
+      if (alive) {
+        setForecast(current => (current.round === state.round.number
+          ? { round: current.round, byId: { ...current.byId, ...byId }, effects: { ...current.effects, ...effects } }
+          : { round: state.round.number, byId, effects }));
+      }
     });
     return () => { alive = false; };
   }, [state, opposition]);
   const expected = (id: string) => (forecast.round === state.round.number ? forecast.byId[id] : undefined);
-  const playedForecast = played ? expected(played) : undefined;
+  // After the move, where it pushes the coalition's gauges by the same forecast (Jonas's quick check, December 23: „ob
+  // die SPD daran wirklich zerschellt oder nur kurz murrt“); the chips keep only what the gauges do not show.
+  const effects = played && forecast.round === state.round.number ? forecast.effects[played] : undefined;
+  const onGauges = chain ? new Set(['opposition.pressure', `opposition.unrest.${chain.junior}`]) : new Set<string>();
+  const shift = (metric: string) => { const item = effects?.find(entry => entry.metric === metric); return item ? -item.delta : undefined; };
+  const push = chain && effects ? { satisfaction: shift(`opposition.unrest.${chain.junior}`), stability: shift('opposition.pressure') } : undefined;
+  const playedForecast = effects ? formatForecast(effects.filter(item => !onGauges.has(item.metric))) : played ? expected(played) : undefined;
   if (!world || (!cards.length && !chain)) return null;
   return (
     <section aria-labelledby="opposition-moves-title" className="space-y-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
@@ -69,14 +82,14 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
               <ul className="mt-1.5 space-y-1.5 text-sm" aria-label="Was dein Zug auslöst">
                 {consequences.map(line => <li key={line}>{line}</li>)}
               </ul>
-              {playedForecast && <ForecastChips items={playedForecast} className="mt-2" />}
+              {playedForecast && playedForecast.length > 0 && <ForecastChips items={playedForecast} className="mt-2" />}
             </div>
           )}
           <p className="text-sm text-muted-foreground">Dein Zug für diesen Monat ist gespielt. Was er bewirkt, zeigt die Monatsbilanz unter „Streit in der Koalition“; im nächsten Monat stehen dir diese Züge wieder offen.</p>
         </div>
       )}
       {/* After an offer its forecast already names the majority behind it: said once. */}
-      {chain && state.actionPlayed && <ChainView world={world} chain={chain} majority={played !== 'opposition-offer'} />}
+      {chain && state.actionPlayed && <ChainView world={world} chain={chain} majority={played !== 'opposition-offer'} push={push} />}
       {cards.length > 0 && !state.actionPlayed && pending && <p className="text-sm text-muted-foreground">Erst die Entscheidung oben, dann dein Zug.</p>}
       {cards.length > 0 && !state.actionPlayed && (
         <ul className="grid gap-2.5" aria-label="Deine Oppositionszüge">
@@ -112,7 +125,7 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
   );
 }
 
-function ChainView({ world, chain, majority = true }: { world: NonNullable<GameState['world']>; chain: BreakChain; majority?: boolean }) {
+function ChainView({ world, chain, majority = true, push }: { world: NonNullable<GameState['world']>; chain: BreakChain; majority?: boolean; push?: { satisfaction?: number; stability?: number } }) {
   const name = (party: string) => world.actors[party]?.displayName ?? party;
   const junior = name(chain.junior);
   const chancellor = name(chain.chancellor);
@@ -137,11 +150,11 @@ function ChainView({ world, chain, majority = true }: { world: NonNullable<GameS
         </li>
       )}
       <li>
-        <Gauge label={`${junior} zufrieden`} value={chain.satisfaction} mark={chain.conciliateBelow}
+        <Gauge label={`${junior} zufrieden`} value={chain.satisfaction} mark={chain.conciliateBelow} push={push?.satisfaction} line={chain.conciliateBelow}
           note={`Unter ${Math.round(chain.conciliateBelow)} kommt ${withArticle(chancellor, 'nominative')} ${withArticle(junior, 'dative')} im Koalitionsausschuss entgegen.`} />
       </li>
       <li>
-        <Gauge label="Die Koalition hält" value={chain.stability} mark={chain.exit} danger
+        <Gauge label="Die Koalition hält" value={chain.stability} mark={chain.exit} danger push={push?.stability} line={chain.closed ? null : chain.exit}
           note={chain.closed
             ? `So kurz vor der Wahl steigt niemand mehr aus (letzte ${chain.exitHorizon} Monate).`
             : `Unter ${Math.round(chain.exit)} steigt ${withArticle(junior, 'nominative')} aus: Die Regierung verliert ihre Mehrheit, es gibt Neuwahlen.${fear ? ` ${fear}` : ''}`} />
@@ -150,19 +163,50 @@ function ChainView({ world, chain, majority = true }: { world: NonNullable<GameS
   );
 }
 
-/** A 0–100 bar with the threshold where something happens. */
-function Gauge({ label, value, mark, note, danger = false }: { label: string; value: number; mark: number; note: string; danger?: boolean }) {
+const HATCH = 'repeating-linear-gradient(135deg, var(--color-warning) 0 3px, transparent 3px 6px)';
+
+/**
+ * A 0–100 bar with the threshold where something happens. After a move, `push` is what the move does to the value by
+ * the forecast: the part it takes off is hatched at the bar's end (what is left stays solid), a gain hatched beyond it;
+ * ten pips before its words are the way from today's value down to `line`, lit as far as the move gets (Jonas's quick
+ * check, December 23, 2026: a push of 1.7 on a 0–100 bar is a sliver, a fifth of the way is not).
+ */
+function Gauge({ label, value, mark, note, danger = false, push, line = null }: { label: string; value: number; mark: number; note: string; danger?: boolean; push?: number; line?: number | null }) {
   const clamp = (x: number) => Math.max(0, Math.min(100, x));
+  const pushNote = push !== undefined ? pushWords(value, push, line) : undefined;
+  // Only where the words speak of the way: a push too small to measure lights nothing.
+  const tenths = push !== undefined && Math.abs(push) >= 0.3 ? pushTenths(value, push, line) : null;
+  const after = push !== undefined ? clamp(value + push) : clamp(value);
+  const from = Math.min(after, clamp(value));
+  const to = Math.max(after, clamp(value));
+  const visible = push !== undefined && to - from >= 0.3;
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-medium">{label}</span>
         <span className="tabular-nums text-muted-foreground">{Math.round(value)} von 100</span>
       </div>
-      <div className="relative mt-1 h-2 rounded-full bg-muted" role="img" aria-label={`${label}: ${Math.round(value)} von 100, Schwelle ${Math.round(mark)}`}>
-        <div className={cn('h-2 rounded-full', danger && value < mark + 10 ? 'bg-success' : 'bg-primary/60')} style={{ width: `${clamp(value)}%` }} />
+      <div className="relative mt-1 h-2 rounded-full bg-muted" role="img"
+        aria-label={`${label}: ${Math.round(value)} von 100, Schwelle ${Math.round(mark)}${pushNote ? `. ${pushNote}` : ''}`}>
+        <div className={cn('h-2 rounded-full', danger && value < mark + 10 ? 'bg-success' : 'bg-primary/60')} style={{ width: `${visible ? from : clamp(value)}%` }} />
+        {visible && (
+          <div className="absolute top-0 h-2 rounded-r-full" data-testid="gauge-push" aria-hidden="true"
+            style={{ left: `${from}%`, width: `${to - from}%`, background: HATCH }} />
+        )}
         <div className="absolute -top-1 h-4 w-0.5 bg-foreground/70" style={{ left: `${clamp(mark)}%` }} aria-hidden="true" />
       </div>
+      {pushNote && (
+        <p className="mt-1.5 text-xs font-medium">
+          {tenths !== null && (
+            <span className="mr-1.5 inline-flex gap-0.5 align-[-1px]" data-testid="gauge-way" data-lit={tenths} aria-hidden="true">
+              {Array.from({ length: 10 }, (_, index) => (
+                <span key={index} className={cn('h-2 w-2 rounded-[2px]', index < tenths ? 'bg-warning' : 'bg-muted')} />
+              ))}
+            </span>
+          )}
+          {pushNote}
+        </p>
+      )}
       <p className="mt-1 text-xs text-muted-foreground">{note}</p>
     </div>
   );
