@@ -17,16 +17,31 @@ describe('goal setup', () => {
     expect(screen.getByRole('button', { name: 'Oppositionsarbeit beginnen' })).toBeEnabled();
   });
 
+  it('takes the first suggestion in government too and says it beside the start (December 23)', () => {
+    const confirm = vi.fn();
+    renderWithI18n(<GoalSetup world={world} onConfirm={confirm} translate={vi.fn()} />);
+    const start = screen.getByRole('button', { name: 'Regierungsarbeit beginnen' });
+    expect(start).toBeEnabled();
+    expect(start.parentElement).toHaveTextContent('Dein Ziel: Die SPD wird bei der Wahl 2029 deutlich stärker.');
+    expect(screen.queryByRole('button', { name: 'Vorschlag übernehmen: Die SPD wird bei der Wahl 2029 deutlich stärker.' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ziel entfernen: Die SPD wird bei der Wahl 2029 deutlich stärker.' }));
+    expect(start).toBeDisabled();
+    expect(start.parentElement).toHaveTextContent('Übernimm ein Ziel, dann geht es los.');
+    fireEvent.click(screen.getByRole('button', { name: 'Vorschlag übernehmen: Die SPD wird bei der Wahl 2029 deutlich stärker.' }));
+    fireEvent.click(start);
+    expect(confirm).toHaveBeenCalledWith([expect.objectContaining({ text: 'Die SPD wird bei der Wahl 2029 deutlich stärker.' })]);
+  });
+
   it('adopts a suggestion, lets the player adjust its target and confirms the goals', () => {
     const confirm = vi.fn();
     renderWithI18n(<GoalSetup world={world} onConfirm={confirm} translate={vi.fn()} />);
     const start = screen.getByRole('button', { name: 'Regierungsarbeit beginnen' });
-    expect(start).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Vorschlag übernehmen: Ein Mindestlohn von 15 Euro.' }));
+    expect(start.parentElement).toHaveTextContent('2 Ziele');
     const goals = screen.getByRole('region', { name: 'Deine Ziele' });
     fireEvent.change(within(goals).getByLabelText('Zielwert: Gesetzlicher Mindestlohn'), { target: { value: '16' } });
     fireEvent.click(start);
-    expect(confirm).toHaveBeenCalledWith([expect.objectContaining({
+    expect(confirm).toHaveBeenCalledWith([expect.objectContaining({ text: 'Die SPD wird bei der Wahl 2029 deutlich stärker.' }), expect.objectContaining({
       text: 'Ein Mindestlohn von 15 Euro.',
       conditions: [{ measure: { kind: 'parameter', institution: 'minimum_wage', parameter: 'hourlyEur' }, op: '>=', target: 16 }],
     })]);
@@ -53,7 +68,7 @@ describe('goal setup', () => {
     expect(within(proposal).getByText(/^\(mäßig; heute/)).toBeInTheDocument();
     fireEvent.click(within(proposal).getByRole('button', { name: 'Ziel übernehmen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Regierungsarbeit beginnen' }));
-    expect(confirm).toHaveBeenCalledWith([expect.objectContaining({
+    expect(confirm).toHaveBeenCalledWith([expect.objectContaining({ text: 'Die SPD wird bei der Wahl 2029 deutlich stärker.' }), expect.objectContaining({
       text: 'Mieten müssen bezahlbar werden', interpretation: { model: 'test-model', raw: '{"understood":true}' },
       conditions: [{ measure: { kind: 'variable', variable: 'problem.housing' }, op: '<=', target: 0.4 }],
     })]);
@@ -93,6 +108,7 @@ describe('goal setup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Vorschlag übernehmen: Die Koalition hält bis zur Wahl.' }));
     expect(screen.getByRole('region', { name: 'Deine Ziele' })).toHaveTextContent('Die Regierung ist bei der Wahl noch im Amt');
     fireEvent.click(screen.getByRole('button', { name: 'Ziel entfernen: Die Koalition hält bis zur Wahl.' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ziel entfernen: Die SPD wird bei der Wahl 2029 deutlich stärker.' }));
     expect(screen.getByRole('button', { name: 'Regierungsarbeit beginnen' })).toBeDisabled();
     expect(confirm).not.toHaveBeenCalled();
   });

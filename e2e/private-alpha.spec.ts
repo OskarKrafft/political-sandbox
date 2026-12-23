@@ -214,7 +214,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   await test.step('Set own goals: one translated from free text, one suggestion', async () => {
     await expect(page.getByRole('heading', { name: 'Deine Ziele bis zur Wahl 2029' })).toBeVisible();
     const begin = page.getByRole('button', { name: 'Regierungsarbeit beginnen' });
-    await expect(begin).toBeDisabled();
+    // The first suggestion is taken already, said beside the start (December 23): one tap to the first month.
+    await expect(begin).toBeEnabled();
+    await expect(page.getByText('Dein Ziel: Die SPD wird bei der Wahl 2029 deutlich stärker.')).toBeVisible();
     // The model is stubbed: the browser receives a translation exactly as the API route returns it.
     const raw = JSON.stringify({ understood: true, summary: 'Mietdruck höchstens 0,5', conditions: [{ ref: 'problem.housing', op: '<=', target: 0.5 }], note: '' });
     await page.route('**/api/goals', async route => {
@@ -591,7 +593,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   // The contract swears in the leadership's team with one tap.
   await expect(page.getByRole('region', { name: 'Dein Team' }).getByRole('listitem')).toHaveCount(agreementFor(DEFAULT_MANDATE).spdMinistries.length + 3, { timeout: 10_000 });
   await page.getByRole('button', { name: 'Regierung vereidigen' }).click();
-  await page.getByRole('button', { name: 'Vorschlag übernehmen: Die SPD wird bei der Wahl 2029 deutlich stärker.' }).click();
+  // The party's own result is taken already (December 23); the coalition's is added.
   await page.getByRole('button', { name: 'Vorschlag übernehmen: Die Koalition hält bis zur Wahl.' }).click();
   await page.getByRole('button', { name: 'Regierungsarbeit beginnen' }).click();
   await chooseLevel(page, 'Fortgeschritten');
