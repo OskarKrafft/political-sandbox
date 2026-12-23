@@ -377,10 +377,19 @@ export function gmInterpretSystemPrompt(): string {
 
 const fmt = (value: number) => String(Math.round(value * 1000) / 1000);
 
+/**
+ * The interpreter's user message: the world's vocabulary first, the player's
+ * intent last (December 23, 2026). The vocabulary is about 10,000 tokens and
+ * the same for every reading in one state (the start page's government for
+ * every visitor), so behind the system prompt it is a prefix the model
+ * provider caches; with the intent first nothing after the system prompt was
+ * ever cached. Measured live (gpt-5.4-mini, low effort, four ideas each):
+ * 10,368 of 10,526 input tokens cached from the second reading on, readings
+ * in 4.6–6.1 s instead of 6.1–8.4 s, and cached input bills at a fraction.
+ */
 export function gmInterpretUserPrompt(intent: string, vocabulary: GmVocabulary): string {
   const section = (title: string, lines: string[]) => (lines.length ? `${title}\n${lines.join('\n')}` : `${title}\n(keine)`);
   return [
-    `Absicht des Spielers:\n${intent}`,
     `Lage:\n${vocabulary.situation}`,
     section('Regeln (ref | Bedeutung | Einheit | Bereich | aktuell | Thema | Verfahren):', vocabulary.rules.map(rule => `${rule.ref} | ${rule.label} | ${rule.unit} | ${fmt(rule.min)}–${fmt(rule.max)} | aktuell ${fmt(rule.current)} | ${rule.issue} | ${rule.procedure}`)),
     section('Aktionsmenü (ref | Name | Bereich | Beschreibung | Status):', vocabulary.cards.map(card => `${card.ref} | ${card.name} | ${card.deck} | ${card.description} | ${card.blocked ? `gesperrt: ${card.blocked}` : 'frei'}${card.press ? ' | braucht Text' : ''}`)),
@@ -393,6 +402,7 @@ export function gmInterpretUserPrompt(intent: string, vocabulary: GmVocabulary):
     ...(vocabulary.procedures?.length ? [section('Recht – Verfahren (ref | Verfahren | Stufen | Rechtsgrundlage):', vocabulary.procedures.map(procedure => `${procedure.ref} | ${procedure.label} | ${procedure.stages} | ${procedure.basis}`))] : []),
     ...(vocabulary.laws?.length ? [section('Recht – Regeln (ref | Regel | Verfahren | Rechtsgrundlage | Karlsruhe prüft):', vocabulary.laws.map(law => `${law.ref} | ${law.label} | ${law.procedure} | ${law.basis ?? '–'} | ${law.review?.join('; ') || '–'}`))] : []),
     ...(vocabulary.world ? [`Was die Welt abbildet:\n${vocabulary.world}`] : []),
+    `Absicht des Spielers:\n${intent}`,
   ].join('\n\n');
 }
 

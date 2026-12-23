@@ -236,10 +236,16 @@ function readScreen() {
   };
 }
 
-/** Waits for the page to come to rest: the network quiet (at most `ms`) and a moment for animations. */
+/**
+ * Waits for the page to come to rest: the network quiet (at most `ms`), the
+ * turning month gone (persona quick check, December 23, 2026: the screenshot
+ * caught the full-screen month turn, its controls listed only „Notiz“, and the
+ * persona reported a missing „Weiter“ button), and a moment for animations.
+ */
 async function settle(page, ms = 10_000) {
   const started = Date.now();
   await page.waitForLoadState('networkidle', { timeout: ms }).catch(() => {});
+  await page.locator('.month-turn').first().waitFor({ state: 'detached', timeout: ms }).catch(() => {});
   await page.waitForTimeout(700);
   return Date.now() - started;
 }
