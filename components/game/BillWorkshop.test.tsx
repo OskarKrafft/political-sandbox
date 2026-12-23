@@ -21,8 +21,14 @@ describe('the bill workshop', () => {
     fireEvent.change(screen.getByLabelText('Regel hinzufügen'), { target: { value: 'wealth_tax' } });
     fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
     const rule = screen.getByRole('group', { name: 'Regel: Vermögensteuer' });
+    // A rule just added stands at today's values: the rule and the line beside the grey button say what to do
+    // (persona quick check, December 23, 2026: the grey button read as a broken one).
+    expect(rule).toHaveTextContent('Noch wie heute: Schieb einen Regler, dann ändert dein Entwurf diese Regel.');
+    expect(screen.getByText('Noch gilt überall der heutige Wert: Schieb oben einen Regler, dann kannst du den Entwurf einbringen.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gesetzentwurf einbringen' })).toBeDisabled();
     fireEvent.change(within(rule).getByLabelText('Vermögensteuer: Steuersatz'), { target: { value: '1' } });
     expect(rule).toHaveTextContent('1 % (gilt: 0)');
+    expect(rule).not.toHaveTextContent('Noch wie heute');
     // The Union's red line stops it today; the lobbies line up; the wealthy pay.
     expect(preview).toHaveTextContent(/Zustimmungsgesetz: scheitert nach heutigem Stand im Koalitionsausschuss – CDU\/CSU blockiert: Rote Linie: Keine Wiedereinführung der Vermögensteuer/);
     expect(preview).toHaveTextContent(/Länder und Gemeinden: \+[\d,]+ Mrd\. € Einnahmen/);

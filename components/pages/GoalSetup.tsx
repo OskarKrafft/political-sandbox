@@ -3,7 +3,7 @@
 import { playerRole } from '@/lib/game-engine/world/parties';
 import { aiOptions, clientTimeoutMs } from '@/lib/store/aiSettings';
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
+import { Plus, Sparkles, Target, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CoalitionFrame, NEW_TERM_STEPS } from '@/components/modules/coalition/CoalitionFrame';
 import type { GoalCondition, GoalEvaluation, World } from '@/lib/types/world';
@@ -12,6 +12,7 @@ import {
   describeCondition, formatMeasureValue, goalSuggestions, goalVocabulary, isYesNo, measureRef, measureWords, validateGoal, type GoalDraft, type GoalMeasureOption,
 } from '@/lib/game-engine/goals';
 import { withoutNumbers } from '@/lib/text/model-numbers';
+import { ReadingProgress, type ReadingStep } from '@/components/common/ReadingProgress';
 
 /** What the translation endpoint returns (see app/api/goals/route.ts). */
 export type TranslationResponse =
@@ -29,6 +30,14 @@ const translateWithApi: Translate = async (text, vocabulary, role) => {
   });
   return response.json();
 };
+
+/** What the model does while it reads a goal (a few seconds with the live model). */
+const GOAL_STEPS: ReadingStep[] = [
+  { at: 0, text: 'Die KI liest dein Ziel …' },
+  { at: 2500, text: 'Sie sucht die Größen, an denen es sich messen lässt …' },
+  { at: 6000, text: 'Sie legt fest, ab wann es als erreicht gilt …' },
+  { at: 11000, text: 'Gleich fertig …' },
+];
 
 type Status =
   | { kind: 'idle' }
@@ -125,12 +134,18 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
             value={text}
             onChange={event => setText(event.target.value)}
           />
-          <div className="flex justify-end">
-            <Button onClick={submit} disabled={text.trim().length < 3 || status.kind === 'loading'}>
-              {status.kind === 'loading' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-              In prüfbare Bedingungen übersetzen
-            </Button>
-          </div>
+          {/* While the model reads, the button gives way to what it does: a grey button with a spinner read as a dead one
+              (persona quick check, December 23, 2026: „statt ewig auf einen toten Button zu starren“). */}
+          {status.kind === 'loading'
+            ? <ReadingProgress steps={GOAL_STEPS} label="Dein Ziel wird übersetzt" pace={6_000} />
+            : (
+              <div className="flex justify-end">
+                <Button onClick={submit} disabled={text.trim().length < 3}>
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  In prüfbare Bedingungen übersetzen
+                </Button>
+              </div>
+            )}
 
           {status.kind === 'proposal' && (
             <div className="space-y-3 rounded-xl border border-primary/40 bg-primary/5 p-4" role="region" aria-label="Übersetzung der KI">

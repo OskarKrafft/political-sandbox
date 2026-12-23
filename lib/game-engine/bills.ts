@@ -221,13 +221,16 @@ export function clashText(world: World, clash: Proposal): string {
   return `${own ? (governing ? 'Dein Gesetzentwurf' : 'Dein Antrag') : 'Der Entwurf'} „${clash.title}“ ändert diese Regel schon und ist im Verfahren; die nächste Entscheidung fällt ${stagePhrase(world, clash)}. Bis dahin geht kein zweiter Entwurf auf dieselbe Regel: Nimm sie aus dem Entwurf oder wähl eine andere.`;
 }
 
+/** The reason a draft that changes no rule cannot be introduced (the workshop says there what to do about it). */
+export const NO_CHANGE = 'Der Entwurf ändert noch nichts an den geltenden Regeln.';
+
 /** Why the player cannot introduce this draft now, or null. */
 export function billBlockReason(state: GameState, draft: BillDraft): string | null {
   const general = workshopBlockReason(state);
   if (general) return general;
   const world = state.world!;
   const changes = draftChanges(world, draft);
-  if (!changes.length) return 'Der Entwurf ändert noch nichts an den geltenden Regeln.';
+  if (!changes.length) return NO_CHANGE;
   // A party's statute is changed only by its own conference (owner, October 15).
   const foreign = changes.map(change => world.institutions[change.institution]).find(institution => institution?.party && institution.party !== world.meta.player);
   if (foreign) return `„${foreign.label}“ ist die Satzung einer anderen Partei: Ändern kann sie nur deren eigener Parteitag.`;
