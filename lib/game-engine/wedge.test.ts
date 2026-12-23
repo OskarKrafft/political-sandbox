@@ -231,6 +231,23 @@ describe('a motion in opposition read as the wedge it is (December 23, 2026)', (
     });
   });
 
+  it('behind the firewall takes the chancellor\'s party at its word, in the firewall scene\'s words', () => {
+    const afd = loop.formOpposition(openingState(createInitialState(), 'AFD', 42));
+    const played = loop.resolveAction({ ...afd, campaign: { ...afd.campaign, pendingDilemma: null } }, findCard('opposition-wedge', afd.world)!).world!;
+    const own = played.proposals!.find(proposal => proposal.author === 'AFD' && proposal.status === 'pending')!;
+    const readAfd = (settings: Record<string, number> = {}) => {
+      const changed = { ...played, settings: { ...played.settings, ...settings } };
+      return motionReading(changed, own, previewProcedure(changed, own));
+    };
+    expect(readAfd()).toEqual({
+      outcome: 'bound', word: 'Brandmauer hält',
+      line: 'Nach heutigem Stand stimmt die CDU/CSU gegen die eigene Forderung: Inhaltlich will sie dasselbe, aber nicht mit deinen Stimmen. Darüber wird gestritten, und das Thema bleibt oben (152 Ja, 478 Nein).',
+    });
+    expect(readAfd({ 'parties.disciplineStake': 5 })).toEqual({
+      outcome: 'holds', word: 'Die Brandmauer steht', line: 'Nach heutigem Stand stimmen alle anderen Fraktionen gegen deinen Antrag (152 Ja, 478 Nein).',
+    });
+  });
+
   it('reads no bill of the government that way', () => {
     const state = governmentState(4);
     const bill = new GameLoop().resolveAction(state, findCard('gov-minimum-wage', state.world)!).world!;

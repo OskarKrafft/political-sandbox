@@ -266,30 +266,59 @@ export interface MotionReading {
  * warning colours for a motion that binds the junior partner, which is the
  * opposition's win, since a motion rarely passes. The outcome is the
  * builder's (`wedgeOutcomeOf` on today's preview of the vote), and the words
- * are those of the vote's own scene (`wedgeScene`). Null for a bill of the
- * government, without a pressed coalition, behind the junior partner's
- * firewall (the builder offers no wedge there either; gap G48), or once the
+ * are those of the vote's own scene (`wedgeScene`; behind the junior
+ * partner's firewall `firewallScene`'s, about the chancellor's party). Null
+ * for a bill of the government, without a pressed coalition, or once the
  * Bundestag has voted.
  */
 export function motionReading(world: World, proposal: Proposal, preview: StageRecord[]): MotionReading | null {
   const pressed = pressedCoalition(world);
   if (!pressed || (world.meta.governingParties as string[]).includes(proposal.author)) return null;
-  if (refusesCooperation(world, pressed.junior, proposal.author)) return null;
   const stages = world.procedures?.[proposal.procedure]?.stages ?? [];
   const record = preview.slice(proposal.record.length).find(entry => stages[entry.stage]?.kind === 'bundestag');
   if (!record?.votes) return null;
-  const outcome = wedgeOutcomeOf(world, record, proposal.changes);
   const name = (party: string) => world.actors[party]?.displayName ?? party;
   const junior = name(pressed.junior);
   const chancellor = name(pressed.chancellor);
-  const votes = verbFor(junior, 'stimmt', 'stimmen');
   const tally = `${record.votes.yes} Ja, ${record.votes.no} Nein`;
+  if (refusesCooperation(world, pressed.junior, proposal.author)) return firewallReading(world, proposal, record, pressed, tally);
+  const outcome = wedgeOutcomeOf(world, record, proposal.changes);
+  const votes = verbFor(junior, 'stimmt', 'stimmen');
   const line = outcome === 'split'
     ? `Nach heutigem Stand ${votes} ${withArticle(junior, 'nominative')} mit dir, gegen ${withArticle(chancellor, 'accusative')}: Im Koalitionsausschuss wird es laut. ${record.passed ? `Dein Antrag hätte eine Mehrheit (${tally}).` : `Eine Mehrheit hat dein Antrag trotzdem nicht (${tally}).`}`
     : outcome === 'bound'
       ? `Nach heutigem Stand ${votes} ${withArticle(junior, 'nominative')} gegen den eigenen Wunsch: In ${partyPronoun(junior) === 'es' ? 'seiner' : 'ihrer'} Fraktion würden viele zustimmen, ${withArticle(chancellor, 'nominative')} ${verbFor(chancellor, 'will', 'wollen')} es nicht. Das bleibt hängen, auch wenn der Antrag scheitert (${tally}).`
       : `Nach heutigem Stand ${votes} ${withArticle(junior, 'nominative')} mit ${withArticle(chancellor, 'dative')} dagegen: Dein Antrag spaltet die Koalition nicht und scheitert (${tally}).`;
   return { outcome, word: OUTCOME_WORDS[outcome], line };
+}
+
+/**
+ * Behind the junior partner's firewall the motion takes the chancellor's
+ * party at its word (`findFirewallWedge`): read with the words of the vote's
+ * own scene (`firewallScene`). It votes with the player (the firewall
+ * breaks), against its own demand (held by its firewall or by the peace with
+ * its partner), or the rule is not its demand and everyone else votes no.
+ */
+function firewallReading(world: World, proposal: Proposal, record: StageRecord, pressed: { junior: Party; chancellor: Party }, tally: string): MotionReading {
+  const name = (party: string) => world.actors[party]?.displayName ?? party;
+  const chancellor = name(pressed.chancellor);
+  const subject = withArticle(chancellor, 'nominative');
+  const votes = verbFor(chancellor, 'stimmt', 'stimmen');
+  const vote = record.votes?.byActor[pressed.chancellor]?.vote;
+  if (vote === 'yes') {
+    return {
+      outcome: 'split', word: 'Brandmauer bricht',
+      line: `Nach heutigem Stand ${votes} ${subject} mit dir: Der Koalitionspartner nimmt es übel, und über die Brandmauer wird laut gestritten. ${record.passed ? `Dein Antrag hätte eine Mehrheit (${tally}).` : `Eine Mehrheit hat dein Antrag trotzdem nicht (${tally}).`}`,
+    };
+  }
+  const wants = model(world).legislation.policyWeight * policyGain(world, world.actors[pressed.chancellor], changeImpact(world, proposal.changes)) >= model(world).parties.disciplineStake;
+  if (!wants) return { outcome: 'holds', word: 'Die Brandmauer steht', line: `Nach heutigem Stand stimmen alle anderen Fraktionen gegen deinen Antrag (${tally}).` };
+  const firewall = refusesCooperation(world, pressed.chancellor, proposal.author);
+  const why = firewall ? 'aber nicht mit deinen Stimmen' : `der Frieden mit ${withArticle(name(pressed.junior), 'dative')} ist ${verbFor(chancellor, 'ihr', 'ihnen')} wichtiger`;
+  return {
+    outcome: 'bound', word: firewall ? 'Brandmauer hält' : 'Koalitionsdisziplin',
+    line: `Nach heutigem Stand ${votes} ${subject} gegen die eigene Forderung: Inhaltlich ${verbFor(chancellor, 'will', 'wollen')} ${partyPronoun(chancellor)} dasselbe, ${why}. Darüber wird gestritten, und das Thema bleibt oben (${tally}).`,
+  };
 }
 
 /** The best wedge the menu knows today (every rule, every value): the highest score. */

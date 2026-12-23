@@ -131,10 +131,10 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 **Goal**: Seen on the phone after PR 138: Lage framed the Greens' wedge as a failing bill („keine Mehrheit“, „Es fehlen 166 Stimmen“, warning colours), and the team suggested a talk with the SPD that its own preview said would change nothing.
 ### Work Log
 *   PR 138 merged on green CI.
-*   `motionReading` in `wedge.ts`: an opposition motion's Bundestag preview read with `wedgeOutcomeOf` and the vote scene's words; null in government, behind the junior partner's firewall, or once the Bundestag has voted. `FocusBill`: „Dein Antrag“, the outcome word and line, warning colours only for „Die Koalition steht“.
+*   `motionReading` in `wedge.ts`: an opposition motion's Bundestag preview read with `wedgeOutcomeOf` and the vote scene's words; behind the junior partner's firewall the chancellor's party in `firewallScene`'s words („Brandmauer hält“ for the AfD); null in government or once the Bundestag has voted. `FocusBill`: „Dein Antrag“, the outcome word and line, warning colours only for „Die Koalition steht“.
 *   `suggestedTalk`: on a motion before its Bundestag vote only a talk that tips a governing group (measured: one talk 0.15–0.18 against 0.4–0.8 lacking, Greens and Left, five seeds each). `TeamProposal`: the opposition's empty state names Kleine Anfragen, not Ressortarbeit.
-*   Tests: three for the reading, one for the card, the talk tests rewritten (`parties.breakRanks` 0.8 for a talk that tips); related 963/963.
+*   Tests: four for the reading (the AfD's firewall among them), one for the card, the talk tests rewritten (`parties.breakRanks` 0.8 for a talk that tips); related 963/963.
 ### Context Handoff
 *   **Branch**: `feat/wedge-reading` → PR, merge on green CI.
 *   **Current State**: opposition self-play changes (the advisers' moves no longer spend a person on a talk that changes nothing); government play unchanged.
-*   **Next Step**: the firewall's reading (the AfD's motions still read „keine Mehrheit“); the advisers could weigh debate topics; the own idea's carrier search in the worker; Art. 67 GG (G13); formation memory (G13); withdrawing a doomed draft (G24).
+*   **Next Step**: the Bundestag room under the card still says „Es fehlen … Stimmen“ in warning colours for a motion; the advisers could weigh debate topics; the own idea's carrier search in the worker; Art. 67 GG (G13); formation memory (G13); withdrawing a doomed draft (G24).
