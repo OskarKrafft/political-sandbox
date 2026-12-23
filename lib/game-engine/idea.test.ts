@@ -214,6 +214,10 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatchObject({ actor: 'CDU', harder: true, model: 'gpt-test', reason: 'Die Union hat im Wahlkampf ein klares Nein versprochen.' });
     expect(withoutNumbers(notes[0].text)).toBe('Die CDU/CSU liest ihre rote Linie „Keine Wiedereinführung der Vermögensteuer“ härter als nach den Regeln');
+    // A small reading is said as one, "so fest wie nach den Regeln" only where it moves nothing (live check, December 23,
+    // 2026: ×1,08 read so, and turned a package that carried only just).
+    const way = (factor: number) => withoutNumbers(readingNotes(world, reread.changes, reread.title, knownReadings(withJudgedAhead(start, judged(factor))))[0].text).split('“ ')[1];
+    expect([1.08, 1, 0.95, 0.5].map(way)).toEqual(['etwas härter als nach den Regeln', 'so fest wie nach den Regeln', 'etwas weicher als nach den Regeln', 'weicher als nach den Regeln']);
     // One reading per party and line for the idea: it is not asked again while the situation holds.
     expect(readingsDue(world, board.changes, board.title, knownReadings(hard))).toBeNull();
 

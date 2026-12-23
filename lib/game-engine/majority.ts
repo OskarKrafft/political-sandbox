@@ -522,10 +522,29 @@ export function readingNotes(world: World, changes: WorldChange[], title: string
   return readings.flatMap(reading => {
     const actor = world.actors[reading.actor];
     if (!actor || !deciding.has(`${reading.actor}\u0000${reading.line}`)) return [];
-    const way = reading.factor >= 1.1 ? 'härter als nach den Regeln' : reading.factor <= 0.9 ? 'weicher als nach den Regeln' : 'so fest wie nach den Regeln';
+    // "So fest wie nach den Regeln" only where the reading moves nothing (live check, December 23, 2026: ×1,08 read so,
+    // and turned a package that carried only just).
+    const way = reading.factor >= 1.1 ? 'härter als nach den Regeln' : reading.factor > 1.02 ? 'etwas härter als nach den Regeln'
+      : reading.factor <= 0.9 ? 'weicher als nach den Regeln' : reading.factor < 0.98 ? 'etwas weicher als nach den Regeln' : 'so fest wie nach den Regeln';
     const factor = numbers(`Festigkeit ×${reading.factor.toLocaleString('de-DE', { maximumFractionDigits: 2 })}`);
-    return [{ actor: reading.actor, text: `${subjectName(actor.displayName)} ${verbFor(actor.displayName, 'liest', 'lesen')} ${partyPronoun(actor.displayName) === 'es' ? 'seine' : 'ihre'} rote Linie „${reading.line}“ ${way} ${factor}`, reason: reading.reason, model: reading.model, harder: reading.factor >= 1.1 }];
+    return [{ actor: reading.actor, text: `${subjectName(actor.displayName)} ${verbFor(actor.displayName, 'liest', 'lesen')} ${partyPronoun(actor.displayName) === 'es' ? 'seine' : 'ihre'} rote Linie „${reading.line}“ ${way} ${factor}`, reason: reading.reason, model: reading.model, harder: reading.factor > 1.02 }];
   });
+}
+
+/**
+ * What the builder says while the Game Master reads red lines ahead of
+ * "Einbringen" (December 23, 2026), in the words its note will use: "Die
+ * CDU/CSU liest ihre rote Linie „…“ …", "Die CDU/CSU und die Grünen lesen
+ * ihre roten Linien …".
+ */
+export function readingAheadText(world: World, lines: { actor: ActorId; line: string }[]): string {
+  const names = [...new Set(lines.map(entry => world.actors[entry.actor]?.displayName ?? entry.actor))];
+  if (!names.length) return '';
+  const one = names.length === 1;
+  const who = one ? subjectName(names[0]) : `${subjectName(names[0])} und ${names.slice(1).map(name => withArticle(name, 'nominative')).join(' und ')}`;
+  const verb = one ? verbFor(names[0], 'liest', 'lesen') : 'lesen';
+  const own = one && partyPronoun(names[0]) === 'es' ? 'seine' : 'ihre';
+  return lines.length === 1 ? `${who} ${verb} ${own} rote Linie „${lines[0].line}“ …` : `${who} ${verb} ${own} roten Linien …`;
 }
 
 /** Builds a package's board from its levers. */
@@ -844,8 +863,17 @@ const worthMore = (board: Board, than: Board): boolean => board.expected > than.
  * a package of three concessions, a talk and three quarters of the idea did.
  * Not the best package (the daily's exhaustive `bestBoardSteps` is), but one
  * that carries, with a fraction of its boards. Null when none was found.
+ *
+ * `from`: the package that carried before the situation moved (the Game
+ * Master read a red line while the builder was open, December 23, 2026).
+ * Where it still carries, the search starts from it and only takes back what
+ * the package now does without: a softer line never makes the office's
+ * package worth less (on a phone profile the search's first find under a
+ * softer Union line was half the wealth tax, 17 points instead of 45). Where
+ * it no longer carries, the search adds levers to it first, beside the bare
+ * idea: one more lever often repairs it.
  */
-export function* carrierSteps(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = [], boardOf: BoardOf = boardMemo(world, idea, offers, talks)): Generator<void, Levers | null, void> {
+export function* carrierSteps(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = [], boardOf: BoardOf = boardMemo(world, idea, offers, talks), from?: Levers | null): Generator<void, Levers | null, void> {
   const limit = maxOffers(world);
   const shares: Share[] = scalable(world, idea) ? [...SHARES] : [1];
   // One order for every package (the menu's), so that each is judged once and the result does not depend on the path.
@@ -887,7 +915,16 @@ export function* carrierSteps(world: World, idea: WorldChange[], offers: Offer[]
   yield;
   if (!start) return null;
   let found: { levers: Levers; board: Board } | null = start.chance > 0 ? { levers: bare, board: start } : null;
+  const known = from && shares.includes(from.share) && from.offers.every(id => offers.some(offer => offer.id === id)) && from.talks.every(id => talks.some(talk => talk.id === id)) ? inOrder(from) : null;
   let layer: Levers[] = [bare];
+  if (known && !seen.has(keyOf(known))) {
+    seen.add(keyOf(known));
+    const board = judge(known);
+    yield;
+    if (board && board.chance > 0) {
+      if (!found || worthMore(board, found.board)) found = { levers: known, board };
+    } else if (board) layer = [known, bare];
+  }
   for (let depth = 0; !found && layer.length && depth < CARRIER_DEPTH; depth++) {
     const next: { levers: Levers; board: Board }[] = [];
     for (const levers of layer) {
@@ -923,9 +960,23 @@ export function* carrierSteps(world: World, idea: WorldChange[], offers: Offer[]
   return found.levers;
 }
 
+/** The package that last carried in a builder, per world and idea: where the next search starts (a cache, not game state). */
+const carriers = new WeakMap<World, { idea: string; levers: Levers }>();
+
+/** Keeps the package a builder's search found (or was handed), for the search after a reading of a red line. */
+export function rememberCarrier(world: World, idea: WorldChange[], levers: Levers): void {
+  carriers.set(world, { idea: JSON.stringify(idea), levers });
+}
+
+/** The package that last carried on this world and idea, or null. */
+export function carriedBefore(world: World, idea: WorldChange[]): Levers | null {
+  const entry = carriers.get(world);
+  return entry && entry.idea === JSON.stringify(idea) ? entry.levers : null;
+}
+
 /** The same search at once (tests, scripts). */
-export function findCarrier(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = [], boardOf?: BoardOf): Levers | null {
-  const steps = carrierSteps(world, idea, offers, talks, boardOf);
+export function findCarrier(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = [], boardOf?: BoardOf, from?: Levers | null): Levers | null {
+  const steps = carrierSteps(world, idea, offers, talks, boardOf, from);
   for (;;) {
     const next = steps.next();
     if (next.done) return next.value;
