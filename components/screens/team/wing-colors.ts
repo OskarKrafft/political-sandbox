@@ -16,3 +16,9 @@ export function wingSlot(id: string, order: string[] = []): number {
 
 export const wingBg = (id: string, order?: string[]) => SLOTS[wingSlot(id, order)];
 export const wingText = (id: string, order?: string[]) => DOTS[wingSlot(id, order)];
+
+/** The wings as parts of a bar; whoever stands near no wing is the muted rest. */
+export function wingParts<T extends { id: string; name: string }>(wings: T[], share: (wing: T) => number) {
+  const rest = 1 - wings.reduce((sum, wing) => sum + share(wing), 0);
+  return [...wings.map(wing => ({ share: share(wing), className: wingBg(wing.id), label: wing.name })), ...(rest > 0.005 ? [{ share: rest, className: 'bg-muted', label: 'ohne Flügel' }] : [])];
+}
