@@ -165,10 +165,12 @@ describe('the idea mode on screen', () => {
     expect(screen.getByText(/^Trägt heute/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
 
-    // The story goes on with the second draft, the first one's defeat still in it.
+    // The story goes on with the second draft, the first one's defeat still in it; its head shows the new draft's way.
     const story = screen.getByRole('region', { name: 'Was geschieht' });
+    expect(within(story).getByText(/^Station 1 von 4: Koalitionsausschuss im [A-ZÄÖÜ][a-zäöü]+( 20\d\d)?$/)).toBeInTheDocument();
     expect(story).toHaveTextContent('Gescheitert im Koalitionsausschuss: „Gesetz zur Änderung: Vermögensteuer“.');
-    expect(story).toHaveTextContent(/Die SPD bringt „Gesetz zur Änderung: Vermögensteuer, [^“]+“ ein: Vermögensteuer: Steuersatz 0 → 0,5 %/);
+    // Titled after the idea; the concessions by name, their numbers on tap.
+    expect(story).toHaveTextContent(/Die SPD bringt „Gesetz zur Änderung: Vermögensteuer und weiterer Regeln“ ein: Vermögensteuer: Steuersatz 0 → 0,5 %; dazu \d Zugeständnisse: [^→]+wie viel\?\./);
     expect(useIdeaStore.getState().run!.proposals).toHaveLength(2);
     expect(useIdeaStore.getState().run!.decisions.map(decision => decision.label)).toEqual([expect.stringMatching(/^Wie gedacht/), 'Selbst ein Paket schnüren', expect.stringMatching(/^Dein Paket: 50 % deiner Idee – /)]);
   }, 30_000);

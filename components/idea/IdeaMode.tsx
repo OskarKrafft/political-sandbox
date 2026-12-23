@@ -10,7 +10,7 @@ import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
 import { useIdeaStore, type IdeaPhase } from '@/lib/store/ideaStore';
-import { debrief, epilogueOf, ideaRoutes, narratedFeed, optionBlock, type IdeaFeedItem, type IdeaFork, type IdeaRun } from '@/lib/game-engine/idea';
+import { billPath, debrief, epilogueOf, ideaRoutes, narratedFeed, optionBlock, type BillPath, type IdeaFeedItem, type IdeaFork, type IdeaRun } from '@/lib/game-engine/idea';
 import { gameMasterAvailable } from '@/lib/game-master-client';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { VoteCards } from './VoteCards';
@@ -280,10 +280,12 @@ function PlayPhase({ run }: { run: IdeaRun }) {
   const narrating = useIdeaStore(store => store.narrating);
   const feed = useMemo(() => narratedFeed(run, narrations), [run, narrations]);
   const lastAside = [...feed].reverse().find((item): item is Extract<IdeaFeedItem, { kind: 'aside' }> => item.kind === 'aside');
+  const path = useMemo(() => billPath(run), [run]);
 
   return (
     <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)_280px]">
-      <aside className="space-y-4 lg:sticky lg:top-4">
+      {/* On a phone the way stands in the story's head (PathStrip); this panel would stand above the story, out of sight. */}
+      <aside className="hidden space-y-4 lg:sticky lg:top-4 lg:block">
         <Panel>
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Der Weg des Gesetzes</p>
           <h2 className="mt-1 text-base font-semibold leading-snug">{bill?.title ?? 'Noch kein Entwurf'}</h2>
@@ -340,6 +342,7 @@ function PlayPhase({ run }: { run: IdeaRun }) {
               )}
             </div>
           )}
+          {path && <PathStrip path={path} />}
         </div>
         <ol className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
           {groupPress(feed).map((entry, index) => (Array.isArray(entry) ? <PressItem key={index} items={entry} /> : <FeedItem key={index} item={entry} />))}
@@ -364,6 +367,29 @@ function PlayPhase({ run }: { run: IdeaRun }) {
         {(lastAside || narrating !== null) && <Narrator className="hidden lg:block" text={lastAside?.text} by={lastAside?.by} writing={narrating !== null} />}
       </aside>
     </main>
+  );
+}
+
+const STATION_STYLE: Record<BillPath['stations'][number]['state'], string> = {
+  // The accent and success share a colour: the station under way is a lighter, breathing segment, a passed one solid.
+  passed: 'bg-success', failed: 'bg-destructive', current: 'bg-primary/45 motion-safe:animate-pulse', open: 'bg-muted-foreground/25',
+};
+
+/**
+ * The bill's way in the story's head on a phone (December 23, 2026; persona quick check on PR 105: "Oben einen simplen
+ * Fortschrittsbalken"): one segment per station up to „Gesetz“, and one line on what comes next and when.
+ */
+function PathStrip({ path }: { path: BillPath }) {
+  return (
+    <div className="basis-full lg:hidden">
+      <div className="flex items-center gap-1" aria-hidden="true">
+        {path.stations.map((station, index) => <span key={`${station.label}:${index}`} className={cn('h-1.5 flex-1 rounded-full transition-colors duration-500', STATION_STYLE[station.state])} />)}
+        <span className={cn('ml-1 text-[11px] font-semibold', path.tone === 'positive' ? 'text-success' : 'text-muted-foreground')}>Gesetz</span>
+      </div>
+      <p className={cn('mt-1 text-xs', path.tone === 'negative' ? 'font-medium text-destructive' : path.tone === 'positive' ? 'font-medium text-success' : 'text-muted-foreground')}>
+        <span className="sr-only">Der Weg des Gesetzes: </span>{path.line}
+      </p>
+    </div>
   );
 }
 
@@ -458,7 +484,8 @@ function FeedItem({ item }: { item: IdeaFeedItem }) {
   }
   if (item.kind === 'press') return null;
   if (item.kind === 'step') {
-    return <li className={cn(base, 'rounded-lg border px-3 py-2 text-sm', item.tone === 'positive' ? 'border-success/40 bg-ja-surface' : item.tone === 'negative' ? 'border-destructive/40 bg-nein-surface' : 'border-border bg-muted')}>{item.text}</li>;
+    // Rules in words, their numbers on tap, also in the story (the package's line listed every number: Murat, PR 105).
+    return <li className={cn(base, 'rounded-lg border px-3 py-2 text-sm', item.tone === 'positive' ? 'border-success/40 bg-ja-surface' : item.tone === 'negative' ? 'border-destructive/40 bg-nein-surface' : 'border-border bg-muted')}><GlossaryText text={item.text} /></li>;
   }
   return (
     <li className={cn(base, 'space-y-2 rounded-xl border border-border bg-background p-3')}>
@@ -467,7 +494,7 @@ function FeedItem({ item }: { item: IdeaFeedItem }) {
         <span className={cn('text-sm font-semibold', item.passed ? 'text-success' : 'text-destructive')}>{item.passed ? 'angenommen' : 'abgelehnt'}</span>
       </div>
       <VoteCards cards={item.cards} label={`Abstimmung: ${item.body}`} />
-      <p className="font-numeric text-xs text-muted-foreground">{item.result}</p>
+      <p className="font-numeric text-xs text-muted-foreground"><GlossaryText text={item.result} /></p>
       {item.lands ? (
         <div className="grid gap-3 sm:grid-cols-[200px_minmax(0,1fr)]">
           <GermanyMap lands={item.lands} mode="vote" label={`Karte: ${item.body}`} />
