@@ -1,5 +1,17 @@
 # Changelog
 
+## Ohne dieses Gesetz? Welche Reform eine Mehrheit verschiebt (L10, T4, zweiter Teil; 24. Dez. 2026)
+
+- **Warum:** Wer nach einer Niederlage etwas verändert, will wissen, ob es daran lag. Und eine veränderte Gesellschaft hatte bisher keinen Weg zu einer Partei, die denen nicht nahesteht, die sie verändert haben.
+- **Gebaut:** Unter einem gescheiterten Entwurf stehen die Gesetze, die seitdem beschlossen wurden. Ein Tipp rechnet dieselbe Partie ohne dieses Gesetz noch einmal und sagt, wo die Partei stünde, die den Entwurf aufgehalten hat.
+- **Parteien hören ihre eigenen Wähler:** Zählt ein Thema bei ihnen mehr als zu Beginn, haben sie etwas gelernt oder organisieren sich Mieter oder Eigentümer unter ihnen, dann wiegt das im Urteil der Partei mit. Am ersten Tag ändert sich dadurch nichts.
+- **Parteien gewöhnen sich an Gesetze:** Ein Kurs, der über das hinausgeht, was sie wollten, wird nach Jahren zum Teil hingenommen. Das Programm bleibt.
+- **Zwei neue umstrittene Annahmen:** „Folgen Parteien, wenn ihre eigenen Wählerinnen und Wähler etwas anderes wollen als bisher?“ und „Gewöhnen sich Parteien an Gesetze, die sie nicht wollten?“ (jeweils kaum, zum Teil, weitgehend).
+- **Befund, eine Mehrheit kippt:** Die Mehrwertsteuer auf 21 % scheitert an der Union. Zwei Jahre nach einem höheren Rentenniveau trägt sie sie mit, weil im Haushalt Geld fehlt. Ohne das Rentengesetz bliebe es beim Nein. Alles läuft durch das normale Verfahren. Das gilt nicht in jeder Partie: Von drei geprüften kippt es in zweien.
+- **Befund, eine kippt nicht:** Die verschärfte Mietpreisbremse scheitert auf allen drei Wegen: ohne Gesetz, mit neuen Wohnungen, mit neuen Wohnungen und Mieterräten. Der Mieterbund wächst durch die Räte, hat aber keinen Draht zur Union; die Arbeitgeber bleiben gleich stark dagegen, und jeder weitere Schritt verlangt von der Union mehr.
+- **Grenze (G60):** Ein Vergleich, kein Beweis: Ohne das Gesetz entscheiden auch die anderen unterwegs neu. Verbände drücken weiter nur auf Parteien, die ihnen nahestehen, und nur Mieter- und Eigentümerverband haben eigene Mitglieder.
+- **Entschieden (Lead):** Neuer Zustand `World.voters`, Mechanik `voters` (Phase 80,5), Annahmen `voter_responsiveness` und `reform_habituation` (Standard je „Zum Teil“), `WorldStart.model` 8; ältere Spiele rechnen wie bisher. Geschätzt: Parteien hören die Hälfte einer Änderung nach sechs Monaten, ein Kurs gilt nach 24 Monaten zur Hälfte als gewohnt, Wähler verschieben ein Urteil um höchstens 0,25.
+
 ## Noch einmal versuchen: was sich seit der Niederlage verändert hat (L10, T4, erster Teil; 24. Dez. 2026)
 
 - **Warum:** „Morgen möglich, was heute scheitert“ braucht einen zweiten Versuch, den man mit dem ersten vergleichen kann. Bisher blieb von einer Niederlage nur ein Satz.
