@@ -19,7 +19,7 @@ describe('the idea mode on screen', () => {
     // No model is configured: the keyword search reads, the rules decide, and the example's own rule stands in.
     vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => (init?.method === 'GET' ? respond(200, { available: false }) : respond(503, { error: 'no_model' }))));
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
-    useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null });
+    useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null, readingAhead: null, turned: 0 });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -278,6 +278,80 @@ describe('the idea mode on screen', () => {
     const run = useIdeaStore.getState().run!;
     expect(run.judgedAhead).toBeUndefined();
     expect(run.state.world!.proposals!.find(proposal => proposal.id === run.proposals[0])!.judgements).toEqual([expect.objectContaining({ actor: 'CDU', model: 'gpt-test', reason: 'Ein Tausch lässt die Union das Gesicht wahren.' })]);
+  }, 40_000);
+
+  /** A Game Master whose judge answers when the test says so; every judge request is counted. */
+  const heldJudge = () => {
+    const held: { calls: number; answer: (judgements: unknown[]) => void } = { calls: 0, answer: () => {} };
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method === 'GET') return respond(200, { available: true });
+      const body = JSON.parse(String(init?.body)) as { task: string };
+      if (body.task !== 'judge') return respond(200, { ok: false, error: 'unreadable' });
+      held.calls++;
+      return new Promise<Response>(resolve => {
+        held.answer = judgements => resolve(new Response(JSON.stringify({ ok: true, provenance: { model: 'gpt-test', hash: 'j' }, judgements }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      });
+    }));
+    return held;
+  };
+  const hardLine = [{ actor: 'CDU', line: 'Keine Wiedereinführung der Vermögensteuer', factor: 2, reason: 'Die Union hat im Wahlkampf ein klares Nein versprochen.' }];
+
+  it('reads the red lines of the office\'s package while the player builds: nothing waits, the reading stands where it will be said, and the verdict and the remedy know it before the tap (persona quick check, December 23, 2026)', async () => {
+    const judge = heldJudge();
+    pinSeed(42);
+    await act(async () => { await useIdeaStore.getState().submitIdea('Ich möchte die Vermögensteuer wieder einführen.', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }]); });
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    const path = screen.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ });
+    const bar = screen.getByRole('region', { name: 'Dein Paket' });
+    // The office's package carries by the rules; the Union reads its line on it meanwhile, and the player may go on.
+    await within(path).findByRole('button', { name: 'Übernehmen' }, { timeout: 10_000 });
+    const pending = await screen.findByText('Die CDU/CSU liest ihre rote Linie „Keine Wiedereinführung der Vermögensteuer“ …', {}, { timeout: 5_000 });
+    expect(judge.calls).toBe(1);
+    expect(path.closest('[inert]')).toBeNull();
+    expect(within(bar).getByRole('button', { name: 'Übernehmen' })).toBeEnabled();
+    const notes = pending.closest('div')!;
+
+    // Read harder than the rules: the note takes the pending line's place, and the office no longer promises a package
+    // that the Union would stop. The page stays where it is: the player did not tap anything.
+    await act(async () => { judge.answer(hardLine); });
+    const reason = await screen.findByText('„Die Union hat im Wahlkampf ein klares Nein versprochen.“');
+    expect(reason.closest('p')).toHaveTextContent(/Die CDU\/CSU liest ihre rote Linie „Keine Wiedereinführung der Vermögensteuer“ härter als nach den Regeln/);
+    expect(screen.queryByText(/Linie „Keine Wiedereinführung der Vermögensteuer“ …$/)).toBeNull();
+    expect(vi.mocked(window.HTMLElement.prototype.scrollIntoView).mock.contexts).not.toContain(notes);
+    expect(await within(path).findByText(/^Deine Büroleiterin findet heute kein Paket, das trägt\./, {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(within(bar).queryByRole('button', { name: 'Übernehmen' })).toBeNull();
+
+    // Bringing it in anyway asks nothing again: the bill takes the reading.
+    fireEvent.click(within(bar).getByRole('button', { name: 'Trotzdem einbringen' }));
+    expect(await screen.findByRole('region', { name: 'Was geschieht' })).toBeInTheDocument();
+    useIdeaStore.setState({ paused: true });
+    const run = useIdeaStore.getState().run!;
+    expect(run.state.world!.proposals!.find(proposal => proposal.id === run.proposals[0])!.judgements).toEqual([expect.objectContaining({ actor: 'CDU', factor: 2, model: 'gpt-test' })]);
+    expect(judge.calls).toBe(1);
+  }, 40_000);
+
+  it('waits at „Einbringen“ for a reading still under way: a hard one keeps the builder open and shows where it is said', async () => {
+    const judge = heldJudge();
+    pinSeed(42);
+    await act(async () => { await useIdeaStore.getState().submitIdea('Ich möchte die Vermögensteuer wieder einführen.', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }]); });
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    const path = screen.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ });
+    const remedy = await within(path).findByRole('button', { name: 'Übernehmen' }, { timeout: 10_000 });
+    await screen.findByText(/^Die CDU\/CSU liest ihre rote Linie/, {}, { timeout: 5_000 });
+    fireEvent.click(remedy);
+    expect(screen.getByText(/^Trägt heute/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
+
+    // The tap waits for the reading under way, under the words the bar uses for it; nothing is asked twice.
+    expect(await screen.findByText('Die CDU/CSU prüft deinen Entwurf …')).toBeInTheDocument();
+    expect(path.closest('[inert]')).not.toBeNull();
+    expect(judge.calls).toBe(1);
+    await act(async () => { judge.answer(hardLine); });
+    const reason = await screen.findByText('„Die Union hat im Wahlkampf ein klares Nein versprochen.“');
+    expect(screen.queryByText(/^Trägt heute/)).not.toBeInTheDocument();
+    expect(useIdeaStore.getState().run!.proposals).toHaveLength(0);
+    expect(vi.mocked(window.HTMLElement.prototype.scrollIntoView).mock.contexts).toContain(reason.closest('p')!.parentElement);
+    expect(judge.calls).toBe(1);
   }, 40_000);
 
   it('counts the first package for the day\'s challenge, also when a new attempt after its defeat is enacted', async () => {

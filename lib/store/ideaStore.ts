@@ -6,13 +6,14 @@ import type { GameState } from '../types/game-state';
 import type { GmProvenance, GmReading, RuleDraft, WorldChange } from '../types/world';
 import { GameLoop } from '../game-engine/GameLoop';
 import { quickGovernment } from '../game-engine/quick-start';
-import { readingsDue } from '../game-engine/game-master';
+import { readingsDue, type PackageCrossings } from '../game-engine/game-master';
 import { choose, debriefNarration, introducePackage, knownReadings, monthNarration, narratedFeed, nextFork, startIdea, stepMonth, withJudgedAhead, withWords, type IdeaRun, type NarrationAnswer } from '../game-engine/idea';
-import { buildBoard, startValues, type Board, type Offer, type TalkCard } from '../game-engine/majority';
+import { buildBoard, readingAheadText, startValues, type Board, type Offer, type TalkCard } from '../game-engine/majority';
 import type { DailyChallenge } from '../game-engine/daily';
 import { askGameMaster, checkGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, judgeLines, narrate } from '../game-master-client';
 import { beginIdea, dailyStart, exampleAnswer, type IdeaReading } from '../game-engine/idea-start';
 import { dailyBest, preparedGovernment, startInWorker, takePreparedDaily, takePreparedExample } from '../idea-prepare';
+import { judgementKey } from '../game-engine/world/gm-records';
 import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { chooseSeed } from './gameStore';
 
@@ -119,6 +120,13 @@ interface IdeaStore {
   plan: IdeaPlan | null;
   /** The day's challenge, when this run is one: no model is asked, the rules decide (same world for everyone). */
   daily: IdeaPlan['daily'] | null;
+  /**
+   * The Game Master reading red lines on the builder's packages ahead of "Einbringen" (December 23, 2026): what the
+   * builder says meanwhile, or null. Not saved.
+   */
+  readingAhead: ReadingAhead | null;
+  /** How often "Einbringen" kept the builder open because a reading turned the package's verdict: the builder shows it. Not saved. */
+  turned: number;
   openIdea: () => void;
   closeIdea: () => void;
   reset: () => void;
@@ -133,6 +141,11 @@ interface IdeaStore {
    * could decide a stage, it is asked first; if it turns the package's verdict, the builder stays open with it.
    */
   introduceBoard: (board: Board, offers: Offer[], best: Board | null, talks?: TalkCard[]) => Promise<void>;
+  /**
+   * Asks the Game Master, while the player builds, how the parties read the red lines the builder's packages cross (the
+   * package on screen first, then the remedy at its gate), one reading at a time; "Einbringen" waits for one under way.
+   */
+  readAhead: (packages: { changes: WorldChange[]; title: string }[]) => void;
   /** Takes an option at the current fork; a route starts the play. */
   chooseOption: (optionId: string) => void;
   /** One month on autopilot (with the Game Master's decisions when a model answers), or the next fork. */
@@ -147,7 +160,21 @@ interface IdeaStore {
 export const BUILDING = 'Die Regierung wird gebildet …';
 export const READING = 'Die Regierung wird gebildet, und deine Büroleiterin liest deine Idee …';
 
-const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null };
+/** A reading asked ahead: what the builder says ("Die CDU/CSU liest ihre rote Linie „…“ …"), and what "Einbringen" waits with. */
+export interface ReadingAhead { text: string; busy: string }
+
+/** Readings asked ahead per builder at most (a run and its bills so far): a line is read once, so a few cover any idea. */
+const AHEAD_READS = 4;
+
+/** "Die CDU/CSU prüft deinen Entwurf …": the parties whose reading can decide a stage (the others are asked along). */
+function checking(due: PackageCrossings): string {
+  const names = [...new Set(due.crossings.filter(crossing => crossing.matters).map(crossing => crossing.name))];
+  if (!names.length) return 'Die Parteien prüfen deinen Entwurf …';
+  const who = names.length === 1 ? subjectName(names[0]) : `${subjectName(names[0])} und ${names.slice(1).map(name => withArticle(name, 'nominative')).join(' und ')}`;
+  return `${who} ${names.length === 1 ? verbFor(names[0], 'prüft', 'prüfen') : 'prüfen'} deinen Entwurf …`;
+}
+
+const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null, readingAhead: null, turned: 0 };
 
 /** The best package as the plan keeps it. */
 const bestOf = (board: Board): IdeaPlan['best'] => ({ score: board.score.total, share: board.share, offers: board.offers, chance: board.chance, talks: board.talks });
@@ -184,6 +211,56 @@ export const useIdeaStore = create<IdeaStore>()(
         const current = get().run;
         if (!answer?.aside || !current || current.text !== run.text || current.startRound !== run.startRound) return;
         set({ epilogue: { text: answer.aside, by: answer.provenance.model } });
+      };
+      /**
+       * The Game Master's reading of red lines, asked while the builder is open (persona quick check, December 23, 2026:
+       * the office's package for the wealth tax carried, and turned at "Einbringen" when the Union's line was read harder;
+       * „Mist, das kippt direkt weg“). A reading is a factor on the line, so one per line serves every package the player
+       * builds: the verdict, the office's suggestions and the gate's remedy know it before the tap. One reading at a time;
+       * the packages the builder showed meanwhile wait (only the latest), a few readings per builder at most, and a line
+       * whose reading failed is left to "Einbringen", which asks as before.
+       */
+      let ahead: Promise<void> | null = null;
+      let wanted: { changes: WorldChange[]; title: string }[] | null = null;
+      const asked = { builder: '', count: 0, failed: new Set<string>() };
+      const readAheadLoop = async () => {
+        while (wanted) {
+          const packages = wanted;
+          wanted = null;
+          // Without a model nothing is read ahead, and nothing says so.
+          if (get().daily || !gameMasterAvailable() || !(await checkGameMaster())) return;
+          const run = get().run;
+          const world = run?.state.world;
+          if (!run || !world || run.fork?.kind !== 'route' || get().daily || get().busy) return;
+          const builder = `${run.text}|${run.startRound}|${run.state.round.number}|${run.proposals.length}`;
+          if (asked.builder !== builder) Object.assign(asked, { builder, count: 0, failed: new Set<string>() });
+          if (asked.count >= AHEAD_READS) return;
+          const known = knownReadings(run);
+          const due = packages.map(entry => readingsDue(world, entry.changes, entry.title, known))
+            .find(found => found && !found.crossings.some(crossing => asked.failed.has(judgementKey(crossing.actor, crossing.line)))) ?? null;
+          if (!due) continue;
+          asked.count++;
+          // The builder names the lines its notes will show: the partner's always, the others' where they can decide.
+          const governing = new Set(world.meta.governingParties);
+          const shown = due.crossings.filter(crossing => crossing.matters || governing.has(crossing.actor));
+          set({ readingAhead: { text: readingAheadText(world, shown.length ? shown : due.crossings), busy: checking(due) } });
+          const judged = await judgeLines(world, due.proposal, due.crossings, due.stages).catch(() => null);
+          set({ readingAhead: null });
+          if (!judged) {
+            for (const crossing of due.crossings) asked.failed.add(judgementKey(crossing.actor, crossing.line));
+            continue;
+          }
+          const current = get().run;
+          if (!current || !sameRun(current, run) || current.fork?.kind !== 'route') continue;
+          set({ run: withJudgedAhead(current, { lines: judged.lines, ruleFirmness: judged.ruleFirmness, provenance: judged.provenance }) });
+        }
+      };
+      const startReading = () => {
+        if (ahead) return;
+        ahead = readAheadLoop().finally(() => {
+          ahead = null;
+          if (wanted) startReading();
+        });
       };
       return {
       ...INITIAL,
@@ -245,30 +322,40 @@ export const useIdeaStore = create<IdeaStore>()(
       },
 
       introduceBoard: async (shown, offers, best, talks = []) => {
+        const tapped = get().run;
+        if (!tapped?.fork || tapped.fork.kind !== 'route' || get().busy) return;
+        // A reading asked while the player built is under way: the package waits for it rather than asking the same again.
+        if (ahead) {
+          set({ busy: get().readingAhead?.busy ?? 'Einen Moment …' });
+          await ahead;
+          set({ busy: null });
+        }
         let run = get().run;
+        if (!run || !sameRun(run, tapped) || run.fork?.kind !== 'route') return;
         let board = shown;
-        if (!run?.fork || run.fork.kind !== 'route' || get().busy) return;
-        // The partner's reading of its red lines before the package goes in (persona run, December 22, 2026: "Trägt
-        // heute, mit Puffer" failed when the Game Master read the Union's line harder only before the vote). The day's
-        // challenge asks no model; without a model the rules decide, as before.
+        // The partner's reading of its red lines before the package goes in, where none was read ahead (persona run,
+        // December 22, 2026: "Trägt heute, mit Puffer" failed when the Game Master read the Union's line harder only before
+        // the vote). The day's challenge asks no model; without a model the rules decide, as before.
         const due = !get().daily && gameMasterAvailable() ? readingsDue(run.state.world!, shown.changes, shown.title, knownReadings(run)) : null;
+        let judgedNow = false;
         if (due && await checkGameMaster()) {
-          const asked = run;
-          // "Die CDU/CSU prüft deinen Entwurf …": the parties whose reading can decide a stage (the others are asked along).
-          const names = [...new Set(due.crossings.filter(crossing => crossing.matters).map(crossing => crossing.name))];
-          const who = names.length === 1 ? subjectName(names[0]) : `${subjectName(names[0])} und ${names.slice(1).map(name => withArticle(name, 'nominative')).join(' und ')}`;
-          set({ busy: `${who} ${names.length === 1 ? verbFor(names[0], 'prüft', 'prüfen') : 'prüfen'} deinen Entwurf …` });
-          const judged = await judgeLines(asked.state.world!, due.proposal, due.crossings, due.stages);
-          if (!sameRun(get().run, asked) || get().run?.fork?.kind !== 'route') { set({ busy: null }); return; }
+          const asking = run;
+          set({ busy: checking(due) });
+          const judged = await judgeLines(asking.state.world!, due.proposal, due.crossings, due.stages);
+          if (!sameRun(get().run, asking) || get().run?.fork?.kind !== 'route') { set({ busy: null }); return; }
           set({ busy: null });
           if (judged) {
-            run = withJudgedAhead(asked, { lines: judged.lines, ruleFirmness: judged.ruleFirmness, provenance: judged.provenance });
-            // A reading that turns the verdict keeps the builder open: it now judges with it, and the player decides.
-            const reread = buildBoard(run.state.world!, run.changes, shown.share, offers, shown.offers, talks, shown.talks, knownReadings(run));
-            if (reread && ((shown.today && !reread.today) || reread.chance < shown.chance - 0.05)) { set({ run }); return; }
-            // Otherwise the package goes in as the reading judges it (the debrief's plan, its chance).
-            if (reread) board = reread;
+            run = withJudgedAhead(asking, { lines: judged.lines, ruleFirmness: judged.ruleFirmness, provenance: judged.provenance });
+            judgedNow = true;
           }
+        }
+        // A reading that came after the player saw the package (asked now, or ahead while it was on its way) and turns the
+        // verdict keeps the builder open: it now judges with it, says where, and the player decides. Otherwise the package
+        // goes in as the readings judge it (the debrief's plan, its chance).
+        if (judgedNow || run !== tapped) {
+          const reread = buildBoard(run.state.world!, run.changes, shown.share, offers, shown.offers, talks, shown.talks, knownReadings(run));
+          if (reread && ((shown.today && !reread.today) || reread.chance < shown.chance - 0.05)) { set({ run, turned: get().turned + 1 }); return; }
+          if (reread) board = reread;
         }
         const picked = board.offers.map(id => offers.find(offer => offer.id === id)).filter((offer): offer is Offer => !!offer);
         const label = `Dein Paket: ${Math.round(board.share * 100)} % deiner Idee${picked.length ? ` – ${picked.map(offer => `${offer.label} (${offer.group ? 'für' : 'Preis'} ${offer.partyName})`).join('; ')}` : ', ohne Zugeständnis'}`;
@@ -300,6 +387,11 @@ export const useIdeaStore = create<IdeaStore>()(
           const now = get().plan;
           if (found && now?.daily?.number === counted.number && !now.best) set({ plan: { ...now, best: bestOf(found) } });
         });
+      },
+
+      readAhead: (packages) => {
+        wanted = packages;
+        startReading();
       },
 
       chooseOption: (optionId) => {
