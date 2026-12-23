@@ -1,5 +1,15 @@
 # Changelog
 
+## Verbände handeln selbst: wo sie werben, worum sie kämpfen, was ein Gesetz mit ihnen macht (L10, T3, erster Teil; 23. Dez. 2026)
+
+- **Warum:** Mieterräte änderten bisher kaum, wer stark ist: Der Mieterbund warb überall gleich, und kein Verband kämpfte um Mitsprache oder Eigentum, weil jeder nur nach Geld urteilte. Gegenwehr gab es nicht.
+- **Gebaut:** Jeder Verband entscheidet monatlich, wo seine Werbung am meisten bringt, und verlagert sie Schritt für Schritt, höchstens die Hälfte. Mieterbund und Haus & Grund werben für und gegen Gesetze, die Eigentum oder Mitsprache in öffentlichen Wohnungen verschieben, auf entgegengesetzten Seiten. Ein Gesetz, um das ein Verband gekämpft hat, wirkt nach: Nach einer Niederlage können mehr Menschen eintreten, nach einem Sieg mehr oder weniger. Beides sind neue umstrittene Annahmen („Treibt ein Gesetz gegen ihre Interessen Menschen in den Verband …?“, „Was macht ein gewonnenes Gesetz mit dem Verband …?“). Das gilt für alle Verbände gleich, auch für die Gegner einer Reform.
+- **Zu sehen:** Analyse › Haushalte hat den Abschnitt „Wer sich organisiert“: Mitglieder gegen den Start, wie viele Kampagnen die Kasse noch bezahlt, was den Verband gerade bewegt. Verlagert ein Verband seine Werbung, steht es in der Monatsbilanz.
+- **Befund:** Mit vollen Mieterräten wächst der Mieterbund jetzt in vier Jahren um rund 20 % statt 4,6 %, seine Kampagnen werden rund 10 % stärker (bei „viel“ rund 47 % und 21 %, bei „nichts“ gar nicht). Das Gesetz ruft Haus & Grund auf den Plan.
+- **Geprüft gegen Folgefehler:** Die Vorschau nennt genau die Kampagnen, die dann stattfinden. Zehn Jahre abwechselnder Gesetze und Aufhebungen bleiben innerhalb von Menschen und Kassen. Spiele, die vorher begannen, rechnen wie bisher (`WorldStart.model` 5).
+- **Grenze (G60):** Noch keine Bündnisse, die man anbieten und ablehnen kann, und was Mitglieder erleben, zählt nicht. Im Selbstspiel hat keine Partei von sich aus Mieterräte oder Ankäufe vorgeschlagen: Parteien achten nur auf die Richtung eines Themas, nicht darauf, wem es Macht gibt.
+- **Entschieden (Lead):** Neues Interesse `tenant_control`, Variablen `organisation.focus|alarm|victory.*`, Annahmen `threat_mobilisation` (Standard „Etwas“) und `victory_effect` (Standard „Beides hebt sich auf“). Geschätzt: Gewicht der Kontrolle (25), höchstens die Hälfte der Werbung verlagerbar, Nachhall mit acht Monaten Halbwertszeit und höchstens 50 % mehr oder weniger Eintritten je Gesetz.
+
 ## Wem Wohnungen gehören und wer mitredet (L10, T2, zweiter Teil; 23. Dez. 2026)
 
 - **Warum:** Wohnungen zu bauen ändert, was es gibt. Die zweite Frage des Spiels zielt auch darauf, wem es gehört und wer sich dort organisieren kann.
