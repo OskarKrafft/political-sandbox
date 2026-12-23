@@ -65,4 +65,31 @@ describe('the cockpit: the numbers that matter, with trends only where there is 
     // The first month knows no change yet.
     expect(monthVerdict(set(0, 0, 0, 0).map(entry => ({ ...entry, delta: null }))).tone).toBe('calm');
   });
+
+  it('names in its headline what rose and what fell most, in the numbers\' own words (month walk, December 23)', () => {
+    // Four of four months read „Ein Monat mit Licht und Schatten.“; the headline now says which light and which shade.
+    const kpis = cockpitKpis(governmentState(3, 42));
+    expect(kpis.map(kpi => kpi.id)).toEqual(['poll.SPD', 'gov.approval', 'members.SPD', 'coalition.stability', 'satisfaction.CDU']);
+    const moved = (deltas: Record<string, number>, before: Record<string, number> = {}) =>
+      monthVerdict(kpis.map(kpi => ({ ...kpi, delta: deltas[kpi.id] ?? 0, deltaBefore: before[kpi.id] ?? null }))).headline;
+    // March 2025 in the walk: the housing bill's echo lifts the SPD, the Union is a point less pleased.
+    expect(moved({ 'poll.SPD': 0.5, 'coalition.stability': -1, 'satisfaction.CDU': -1 })).toBe('Die SPD legt zu, die Koalition knirscht.');
+    // May: the SPD's own social programme; the Union takes it worst. A big month says so.
+    expect(moved({ 'poll.SPD': 1.2, 'coalition.stability': -2, 'satisfaction.CDU': -4 })).toBe('Die SPD legt kräftig zu, die CDU/CSU ist hörbar verärgert.');
+    expect(moved({ 'members.SPD': 1, 'gov.approval': -1, 'coalition.stability': -2, 'satisfaction.CDU': -2 })).toBe('Die Basis zieht mit, die Koalition knirscht.');
+    expect(moved({ 'poll.SPD': 0.6, 'gov.approval': 2, 'members.SPD': 1 })).toBe('Ein guter Monat: Die SPD legt zu.');
+    expect(moved({ 'members.SPD': -3.5, 'gov.approval': -2 })).toBe('Ein schwerer Monat: Die Basis murrt.');
+    expect(moved({ 'members.SPD': -4 })).toBe('Ein schwerer Monat: Die Basis rumort.');
+    expect(moved({ 'coalition.stability': -5 })).toBe('Ein schwerer Monat: In der Koalition kracht es.');
+    expect(moved({ 'poll.SPD': 0.5, 'coalition.stability': -5 })).toBe('Die SPD legt zu, in der Koalition kracht es.');
+    expect(moved({ 'gov.approval': 1 })).toBe('Es geht leicht aufwärts: Die Regierung gewinnt Zustimmung.');
+    expect(moved({ 'satisfaction.CDU': 1 })).toBe('Es geht leicht aufwärts: Die CDU/CSU ist zufriedener.');
+    expect(moved({ 'poll.SPD': -0.2, 'coalition.stability': -1 })).toBe('Es geht leicht abwärts: Die Koalition knirscht.');
+    expect(moved({})).toBe('Ein ruhiger Monat.');
+    // A trend that goes on reads as one: April after March.
+    const march = { 'poll.SPD': 0.5, 'satisfaction.CDU': -1.2, 'coalition.stability': -0.6 };
+    expect(moved(march, march)).toBe('Die SPD legt weiter zu, die CDU/CSU grollt weiter.');
+    expect(moved(march, { 'poll.SPD': -0.4, 'satisfaction.CDU': -0.2 })).toBe('Die SPD legt zu, die CDU/CSU grollt.');
+    expect(moved({ 'satisfaction.CDU': 1.5 }, { 'satisfaction.CDU': 1 })).toBe('Es geht leicht aufwärts: Die CDU/CSU ist noch zufriedener.');
+  });
 });

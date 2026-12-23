@@ -22,7 +22,7 @@ import { withArticle } from './world/party-names';
 import { pressedCoalition } from './opposition';
 import { assignmentTitle, contestView, freeAssignments, suggestedTalk, teamWarnings } from './team';
 import type { ActionCard, GameState } from '../types/game-state';
-import type { ActorAct, PartyLine, Proposal, World, WorldChange } from '../types/world';
+import type { ActorAct, PartyLine, Proposal, StageKind, World, WorldChange } from '../types/world';
 import { isOppositionMotion } from './world/parties';
 import type { Goal, GoalCondition } from '../types/world';
 import type { ActionDeckId } from '../game-data/action-cards';
@@ -64,6 +64,8 @@ export interface ReportLine {
   lead?: boolean;
   /** The bill the line is about, where it is about one (the chief of staff names it). */
   bill?: string;
+  /** For a bill that cleared a stage this month: what it cleared, as the chief of staff says it („ist durchs Kabinett“). */
+  cleared?: string;
   /** The key number the line explains, where it explains one (the month report puts it behind that number's figure). */
   metric?: string;
   /**
@@ -116,6 +118,12 @@ export interface MonthReport {
   coalition: ReportLine[];
 }
 
+/** What a bill just cleared, in the chief of staff's words; other bodies say „kommt voran“. */
+const CLEARED: Partial<Record<StageKind, string>> = {
+  coalition: 'ist durch den Koalitionsausschuss', cabinet: 'ist durchs Kabinett', bundestag: 'ist durch den Bundestag',
+  bundesrat: 'ist durch den Bundesrat', party_conference: 'ist durch den Parteitag',
+};
+
 const HEADLINES = (world: World) => [
   { metric: `poll.${world.meta.player}`, label: `${world.actors[world.meta.player]?.displayName ?? world.meta.player}-Umfrage`, threshold: 0.1 },
   { metric: 'gov.approval', label: 'Zustimmung zur Regierung', threshold: 0.2 },
@@ -146,9 +154,12 @@ function lawLines(world: World, round: number): ReportLine[] {
     } else {
       const next = procedure?.stages[proposal.stage];
       const passed = decided.map(record => procedure?.stages[record.stage]?.label).filter(Boolean).join(' und ');
+      const kind = procedure?.stages[last.stage]?.kind;
+      const cleared = kind ? CLEARED[kind] : undefined;
       lines.push({
         tone: own ? 'positive' : 'neutral',
         bill: proposal.title,
+        ...(cleared ? { cleared } : {}),
         text: `${proposal.title}: ${passed} passiert`,
         detail: next ? `Als Nächstes ${atStage(next)}, Entscheidung frühestens im ${monthLabel(world, finalVoteRound(world, proposal))}.` : undefined,
       });
@@ -944,9 +955,13 @@ export function chiefOfStaffLine(report: MonthReport | null): string {
   const named = (line: ReportLine | undefined, fallback: string) => (line?.bill ? `„${line.bill}“` : fallback);
   if (enacted && failed) return `${named(enacted, 'Dein Gesetz')} ist beschlossen, ${named(failed, 'ein anderer Entwurf')} gescheitert. Heute anstoßen, ab morgen fragen alle, ob es wirkt.`;
   if (enacted) return `${named(enacted, 'Dein Gesetz')} ist beschlossen. Genieß den Abend – ab morgen fragen alle, ob es wirkt.`;
-  if (failed && passed) return `${named(failed, 'Ein Entwurf')} ist gescheitert, ${named(passed, 'ein anderer')} kommt voran. Einen Abend ärgern, dann weiter.`;
+  // What the bill cleared, so that two good months in a row do not sound alike (month walk, December 23, 2026: „kommt
+  // voran. Genieß den Abend …“ word for word in March and April), and an evening line that changes with the month.
+  const along = passed?.cleared ?? 'kommt voran';
+  const evening = ['Genieß den Abend – morgen will die Fraktion das Nächste.', 'Kurz durchatmen, die nächste Hürde wartet schon.', 'Ein guter Tag fürs Büro. Morgen zählen alle wieder nach.'][report.round % 3];
+  if (failed && passed) return `${named(failed, 'Ein Entwurf')} ist gescheitert, ${named(passed, 'ein anderer')} ${along}. Einen Abend ärgern, dann weiter.`;
   if (failed) return `${named(failed, 'Ein Entwurf')} ist gescheitert. In Berlin nennt man das Erfahrung sammeln.`;
-  if (passed) return `${named(passed, 'Dein Entwurf')} kommt voran. Genieß den Abend – morgen will die Fraktion das Nächste.`;
+  if (passed) return `${named(passed, 'Dein Entwurf')} ${along}. ${evening}`;
   if (poll?.tone === 'negative') return 'Die Umfragen geben nach. Niemand ruft an, um zu gratulieren – also alles wie immer.';
   if (poll?.tone === 'positive') return 'Die Umfragen ziehen an. Die ersten Parteifreunde erinnern sich, dass sie immer schon dafür waren.';
   if (report.persons.length) return 'Deine Leute haben ein Eigenleben. Das ist gut – meistens.';
