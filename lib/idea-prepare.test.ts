@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ENGINE_READY, type EngineRequest, type EngineResponse } from './workers/engine-protocol';
 import { handleEngineRequest } from './workers/engine-handler';
 import { OPENING_IDEAS } from './game-data/opening-ideas';
-import { exampleStart } from './game-engine/idea-start';
+import { dailyStart, exampleStart } from './game-engine/idea-start';
+import { dailyChallenge } from './game-engine/daily';
 import { quickGovernmentDeal } from './game-engine/quick-start';
 
 /** A worker on this thread: it loads when told to, then answers each request with the worker's own handler. */
@@ -127,5 +128,61 @@ describe('the start page\'s example, prepared off the screen\'s thread (December
     await useIdeaStore.getState().submitIdea(coal.text, coal.changes);
     expect(useIdeaStore.getState().run?.changes).toEqual(coal.changes);
     expect(worker().requests).toHaveLength(1);
+  });
+});
+
+describe('the day\'s challenge, prepared after the example (December 23, 2026)', () => {
+  it('waits for the example in flight, then hands the tap the day\'s run once', async () => {
+    const { prepareExample, prepareDaily, takePreparedDaily, takePreparedExample } = await load();
+    prepareExample(idea.text, idea.changes);
+    prepareDaily(7);
+    // Nothing finished yet: the tap computes it on this thread, and waits for nothing.
+    expect(takePreparedDaily(7)).toBeNull();
+    worker().load();
+    await vi.waitFor(() => expect(worker().answers).toHaveLength(2));
+    // The example went first: the start page's main door gets the worker first.
+    expect(worker().requests.map(request => request.kind)).toEqual(['example', 'daily']);
+    expect(takePreparedDaily(8)).toBeNull();
+    const run = takePreparedDaily(7);
+    expect(JSON.stringify(run)).toBe(JSON.stringify(dailyStart(dailyChallenge(7))));
+    expect(takePreparedDaily(7)).toBeNull();
+    expect((await takePreparedExample(idea.text, idea.changes))?.kind).toBe('run');
+    // Asked again (back on the start page), it is prepared again.
+    prepareDaily(7);
+    await vi.waitFor(() => expect(worker().answers).toHaveLength(3));
+    expect(takePreparedDaily(7)).not.toBeNull();
+  });
+
+  it('prepares nothing without a worker, and nothing where the worker fails: the tap computes it', async () => {
+    const { prepareDaily, takePreparedDaily } = await load();
+    prepareDaily(7);
+    worker().fail();
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(takePreparedDaily(7)).toBeNull();
+    vi.unstubAllGlobals();
+    const without = await load();
+    without.prepareDaily(7);
+    expect(without.takePreparedDaily(7)).toBeNull();
+  });
+
+  it('opens the day\'s builder on the prepared run, whose offers search nothing', async () => {
+    vi.resetModules();
+    const { prepareDaily } = await import('./idea-prepare');
+    const { useIdeaStore } = await import('./store/ideaStore');
+    prepareDaily(7);
+    worker().load();
+    await vi.waitFor(() => expect(worker().answers).toHaveLength(1));
+    const answer = worker().answers[0];
+    if (!answer.ok || answer.kind !== 'daily') throw new Error('no prepared day');
+    useIdeaStore.getState().startDaily(dailyChallenge(7));
+    expect(useIdeaStore.getState().run).toBe(answer.value.run);
+    expect(useIdeaStore.getState().daily).toMatchObject({ number: 7 });
+    const { findBargains } = await import('./game-engine/bargains');
+    const run = answer.value.run;
+    expect(answer.value.searches.map(([, search]) => search)).toContain(findBargains(run.state.world!, run.changes, { limit: 3 }));
+    // Tomorrow's, or the same day again, is built on this thread.
+    useIdeaStore.getState().startDaily(dailyChallenge(7));
+    expect(useIdeaStore.getState().run).not.toBe(answer.value.run);
+    expect(JSON.stringify(useIdeaStore.getState().run)).toBe(JSON.stringify(run));
   });
 });

@@ -7,7 +7,8 @@
  */
 import { recommendations } from '@/lib/game-engine/briefing';
 import { adviserMoves } from '@/lib/game-engine/delegation';
-import { exampleStart } from '@/lib/game-engine/idea-start';
+import { dailyStart, exampleStart } from '@/lib/game-engine/idea-start';
+import { dailyChallenge } from '@/lib/game-engine/daily';
 import { quickGovernmentDeal } from '@/lib/game-engine/quick-start';
 import { bargainSearches } from '@/lib/game-engine/bargains';
 import { offersFor } from '@/lib/game-engine/majority';
@@ -27,6 +28,13 @@ export function handleEngineRequest(request: EngineRequest): EngineResponse {
         const world = start.kind === 'run' ? start.run.state.world! : null;
         if (world && start.kind === 'run') offersFor(world, start.run.changes);
         return { id: request.id, ok: true, kind: request.kind, value: { start, deal: quickGovernmentDeal(), searches: world ? bargainSearches(world) : [] } };
+      }
+      case 'daily': {
+        // The day's challenge, prepared while the start page is idle (December 23, 2026), the same way.
+        const run = dailyStart(dailyChallenge(request.number));
+        const world = run.state.world!;
+        offersFor(world, run.changes);
+        return { id: request.id, ok: true, kind: request.kind, value: { run, deal: quickGovernmentDeal(), searches: bargainSearches(world) } };
       }
     }
   } catch (error) {
