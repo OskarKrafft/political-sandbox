@@ -725,11 +725,13 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
       const from = typeof act.from === 'number' && narrativeIssues.length === 1 ? act.from : undefined;
       for (const issue of narrativeIssues) {
         const stance = issue ? resolveStance(next, actor, issue, act.stance) : null;
-        if (issue && stance !== null && subject === actor) {
+        // The party's own image moves toward its programme when the story is a motion's (`profileStance`), else toward the story's stance.
+        const image = issue && act.profileStance !== undefined ? resolveStance(next, actor, issue, act.profileStance) : stance;
+        if (issue && stance !== null && image !== null && subject === actor) {
           const strengthId = `profileStrength.${actor}.${issue}`;
           const profileId = `profile.${actor}.${issue}`;
           const strength = next.variables[strengthId];
-          next.variables[profileId] = (next.variables[profileId] * strength + stance * weight) / (strength + weight);
+          next.variables[profileId] = (next.variables[profileId] * strength + image * weight) / (strength + weight);
           next.variables[strengthId] = Math.min(model(next).profileMaxStrength, strength + weight);
         }
         // News value falls when the same story is still running (saturation).

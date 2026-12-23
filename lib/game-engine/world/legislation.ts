@@ -9,7 +9,7 @@
  */
 
 import { verbFor, withArticle } from './party-names';
-import { deNumber } from './math';
+import { clamp, deNumber } from './math';
 import type { Party } from '@/lib/types/enums';
 import type {
   Actor, RedLineJudgement, ActorId, ActorVote, DecisionRule, Institution, Procedure, ProcedureStage, Proposal, RedLine, ReviewRule, StageKind, StageRecord, Vote, World, WorldChange,
@@ -77,6 +77,19 @@ export function changeImpact(world: World, changes: WorldChange[]): ChangeImpact
     }
   }
   return { course, parameters };
+}
+
+/**
+ * A message about a change (a bill's announcement, an opposition motion): the
+ * issue it moves most, where the course would end and where it starts. The
+ * papers read its direction as well as its end point (`Narrative.from`, G55).
+ * Null for a change that moves no course.
+ */
+export function courseMessage(world: World, changes: WorldChange[]): { issue: string; stance: number; from: number } | null {
+  const top = Object.entries(changeImpact(world, changes).course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+  const from = top ? world.variables[`policy.${top[0]}`] : undefined;
+  if (!top || Math.abs(top[1]) <= 1e-6 || from === undefined) return null;
+  return { issue: top[0], stance: clamp(from + top[1]), from };
 }
 
 /** Change in an actor's policy utility (salience-weighted squared distance) if the impact were enacted. */

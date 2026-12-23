@@ -3,7 +3,7 @@ import type { ActorAct, PartyLine, Proposal, World, WorldChange } from '../types
 import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { describeBill } from '../game-engine/world/parties';
 import { describeChanges } from '../game-engine/world/people';
-import { changeImpact, policyGain, refusesCooperation } from '../game-engine/world/legislation';
+import { changeImpact, courseMessage, policyGain, refusesCooperation } from '../game-engine/world/legislation';
 import { model } from '../game-engine/world/settings';
 import { wingsOf } from '../game-engine/world/model';
 import { calendarYear } from '../game-engine/world/fiscal';
@@ -40,6 +40,25 @@ function wingsAgainst(world: World, changes: WorldChange[]): string {
 }
 
 /**
+ * The message that goes with a motion. Its story is the change the motion asks
+ * for, where it would end and where it starts, as a bill's announcement
+ * (`billActs`): the papers read its direction as well as its end point (G55),
+ * so a Greens' minimum wage of 15.80 € is a step to the left that the FAZ
+ * criticises and the taz welcomes (persona quick check, December 23, 2026:
+ * with the Greens' programme as the story's stance, the FAZ called it
+ * „Solide“). The party's image stays its programme (`profileStance`): a motion
+ * is one demand, and the wedges a junior partner's wishes suggest often lie
+ * beyond the player's programme (self-play, December 23: with the motion as
+ * their image the Greens ended up to two points lower in varied play). A
+ * motion that moves no course speaks for the programme, as before.
+ */
+function motionMessage(world: World, changes: WorldChange[], issue: string | undefined): ActorAct {
+  const told = courseMessage(world, changes);
+  if (told) return { kind: 'communicate', issues: [told.issue], stance: told.stance, from: told.from, profileStance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' };
+  return { kind: 'communicate', issues: issue ? [issue] : [], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' };
+}
+
+/**
  * A wedge (Spaltantrag): the rule is one the government's junior partner
  * wants and the chancellor's party rejects. Tabled, the partner must vote
  * against its own wish — and resent the coalition that binds it — or vote
@@ -63,7 +82,7 @@ export function wedgeDilemma(world: World, pending: PendingDilemma): CampaignDil
   const choices: DilemmaChoice[] = [
     { id: 'motion', title: 'Den Antrag stellen', description: `Der Bundestag stimmt ab. ${subjectName(junior)} ${verbFor(junior, 'muss', 'müssen')} Farbe bekennen: gegen den eigenen Wunsch – oder mit dir gegen ${withArticle(chancellor, 'accusative')}.`, acts: [
       propose,
-      { kind: 'communicate', issues: issue ? [issue] : [], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
+      motionMessage(world, changes, issue),
     ] },
     { id: 'bridge', title: `Den Antrag stellen und ${withArticle(junior, 'dative')} die Hand reichen`, description: `Dazu ein Gesprächsangebot: Wer draußen Partner findet, hängt weniger an seiner Koalition – ${withArticle(chancellor, 'nominative')} ${verbFor(chancellor, 'wird', 'werden')} das bemerken.`, acts: [
       propose,
@@ -104,7 +123,7 @@ export function firewallDilemma(world: World, pending: PendingDilemma): Campaign
   const choices: DilemmaChoice[] = [
     { id: 'motion', title: 'Den Antrag stellen', description: `Der Bundestag stimmt ab. ${subjectName(chancellor)} ${verbFor(chancellor, 'muss', 'müssen')} gegen die eigene Forderung stimmen – oder mit deinen Stimmen ${withArticle(junior, 'accusative')} brüskieren. Über die Brandmauer wird gestritten, über das Thema auch.`, acts: [
       { kind: 'propose', changes, title },
-      { kind: 'communicate', issues, stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
+      motionMessage(world, changes, issue),
     ] },
     { id: 'social', title: 'Kein Antrag: in den sozialen Medien vorführen', description: `Du zeigst, dass ${withArticle(chancellor, 'nominative')} ${verbFor(chancellor, 'fordert', 'fordern')}, was sie nicht ${verbFor(chancellor, 'beschließt', 'beschließen')}, und rufst deine Leute auf. Keine Abstimmung, dafür Reichweite.`, acts: [
       { kind: 'communicate', issues, stance: 'platform', frame: 'mobilisation', intensity: 'high', channel: 'social' },
