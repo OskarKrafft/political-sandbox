@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { useIdeaStore } from '@/lib/store/ideaStore';
@@ -7,6 +7,7 @@ import { startIdea } from '@/lib/game-engine/idea';
 import { quickGovernment } from '@/lib/game-engine/quick-start';
 import { bestBoard, offersFor, talksFor } from '@/lib/game-engine/majority';
 import { IDEA_EXAMPLES } from '@/lib/game-data/idea-examples';
+import { DAILY_IDEAS } from '@/lib/game-data/daily-challenges';
 import { MajorityBuilder } from './MajorityBuilder';
 
 const EMPTY = { open: true, phase: 'routes' as const, run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null };
@@ -100,6 +101,24 @@ describe('the bar beneath the builder', () => {
     expect(useIdeaStore.getState().run!.proposals).toHaveLength(1);
   });
 
+  it('holds a lever that would not carry for certain while the office searches, and then offers the package worth more (persona quick check after PR 112)', async () => {
+    // The pension level: the best single lever keeps a quarter of the idea at a long shot; two concessions carry all of it.
+    const pension = DAILY_IDEAS.find(entry => entry.id === 'pension-level')!;
+    const run = startIdea(quickGovernment(42), pension.text, pension.changes);
+    useIdeaStore.setState({ ...EMPTY, run });
+    renderWithI18n(<MajorityBuilder run={run} />);
+    const bar = screen.getByRole('region', { name: 'Dein Paket' });
+    expect(bar).toHaveTextContent('Deine Büroleiterin sucht ein Paket …');
+    expect(within(bar).getByRole('button', { name: 'Übernehmen' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '25 % nehmen' })).toBeNull();
+    expect(await within(bar).findByText(/^das Paket deiner Büroleiterin/, {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(bar).toHaveTextContent('Was hilft: das Paket deiner Büroleiterin · 75 Punkte');
+    fireEvent.click(within(bar).getByRole('button', { name: 'Übernehmen' }));
+    expect(bar).toHaveTextContent(/Trägt heute/);
+    expect(bar).toHaveTextContent('75 Punkte, wenn es so Gesetz wird');
+    expect(screen.getByRole('radio', { name: '100 %' })).toHaveAttribute('aria-checked', 'true');
+  }, 20_000);
+
   it('puts a package that fails in when the player wants the defeat', () => {
     const run = startIdea(quickGovernment(42), 'Ich möchte den Mindestlohn auf 15 Euro erhöhen.', MINIMUM_WAGE);
     useIdeaStore.setState({ ...EMPTY, run });
@@ -108,5 +127,27 @@ describe('the bar beneath the builder', () => {
     const after = useIdeaStore.getState().run!;
     expect(after.proposals).toHaveLength(1);
     expect(after.decisions.at(-1)?.label).toMatch(/^Dein Paket: 100 % deiner Idee/);
+  });
+});
+
+// Persona quick check after PR 112: the Bundesrat's row opened beneath the bar at the foot of the screen, and the tap
+// seemed to do nothing.
+describe('a gate opened for its reasons', () => {
+  const scroll = vi.fn();
+  beforeEach(() => { useIdeaStore.setState(EMPTY); Element.prototype.scrollIntoView = scroll; });
+  afterEach(() => { scroll.mockReset(); delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView; });
+
+  it('comes into view above the bar', () => {
+    const run = startIdea(quickGovernment(42), 'Ich möchte den Mindestlohn auf 15 Euro erhöhen.', [{ kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 }]);
+    useIdeaStore.setState({ ...EMPTY, run });
+    renderWithI18n(<MajorityBuilder run={run} />);
+    const gate = screen.getByRole('button', { name: /^Koalitionsausschuss/ });
+    expect(gate).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(gate);
+    expect(gate).toHaveAttribute('aria-expanded', 'true');
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' });
+    const reasons = scroll.mock.contexts.at(-1) as HTMLElement;
+    expect(reasons.tagName).toBe('UL');
+    expect(reasons.className).toContain('scroll-mb-40');
   });
 });
