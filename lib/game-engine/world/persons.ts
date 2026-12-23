@@ -343,6 +343,27 @@ export function anticipatedVoices(world: World, proposal: Proposal, round = worl
     }));
 }
 
+/** A voice a bill draws this month: who speaks up, for or against it, and whether against their own party's line. */
+export interface VoiceAhead { person: Person; stance: 'for' | 'against'; againstLine: boolean }
+
+/**
+ * The voices a bill draws this month, as the persons' own rule chooses them today, each with the line it crosses as the
+ * month's log will say it („gegen die Linie der eigenen Partei“). A forecast: with a model the month's choices are its own
+ * (persona quick check, December 23, 2026: „Wenn ich einen Antrag stelle, will ich direkt sehen, wie SPD, Union oder
+ * Medien reagieren“).
+ */
+export function voicesAhead(world: World, proposal: Proposal): VoiceAhead[] {
+  const voices = anticipatedVoices(world, proposal);
+  if (!voices.length) return [];
+  const shared = sharedJudgement(world, proposal);
+  return voices.flatMap(voice => {
+    const person = findPerson(world, voice.person);
+    if (!person) return [];
+    const line = partyLine(world, proposal, person.party, shared);
+    return [{ person, stance: voice.stance, againstLine: line !== null && line !== voice.stance }];
+  });
+}
+
 /**
  * The month's options of every person, kept per world and round: the
  * majority builder and the bargain search anticipate the voices of many

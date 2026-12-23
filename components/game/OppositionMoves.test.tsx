@@ -104,6 +104,24 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).toHaveTextContent('Andere Mehrheit: keine');
   });
 
+  // Persona quick check, December 23: „Wenn ich einen Antrag stelle, will ich direkt sehen, wie SPD, Union oder Medien
+  // reagieren“ (Selin). The voices a motion draws this month, by the persons' own rule, with their faces.
+  it('shows who speaks up on the motion right after it is tabled, and who crosses their party\'s line', () => {
+    const base = opposition();
+    const played = new GameLoop().resolveAction(base, findCard('opposition-wedge', base.world)!);
+    renderWithI18n(<OppositionMoves state={played} onPlay={vi.fn()} />);
+    const voices = screen.getByRole('list', { name: 'Wer sich meldet' });
+    const items = within(voices).getAllByRole('listitem');
+    expect(items.length).toBeGreaterThan(0);
+    const becker = items.find(item => /Torsten Becker/.test(item.textContent ?? ''))!;
+    expect(becker).toHaveTextContent('Torsten Becker');
+    expect(becker).toHaveTextContent('Torsten Becker · SPDBundesminister der Verteidigung');
+    expect(becker).toHaveTextContent('wirbt für deinen Antrag – gegen die Linie der SPD');
+    expect(items.find(item => /Jana Lehmann/.test(item.textContent ?? ''))).toHaveTextContent('wirbt für deinen Antrag');
+    // A forecast, said as one: the month decides who really speaks.
+    expect(screen.getByText('Wer sich nach heutigem Stand meldet')).toBeInTheDocument();
+  });
+
   it('says why a weak SPD holds on longer: an early election would cost it seats (G13, December 22)', () => {
     const state = opposition();
     // A fifth of the SPD's voters gone to the Union (all eight parties' polls, scaled to 100).
