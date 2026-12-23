@@ -7,7 +7,7 @@ import type { CoalitionAgreement, GameState } from '../types/game-state';
 import type { WorldChange } from '../types/world';
 import type { Recommendation } from '../game-engine/briefing';
 import type { adviserMoves, DelegationPolicy } from '../game-engine/delegation';
-import type { IdeaStart } from '../game-engine/idea-start';
+import type { IdeaAnswer, IdeaStart } from '../game-engine/idea-start';
 import type { IdeaRun } from '../game-engine/idea';
 import type { BargainSearch } from '../game-engine/bargains';
 import type { Board, BuilderAhead } from '../game-engine/majority';
@@ -19,6 +19,8 @@ export type EngineRequest =
   | { id: number; kind: 'moves'; state: GameState; policy: DelegationPolicy }
   /** An example's start on a fresh government, and the default deal it was negotiated with. */
   | { id: number; kind: 'example'; seed: number; text: string; changes: WorldChange[] }
+  /** The player's own idea as the Game Master (or the keyword search) read it, started on the government of `seed` (`beginIdea`). */
+  | { id: number; kind: 'idea'; seed: number; text: string; answer: IdeaAnswer }
   /** The day's challenge by its number (`dailyStart`), with the default deal and the searches behind its offers. */
   | { id: number; kind: 'daily'; number: number }
   /** The best package of the day's challenge (`bestBoardSteps`), searched in slices: a request after it is not held up. */
@@ -28,21 +30,31 @@ export type EngineResponse =
   | { id: number; ok: true; kind: 'recommendations'; value: Recommendation[] }
   | { id: number; ok: true; kind: 'moves'; value: Moves }
   | { id: number; ok: true; kind: 'example'; value: PreparedExample }
+  | { id: number; ok: true; kind: 'idea'; value: PreparedStart }
   | { id: number; ok: true; kind: 'daily'; value: PreparedDaily }
   | { id: number; ok: true; kind: 'dailyBest'; value: Board | null }
   | { id: number; ok: false; error: string };
 
 /**
- * An example's start as the worker prepared it: the run, the default deal it
+ * An idea's start as the worker worked it out: the run, the default deal it
  * was negotiated with, and the bargain searches the builder's offers run on
  * its world (so the screen's thread need not run them again).
  */
-export interface PreparedExample {
+export interface PreparedStart {
   start: IdeaStart;
   deal: CoalitionAgreement;
   searches: [string, BargainSearch][];
-  /** What its builder judges before the first frame (`prepareBuilder`); null where the example has no run. */
+  /** What its builder judges before the first frame (`prepareBuilder`); null where the idea has no run. */
   builder: BuilderAhead | null;
+}
+
+/**
+ * An example's start as the worker prepared it, and the government it started
+ * on, before the example was read into it: the player's own words are read
+ * against that government (the Game Master's vocabulary, the keyword search).
+ */
+export interface PreparedExample extends PreparedStart {
+  government: GameState;
 }
 
 /** The day's challenge as the worker prepared it: its run, the deal, the searches and its builder's work, as for an example. */

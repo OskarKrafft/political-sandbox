@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ENGINE_READY, type EngineRequest, type EngineResponse } from './workers/engine-protocol';
 import { handleEngineRequest } from './workers/engine-handler';
 import { OPENING_IDEAS } from './game-data/opening-ideas';
-import { dailyStart, exampleStart } from './game-engine/idea-start';
+import { beginIdea, dailyStart, exampleAnswer, exampleStart } from './game-engine/idea-start';
 import { dailyChallenge } from './game-engine/daily';
-import { quickGovernmentDeal } from './game-engine/quick-start';
+import { quickGovernment, quickGovernmentDeal } from './game-engine/quick-start';
 
 /** A worker on this thread: it loads when told to, then answers each request with the worker's own handler. */
 class FakeWorker {
@@ -28,13 +28,14 @@ class FakeWorker {
   }
 }
 
-const quickStart = { adopt: vi.fn(), prepare: vi.fn() };
+const quickStart = { adopt: vi.fn(), prepare: vi.fn(), build: vi.fn() };
 vi.mock('./game-engine/quick-start', async importOriginal => {
   const actual = await importOriginal<typeof import('./game-engine/quick-start')>();
   return {
     ...actual,
     adoptQuickGovernmentDeal: (...args: Parameters<typeof actual.adoptQuickGovernmentDeal>) => { quickStart.adopt(...args); actual.adoptQuickGovernmentDeal(...args); },
     prepareQuickGovernment: () => { quickStart.prepare(); actual.prepareQuickGovernment(); },
+    quickGovernment: (...args: Parameters<typeof actual.quickGovernment>) => { quickStart.build(...args); return actual.quickGovernment(...args); },
   };
 });
 
@@ -47,6 +48,7 @@ beforeEach(() => {
   FakeWorker.instances = [];
   quickStart.adopt.mockClear();
   quickStart.prepare.mockClear();
+  quickStart.build.mockClear();
   vi.stubGlobal('Worker', FakeWorker);
   window.history.replaceState({}, '', '/de?seed=42');
 });
@@ -221,5 +223,66 @@ describe('the day\'s best package, searched by the worker while the player build
     const { searchDailyBest, dailyBest } = await load();
     expect(searchDailyBest(1)).toBe(false);
     expect(dailyBest(1)).toBeNull();
+  });
+});
+
+describe('the player\'s own idea, read against the example\'s government and started in the worker (December 23, 2026)', () => {
+  const words = 'Mindestlohn auf 15 Euro erhöhen';
+
+  it('hands the own words the government the example started on, and starts them in the worker once read', async () => {
+    const { prepareExample, preparedGovernment, startInWorker } = await load();
+    expect(preparedGovernment()).toBeNull();
+    prepareExample(idea.text, idea.changes);
+    worker().load();
+    await vi.waitFor(() => expect(preparedGovernment()).not.toBeNull());
+    const government = preparedGovernment()!;
+    expect(government.seed).toBe(42);
+    const before = JSON.stringify(government.state);
+    expect(before).toBe(JSON.stringify(quickGovernment(42)));
+    const read = { ...exampleAnswer(government.state, words), source: 'model' as const };
+    const start = await startInWorker(government.seed, words, read);
+    expect(JSON.stringify(start)).toBe(JSON.stringify(beginIdea(quickGovernment(42), words, read)));
+    expect(worker().requests.at(-1)).toMatchObject({ kind: 'idea', seed: 42, text: words });
+    // Its builder's first frame is taken, as for the example.
+    if (start?.kind !== 'run') throw new Error('the minimum wage has a rule');
+    const answer = worker().answers.at(-1)!;
+    if (!answer.ok || answer.kind !== 'idea') throw new Error('no start');
+    const { offersFor } = await import('./game-engine/majority');
+    expect(offersFor(start.run.state.world!, start.run.changes)).toBe(answer.value.builder!.offers);
+    // Every own idea starts on it: an idea started on it here leaves it as it was, and it stays for the next.
+    beginIdea(government.state, words, read);
+    expect(JSON.stringify(government.state)).toBe(before);
+    expect(preparedGovernment()).toBe(government);
+  });
+
+  it('leaves the start to this thread while the worker loads, and where there is none', async () => {
+    const read = { ...exampleAnswer(quickGovernment(42), words), source: 'model' as const };
+    const { prepareExample, preparedGovernment, startInWorker } = await load();
+    prepareExample(idea.text, idea.changes);
+    expect(preparedGovernment()).toBeNull();
+    expect(await startInWorker(42, words, read)).toBeNull();
+    vi.unstubAllGlobals();
+    const without = await load();
+    expect(await without.startInWorker(42, words, read)).toBeNull();
+  });
+
+  it('opens the builder on the worker\'s start: this thread builds no government and starts nothing', async () => {
+    vi.resetModules();
+    const { prepareExample, preparedGovernment } = await import('./idea-prepare');
+    const { useIdeaStore } = await import('./store/ideaStore');
+    // No model is configured: the keyword search reads the words, as on a game without a key.
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ available: false }), { status: 200, headers: { 'Content-Type': 'application/json' } }))));
+    prepareExample(idea.text, idea.changes);
+    worker().load();
+    await vi.waitFor(() => expect(preparedGovernment()).not.toBeNull());
+    const built = quickStart.build.mock.calls.length;
+    await useIdeaStore.getState().submitIdea(words);
+    const answer = worker().answers.at(-1)!;
+    if (!answer.ok || answer.kind !== 'idea' || answer.value.start.kind !== 'run') throw new Error('no start from the worker');
+    expect(useIdeaStore.getState().run).toBe(answer.value.start.run);
+    expect(useIdeaStore.getState()).toMatchObject({ phase: 'routes', busy: null, reading: answer.value.start.reading });
+    expect(answer.value.start.reading.source).toBe('local');
+    // Only the worker built a government (one for the start); the screen's thread read the words against the prepared one.
+    expect(quickStart.build.mock.calls.length - built).toBe(1);
   });
 });

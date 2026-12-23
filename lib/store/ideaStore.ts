@@ -12,7 +12,7 @@ import { buildBoard, startValues, type Board, type Offer, type TalkCard } from '
 import type { DailyChallenge } from '../game-engine/daily';
 import { askGameMaster, checkGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, judgeLines, narrate } from '../game-master-client';
 import { beginIdea, dailyStart, exampleAnswer, type IdeaReading } from '../game-engine/idea-start';
-import { dailyBest, takePreparedDaily, takePreparedExample } from '../idea-prepare';
+import { dailyBest, preparedGovernment, startInWorker, takePreparedDaily, takePreparedExample } from '../idea-prepare';
 import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { chooseSeed } from './gameStore';
 
@@ -205,11 +205,15 @@ export const useIdeaStore = create<IdeaStore>()(
         // The start page's example, prepared in the engine worker while the visitor read, opens at once (December 23, 2026).
         let begun = example ? await takePreparedExample(words, preset) : null;
         if (!begun) {
-          const state = quickGovernment(chooseSeed());
+          // The player's own words are read against the government the engine worker built for the start page's
+          // example, and start in the worker once read (December 23, 2026): the phone stays free while they are read.
+          const ready = example ? null : preparedGovernment();
+          const seed = ready?.seed ?? chooseSeed();
+          const state = ready?.state ?? quickGovernment(seed);
           // The Game Master reads the player's own words. An example starts on its own rule at once (December 23, 2026);
           // its rule also stands in when only the keyword search answers.
           const answer = example ? exampleAnswer(state, words) : await askGameMaster(state, words);
-          begun = beginIdea(state, words, answer, preset);
+          begun = (example ? null : await startInWorker(seed, words, answer)) ?? beginIdea(state, words, answer, preset);
         }
         if (begun.kind === 'unruled') {
           // The world has no rule for it: the rule smith can draft one (with a model), the run then starts on it.

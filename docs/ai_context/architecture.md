@@ -223,7 +223,9 @@ lib/
                                visitor reads (December 23, 2026): the run, the coalition deal and the bargain searches on its
                                world, taken once by the tap (the day's run only when finished; the tap never waits for it);
                                the day's best package searched there while the player builds (`searchDailyBest`); the
-                               builder's first frame comes along (`builder`: offers, boards, the carrying package)
+                               builder's first frame comes along (`builder`: offers, boards, the carrying package); the
+                               player's own words are read against the example's government (`preparedGovernment`) and
+                               start there once read (`startInWorker`)
   store/narrationStore.ts      the Game Master's words on the full game's months (beside the save, keyed by world and month)
   store/                       gameStore (dispatches to GameLoop, persists, picks the seed; `adoptState` takes over a
                                world the idea mode played); ideaStore (the idea mode's run, the months on autopilot with
@@ -387,7 +389,7 @@ Candidate technologies were a JavaScript engine compiled to WebAssembly (e.g., Q
 ### B.6 Where things run
 - Model calls run server-side (API keys, cost limits, logging).
 - The engine is pure TypeScript and runs wherever the authoritative world lives: in the browser for local single player, on a server for online multiplayer.
-- In the browser, long computations whose answer the screen can take later run in the engine worker (the advisers' forecasts, the start page's example and its builder's first frame, the day's best package): the worker gets a copy of the game and runs the same functions, so its answer is the screen's own; a search of seconds runs there in slices (`dailyBestSteps`), so that a request after it waits a slice, not the search; a cache the screen may share with it (the coalition deal, bargain searches) is handed over as a copy, never game state. The store stays the only writer: it takes the worker's answer as it would its own.
+- In the browser, long computations whose answer the screen can take later run in the engine worker (the advisers' forecasts, the start page's example and its builder's first frame, the player's own idea once read, the day's best package): the worker gets a copy of the game and runs the same functions, so its answer is the screen's own; a search of seconds runs there in slices (`dailyBestSteps`), so that a request after it waits a slice, not the search; a cache the screen may share with it (the coalition deal, bargain searches) is handed over as a copy, never game state. The store stays the only writer: it takes the worker's answer as it would its own.
 - The artefact cache and the save log make a game portable between the two.
 
 ### B.7 Open architectural decisions

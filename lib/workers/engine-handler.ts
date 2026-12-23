@@ -7,9 +7,9 @@
  */
 import { recommendations } from '@/lib/game-engine/briefing';
 import { adviserMoves } from '@/lib/game-engine/delegation';
-import { dailyStart, exampleStart } from '@/lib/game-engine/idea-start';
+import { beginIdea, dailyStart, exampleStart } from '@/lib/game-engine/idea-start';
 import { dailyChallenge } from '@/lib/game-engine/daily';
-import { quickGovernmentDeal } from '@/lib/game-engine/quick-start';
+import { quickGovernment, quickGovernmentDeal } from '@/lib/game-engine/quick-start';
 import { bargainSearches } from '@/lib/game-engine/bargains';
 import { bestBoardSteps, offersFor, prepareBuilder, talksFor } from '@/lib/game-engine/majority';
 import type { IdeaRun } from '@/lib/game-engine/idea';
@@ -57,9 +57,18 @@ export function handleEngineRequest(request: EngineRequest): EngineResponse {
       case 'example': {
         // The start page's example (December 23, 2026), with the default deal it was negotiated with, the searches
         // behind the builder's offers and what its builder judges before the first frame: the screen's thread takes
-        // them and works none of them out.
-        const start = exampleStart(request.seed, request.text, request.changes);
+        // them and works none of them out. The government it started on comes along for the player's own words.
+        const government = quickGovernment(request.seed);
+        const start = exampleStart(request.seed, request.text, request.changes, government);
         const builder = start.kind === 'run' ? prepareBuilder(start.run, { carrier: true }) : null;
+        const world = start.kind === 'run' ? start.run.state.world! : null;
+        return { id: request.id, ok: true, kind: request.kind, value: { start, deal: quickGovernmentDeal(), searches: world ? bargainSearches(world) : [], builder, government } };
+      }
+      case 'idea': {
+        // The player's own idea once it is read (December 23, 2026), the same way. Its builder searches the carrying
+        // package itself while the player reads: worked out here, it would hold the builder back.
+        const start = beginIdea(quickGovernment(request.seed), request.text, request.answer);
+        const builder = start.kind === 'run' ? prepareBuilder(start.run, { carrier: false }) : null;
         const world = start.kind === 'run' ? start.run.state.world! : null;
         return { id: request.id, ok: true, kind: request.kind, value: { start, deal: quickGovernmentDeal(), searches: world ? bargainSearches(world) : [], builder } };
       }
