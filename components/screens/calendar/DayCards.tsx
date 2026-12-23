@@ -5,14 +5,14 @@
  * who decides what that day, how it stands or how it went, and the door to where the player can do something about it.
  */
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { World } from '@/lib/types/world';
 import type { CalendarEntry } from '@/lib/game-engine/calendar';
 import { isPlan } from '@/lib/game-engine/bill-course';
 import { billOutlook } from '@/lib/game-engine/bill-outlook';
 import { previewProcedure } from '@/lib/game-engine/world/legislation';
-import { prefersReducedMotion } from '@/lib/motion';
+import { useHand } from '@/components/common/useHand';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { KIND, Mark, billOf } from './marks';
 import { NO_DAY, longDay } from './MonthSheet';
@@ -80,28 +80,7 @@ export function DayCards({ world, days, selected, onSelect, doors }: {
   onSelect: (key: string) => void;
   doors: CalendarDoors;
 }) {
-  const row = useRef<HTMLOListElement>(null);
-  const settle = useRef(0);
-  const single = () => !!row.current && row.current.clientWidth < 640;
-  // The chosen day's card comes to the middle; on a wide screen all of them stand in view already.
-  useEffect(() => {
-    const box = row.current;
-    const card = selected && box?.querySelector<HTMLElement>(`[data-card="${selected}"]`);
-    if (!box || !card || typeof box.scrollTo !== 'function') return;
-    box.scrollTo({ left: card.offsetLeft - box.offsetLeft - (box.clientWidth - card.offsetWidth) / 2, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  }, [selected]);
-  useEffect(() => () => window.clearTimeout(settle.current), []);
-  // A swipe through the cards moves the day on the sheet, once it has come to rest.
-  const onScroll = () => {
-    window.clearTimeout(settle.current);
-    settle.current = window.setTimeout(() => {
-      const box = row.current;
-      if (!box || !single()) return;
-      const middle = box.scrollLeft + box.clientWidth / 2;
-      const nearest = [...box.querySelectorAll<HTMLElement>('[data-card]')].map(card => ({ key: card.dataset.card!, away: Math.abs(card.offsetLeft - box.offsetLeft + card.offsetWidth / 2 - middle) })).sort((a, b) => a.away - b.away)[0];
-      if (nearest && nearest.key !== selected) onSelect(nearest.key);
-    }, 140);
-  };
+  const { row, onScroll } = useHand<HTMLOListElement>(selected, onSelect);
   return (
     <ol ref={row} onScroll={onScroll} aria-label="Tage des Monats"
       className="decision-hand -mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-1 sm:-mx-0 sm:px-0 xl:flex-col xl:items-stretch xl:overflow-visible">

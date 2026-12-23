@@ -150,3 +150,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/tangible-calendar` → PR, merged on green CI.
 *   **Current State**: projections and UI only; no world field, no save change. Looked at on 390 and 360 px and desktop, in month 10, month 41 and in opposition.
 *   **Next Step**: Presse in the same spirit.
+
+## Session 145: The Presse to Handle (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: Presse in the spirit of the other five tabs (session 121).
+### Work Log
+*   `components/screens/press/`: `Newsroom` (state), `FrontPages`, `ToneLine`, `Reaction`, `TvRequest`; the swipe of cards shared with the Kalender (`components/common/useHand.ts`).
+*   `press-screen.ts`: `tryStatement` (the engine's `assign` on a copy, read as every outlet writes it), `statementLines`, `own`; `press-headlines.ts`: statements are told by their line.
+### Context Handoff
+*   **Branch**: `feat/tangible-press` → PR, merged on green CI.
+*   **Current State**: projections and UI only; no world field, no save change. Looked at on 390 and 360 px and desktop, in month 10, month 41 and in opposition.
+*   **Next Step**: the owner's reaction to the tabs; Team's Struktur and Beziehungen.
