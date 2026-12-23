@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { World, WorldChange } from '@/lib/types/world';
 import { governmentState } from './test-helpers';
 import { applyActs, stepWorld } from './world/engine';
-import { assign, assignmentBlockReason } from './world/people';
+import { appoint, assign, assignmentBlockReason } from './world/people';
 import { relation, shiftRelation } from './world/relations';
-import { nextGeneration, partyStructure, personLinks, reconcileHost, squadLinks, teamTiers, wingWeights } from './team-screen';
+import { nextGeneration, partyStructure, personLinks, reconcileHost, squadLinks, teamTiers, tryAppointment, wingWeights } from './team-screen';
 
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
 
@@ -90,5 +90,22 @@ describe('the team screen (concept art round 5)', () => {
     expect(talents[0].person.real).toBe(false);
     expect(talents[0].ready?.title).toBeTruthy();
     expect(talents.every(talent => talent.growth > 0 && talent.growth <= 1)).toBe(true);
+  });
+});
+
+describe('a reshuffle tried on the board (December 23)', () => {
+  it('shows who would sit where and who takes it well or badly, and keeps nothing', () => {
+    const world = governmentState(2, 4).world!;
+    const before = structuredClone(world);
+    const holder = world.people!.offices.general_secretary.holder!;
+    const trial = tryAppointment(world, 'general_secretary', 'talent-hartwig')!;
+    expect(trial.world.people!.offices.general_secretary.holder).toBe('talent-hartwig');
+    expect(trial.moods['talent-hartwig']).toBe('up');
+    expect(trial.moods[holder]).toBe('down');
+    // Exactly what the engine would do, on a copy.
+    expect(trial.world).toEqual(appoint(world, 'general_secretary', 'talent-hartwig'));
+    expect(world).toEqual(before);
+    // The conference elects the chair: nothing to try there.
+    expect(tryAppointment(world, 'party_chair', 'talent-hartwig')).toBeNull();
   });
 });

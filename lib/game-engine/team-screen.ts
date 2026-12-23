@@ -21,7 +21,7 @@ import { changeImpact } from './world/legislation';
 import { personGain, selfFillWords } from './world/persons';
 import { officeFit, officeOf, officesOf, officeTitle, freeSlots, officeSlots } from './world/people-core';
 import { relation, relationsOf } from './world/relations';
-import { reconcileBlockReason } from './world/people';
+import { appoint, appointmentBlockReason, reconcileBlockReason } from './world/people';
 import { landsView, bundesratPreview, type LandView } from './laender-view';
 import { playerGoverns } from './Campaign';
 
@@ -246,6 +246,27 @@ export function readyFor(world: World, person: Person): ReadyFor | null {
     if (!best || fit > best.fit + 0.01 || (Math.abs(fit - best.fit) <= 0.01 && fit - holderFit > best.fit - best.holderFit)) best = { office, title: officeTitle(office), fit, holderFit };
   }
   return best;
+}
+
+export interface AppointmentTrial {
+  /** The world with the reshuffle made: who then sits where, how the wings are represented. */
+  world: World;
+  /** Who takes it well or badly: their satisfaction, or a grudge against the appointee. */
+  moods: Record<PersonId, 'up' | 'down'>;
+}
+
+/** A reshuffle tried on a copy of the world, for the board: the engine's own `appoint`, nothing kept. Null where it is barred. */
+export function tryAppointment(world: World, officeId: string, personId: PersonId): AppointmentTrial | null {
+  if (!world.people || appointmentBlockReason(world, officeId, personId)) return null;
+  const next = appoint(world, officeId, personId);
+  const moods: AppointmentTrial['moods'] = {};
+  for (const [id, before] of Object.entries(world.people.persons)) {
+    const change = next.people!.persons[id].satisfaction - before.satisfaction;
+    const grudge = id !== personId && relation(next.people!, id, personId) < relation(world.people, id, personId);
+    if (change < 0 || grudge) moods[id] = 'down';
+    else if (change > 0) moods[id] = 'up';
+  }
+  return { world: next, moods };
 }
 
 export interface Talent {

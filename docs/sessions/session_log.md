@@ -134,3 +134,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/office-best-remedy` → PR, merge on green CI.
 *   **Current State**: UI projections only; no world field, no save change.
 *   **Next Step**: the builder's first-render judgements off the screen's thread, the carrier search from the worker, prepare the day's challenge; Art. 67 GG (G13), formation memory (G13), withdrawing a doomed draft (G24).
+
+## Session 138: The Team on Its Seats (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: Team in the spirit of Lage, the month report and Vorhaben (session 121): something to handle, in the game's own look.
+### Work Log
+*   `TeamBoard` (faces on seats, the bench, links as lines, fit on each seat's rim, drag with the mouse), `TrialPanel` (consequences, take or put back), `tryAppointment` (the engine's `appoint` on a copy, with who takes it well or badly).
+*   `WingsView`: figures on tracks; Nachwuchs shorter, „Ausprobieren“ opens the trial; the sub-tabs fit one row on a 390 px phone.
+*   `theOffice` in `people-core.ts`: offices with the right article in consequences and histories.
+### Context Handoff
+*   **Branch**: `feat/tangible-team` → PR, merged on green CI.
+*   **Current State**: looked at on 390 and 360 px and desktop, in month 10, month 41 and in opposition.
+*   **Next Step**: the owner's reaction (`now.md`, *More tangible screens*).

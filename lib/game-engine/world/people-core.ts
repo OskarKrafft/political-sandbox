@@ -249,6 +249,12 @@ export function officeTitle(office: Pick<Office, 'kind' | 'label'>): string {
   return office.kind === 'minister' ? `Ministerium ${office.label}` : office.label;
 }
 
+/** The office with its article: „das Ministerium Finanzen“, „der Fraktionsvorsitz“; accusative „den Fraktionsvorsitz“. */
+export function theOffice(office: Pick<Office, 'kind' | 'label'>, accusative = false): string {
+  const title = officeTitle(office);
+  return `${/vorsitz$/i.test(title) ? (accusative ? 'den' : 'der') : 'das'} ${title}`;
+}
+
 /** The office a person holds, if any. */
 export function officeOf(people: PeopleState, person: PersonId): Office | null {
   return Object.values(people.offices).find(office => office.holder === person) ?? null;
