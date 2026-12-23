@@ -3,11 +3,13 @@ import type { GameState } from '../types/game-state';
 import { createInitialState } from './GameState';
 import { GameLoop } from './GameLoop';
 import { openingState } from './government';
-import { changeImpact, draftProposal, policyGain } from './world/legislation';
+import { changeImpact, draftProposal, policyGain, previewProcedure } from './world/legislation';
 import { model } from './world/settings';
 import { coverageTone } from './world/media-norm';
 import { talkTargets } from './world/people';
-import { bestWedge, buildWedge, edgePercent, scoreWedge, valueChip, wedgeMenu, wedgeTalks, LAW_POINTS, WING_COST } from './wedge';
+import { bestWedge, buildWedge, edgePercent, motionReading, scoreWedge, valueChip, wedgeMenu, wedgeTalks, LAW_POINTS, WING_COST } from './wedge';
+import { findCard } from './action-availability';
+import { governmentState } from './test-helpers';
 import { playWedge, wedgeChallenge, wedgeNumber, wedgeShareText, wedgeWorld, type WedgeResult } from './wedge-daily';
 
 /*
@@ -200,3 +202,39 @@ describe('the wedge builder in the full game', () => {
   });
 });
 
+
+describe('a motion in opposition read as the wedge it is (December 23, 2026)', () => {
+  const loop = new GameLoop();
+  const base = loop.formOpposition(openingState(createInitialState(), 'GRUNE', 42));
+  const world = loop.resolveAction({ ...base, campaign: { ...base.campaign, pendingDilemma: null } }, findCard('opposition-wedge', base.world)!).world!;
+  const motion = world.proposals!.find(proposal => proposal.author === 'GRUNE' && proposal.status === 'pending')!;
+  const read = (settings: Record<string, number> = {}) => {
+    const changed = { ...world, settings: { ...world.settings, ...settings } };
+    return motionReading(changed, motion, previewProcedure(changed, motion));
+  };
+
+  it('binds the SPD against its own wish: the opposition\'s win, though the motion fails', () => {
+    expect(read()).toEqual({
+      outcome: 'bound', word: 'Koalitionszwang',
+      line: 'Nach heutigem Stand stimmt die SPD gegen den eigenen Wunsch: In ihrer Fraktion würden viele zustimmen, die CDU/CSU will es nicht. Das bleibt hängen, auch wenn der Antrag scheitert (150 Ja, 480 Nein).',
+    });
+  });
+
+  it('splits the coalition where the SPD wants it more than its discipline, and holds where it does not want it enough', () => {
+    expect(read({ 'parties.breakRanks': 0.5 })).toEqual({
+      outcome: 'split', word: 'Wechselnde Mehrheit',
+      line: 'Nach heutigem Stand stimmt die SPD mit dir, gegen die CDU/CSU: Im Koalitionsausschuss wird es laut. Eine Mehrheit hat dein Antrag trotzdem nicht (270 Ja, 360 Nein).',
+    });
+    expect(read({ 'parties.disciplineStake': 5 })).toMatchObject({
+      outcome: 'holds', word: 'Die Koalition steht',
+      line: 'Nach heutigem Stand stimmt die SPD mit der CDU/CSU dagegen: Dein Antrag spaltet die Koalition nicht und scheitert (150 Ja, 480 Nein).',
+    });
+  });
+
+  it('reads no bill of the government that way', () => {
+    const state = governmentState(4);
+    const bill = new GameLoop().resolveAction(state, findCard('gov-minimum-wage', state.world)!).world!;
+    const own = bill.proposals!.find(proposal => proposal.author === bill.meta.player && proposal.status === 'pending')!;
+    expect(motionReading(bill, own, previewProcedure(bill, own))).toBeNull();
+  });
+});

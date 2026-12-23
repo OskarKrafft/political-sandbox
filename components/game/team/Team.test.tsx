@@ -17,7 +17,7 @@ import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { openingState } from '@/lib/game-engine/government';
 import { createInitialState } from '@/lib/game-engine/GameState';
 import { findCard } from '@/lib/game-engine/action-availability';
-import { suggestedTalk } from '@/lib/game-engine/team';
+import { suggestedTalk, teamOffices } from '@/lib/game-engine/team';
 import { TeamProposal } from '@/components/cockpit/ContextColumn';
 
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
@@ -214,10 +214,10 @@ describe('the assignment dialog in opposition and while a decision waits (Decemb
     const base = loop.formOpposition(openingState(createInitialState(), 'GRUNE', 42));
     const state = loop.resolveAction({ ...base, campaign: { ...base.campaign, pendingDilemma: null } }, findCard('opposition-wedge', base.world)!);
     const world = state.world!;
-    const talk = suggestedTalk(world)!;
-    expect(talk.actor).toBe('SPD');
+    const motion = world.proposals!.find(proposal => proposal.author === 'GRUNE' && proposal.status === 'pending')!;
+    const person = teamOffices(world).find(entry => entry.person)!.person!;
     renderWithI18n(<AssignmentDialog world={world} open onOpenChange={() => undefined} onAssign={() => undefined} onAmend={() => undefined} onInterview={() => undefined}
-      initial={{ person: talk.person.id, task: { kind: 'talk', proposal: talk.proposal.id, actor: talk.actor } }} />);
+      initial={{ person: person.id, task: { kind: 'talk', proposal: motion.id, actor: 'SPD' } }} />);
     const partners = within(screen.getByLabelText('Gesprächspartner')).getAllByRole('option').map(option => option.textContent);
     expect(partners[0]).toMatch(/^SPD – Regierungsfraktion, will den Antrag/);
     expect(partners.some(partner => partner?.startsWith('Grüne'))).toBe(false);
@@ -228,12 +228,24 @@ describe('the assignment dialog in opposition and while a decision waits (Decemb
   it('the team\'s suggestion speaks of a party with its article and names the bill once (December 23)', () => {
     const loop = new GameLoop();
     const base = loop.formOpposition(openingState(createInitialState(), 'GRUNE', 42));
-    const state = loop.resolveAction({ ...base, campaign: { ...base.campaign, pendingDilemma: null } }, findCard('opposition-wedge', base.world)!);
-    const talk = suggestedTalk(state.world!)!;
+    const played = loop.resolveAction({ ...base, campaign: { ...base.campaign, pendingDilemma: null } }, findCard('opposition-wedge', base.world)!);
+    // As if the SPD were one talk short of breaking ranks: only then does a talk change its vote, and only then does the team suggest one.
+    const state = { ...played, world: { ...played.world!, settings: { ...played.world!.settings, 'parties.breakRanks': 0.8 } } };
+    const talk = suggestedTalk(state.world)!;
     renderWithI18n(<TeamProposal state={state} onTalk={() => undefined} onAssign={() => undefined} onTeam={() => undefined} />);
     const card = screen.getByRole('region', { name: 'Vorschlag deines Teams' });
     expect(within(card).getByText(`Ich spreche mit der SPD über „${talk.proposal.title}“.`)).toBeInTheDocument();
     expect(card.textContent!.split(talk.proposal.title)).toHaveLength(2);
+  });
+
+  it('suggests no talk that changes no vote, and names what the opposition assigns itself (December 23)', () => {
+    const loop = new GameLoop();
+    const base = loop.formOpposition(openingState(createInitialState(), 'GRUNE', 42));
+    const state = loop.resolveAction({ ...base, campaign: { ...base.campaign, pendingDilemma: null } }, findCard('opposition-wedge', base.world)!);
+    renderWithI18n(<TeamProposal state={state} onTalk={() => undefined} onAssign={() => undefined} onTeam={() => undefined} />);
+    const card = screen.getByRole('region', { name: 'Vorschlag deines Teams' });
+    expect(within(card).queryByRole('button', { name: /Ins Gespräch schicken/ })).toBeNull();
+    expect(within(card).getByText('Kein Gespräch drängt. Auftritte, Basisarbeit und Kleine Anfragen vergibst du selbst.')).toBeInTheDocument();
   });
 
   it('points to the waiting decision instead of a button that cannot be sent', () => {

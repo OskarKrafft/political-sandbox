@@ -29,7 +29,7 @@
 
 import type { Party } from '../types/enums';
 import { PARTY_COLORS } from '../types/enums';
-import type { StageRecord, World, WorldChange } from '../types/world';
+import type { Proposal, StageRecord, World, WorldChange } from '../types/world';
 import { pressedCoalition } from './opposition';
 import { changeImpact, decideStage, draftProposal, policyGain, pressure, ranksGain, refusesCooperation } from './world/legislation';
 import { candidateValues, describeBill, EXCLUDED_PARAMETERS, OPPOSITION_PROCEDURES } from './world/parties';
@@ -42,6 +42,7 @@ import { officeTitle } from './world/people-core';
 import { talkValue } from './world/people';
 import { formatParameter, levelWord, parameterChangeWords } from './world/changes';
 import { withoutNumbers } from '../text/model-numbers';
+import { partyPronoun, verbFor, withArticle } from './world/party-names';
 
 /** A rule the opposition could table, with the values it could ask for. */
 export interface WedgeRule {
@@ -248,6 +249,47 @@ export function wedgeOutcomeOf(world: World, record: StageRecord, changes: World
   if (record.votes?.byActor[pressed.junior]?.vote === 'yes') return 'split';
   const wish = model(world).legislation.policyWeight * policyGain(world, world.actors[pressed.junior], changeImpact(world, changes));
   return wish >= model(world).parties.disciplineStake ? 'bound' : 'holds';
+}
+
+/** An opposition motion before its Bundestag vote, read as the wedge it is. */
+export interface MotionReading {
+  outcome: WedgeOutcome;
+  /** The builder's word for it ("Koalitionszwang"). */
+  word: string;
+  /** What the vote does, in today's terms ("Nach heutigem Stand stimmt die SPD gegen den eigenen Wunsch …"). */
+  line: string;
+}
+
+/**
+ * The player's motion in opposition before its Bundestag vote, read as the
+ * wedge it is (December 23, 2026): the Lage card said „keine Mehrheit“ in
+ * warning colours for a motion that binds the junior partner, which is the
+ * opposition's win, since a motion rarely passes. The outcome is the
+ * builder's (`wedgeOutcomeOf` on today's preview of the vote), and the words
+ * are those of the vote's own scene (`wedgeScene`). Null for a bill of the
+ * government, without a pressed coalition, behind the junior partner's
+ * firewall (the builder offers no wedge there either; gap G48), or once the
+ * Bundestag has voted.
+ */
+export function motionReading(world: World, proposal: Proposal, preview: StageRecord[]): MotionReading | null {
+  const pressed = pressedCoalition(world);
+  if (!pressed || (world.meta.governingParties as string[]).includes(proposal.author)) return null;
+  if (refusesCooperation(world, pressed.junior, proposal.author)) return null;
+  const stages = world.procedures?.[proposal.procedure]?.stages ?? [];
+  const record = preview.slice(proposal.record.length).find(entry => stages[entry.stage]?.kind === 'bundestag');
+  if (!record?.votes) return null;
+  const outcome = wedgeOutcomeOf(world, record, proposal.changes);
+  const name = (party: string) => world.actors[party]?.displayName ?? party;
+  const junior = name(pressed.junior);
+  const chancellor = name(pressed.chancellor);
+  const votes = verbFor(junior, 'stimmt', 'stimmen');
+  const tally = `${record.votes.yes} Ja, ${record.votes.no} Nein`;
+  const line = outcome === 'split'
+    ? `Nach heutigem Stand ${votes} ${withArticle(junior, 'nominative')} mit dir, gegen ${withArticle(chancellor, 'accusative')}: Im Koalitionsausschuss wird es laut. ${record.passed ? `Dein Antrag hätte eine Mehrheit (${tally}).` : `Eine Mehrheit hat dein Antrag trotzdem nicht (${tally}).`}`
+    : outcome === 'bound'
+      ? `Nach heutigem Stand ${votes} ${withArticle(junior, 'nominative')} gegen den eigenen Wunsch: In ${partyPronoun(junior) === 'es' ? 'seiner' : 'ihrer'} Fraktion würden viele zustimmen, ${withArticle(chancellor, 'nominative')} ${verbFor(chancellor, 'will', 'wollen')} es nicht. Das bleibt hängen, auch wenn der Antrag scheitert (${tally}).`
+      : `Nach heutigem Stand ${votes} ${withArticle(junior, 'nominative')} mit ${withArticle(chancellor, 'dative')} dagegen: Dein Antrag spaltet die Koalition nicht und scheitert (${tally}).`;
+  return { outcome, word: OUTCOME_WORDS[outcome], line };
 }
 
 /** The best wedge the menu knows today (every rule, every value): the highest score. */

@@ -354,6 +354,11 @@ export function suggestedTalk(world: World): SuggestedTalk | null {
   const free = teamOffices(world).filter(entry => entry.person && entry.free > 0);
   if (!free.length) return null;
   for (const { proposal, targets } of talkOptions(world)) {
+    // An opposition motion before its Bundestag vote (December 23, 2026): its fate and its point are the governing groups'
+    // votes. A talk that tips none of them changes nothing (one talk weighed 0.15–0.18 where the junior partner lacked
+    // 0.4–0.8), and a later stage's decider never meets a motion the Bundestag rejects.
+    const motion = !(world.meta.governingParties as string[]).includes(proposal.author)
+      && world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.kind === 'bundestag';
     // The deciders in the order of the stages, each judged on the bill as they will meet it (with the reactions still
     // to come): a partner the campaigns will turn is the one to talk to, not a later stage's (December 22, 2026).
     for (const target of targets) {
@@ -363,6 +368,7 @@ export function suggestedTalk(world: World): SuggestedTalk | null {
       const best = candidates.sort((a, b) => b.person!.skills.negotiation - a.person!.skills.negotiation)[0];
       if (!best) continue;
       const preview = talkPreview(world, proposal, target.actor, best.person!);
+      if (motion && !(preview.bound && preview.after?.vote === 'yes')) continue;
       // The bill's title stands beside the suggestion wherever it shows (card, briefing title), so the reason does not repeat it.
       const reasons = [
         blockSentence(target.label, verdict.reason).replace(/\.$/, ''),
