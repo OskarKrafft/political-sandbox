@@ -18,10 +18,10 @@
  * the SPD's line (owner: "Sie, als Entscheidung").
  */
 
-import { subjectName, verbFor, withArticle } from './party-names';
+import { groupDative, subjectName, verbFor, withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
 import type {
-  Actor, ActorId, Institution, MemoryEntry, Narrative, ParameterDefinition, PartyAction, PartyChoice, Proposal, StageRecord, World, WorldChange,
+  Actor, ActorId, MemoryEntry, Narrative, PartyAction, PartyChoice, Proposal, StageRecord, World, WorldChange,
 } from '@/lib/types/world';
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
@@ -29,9 +29,11 @@ import { coalitionPair } from './formation';
 import { actorsOfKind, issueIds, wingsOf } from './model';
 import { coverageTone } from './media-norm';
 import { changeImpact, coalitionAssessment, firstStageFor, governsLand, isCourtCase, LAND_PROCEDURES, partyDative, policyGain, powerStake, procedureFor, refusesCooperation } from './legislation';
-import { parameterChangeText, parameterChangeWords } from './changes';
+import { candidateValues, parameterChangeText, parameterChangeWords } from './changes';
+export { candidateValues };
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 import { limitOf } from './persons';
+import { allianceMoves, allianceTerms, owedDemand, signedAlliance } from './alliances';
 import { loggedPersons } from './gm-records';
 
 /** Rules an opposition party can move by a motion in the Bundestag; the partner also by the government's own regulation. */
@@ -102,27 +104,6 @@ export function partyAccusative(world: World, party: string): string {
 function lastAct(world: World, party: string, kind: PartyAction['kind']): number {
   const suffix = `:${party}:${kind}`;
   return world.log.reduce((last, entry) => (entry.kind === 'decision' && entry.id.startsWith('party:') && entry.id.endsWith(suffix) ? Math.max(last, entry.round) : last), -Infinity);
-}
-
-/** A grid step for a parameter (about a hundred positions), as in the bill workshop. */
-function stepOf(definition: ParameterDefinition): number {
-  if (definition.unit === '0/1') return 1;
-  const raw = (definition.max - definition.min) / 100;
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  return [1, 2, 5, 10].map(factor => factor * magnitude).find(step => step >= raw) ?? magnitude * 10;
-}
-
-const snap = (value: number, step: number) => Math.round(value / step) * step;
-
-/** Values a party might ask for: a quarter or half of the range either way (rounded to the grid), or the switch flipped. */
-export function candidateValues(institution: Institution, parameter: string): number[] {
-  const definition = institution.parameterDefinitions[parameter];
-  const current = institution.parameters[parameter];
-  if (definition.unit === '0/1') return [current >= 0.5 ? 0 : 1];
-  const range = definition.max - definition.min;
-  const step = stepOf(definition);
-  const values = [-0.5, -0.25, 0.25, 0.5].map(share => Math.min(definition.max, Math.max(definition.min, snap(current + share * range, step))));
-  return [...new Set(values)].filter(value => Math.abs(value - current) > 1e-9);
 }
 
 /** "Vermögensteuer: Steuersatz 0 → 1 %" */
@@ -269,6 +250,20 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
       options.push(...campaigns.sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref)).slice(0, 2));
     }
     options.push(...responseOptions(world, round, party.id));
+    // Alliances (L10, T3): after a defeat a group that gains by the lost bill; before the deadline the bill it owes one.
+    if (seats > 0) {
+      options.push(...allianceMoves(world, round, party).map(({ group, demand, motive, label }) => ({ ref: `alliance:${group}:${demand.institution}.${demand.parameter}=${demand.value}`, action: { kind: 'alliance' as const, group, demand }, label, motive })));
+      const owed = owedDemand(world, round, party.id);
+      if (owed) {
+        const { institution, parameter, value } = owed.demand;
+        const action = { kind: 'bill' as const, institution, parameter, value };
+        const ref = `bill:${institution}.${parameter}=${value}`;
+        const known = options.find(option => option.ref === ref);
+        const label = `Versprochen im Bündnis mit ${groupDative(world.actors[owed.group]?.displayName ?? owed.group)}: ${describeBill(world, action)}`;
+        if (known) Object.assign(known, { label, motive: known.motive + p.owedMotive });
+        else options.push({ ref, action, label, motive: p.owedMotive });
+      }
+    }
     if (options.length) result[party.id] = options;
   }
   return result;
@@ -385,7 +380,7 @@ export const partiesMechanic: MechanicDefinition = {
   id: 'parties', label: 'Parteien handeln', phase: 6.5,
   reads: ['seats.*', 'poll.*', 'policy.*', 'problem.*', 'satisfaction.*', 'macro.*', 'profile.*', 'profileStrength.*'],
   writes: ['profile.*', 'profileStrength.*'], assumptions: [],
-  capabilities: ['proposals', 'narratives', 'log', 'memory'],
+  capabilities: ['proposals', 'narratives', 'log', 'memory', 'alliances'],
   run(ctx) {
     const world = ctx.world;
     if (!world.procedures) return;
@@ -430,6 +425,12 @@ export const partiesMechanic: MechanicDefinition = {
         }));
       } else if (action.kind === 'respond') {
         respond(ctx, world, party.id, action, id, why, narratives);
+      } else if (action.kind === 'alliance') {
+        const alliance = signedAlliance(ctx.world, party.id, action.group, action.demand, round);
+        if (!alliance) continue;
+        ctx.setAlliances([...(ctx.world.alliances ?? []), alliance]);
+        ctx.appendLog({ id, round, kind: 'decision', actor: party.id, tone: 'neutral', title: `${subjectName(party.displayName)} ${verbFor(party.displayName, 'schließt', 'schließen')} ein Bündnis mit ${groupDative(world.actors[action.group].displayName)}`,
+          description: `${allianceTerms(world, alliance)}${why}` });
       } else {
         const ideal = party.preferences.ideal[action.issue] ?? null;
         const label = world.issues[action.issue]?.label ?? action.issue;

@@ -15,6 +15,7 @@ import type { Procedure, Proposal } from './procedures';
 import type { BudgetLineDefinition } from './fiscal';
 import type { EmissionsSetup } from './emissions';
 import type { HousingState } from './housing';
+import type { Alliance } from './alliances';
 import type { GeneratedMechanic, GmProvenance, GmReading, RedLineJudgement, RuleDraft } from './game-master';
 import type { PartyChoice } from './parties';
 import type { CrisisTemplate } from './foreign';
@@ -458,6 +459,8 @@ export interface World {
   emissions?: EmissionsSetup;
   /** Homes as a stock (L10, T2): the projects under way and finished; absent in games begun before. */
   housing?: HousingState;
+  /** Alliances between parties and interest groups, running and past (L10, T3); absent in games begun before. */
+  alliances?: Alliance[];
   /**
    * The player's own model values (owner, October 2026: "everything adjustable
    * and clear"): overrides of the model's coefficients by path, e.g.

@@ -9,5 +9,6 @@ export * from './emissions';
 export * from './people';
 export * from './game-master';
 export * from './parties';
+export * from './alliances';
 export * from './foreign';
 export * from './housing';

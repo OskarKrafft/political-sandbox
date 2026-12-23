@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { WorldChange } from '../types/world';
 import { quickGovernment } from './quick-start';
 import { introducePackage, startIdea, stepMonth } from './idea';
-import { buildBoard, groupAccusative, groupOffersFor, offersFor, scorePackage } from './majority';
+import { buildBoard, groupOffersFor, offersFor, scorePackage } from './majority';
 import { constitutionalRisk } from './world/legislation';
+import { groupAccusative, groupDative } from './world/party-names';
 
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
 const CO2 = [set('co2_price', 'priceEur', 100)];
@@ -33,6 +34,7 @@ describe('associations as negotiating partners in the builder (December 14)', ()
     expect(groupAccusative('Gewerkschaften')).toBe('die Gewerkschaften');
     expect(groupAccusative('Deutscher Mieterbund')).toBe('den Deutschen Mieterbund');
     expect(groupAccusative('Haus & Grund')).toBe('Haus & Grund');
+    expect(['Gewerkschaften', 'Sozialverbände', 'Deutscher Mieterbund', 'Haus & Grund'].map(groupDative)).toEqual(['den Gewerkschaften', 'den Sozialverbänden', 'dem Deutschen Mieterbund', 'Haus & Grund']);
     expect(scorePackage(1, [{ partyName: 'Haus & Grund', cost: 6, group: true }], [], 1).lines[1].label).toBe('Zugeständnis an Haus & Grund');
   });
 

@@ -9,7 +9,7 @@
  * the ramp of a rule's implementation, and the persons' own state.
  */
 
-import { partyPronoun, verbFor, withArticle } from './party-names';
+import { groupDative, partyPronoun, verbFor, withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
 import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Intensity, InterviewAnswer, NarrativeFrame, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
@@ -19,6 +19,7 @@ import { changeImpact, decideStage, euHoldouts, inComingMonth, judgeProposal, po
 import { parameterChangeText } from './changes';
 import { actorsOfKind, partyIds, wingsOf } from './model';
 import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords, theOffice } from './people-core';
+import { allianceOutcome, signedAlliance } from './alliances';
 import { relation, rivals, shiftRelation } from './relations';
 import { conferenceBlockReason, dativeWing, genitiveWing } from './conference';
 import { alternativeFor, alternativeWords, exitLine } from './coalition-mood';
@@ -297,6 +298,12 @@ export function assignmentBlockReason(world: World, personId: PersonId, task: As
   }
   if (task.kind === 'statement' && !ANSWER_LINES.includes(task.line)) return 'Unbekannte Linie.';
   const thisMonth = people.assignments.filter(entry => entry.round === world.meta.round);
+  if (task.kind === 'alliance') {
+    if (!world.alliances) return 'In diesem älteren Spielstand nicht verfügbar.';
+    if (!world.actors[task.group]?.organisation) return 'Unbekannter Verband.';
+    if (world.institutions[task.demand.institution]?.parameters[task.demand.parameter] === undefined) return 'Unbekannte Regel.';
+    if (thisMonth.some(entry => entry.task.kind === 'alliance' && entry.task.group === task.group)) return 'Mit diesem Verband hat dein Team diesen Monat schon gesprochen.';
+  }
   if (task.kind === 'group') {
     const reason = groupBlockReason(world, task.party);
     if (reason) return reason;
@@ -477,6 +484,8 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
   } else if (task.kind === 'group') {
     acts = [{ kind: 'interact', target: task.party, interaction: 'cooperation', size: original.skills.negotiation >= p.baseMedium ? 2 : 1 }];
     title = `${name}: Gespräch mit der Fraktion ${world.actors[task.party]?.displayName ?? task.party}`;
+  } else if (task.kind === 'alliance') {
+    title = `${name}: Bündnis mit ${groupDative(world.actors[task.group].displayName)}`;
   } else if (task.kind === 'inquiry') {
     // The government's own course on the issue is what the answer reveals; the press reports it as a dispute.
     const expertise = original.skills.expertise;
@@ -570,6 +579,12 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     tone = level === 'low' ? 'neutral' : 'positive';
     growSkill(next, person, 'expertise');
     person.satisfaction = clampMood(person.satisfaction + 2);
+  } else if (task.kind === 'alliance') {
+    ({ text: outcome, tone } = allianceOutcome(world, player, task.group, task.demand));
+    const alliance = signedAlliance(world, player, task.group, task.demand, round);
+    if (alliance) next.alliances = [...next.alliances!, alliance];
+    growSkill(next, person, 'organisation');
+    person.satisfaction = clampMood(person.satisfaction + (alliance ? 3 : 0));
   } else if (task.kind === 'reconcile') {
     const gain = model(next).people.reconcileGain * person.skills.negotiation / 20;
     const a = people.persons[task.a];

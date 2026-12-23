@@ -74,7 +74,8 @@ describe('organised power changes with members and resources (L10, T1)', () => {
 
   it('keeps the baseline where flows balance: members and strength stay exactly as they were', () => {
     const start = base();
-    const later = months(start, 12);
+    // Alliances after a party's defeat move a group's fund into organising (alliances.test.ts); here no group has one.
+    const later = months({ ...start, alliances: undefined }, 12);
     for (const group of Object.values(start.actors).filter(actor => actor.organisation)) {
       expect(members(later, group.id), group.id).toBe(members(start, group.id));
     }

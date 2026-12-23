@@ -221,3 +221,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `fix/any-party-start`.
 *   **Current State**: tests for all five parties; related tests, self-play and the phone walks in the changelog entry.
 *   **Next Step**: the items in `now.md`; what was seen and left is in its paragraph *The start as another party*.
+
+## Session 174: Alliances with Interest Groups (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: T3, second part (L10): parties and interest groups sign alliances by the same rules, starting from a failing multi-round test.
+### Work Log
+*   PR 150 (T3, first part) merged on green CI and self-play.
+*   `world/alliances.ts`: answer, demands, moves of other parties, the mechanic that settles a promise; the effort in `world/organisations.ts`.
+*   Team assignment, „Eigener Zug“ (Game Master contract and keyword search), briefing reminder, Analyse › Haushalte.
+*   First version drained the fund and cut the usual outreach, so an alliance cost members; a reserve fixed it.
+### Context Handoff
+*   **Branch**: `feat/group-alliances` → PR, merge on green CI.
+*   **Current State**: T1, T2 and two of three parts of T3 done.
+*   **Next Step**: T3, third part, as described in `now.md`.

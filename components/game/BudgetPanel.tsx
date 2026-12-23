@@ -4,10 +4,12 @@ import { useMemo } from 'react';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import type { World } from '@/lib/types/world';
 import {
-  calendarYear, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions,
+  calendarYear, monthLabel, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions,
 } from '@/lib/game-engine/world/fiscal';
 import { formatRate, mandateInForce } from '@/lib/game-engine/world/monetary';
 import { HOME_OWNERS, OWNER_LABELS } from '@/lib/game-engine/world/housing';
+import { allianceOf } from '@/lib/game-engine/world/alliances';
+import { withArticle } from '@/lib/game-engine/world/party-names';
 import { groupSay, groupStandings } from '@/lib/game-engine/world/organisations';
 import { DEFENCE_ESCAPE, euDeficit, hasEuRules } from '@/lib/game-engine/world/eu-fiscal';
 import { AlertTriangle, CheckCircle2, Landmark, TrendingUp, Users } from 'lucide-react';
@@ -197,7 +199,9 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
           <h3 className="text-sm font-semibold">Wer sich organisiert</h3>
           <p className="text-xs text-muted-foreground mt-0.5">Mitglieder und Kampagnenkasse der Verbände. Beides entscheidet, wie viel Druck sie bei der nächsten Abstimmung machen. Ihre Ziele wählen sie selbst.</p>
           <ul className="mt-2 divide-y divide-border/60">
-            {groups.map(group => (
+            {groups.map(group => {
+              const alliance = allianceOf(world, group.id);
+              return (
               <li key={group.id} className="py-2 text-xs">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="text-sm">{group.name}</span>
@@ -205,11 +209,13 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
                 </div>
                 <p className="mt-0.5 text-muted-foreground">{[
                   `Die Kasse reicht für ${de(group.campaigns, 0)} ${Math.round(group.campaigns) === 1 ? 'Kampagne' : 'Kampagnen'}.`,
+                  alliance ? `Im Bündnis mit ${withArticle(world.actors[alliance.party]?.displayName ?? alliance.party, 'dative')} bis ${monthLabel(world, alliance.until)}: wirbt mehr und spart an Kampagnen.` : '',
                   group.focus > 0 ? 'Wirbt gezielt in Häusern mit Mieterrat.' : '',
                   group.echo >= 0.05 ? 'Nach einem umkämpften Gesetz treten mehr ein.' : group.echo <= -0.05 ? 'Nach einem gewonnenen Gesetz treten weniger ein.' : '',
                 ].filter(Boolean).join(' ')}</p>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </div>
       )}

@@ -41,3 +41,15 @@ export const subjectName = (name: string): string => {
  */
 export const landPartyName = (name: string, land: string): string =>
   name === 'CDU/CSU' ? (land.replace(/^land\./, '') === 'by' ? 'CSU' : 'CDU') : name;
+
+/** "die Gewerkschaften", "den Deutschen Mieterbund", "Haus & Grund" (accusative, after „an“). */
+export function groupAccusative(name: string): string {
+  if (name.startsWith('Deutscher ')) return `den Deutschen ${name.slice('Deutscher '.length)}`;
+  return /^[^ &]+e(n)?\b/.test(name) && !name.includes('&') ? `die ${name}` : name;
+}
+
+/** "den Gewerkschaften", "dem Deutschen Mieterbund", "Haus & Grund" (dative, after „mit“). */
+export function groupDative(name: string): string {
+  if (name.startsWith('Deutscher ')) return `dem Deutschen ${name.slice('Deutscher '.length)}`;
+  return groupAccusative(name) === name ? name : `den ${name.endsWith('n') ? name : `${name}n`}`;
+}

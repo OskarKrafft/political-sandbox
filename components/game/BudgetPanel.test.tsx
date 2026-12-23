@@ -79,6 +79,13 @@ describe('the budget panel', () => {
     expect(groups).toHaveTextContent(/Gewerkschaften5\.\d{3}\.\d00 Personen/);
   });
 
+  it('names the party a group is allied with, a rival as well as one\'s own (L10, T3)', () => {
+    const world = governmentState(2).world!;
+    const demand = { institution: 'wealth_tax', parameter: 'ratePct', value: 1, from: 0 };
+    renderWithI18n(<BudgetPanel world={{ ...world, alliances: [{ id: 'a', party: 'LINKE', group: 'gewerkschaften', demand, round: world.meta.round, until: world.meta.round + 12, effort: 0.3, status: 'running' }] }} />);
+    expect(screen.getByRole('region', { name: 'Wer sich organisiert' })).toHaveTextContent(/Im Bündnis mit der Linken bis \p{L}+ 2026: wirbt mehr und spart an Kampagnen\./u);
+  });
+
   it('shows the ECB\'s policy, its mandate and doubts about its independence', () => {
     const world = governmentState(4).world!;
     const { unmount } = renderWithI18n(<BudgetPanel world={world} />);

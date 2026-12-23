@@ -1588,7 +1588,8 @@ export function previewEveryStage(world: World, proposal: Proposal, get: Getter 
  * Kept per world for as long as its bills are the same.
  */
 const commitmentsMemo = new WeakMap<World, { proposals: Proposal[]; gdp: number; round: number; byBill: Map<string, Record<string, number>> }>();
-function commitments(world: World, until?: string): Record<string, number> {
+/** Mio. € per group its fund owes to pending bills it will campaign on (before the bill `until`). */
+export function commitments(world: World, until?: string): Record<string, number> {
   const waiting = (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && !isCourtCase(world, proposal));
   const end = until === undefined ? -1 : waiting.findIndex(proposal => proposal.id === until);
   const before = end < 0 ? waiting : waiting.slice(0, end);

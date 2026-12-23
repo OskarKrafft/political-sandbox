@@ -104,7 +104,8 @@ describe('a say for tenants makes organising easier (L10, T2)', () => {
   });
 
   it('reaches further the more homes are public, and less after a sale', () => {
-    const law = enact(ready(), say);
+    // Without alliances: a rival's, signed in one of the three runs only, would blur what the homes do.
+    const law = enact({ ...ready(), alliances: undefined }, say);
     const grown = (world: World) => members(months(world, 36));
     const [sold, kept, bought] = [enact(law, set(TRADE, 'saleThousand', 200)), law, enact(law, set(TRADE, 'purchaseBn', 20))].map(grown);
     expect(kept).toBeGreaterThan(sold);

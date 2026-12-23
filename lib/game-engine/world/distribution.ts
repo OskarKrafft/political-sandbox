@@ -152,6 +152,12 @@ export function groupStake(group: Actor, impact: Record<string, number>): number
   return Object.entries(group.interests ?? {}).reduce((sum, [channel, weight]) => sum + weight * (impact[channel] ?? 0), 0);
 }
 
+/** What changes put at stake for a group: its clientele's money and the ground it organises on, in the campaign threshold's units. */
+export function groupInterest(world: World, group: Actor, parameters: { institution: string; parameter: string; to: number; from?: number }[], assumption: AssumptionReader = worldAssumptions(world), channels = channelImpact(world, parameters, assumption)): { money: number; ground: number } {
+  const own = group.interests?.[TENANT_CONTROL] ?? 0;
+  return { money: groupStake(group, channels), ground: own ? own * model(world).lobby.controlStake * controlImpact(world, parameters) : 0 };
+}
+
 export interface CampaignStance extends CampaignPower {
   group: string;
   label: string;
@@ -203,7 +209,6 @@ export const RULES_OF_COMPETITION = 'rules_of_competition';
 export function campaignStances(world: World, parameters: { institution: string; parameter: string; to: number; from?: number }[], assumption: AssumptionReader = worldAssumptions(world), author?: string, committed: Record<string, number> = {}): CampaignStance[] {
   if (!world.fiscal || !parameters.length) return [];
   const channels = channelImpact(world, parameters, assumption);
-  const control = model(world).lobby.controlStake * controlImpact(world, parameters);
   const n = model(world).norms;
   return actorsOfKind(world, 'interest_group').flatMap(group => {
     const civic = group.interests?.[RULES_OF_COMPETITION] ?? 0;
@@ -212,8 +217,7 @@ export function campaignStances(world: World, parameters: { institution: string;
       const gain = author && world.actors[author]?.kind === 'party' ? civic * ruleGain(world, author, { parameters: changes }) : 0;
       return gain >= n.protestThreshold ? [{ group: group.id, label: group.displayName, stance: 'against' as const, stake: gain, strength: group.weight * (1 + n.protestScale * gain) }] : [];
     }
-    const money = groupStake(group, channels);
-    const ground = (group.interests?.[TENANT_CONTROL] ?? 0) * control;
+    const { money, ground } = groupInterest(world, group, parameters, assumption, channels);
     const stake = money + ground;
     if (Math.abs(stake) < model(world).lobby.threshold) return [];
     const power = campaignPower(world, group, assumption, committed[group.id]);
