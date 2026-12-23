@@ -241,6 +241,28 @@ export function mediaClimate(world: World): OutletClimate[] {
   });
 }
 
+/**
+ * How the papers report a move the player made this month, right after it (persona quick check, December 23, 2026:
+ * Selin wanted to see at once how the media react): the loudest story the act set off, as the outlets print it. The
+ * stories exist the moment the act is made (`applyActs`), so this is the coverage itself, not a forecast. Null when the
+ * move set off no story (an offer behind closed doors) or was not made this month.
+ */
+export function moveCoverage(world: World, sourceId: string, outlets: string[] = ['bild', 'taz', 'faz']): { fact: string; readings: PressReading[] } | null {
+  let act: World['log'][number] | undefined;
+  for (let index = world.log.length - 1; index >= 0 && !act; index--) {
+    const entry = world.log[index];
+    if (entry.kind === 'action' && entry.round === world.meta.round && entry.actor === world.meta.player && entry.sourceId === sourceId) act = entry;
+  }
+  if (!act) return null;
+  const story = (world.narratives ?? []).filter(entry => entry.sourceLogId === act.id).sort((a, b) => b.intensity - a.intensity || a.id.localeCompare(b.id))[0];
+  if (!story) return null;
+  const { fact, headlines } = outletHeadlines(world, story, new Map([[act.id, act]]));
+  const names = new Map(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, outlet.displayName]));
+  const readings = outlets.filter(id => story.tones[id] !== undefined && headlines[id])
+    .map(id => ({ id, name: names.get(id) ?? id, tone: story.tones[id], voice: outletVoice(id, story.tones[id]), headline: headlines[id] }));
+  return readings.length ? { fact: fact.text, readings } : null;
+}
+
 /** The player's own loudest story of the month and how the outlets read it, or null. */
 export function lineOfTheWeek(world: World): { title: string; issueLabel: string; frame: string; best: OutletReading | null; worst: OutletReading | null } | null {
   const own = (world.narratives ?? []).filter(story => story.round === world.meta.round && ownMessage(world, story))

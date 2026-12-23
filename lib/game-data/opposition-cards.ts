@@ -1,5 +1,5 @@
 import type { ActionCard } from '../types/game-state';
-import type { ActorAct, Proposal, World } from '../types/world';
+import type { ActorAct, Person, Proposal, World } from '../types/world';
 import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { refusesCooperation } from '../game-engine/world/legislation';
 import { findFirewallWedge, findWedge, ownIssues, pressedCoalition, sorestIssue } from '../game-engine/opposition';
@@ -136,9 +136,11 @@ function alternativeFact(world: World, junior: string, chancellor: string): stri
     : `Andere Mehrheit: keine (${alternative.seats} von ${alternative.majority} Sitzen)`;
 }
 
-export function moveConsequences(world: World, cardId: string): string[] {
+export function moveConsequences(world: World, cardId: string, withAnswer = true): string[] {
   const pressed = pressedCoalition(world);
   if (!pressed || !(OPPOSITION_CARD_IDS as readonly string[]).includes(cardId)) return [];
+  const answer = withAnswer ? moveAnswer(world, cardId) : null;
+  const answerLine = answer ? [`Wer antwortet: ${answer.text}`] : [];
   const junior = name(world, pressed.junior);
   const chancellor = name(world, pressed.chancellor);
   const juniorSubject = subjectName(junior);
@@ -148,7 +150,7 @@ export function moveConsequences(world: World, cardId: string): string[] {
     return [
       ...vote,
       `${juniorSubject} ${verbFor(junior, 'will', 'wollen')} den Antrag. ${verbFor(junior, 'Stimmt', 'Stimmen')} ${withArticle(junior, 'nominative')} trotzdem mit ${withArticle(chancellor, 'dative')} dagegen (Koalitionszwang), ${verbFor(junior, 'merkt', 'merken')} sie sich das: Ihre Zufriedenheit sinkt, die Koalition wird wackliger.`,
-      ...expectedAnswer(world, pressed.junior),
+      ...answerLine,
     ];
   }
   if (cardId === 'opposition-offer') {
@@ -161,12 +163,14 @@ export function moveConsequences(world: World, cardId: string): string[] {
         : alternative.when === 'polls'
           ? `${juniorSubject} ${verbFor(junior, 'sieht', 'sehen')} einen Ausweg, der nur zum Teil trägt. ${words} Die Zufriedenheit mit der Koalition sinkt etwas, ein weiteres Angebot wirkt schwächer als das erste.`
           : `${juniorSubject} ${verbFor(junior, 'sieht', 'sehen')} kaum einen Ausweg. ${words} Das Angebot verunsichert ${withArticle(junior, 'accusative')} deshalb nur wenig.`,
-      ...expectedAnswer(world, pressed.junior),
+      ...answerLine,
     ];
   }
   return [
-    `Schlagzeilen gegen die Regierung: Das kostet sie Zustimmung. Sinken die Umfragen ${withArticle(junior, 'genitive')}, wächst dort der Unmut über die Koalition.`,
-    ...expectedAnswer(world, pressed.chancellor),
+    // The papers' own headlines stand below it (`moveCoverage`): not every one is against the government (December 23,
+    // 2026: the FAZ called a Green debate on the climate „Viel Lärm um wenig“).
+    `Die Regierung muss sich im Bundestag erklären. So weit die Zeitungen gegen sie schreiben, kostet sie das Zustimmung; sinken dabei die Umfragen ${withArticle(junior, 'genitive')}, wächst dort der Unmut über die Koalition.`,
+    ...answerLine,
   ];
 }
 
@@ -187,13 +191,33 @@ export function moveVoices(world: World, cardId: string): VoiceAhead[] {
   return motion ? voicesAhead(world, motion) : [];
 }
 
+/** Who answers a move, the party's face, and what it will say. */
+export interface MoveAnswer {
+  party: string;
+  /** The party's leading figure, who speaks for it (as in the wedge vote's scene, `wedgeScene` in `world/parties.ts`), if the world knows one. */
+  person: Person | null;
+  text: string;
+}
+
 /**
- * Who will answer the move next month, as the rules would choose it today
- * (`responseOptions`, persona check 16: "SPD reagiert" right on the screen).
+ * Who will answer the move next month, as the rules would choose it today (`responseOptions`, persona check 16: "SPD
+ * reagiert" right on the screen), with the face of the party's leading figure (persona quick check, December 23, 2026:
+ * Selin wanted to see at once how the SPD or the Union react). The junior partner answers an offer and a wedge, the
+ * chancellor's party a debate.
  */
-function expectedAnswer(world: World, party: string): string[] {
+export function moveAnswer(world: World, cardId: string): MoveAnswer | null {
+  const pressed = pressedCoalition(world);
+  if (!pressed || !(OPPOSITION_CARD_IDS as readonly string[]).includes(cardId)) return null;
+  const party = cardId === 'opposition-debate' ? pressed.chancellor : pressed.junior;
+  const text = expectedAnswer(world, party);
+  if (!text) return null;
+  const person = Object.values(world.people?.figures ?? {}).find(figure => figure.party === party && figure.leads) ?? null;
+  return { party, person, text };
+}
+
+function expectedAnswer(world: World, party: string): string | null {
   const best = [...responseOptions(world, world.meta.round + 1, party)].sort((a, b) => b.motive - a.motive)[0];
-  if (!best || best.action.kind !== 'respond') return [];
+  if (!best || best.action.kind !== 'respond') return null;
   const who = name(world, party);
   const satisfaction = Math.round(world.variables[`satisfaction.${pressedCoalition(world)?.junior ?? ''}`] ?? 50);
   const open = Math.round(model(world).parties.respondOpenBelow);
@@ -206,5 +230,5 @@ function expectedAnswer(world: World, party: string): string[] {
     : best.action.answer === 'rebuff'
       ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, nach heutigem Stand mit einem Nein (zufrieden ${satisfaction} von 100; offen erst unter ${open}).`
       : `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat zurückschlagen. ${satisfaction < open ? `Der Koalitionspartner ist unzufrieden (${satisfaction} von 100) und springt wohl nicht bei; das merkt sich ${withArticle(who, 'nominative')}.` : `Der Koalitionspartner (zufrieden ${satisfaction} von 100) stellt sich wohl dahinter.`}`;
-  return [`Wer antwortet: ${text}`];
+  return text;
 }

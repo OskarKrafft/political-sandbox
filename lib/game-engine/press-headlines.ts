@@ -28,6 +28,11 @@ export interface StoryFact {
   text: string;
   /** Who stands on which side, when the story is several groups' campaigns on one bill. */
   sides?: string;
+  /**
+   * The story is about the government, set off by a party outside it (an opposition's debate or attack): its tone is
+   * how the government comes off, so a paper's verdict speaks of that, not of the critic.
+   */
+  scrutiny?: boolean;
 }
 
 /** How a headline names an issue: a word, a phrase with „bei“, BILD's compound stem. */
@@ -126,6 +131,9 @@ export function billRef(title: string): string {
 /** Every quoted party bill in a text, named as the papers do (a person's story quotes the bill's full title). */
 const billRefs = (text: string): string => text.replace(/„([^„“]+)“/g, (quoted, title: string) => (BILL_TITLE.test(title) ? billRef(title) : quoted));
 
+/** Whether a story's actor governs today (stories run a few months, so today's government is the one meant). */
+const governs = (world: World, actor: string): boolean => actor === 'government' || (world.meta.governingParties as string[]).includes(actor);
+
 /** A move of the player or another party, told as what its actor does. */
 function actionFact(world: World, story: Narrative, entry: ActionEntry | undefined): string {
   const actor = entry?.actor ?? story.subject;
@@ -134,6 +142,21 @@ function actionFact(world: World, story: Narrative, entry: ActionEntry | undefin
   const title = story.title;
   // A card's story was written as a headline; a team member's task names its person.
   if (CARD_IDS.has(source)) return title;
+  // The opposition's own moves (`opposition-cards.ts`, titled like cards, „Aktuelle Stunde: Klima & Energie“): a debate
+  // holds the government to account, a wedge tables the party's motion (December 23, 2026: the papers printed the
+  // card's label, every outlet alike).
+  const at = issueWords(world, story.issue)?.at;
+  if (source === 'opposition-debate' && story.frame === 'accountability') {
+    return `${name} ${verb(world, actor, 'stellt', 'stellen')} die Regierung${at ? ` ${at}` : ''} zur Rede`;
+  }
+  const motion = source === 'opposition-wedge' ? entry?.acts.find(act => act.kind === 'propose')?.title : undefined;
+  if (motion) return `${name} ${verb(world, actor, 'bringt', 'bringen')} „${billName(motion)}“ ein`;
+  // A public conflict a party outside the government picks with a governing one is its attack, no coalition quarrel.
+  const attacked = story.frame === 'conflict' && story.subject === 'government' && !governs(world, actor)
+    ? entry?.acts.find(act => act.kind === 'interact' && act.interaction === 'public_conflict') : undefined;
+  if (attacked?.kind === 'interact' && attacked.target !== 'wings') {
+    return `${name} ${verb(world, actor, 'greift', 'greifen')} ${headName(world, attacked.target)}${at ? ` ${at}` : ''} an`;
+  }
   if (source.startsWith('assignment:')) {
     // A statement says what the line was: at the player's own bill, a bridge, a sharper word, or the course.
     const statement = title.match(/^(.+?): Erklärung zu /);
@@ -166,8 +189,9 @@ function actionFact(world: World, story: Narrative, entry: ActionEntry | undefin
     };
     if (said[answer[3]]) return said[answer[3]];
   }
-  // A situation's option: what the actor wants. A government's message is the coalition's, a quarrel its actor's.
-  const coalition = story.subject === 'government' && story.frame !== 'conflict';
+  // A situation's option: what the actor wants. A government's message is the coalition's, a quarrel its actor's; a
+  // message about the government from outside it is its actor's (before: „Koalition will Neuwahlen fordern“).
+  const coalition = story.subject === 'government' && story.frame !== 'conflict' && governs(world, actor);
   const subject = coalition ? ((world.meta.governingParties as string[]).length > 1 ? 'Koalition' : 'Regierung') : name;
   const plural = !coalition && pluralName(world.actors[actor]?.displayName ?? actor);
   const want = wantPhrase(title);
@@ -190,10 +214,14 @@ export function storyFact(world: World, story: Narrative, log?: Map<string, LogE
 function factOf(world: World, story: Narrative, log?: Map<string, LogEntry>): StoryFact {
   const words = issueWords(world, story.issue);
   const kind = story.id.split(':')[0];
-  const topic = story.frame === 'conflict' && story.subject === 'government' && kind === 'action' ? 'Koalitionsstreit' : words?.word ?? null;
+  const topic = words?.word ?? null;
   if (kind === 'action') {
-    const entry = (log?.get(story.sourceLogId ?? '') ?? world.log.find(candidate => candidate.id === story.sourceLogId)) as LogEntry | undefined;
-    return { topic, text: actionFact(world, story, entry?.kind === 'action' ? entry : undefined) };
+    const found = (log?.get(story.sourceLogId ?? '') ?? world.log.find(candidate => candidate.id === story.sourceLogId)) as LogEntry | undefined;
+    const entry = found?.kind === 'action' ? found : undefined;
+    // About the government: a quarrel inside it is the coalition's; from outside it, a story of how the government comes off.
+    const inside = governs(world, entry?.actor ?? story.subject);
+    const quarrel = story.frame === 'conflict' && story.subject === 'government' && inside;
+    return { topic: quarrel ? 'Koalitionsstreit' : topic, text: actionFact(world, story, entry), ...(story.subject === 'government' && !inside ? { scrutiny: true } : {}) };
   }
   if (kind === 'party') {
     const name = headName(world, story.subject);
@@ -251,13 +279,15 @@ function pick<T>(options: T[], key: string): T {
  * the partner) is called a hit or cheap, any other move (a bill, a line) is
  * sound or risky.
  */
-type Move = 'claim' | 'attack' | 'move' | 'defeat';
+type Move = 'claim' | 'attack' | 'move' | 'defeat' | 'scrutiny';
 const CLAIMS = new Set(['promise', 'achievement', 'unity', 'listening']);
 function moveOf(story: Narrative, fact: StoryFact): Move {
   // A law that passed is judged as a done move, not doubted as a claim; a bill that failed is its author's defeat.
   const kind = story.id.split(':')[0];
   if (kind === 'law') return 'move';
   if (kind === 'defeat') return 'defeat';
+  // The government under fire from outside: its tone says how the government comes off, so the verdict is about that.
+  if (fact.scrutiny) return 'scrutiny';
   if (story.frame === 'conflict' || story.id.endsWith(':campaign') || / (greift|greifen) die Regierung| Front gegen| (blockiert|blockieren) /.test(fact.text)) return 'attack';
   return CLAIMS.has(story.frame) ? 'claim' : 'move';
 }
@@ -267,6 +297,7 @@ const BILD_WORDS: Record<Move, Record<ToneWord, string[]>> = {
   claim: { kritisch: ['WIRBEL', 'ÄRGER', 'HAMMER'], neutral: ['KNALL', 'DEBATTE'], positiv: ['JUBEL', 'ERFOLG', 'HOFFNUNG'] },
   attack: { kritisch: ['ZOFF', 'KRACH', 'STREIT'], neutral: ['ATTACKE', 'ZOFF', 'KRACH'], positiv: ['ATTACKE', 'KAMPFANSAGE'] },
   defeat: { kritisch: ['PLEITE', 'KLATSCHE', 'SCHLAPPE'], neutral: ['PLEITE', 'SCHLAPPE'], positiv: ['SCHLAPPE'] },
+  scrutiny: { kritisch: ['ZOFF', 'KRACH', 'ÄRGER'], neutral: ['DEBATTE', 'ZOFF'], positiv: ['DEBATTE', 'KNALL'] },
 };
 /** The kickers of the taz, the FAZ and the networks by what the move is and the tone it meets. */
 const KICKERS: Record<'taz' | 'faz' | 'social', Record<Move, Record<ToneWord, string[]>>> = {
@@ -275,18 +306,21 @@ const KICKERS: Record<'taz' | 'faz' | 'social', Record<Move, Record<ToneWord, st
     claim: { kritisch: ['Wer’s glaubt', 'Schöne Worte', 'Na dann'], neutral: ['Mal sehen', 'Nun also', 'Abwarten'], positiv: ['Geht doch', 'Immerhin', 'Na endlich', 'Schau an'] },
     attack: { kritisch: ['Billig', 'Na dann', 'Ach was'], neutral: ['Mal sehen', 'Nun also'], positiv: ['Recht so', 'Gut so', 'Treffer'] },
     defeat: { kritisch: ['Das war wohl nix', 'Tja', 'Pech gehabt'], neutral: ['Schade eigentlich', 'Tja'], positiv: ['Schade eigentlich'] },
+    scrutiny: { kritisch: ['Ungemütlich', 'Dicke Luft', 'Unter Druck'], neutral: ['Mal sehen', 'Nun also'], positiv: ['Viel Lärm', 'Ach was'] },
   },
   faz: {
     move: { kritisch: ['Fragwürdig', 'Mit Risiken', 'Zweifel am Kurs'], neutral: [], positiv: ['Mit Augenmaß', 'Ein vernünftiger Schritt', 'Solide'] },
     claim: { kritisch: ['Wenig Substanz', 'Fragwürdig', 'Zweifel am Kurs'], neutral: [], positiv: ['Mit Augenmaß', 'Ein vernünftiger Schritt', 'Solide'] },
     attack: { kritisch: ['Wohlfeile Kritik', 'Durchsichtig', 'Fragwürdig'], neutral: [], positiv: ['Berechtigte Kritik', 'Nicht ohne Grund', 'Ein Treffer'] },
     defeat: { kritisch: ['Eine Niederlage', 'Handwerklich schwach', 'Ein Rückschlag'], neutral: ['Ein Rückschlag'], positiv: ['Ein Rückschlag'] },
+    scrutiny: { kritisch: ['Die Regierung unter Druck', 'In Erklärungsnot', 'Unbequeme Fragen'], neutral: [], positiv: ['Viel Lärm um wenig', 'Wohlfeile Kritik', 'Durchsichtig'] },
   },
   social: {
     move: { kritisch: ['Empörung im Netz', 'Sturm der Entrüstung', 'Viel Wut im Netz'], neutral: ['Das Netz streitet', 'Geteilte Reaktionen'], positiv: ['Viral', 'Im Netz gefeiert', 'Applaus im Netz'] },
     claim: { kritisch: ['Spott im Netz', 'Empörung im Netz'], neutral: ['Das Netz streitet', 'Geteilte Reaktionen'], positiv: ['Viral', 'Im Netz gefeiert', 'Applaus im Netz'] },
     attack: { kritisch: ['Empörung im Netz', 'Viel Wut im Netz'], neutral: ['Das Netz streitet'], positiv: ['Applaus im Netz', 'Viral'] },
     defeat: { kritisch: ['Spott im Netz', 'Häme im Netz'], neutral: ['Das Netz streitet', 'Geteilte Reaktionen'], positiv: ['Mitgefühl im Netz'] },
+    scrutiny: { kritisch: ['Häme für die Regierung', 'Viel Wut im Netz'], neutral: ['Das Netz streitet', 'Geteilte Reaktionen'], positiv: ['Kaum Echo im Netz', 'Das Netz winkt ab'] },
   },
 };
 
@@ -309,12 +343,12 @@ export function outletHeadline(world: World, story: Narrative, fact: StoryFact, 
   const straight = story.frame === 'crisis' || (kind !== 'action' && kind !== 'party' && kind !== 'law' && kind !== 'defeat');
   const move = moveOf(story, fact);
   if (outlet === 'bild') {
-    const stem = election ? 'WAHL' : words?.bild ?? (story.frame === 'crisis' ? 'KRISEN' : story.subject === 'government' && story.frame === 'conflict' ? 'KOALITIONS' : null);
+    const stem = election ? 'WAHL' : words?.bild ?? (story.frame === 'crisis' ? 'KRISEN' : story.subject === 'government' && story.frame === 'conflict' && !fact.scrutiny ? 'KOALITIONS' : null);
     // A result is shouted as what happened (a defeat, a defended Land, an upset), never as BILD's cheer for a party;
     // a group's or a person's story gets a shout without a verdict.
     const shout = election ? pick(story.id.endsWith(':lost') ? ['KLATSCHE', 'SCHLAPPE'] : /verteidig/.test(text) ? ['SIEG'] : ['BEBEN', 'HAMMER'], key)
       : story.frame === 'crisis' ? pick(['ALARM', 'SCHOCK'], key) : pick(BILD_WORDS[move][straight ? 'neutral' : word], key);
-    const kicker = stem ? `${stem}-${shout}` : word === 'positiv' && move !== 'attack' && !straight ? 'ENDLICH' : shout;
+    const kicker = stem ? `${stem}-${shout}` : word === 'positiv' && move !== 'attack' && move !== 'scrutiny' && !straight ? 'ENDLICH' : shout;
     return `${kicker}! ${capitalised(text)}`;
   }
   if (outlet === 'oer') return topical;
