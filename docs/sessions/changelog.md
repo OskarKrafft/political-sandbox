@@ -1,5 +1,12 @@
 # Changelog
 
+## Was dein Zug bewirkt, steht auf den Anzeigen der Koalition (23. Dez. 2026)
+
+- **Warum:** Persona-Schnellcheck mit Jonas (Grüne, 7/10), Befund 4 „Oppositionsdruck und Spaltanträge brauchen sichtbarere Folgen“: Nach dem Spaltantrag wollte er wissen, „ob die SPD daran wirklich zerschellt oder nur kurz murrt“. Die Anzeigen „SPD zufrieden“ und „Die Koalition hält“ standen still, darüber „noch nichts – sie ist mit der Koalition im Reinen“, und die Zahlen der Prognose standen abseits als Chips („Unmut der SPD +1,7“).
+- **Gebaut:** Nach einem Oppositionszug zeichnen die beiden Anzeigen, was der Zug laut derselben Sechs-Monats-Prognose bewirkt (gegenüber Nichtstun): Der Teil, den er abträgt, ist am Ende des Balkens schraffiert; zehn Felder vor einer Zeile in Worten zeigen den Weg vom heutigen Wert bis zur Schwelle, in Zehnteln („Dein Zug: etwa ein Zehntel des Wegs bis zur Schwelle (−1,7 in 6 Monaten, Prognose)“; unter die Schwelle, noch tiefer, kaum Bewegung, in den letzten Monaten nur die Zahl). Die Chips behalten nur, was die Anzeigen nicht zeigen. `pushTenths` und `pushWords` in `lib/game-engine/opposition.ts`, die Zeichnung in `components/game/OppositionMoves.tsx`.
+- **Ergebnis:** Ein Spaltantrag im März 2025 (Seed 42) trägt die SPD etwa ein Zehntel des Wegs bis zur Schwelle, an der die Union ihr entgegenkommt, und die Koalition etwa ein Zehntel bis zum Ausstieg: Ein Zug allein lässt sie murren, erst mehrere bringen sie ins Wanken. Das ist die ehrliche Auskunft des Modells, keine neue Rechnung.
+- **Entschieden (Lead):** neues optionales Feld `Recommendation.effects` (die Zahlen der Prognose neben ihren Chips; Projektion, nie gespeichert, keine Speicheränderung). Zehntel statt freier Brüche, damit Felder und Worte dasselbe sagen.
+
 ## Der Einstieg ohne Suchen: Der eine Weg weiter bleibt auf dem Handy in Reichweite, der Monat blättert ohne Ladebalken (23. Dez. 2026)
 
 - **Warum:** Persona-Schnellcheck mit Jonas (Grüne, 7/10), Befund „Die erste echte politische Entscheidung kommt zu spät“: dreizehn Schritte bis zur ersten Entscheidung, zwei davon Scrollen nach dem einzigen Knopf, den es gab. Nach dem Tippen auf „Grüne“ lag „Als Grüne beginnen“ unter dem Bildschirmrand, auf „Es geht ohne dich“ lag „In die Opposition gehen“ unter dem Plenarsaal. Und der Monatswechsel las sich als Laden: Jonas wartete, „bis der April sauber da ist“, statt dem Monat beim Umblättern zuzusehen (Befund 6, „Mehr Tempo bei Monatswechseln“).
