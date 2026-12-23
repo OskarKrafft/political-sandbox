@@ -25,7 +25,7 @@ import { Narrator, PressReview } from '@/components/press/PressReview';
 import { landsView } from '@/lib/game-engine/laender-view';
 import { lawEffects } from '@/lib/game-engine/law-effects';
 import { nextElectionRound } from '@/lib/game-engine/Campaign';
-import { LawEffectsPanel } from '@/components/game/LawEffects';
+import { EffectLines, LawEffectsPanel } from '@/components/game/LawEffects';
 import { IDEA_EXAMPLES as EXAMPLES } from '@/lib/game-data/idea-examples';
 
 
@@ -204,7 +204,7 @@ function SummaryText({ text }: { text: string }) {
  * The routes phase is the majority builder (December 13, 2026; owner's ballot
  * c07 and c16 said "Nein" to three route cards): the player assembles the
  * package and sees every gate answer. The chief of staff's routes became its
- * presets; who wins and who pays stays beside it.
+ * presets; who wins and who pays stands where the track leads, for the package.
  */
 function RoutesPhase({ run }: { run: IdeaRun }) {
   const reading = useIdeaStore(store => store.reading);
@@ -213,25 +213,11 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
   const drafted = routes.find(route => route.id === 'drafted');
   // Back in the builder after a defeat, the page starts at its top: the gates first (the story had left it far down).
   useEffect(() => { if (run.proposals.length) window.scrollTo?.({ top: 0 }); }, [run.proposals.length]);
-  const payers = [...(drafted?.preview.distribution ?? [])].filter(entry => Math.abs(entry.euros) >= 0.5).sort((a, b) => a.euros - b.euros).slice(0, 8);
-  const widest = Math.max(1, ...payers.map(entry => Math.abs(entry.euros)));
+  // Who gains and who pays follows the package on screen, at the end of the builder's track (December 23, 2026): the
+  // idea alone at full strength was a different law from the one the player brings in.
   return (
     <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6">
       <MajorityBuilder run={run} side={<aside className="space-y-6">
-        {payers.length > 0 && (
-          <Panel title="Wer gewinnt, wer zahlt?">
-            <p className="text-xs text-muted-foreground">Euro pro Haushalt und Monat, Durchschnitt der Gruppe, wenn deine ganze Idee voll wirkt.</p>
-            <ul className="mt-3 space-y-2">
-              {payers.map(entry => (
-                <li key={entry.segment} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-                  <span className="truncate">{entry.label}</span>
-                  <span className="h-2.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: `${(Math.abs(entry.euros) / widest) * 100}%`, background: entry.euros < 0 ? 'var(--color-nein)' : 'var(--color-ja)' }} /></span>
-                  <span className="font-numeric text-right">{entry.euros > 0 ? '+' : '−'}{Math.abs(Math.round(entry.euros)).toLocaleString('de-DE')} €</span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        )}
         <section aria-label="So wurde deine Idee gelesen" className="space-y-2">
           {reading?.source === 'model' && reading.summary !== run.text && <><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">So hat deine Büroleiterin sie gelesen</p><SummaryText text={reading.summary} /></>}
           {drafted?.preview.risks[0] && <p className="text-sm text-warning"><GlossaryText text={`Verfassungsrisiko: ${drafted.preview.risks[0].basis}. ${drafted.preview.risks[0].precedent}`} /></p>}
@@ -559,6 +545,13 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
               <span className="min-w-0 space-y-1">
                 <span className="block font-semibold">{option.label}</span>
                 <span className="block text-sm text-muted-foreground"><GlossaryText text={option.preview} /></span>
+                {/* What the bill would do once it works, before it is chosen: the debrief's words (December 23, 2026). */}
+                {option.effects && option.effects.length > 0 && (
+                  <span className="block rounded-lg border border-border/70 bg-card/60 px-3 py-1.5">
+                    <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Wenn es voll wirkt</span>
+                    <EffectLines lines={option.effects} inline />
+                  </span>
+                )}
                 {option.details && option.details.length > 0 && (
                   <span className="block space-y-0.5 text-sm">{option.details.map(line => <span key={line} className="block"><GlossaryText text={line} /></span>)}</span>
                 )}

@@ -102,6 +102,33 @@ describe('the concession cards', () => {
   });
 });
 
+// Persona quick check, December 23, 2026: the office's package for the wealth tax doubled the defence budget and cost
+// the Bund about 93 bn € a year; nothing said so before „Beschlossen“ (vision 3, meaningful agency).
+describe('where the track leads', () => {
+  beforeEach(() => useIdeaStore.setState(EMPTY));
+  const WEALTH_TAX = [{ kind: 'set_parameter' as const, institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
+
+  it('says what the package would do once it works, and every concession\'s cost lands there', () => {
+    const run = startIdea(quickGovernment(42), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX);
+    useIdeaStore.setState({ ...EMPTY, run });
+    renderWithI18n(<MajorityBuilder run={run} />);
+    const effects = screen.getByRole('group', { name: 'Was dein Paket bewirkt' });
+    expect(screen.getByRole('region', { name: /^Der Weg/ })).toContainElement(effects);
+    expect(effects).toHaveTextContent(/Wenn es voll wirkt/);
+    expect(effects).toHaveTextContent(/Länderhaushalte\s*bringt 11 Mrd\. € im Jahr/);
+    expect(effects).toHaveTextContent(/Selbstständige & Mittelstand\s*−116 € im Monat/);
+    expect(effects).toHaveTextContent('Voll wirksam rund ein Jahr nach dem Beschluss. Gerechnet mit den Zahlen von heute.');
+    expect(effects).not.toHaveTextContent('Bundeshaushalt');
+    // Doubling the defence budget for the Union: the Bund's bill stands where the track leads.
+    fireEvent.click(screen.getByRole('button', { name: /Preis der CDU\/CSU.*Verteidigung/ }));
+    expect(effects).toHaveTextContent(/Bundeshaushalt\s*kostet \d+ Mrd\. € im Jahr/);
+    // Every household group, one tap deeper, for the package on screen.
+    const more = within(effects).getByText('Alle Wirkungen, wer gewinnt, wer zahlt').closest('details')!;
+    expect(within(more).getAllByRole('listitem').length).toBeGreaterThan(1);
+    expect(more).toHaveTextContent('Euro pro Haushalt und Monat');
+  });
+});
+
 // Persona quick check, December 23, 2026: a package that failed for certain offered „Einbringen“ in the bar while the
 // gate's remedy stood out of view; both players brought it in, lost, and looped through defeats.
 describe('the bar beneath the builder', () => {

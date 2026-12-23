@@ -5,7 +5,8 @@ import type { GameState } from '../types/game-state';
 import { GameLoop } from './GameLoop';
 import { quickGovernment } from './quick-start';
 import { choose, nextFork, settleSituations, startIdea, stepMonth, type IdeaRun } from './idea';
-import { lawEffectLines, lawEffects, lawsTakingEffect, lawTiming, problemWords } from './law-effects';
+import { lagWords, lawEffectLines, lawEffects, lawsTakingEffect, lawTiming, problemWords, projectedEffects, projectedTiming, weightiestLines } from './law-effects';
+import { draftChanges } from './bills';
 import { monthLabel } from './world/fiscal';
 import { applyChange } from './world/changes';
 import { nextElectionRound } from './Campaign';
@@ -48,8 +49,8 @@ describe('what an enacted law does, and from when (persona quick check, December
     expect(effects.federal).toBeLessThan(-50);
     expect(effects.laender).toBeGreaterThan(0);
     const lines = lawEffectLines(effects);
-    expect(lines[0]).toEqual({ label: 'Bundeshaushalt', text: expect.stringMatching(/^kostet \d+ Mrd\. € im Jahr$/), tone: 'loss' });
-    expect(lines[1]).toEqual({ label: 'Länderhaushalte', text: expect.stringMatching(/^bringt \d+,\d Mrd\. € im Jahr$/), tone: 'gain' });
+    expect(lines[0]).toEqual({ label: 'Bundeshaushalt', text: expect.stringMatching(/^kostet \d+ Mrd\. € im Jahr$/), tone: 'loss', kind: 'budget', size: -effects.federal! });
+    expect(lines[1]).toMatchObject({ label: 'Länderhaushalte', text: expect.stringMatching(/^bringt \d+,\d Mrd\. € im Jahr$/), tone: 'gain', kind: 'budget' });
     expect(lines.find(line => line.label === 'Selbstständige & Mittelstand')).toMatchObject({ text: expect.stringMatching(/^−\d+ € im Monat$/), tone: 'loss' });
     expect(lines.some(line => line.tone === 'gain' && / € im Monat$/.test(line.text))).toBe(true);
     expect(effects.problems.map(problem => problem.issue)).toContain('security_defence');
@@ -96,5 +97,62 @@ describe('what an enacted law does, and from when (persona quick check, December
     expect(problemWords(-1.5)).toBe('deutlich weniger Druck');
     expect(problemWords(-0.5)).toBe('weniger Druck');
     expect(problemWords(0.2)).toBe('etwas mehr Druck');
+  });
+});
+
+// Persona quick check, December 23, 2026: the start page's first bargain doubled the defence budget and made the
+// Deutschlandticket free for half a wealth tax, about 93 bn € of new debt a year, and nothing said so before
+// „Beschlossen“ (vision 3, meaningful agency: the stakes and trade-offs before commitment).
+describe('what a package would do, before it is chosen', () => {
+  const failed = autopilot(choose(startIdea(quickGovernment(42), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX), 'drafted'));
+  const world = failed.state.world!;
+  const routes = failed.fork!.routes!;
+  const bargain = routes.find(route => route.id.startsWith('bargain'))!;
+
+  it('projects a package against the rules in force, in the words the law will have once it is decided', () => {
+    const projected = projectedEffects(world, draftChanges(world, bargain.draft))!;
+    expect(projected.federal).toBeLessThan(-50);
+    expect(projected.laender).toBeGreaterThan(0);
+    expect(projected.lag).toBe(12);
+    const lines = weightiestLines(lawEffectLines(projected));
+    expect(lines.map(line => line.label)).toEqual(['Bundeshaushalt', 'Selbstständige & Mittelstand', 'Bedrohungsgefühl nach innen und außen']);
+    expect(lines[0].text).toMatch(/^kostet \d+ Mrd\. € im Jahr$/);
+    // Decided, the law says the same about the budget: one language before and after.
+    const run = enactedBargain();
+    const law = lawEffects(run.state.world!, run.state.world!.proposals!.find(proposal => proposal.id === run.proposals.at(-1))!)!;
+    expect(weightiestLines(lawEffectLines(law)).map(line => line.label)).toEqual(lines.map(line => line.label));
+    expect(Math.abs(law.federal! - projected.federal!)).toBeLessThan(5);
+  });
+
+  it('stands on the defeat card\'s options and the routes: the bargain names its cost, the idea alone who pays', () => {
+    expect(bargain.effects?.[0]).toMatchObject({ label: 'Bundeshaushalt', tone: 'loss', text: expect.stringMatching(/^kostet \d+ Mrd\. € im Jahr$/) });
+    const option = failed.fork!.options.find(entry => entry.id === bargain.id)!;
+    expect(option.label).toMatch(/^Neu ansetzen: Tauschgeschäft/);
+    expect(option.effects).toEqual(bargain.effects);
+    // The idea alone: the Länder gain the tax, the self-employed pay it; the household line replaces the old one.
+    const drafted = routes.find(route => route.id === 'drafted')!;
+    expect(drafted.effects?.map(line => `${line.label}: ${line.text}`)).toEqual(['Länderhaushalte: bringt 11 Mrd. € im Jahr', 'Selbstständige & Mittelstand: −116 € im Monat']);
+    expect(drafted.why).toBe('');
+  });
+
+  it('changes nothing it does not change, and leaves the annual budget to the budget cycle', () => {
+    expect(projectedEffects(world, [])).toBeNull();
+    const rate = world.institutions.wealth_tax.parameters.ratePct;
+    expect(projectedEffects(world, [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: rate }])).toBeNull();
+    const budget = Object.keys(world.institutions.budget_law.parameters)[0];
+    expect(projectedEffects(world, [{ kind: 'set_parameter', institution: 'budget_law', parameter: budget, value: 1 }])).toBeNull();
+  });
+
+  it('says when it would work in full, and whether only after the election', () => {
+    expect([0, 1, 2, 12, 18, 24, 13].map(lagWords)).toEqual([
+      'gleich mit dem Beschluss', 'einen Monat nach dem Beschluss', 'rund zwei Monate nach dem Beschluss', 'rund ein Jahr nach dem Beschluss',
+      'rund anderthalb Jahre nach dem Beschluss', 'rund 2 Jahre nach dem Beschluss', 'rund 13 Monate nach dem Beschluss',
+    ]);
+    const projected = projectedEffects(world, draftChanges(world, bargain.draft))!;
+    const election = nextElectionRound(failed.state);
+    expect(projectedTiming(world, projected, 5, election)).toEqual({ text: 'Voll wirksam rund ein Jahr nach dem Beschluss', afterElection: false });
+    // Decided at the usual pace only a year before the election, it would still be phasing in when people vote.
+    const late = election - world.meta.round - 6;
+    expect(projectedTiming(world, projected, late, election).afterElection).toBe(true);
   });
 });

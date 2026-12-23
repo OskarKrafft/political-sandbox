@@ -67,6 +67,8 @@ describe('the idea mode on screen', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Tausch:/ }));
     expect(screen.getByRole('radio', { name: '50 %' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText(/^Trägt heute/)).toBeInTheDocument();
+    // What it costs stands where the track leads, before „Einbringen“ (December 23, 2026): the bargain's new debt.
+    expect(within(path).getByRole('group', { name: 'Was dein Paket bewirkt' })).toHaveTextContent(/Bundeshaushalt\s*kostet \d+ Mrd\. € im Jahr/);
     fireEvent.click(screen.getByRole('button', { name: 'Pur' }));
     expect(screen.getByText('Scheitert im Koalitionsausschuss')).toBeInTheDocument();
 
@@ -78,6 +80,8 @@ describe('the idea mode on screen', () => {
     const story = screen.getByRole('region', { name: 'Was geschieht' });
     const fork = screen.getByRole('group', { name: 'Gescheitert im Koalitionsausschuss' });
     expect(within(fork).getAllByRole('button', { name: /^Neu ansetzen/ }).length).toBeGreaterThan(0);
+    // The new attempt says what it would do once it works, before it is chosen: the bargain's bill for the Bund.
+    expect(within(fork).getByRole('button', { name: /^Neu ansetzen: Tauschgeschäft/ })).toHaveTextContent(/Wenn es voll wirkt\s*Bundeshaushalt\s*kostet \d+ Mrd\. € im Jahr/);
     expect(within(fork).queryByRole('button', { name: /^Abstimmen lassen/ })).toBeNull();
     expect(within(fork).getByRole('button', { name: 'Büroleiterin fragen' })).toBeDisabled();
     expect(screen.getByRole('region', { name: 'Mit deiner Idee und ohne' })).toHaveTextContent('SPD in den Umfragen');

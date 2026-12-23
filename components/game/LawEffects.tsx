@@ -1,7 +1,7 @@
 "use client";
 
 import type { World } from '@/lib/types/world';
-import { lawEffectLines, lawTiming, type LawEffectLine, type LawEffects } from '@/lib/game-engine/law-effects';
+import { lawEffectLines, lawTiming, weightiestLines, type LawEffectLine, type LawEffects } from '@/lib/game-engine/law-effects';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { cn } from '@/lib/utils';
 
@@ -21,7 +21,7 @@ export function LawEffectsPanel({ world, effects, electionRound, compact = false
 }) {
   const timing = lawTiming(world, effects, electionRound);
   const lines = lawEffectLines(effects);
-  const shown = compact ? weightiest(lines) : lines;
+  const shown = compact ? weightiestLines(lines) : lines;
   return (
     <section aria-label={compact ? `Dein Gesetz wirkt: ${effects.title}` : 'Was dein Gesetz bewirkt'} className={cn('rounded-2xl border border-border bg-card p-4 sm:p-5', className)}>
       {compact
@@ -37,14 +37,7 @@ export function LawEffectsPanel({ world, effects, electionRound, compact = false
       {shown.length > 0 && (
         <>
           {!compact && <p className="mt-4 text-xs font-semibold text-muted-foreground">Wenn es voll wirkt</p>}
-          <dl className={cn('divide-y divide-border/60', compact ? 'mt-3' : 'mt-1.5')}>
-            {shown.map(line => (
-              <div key={`${line.label}:${line.text}`} className="flex items-baseline justify-between gap-3 py-1.5">
-                <dt className="min-w-0 text-sm text-muted-foreground">{line.label}</dt>
-                <dd className={cn('shrink-0 text-right text-sm font-semibold tabular-nums', line.tone === 'gain' ? 'text-success' : 'text-destructive')}>{line.text}</dd>
-              </div>
-            ))}
-          </dl>
+          <EffectLines lines={shown} className={compact ? 'mt-3' : 'mt-1.5'} />
         </>
       )}
       {!compact && <p className="mt-2 text-xs text-muted-foreground">Gerechnet mit den Zahlen von heute, jede Regel voll in Kraft. Was die Welt daraus macht, zeigt jeder Monat.</p>}
@@ -52,17 +45,36 @@ export function LawEffectsPanel({ world, effects, electionRound, compact = false
   );
 }
 
-/** Lage keeps three lines, one of each kind where it can: the budget, the household group most affected, a problem. */
-function weightiest(lines: LawEffectLine[]): LawEffectLine[] {
-  const money = (line: LawEffectLine) => / Mrd\. € im Jahr$/.test(line.text);
-  const households = (line: LawEffectLine) => / € im Monat$/.test(line.text);
-  const amount = (line: LawEffectLine) => Math.abs(Number(line.text.replace(/[^\d,]/g, '').replace(',', '.')) || 0);
-  const first = [
-    lines.find(money),
-    lines.filter(households).sort((a, b) => amount(b) - amount(a))[0],
-    lines.find(line => / Druck$/.test(line.text)),
-  ].filter((line): line is LawEffectLine => !!line);
-  return [...first, ...lines.filter(line => !first.includes(line))].slice(0, 3).sort((a, b) => lines.indexOf(a) - lines.indexOf(b));
+/**
+ * Effect lines as label and value, the value in its tone: the same words before a package is decided (the builder, a
+ * route after a defeat) and after (the debrief, Lage). `inline` renders spans, for use inside a button. A value that
+ * changes while the player builds pops in, so that the lever's effect shows where it lands.
+ */
+export function EffectLines({ lines, inline = false, className }: { lines: LawEffectLine[]; inline?: boolean; className?: string }) {
+  const tone = (line: LawEffectLine) => cn('shrink-0 text-right text-sm font-semibold tabular-nums animate-scale-in', line.tone === 'gain' ? 'text-success' : 'text-destructive');
+  if (inline) {
+    return (
+      <span className={cn('block divide-y divide-border/60', className)}>
+        {lines.map(line => (
+          // Narrow (a choice's card on a phone): a value that does not fit beside its label goes beneath it, to the right.
+          <span key={line.label} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1">
+            <span className="text-sm text-muted-foreground">{line.label}</span>
+            <span key={line.text} className={cn(tone(line), 'ml-auto')}>{line.text}</span>
+          </span>
+        ))}
+      </span>
+    );
+  }
+  return (
+    <dl className={cn('divide-y divide-border/60', className)}>
+      {lines.map(line => (
+        <div key={line.label} className="flex items-baseline justify-between gap-3 py-1.5">
+          <dt className="min-w-0 text-sm text-muted-foreground">{line.label}</dt>
+          <dd key={line.text} className={tone(line)}>{line.text}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 /** The law's months: decided (left), the wedge to full effect, the band to the election (right); today lit. */

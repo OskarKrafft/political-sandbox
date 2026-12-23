@@ -32,6 +32,7 @@ import { PARTY_COLORS, partyDisplayName } from '../types/enums';
 import { describeBillWords } from './world/parties';
 import { subjectName, verbFor, withArticle } from './world/party-names';
 import { formatDistribution } from './world/distribution';
+import { lawEffectLines, projectedEffects, weightiestLines, type LawEffectLine } from './law-effects';
 import { narrationFact, type GmNarrateRequest, type NarrationOutlet } from '../modules/game-master';
 import { landsView, type LandView } from './laender-view';
 import { headlineTones } from './press-tone';
@@ -65,8 +66,10 @@ export interface IdeaRoute {
   passes: boolean;
   /** The prices of a bargain, grouped by whom they buy. */
   prices?: { who: string; items: string[] }[];
-  /** What it costs the SPD (a bargain) or who pays (the idea itself). */
+  /** What it costs the SPD (a bargain) or who pays (the idea itself, when the effects do not say it). */
   why: string;
+  /** What the bill would do once it works, the three weightiest lines (the budget, a household group, a problem). */
+  effects?: LawEffectLine[];
 }
 
 /** A route's prices and cost as lines under its option. */
@@ -97,11 +100,16 @@ export function ideaRoutes(world: World, changes: WorldChange[], readings: RedLi
     const change = describeChanges(world, routeChanges);
     const headline = extra.headline ?? change;
     if (routes.some(route => route.headline === headline)) return;
+    // What it does once it works, before it is chosen (persona quick check, December 23, 2026: the first bargain cost
+    // the Bund about 93 bn € a year and said so nowhere); the household line says who pays, the old line only without it.
+    const projected = projectedEffects(world, routeChanges);
+    const effects = projected ? weightiestLines(lawEffectLines(projected)) : [];
     routes.push({
       id, kicker, title, draft, change, headline, preview, passes: preview.passes,
       details: routeChanges.map(entry => describeChanges(world, [entry])),
       verdict: preview.passes ? `Trägt nach heutigem Stand · rund ${preview.months} Monate` : `Scheitert nach heutigem Stand ${preview.failsAtPhrase}`,
-      why: formatDistribution(preview.distribution) || '', ...extra,
+      why: effects.some(line => line.kind === 'households') ? '' : formatDistribution(preview.distribution) || '',
+      ...(effects.length ? { effects } : {}), ...extra,
     });
   };
   add('drafted', 'Wie gedacht', changes);
@@ -150,6 +158,8 @@ export interface IdeaOption {
   preview: string;
   /** Further lines: a bargain's prices by whom they buy, what it costs the SPD. */
   details?: string[];
+  /** A bill's effects once it works, in the words of the debrief (absent on options saved before December 23, 2026). */
+  effects?: LawEffectLine[];
   action:
     | { kind: 'introduce'; draft: BillDraft; title?: string }
     | { kind: 'talk'; proposal: string; actor: string; person: string }
@@ -251,6 +261,7 @@ function routeFork(run: IdeaRun, routes: IdeaRoute[] = ideaRoutes(run.state.worl
     routes,
     options: routes.map(route => ({
       id: route.id, label: `${route.kicker}: ${route.headline}`, preview: route.verdict, details: routeDetails(route),
+      ...(route.effects ? { effects: route.effects } : {}),
       action: { kind: 'introduce' as const, draft: route.draft, title: route.title },
     })),
   };
@@ -439,6 +450,7 @@ function failedFork(run: IdeaRun, bill: Proposal): IdeaFork {
   const routes = all.filter(route => route.id !== 'drafted' || run.proposals.length === 0);
   const option = (route: IdeaRoute): IdeaOption => ({
     id: route.id, label: `Neu ansetzen: ${route.kicker}`, preview: `${route.headline}. ${route.verdict}`, details: routeDetails(route),
+    ...(route.effects ? { effects: route.effects } : {}),
     action: { kind: 'introduce' as const, draft: route.draft, title: route.title },
   });
   // Only routes that carry today stand on the card. One that would fail today too was a trap (persona quick check,
