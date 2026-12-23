@@ -73,6 +73,12 @@ describe('an alliance moves the group’s own means (L10, T3)', () => {
     const [allied, alone] = [signed, start].map(world => months(world, 8));
     expect(members(allied, 'mieterbund')).toBeGreaterThan(members(alone, 'mieterbund') * 1.01);
     expect(funds(allied, 'mieterbund')).toBeLessThan(funds(alone, 'mieterbund') * 0.8);
+    // The effort never touches the reserve for one fight of its own, and the members stay when it ends.
+    const year = months(allied, 4);
+    expect(funds(year, 'mieterbund')).toBeGreaterThanOrEqual(year.actors.mieterbund.organisation!.campaignCost - 1e-9);
+    const [later, laterAlone] = [months(year, 6), months(alone, 10)];
+    expect(members(later, 'mieterbund')).toBeGreaterThan(members(laterAlone, 'mieterbund') * 1.01);
+    expect(funds(later, 'mieterbund')).toBeGreaterThan(funds(year, 'mieterbund'));
     // Nobody else's members move because of it by more than a trace.
     expect(members(allied, 'eigentuemer') / members(alone, 'eigentuemer')).toBeCloseTo(1, 2);
   }, 60_000);

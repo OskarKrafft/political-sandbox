@@ -21,7 +21,7 @@
 import { groupDative, subjectName, verbFor, withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
 import type {
-  Actor, ActorId, Institution, MemoryEntry, Narrative, ParameterDefinition, PartyAction, PartyChoice, Proposal, StageRecord, World, WorldChange,
+  Actor, ActorId, MemoryEntry, Narrative, PartyAction, PartyChoice, Proposal, StageRecord, World, WorldChange,
 } from '@/lib/types/world';
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';

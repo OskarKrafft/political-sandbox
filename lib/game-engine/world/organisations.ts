@@ -174,7 +174,7 @@ export interface OrganisingConditions {
   /** More or fewer joins (shares) after laws lost and won. */
   alarm?: number;
   victory?: number;
-  /** Mio. € an alliance takes from the fund for outreach this month; meanwhile the fund is not refilled. */
+  /** Mio. € an alliance takes from the fund for outreach this month; meanwhile the fund is refilled up to the reserve only. */
   effort?: number;
 }
 
@@ -187,12 +187,14 @@ export interface OrganisingConditions {
  */
 export function organisationMonth(world: World, organisation: Organisation, members: number, funds: number, spent: number, { say = null, power = 0, focus = 0, alarm = 0, victory = 0, effort = 0 }: OrganisingConditions = {}): OrganisationMonth {
   const left = Math.max(0, funds - spent);
-  const extra = Math.min(effort, left);
+  // Under an alliance the group keeps a reserve: a fight of its own that drains the fund pauses the effort.
+  const reserve = model(world).alliances.reserve * organisation.campaignCost;
+  const extra = Math.min(effort, Math.max(0, left - reserve));
   const cash = left - extra;
   const contributions = organisingIncome(organisation, members);
   const regular = contributions * organisation.outreachShare * Math.min(1, organisation.campaignCost > 0 ? cash / organisation.campaignCost : 1);
-  const target = organisation.fund * members / organisation.members;
-  const refill = effort > 0 ? 0 : Math.min(contributions - regular, Math.max(0, target - cash));
+  const target = effort > 0 ? reserve : organisation.fund * members / organisation.members;
+  const refill = Math.min(contributions - regular, Math.max(0, target - cash));
   const outreach = regular + extra;
 
   const bound = model(world).organisation.maxMonthlyChange * members;

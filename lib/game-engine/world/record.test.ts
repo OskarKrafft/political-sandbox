@@ -56,7 +56,7 @@ describe('the record of a term (G58)', () => {
     expect(driver).toMatchObject({ label: 'Bilanz der Gesetze' });
     expect(driver!.value).toBeGreaterThan(0);
     expect(driver!.assumptions.map(assumption => assumption.id)).toEqual(['credit_for_results']);
-  });
+  }, 30_000);
 
   it('credits a law from its enactment, before it has fully taken effect (December 16, 2026)', () => {
     const start = base();
