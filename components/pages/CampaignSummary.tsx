@@ -154,7 +154,7 @@ export function CampaignSummary({ state, onRestart, onEra }: { state: GameState;
       <p className="text-sm text-muted-foreground mt-2">{enactedBills.length} {enactedBills.length === 1 ? 'Gesetz' : 'Gesetze'} beschlossen · {failedBills.length} gescheitert{openBills.length ? ` · ${openBills.length} bei Ende noch im Verfahren` : ''}</p>
       <div className="grid md:grid-cols-2 gap-6 mt-4">
         <div><h3 className="font-semibold text-sm mb-2">Beschlossen</h3>
-          {enactedBills.length ? <ul className="space-y-1 text-sm">{enactedBills.map(bill => <li key={bill.id}>{bill.title} <span className="text-muted-foreground">· {authorName(bill.author)} · {month(decidedRound(bill))}</span></li>)}</ul> : <p className="text-sm text-muted-foreground">Kein Entwurf hat alle Stufen überstanden.</p>}
+          {enactedBills.length ? <ul className="space-y-1 text-sm">{enactedBills.map(bill => <li key={bill.id}>{bill.title} <span className="text-muted-foreground">· {authorName(bill.author)} · {month(decidedRound(bill) - 1)}</span></li>)}</ul> : <p className="text-sm text-muted-foreground">Kein Entwurf hat alle Stufen überstanden.</p>}
         </div>
         <div><h3 className="font-semibold text-sm mb-2">Gescheitert</h3>
           {failedBills.length ? <ul className="space-y-2 text-sm">{failedBills.map(bill => <li key={bill.id}>{bill.title} <span className="text-muted-foreground">· {authorName(bill.author)} · {stagePhrase(world, bill)}</span><p className="text-xs text-muted-foreground">{bill.record.at(-1)?.note}</p></li>)}</ul> : <p className="text-sm text-muted-foreground">Kein Entwurf ist gescheitert.</p>}
@@ -165,12 +165,12 @@ export function CampaignSummary({ state, onRestart, onEra }: { state: GameState;
         return <>
           <h3 className="font-semibold text-sm mt-5 mb-2">Anträge der Opposition</h3>
           <p className="text-sm text-muted-foreground">{motions.length} eingebracht · {accepted.length} angenommen · {motions.filter(motion => motion.status === 'failed').length} abgelehnt</p>
-          {accepted.length > 0 && <ul className="space-y-1 text-sm mt-2">{accepted.map(motion => <li key={motion.id}>{motion.title} <span className="text-muted-foreground">· {month(decidedRound(motion))}</span></li>)}</ul>}
+          {accepted.length > 0 && <ul className="space-y-1 text-sm mt-2">{accepted.map(motion => <li key={motion.id}>{motion.title} <span className="text-muted-foreground">· {month(decidedRound(motion) - 1)}</span></li>)}</ul>}
         </>;
       })()}
       {cases.length > 0 && <>
         <h3 className="font-semibold text-sm mt-5 mb-2">Bundesverfassungsgericht</h3>
-        <ul className="space-y-2 text-sm">{cases.map(entry => <li key={entry.id}>{entry.title} <span className="text-muted-foreground">· {entry.status === 'enacted' ? 'für nichtig erklärt' : 'verfassungsgemäß'} · {month(decidedRound(entry))}</span><p className="text-xs text-muted-foreground">{entry.record.at(-1)?.note}</p></li>)}</ul>
+        <ul className="space-y-2 text-sm">{cases.map(entry => <li key={entry.id}>{entry.title} <span className="text-muted-foreground">· {entry.status === 'enacted' ? 'für nichtig erklärt' : 'verfassungsgemäß'} · {month(decidedRound(entry) - 1)}</span><p className="text-xs text-muted-foreground">{entry.record.at(-1)?.note}</p></li>)}</ul>
       </>}
     </section>}
     {world?.fiscal && <section className="rounded-2xl border border-border bg-card p-6" aria-label="Haushalt und Wirtschaft">

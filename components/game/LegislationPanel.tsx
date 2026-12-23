@@ -4,7 +4,7 @@ import { GlossaryText } from './GlossaryText';
 import { useMemo } from 'react';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import type { Proposal, StageRecord, World } from '@/lib/types/world';
-import { atStage, changeImpact, decidedRound, firstStageFor, isCourtCase, previewProcedure, remainingMonths, stagePhrase } from '@/lib/game-engine/world/legislation';
+import { atStage, changeImpact, decidedRound, firstStageFor, isCourtCase, previewProcedure, remainingMonths, stagePhrase, voteRound } from '@/lib/game-engine/world/legislation';
 import { distributionImpact, formatDistribution } from '@/lib/game-engine/world/distribution';
 import { roundDate } from '@/lib/game-engine/Campaign';
 import { findPerson, personName } from '@/lib/game-engine/world/persons';
@@ -81,14 +81,14 @@ function Records({ world, proposal, records }: { world: World; proposal: Proposa
     <ol className="mt-2 space-y-2">
       {records.map(record => (
         <li key={`${record.stage}:${record.round}`} className="text-xs">
-          <p><span className="font-medium">{stages[record.stage]?.label ?? record.kind}</span> · {monthLabel(record.round)} · {stages[record.stage]?.rule === 'suspensive'
+          <p><span className="font-medium">{stages[record.stage]?.label ?? record.kind}</span> · {monthLabel(voteRound(record))} · {stages[record.stage]?.rule === 'suspensive'
             // A suspensive veto never stops a bill: what counts is whether it objected, and for how long.
             ? <span className={record.delay ? 'text-warning' : 'text-success'}>{record.delay ? `Einspruch: ${record.delay} ${record.delay === 1 ? 'Monat' : 'Monate'} Aufschub` : 'kein Einspruch'}</span>
             : <span className={record.passed ? 'text-success' : 'text-destructive'}>{record.passed ? 'angenommen' : 'abgelehnt'}</span>}</p>
           <p className="text-muted-foreground"><GlossaryText text={record.note} /></p>
           {record.kind === 'bundesrat' && record.votes ? (
             <div className="mt-1 grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
-              <GermanyMap lands={landsView(world, record)} mode="vote" label={`Bundesrat, ${monthLabel(record.round)}: ${proposal.title}`} />
+              <GermanyMap lands={landsView(world, record)} mode="vote" label={`Bundesrat, ${monthLabel(voteRound(record))}: ${proposal.title}`} />
               <Votes world={world} record={record} />
             </div>
           ) : <Votes world={world} record={record} />}
@@ -209,7 +209,7 @@ function DecidedBill({ world, proposal }: { world: World; proposal: Proposal }) 
           {ruling ? <Scale className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> : enacted ? <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" /> : <X className="w-3.5 h-3.5 text-destructive" aria-hidden="true" />}
           {proposal.title}
         </p>
-        <span className="text-xs text-muted-foreground">{status} · {monthLabel(decidedRound(proposal))}</span>
+        <span className="text-xs text-muted-foreground">{status} · {monthLabel(decidedRound(proposal) - 1)}</span>
       </div>
       {last && (!enacted || ruling) && <p className="mt-1 text-xs text-muted-foreground"><GlossaryText text={last.note} /></p>}
       {level !== 'simple' && <GameMasterNotes world={world} proposal={proposal} />}

@@ -148,7 +148,7 @@ export function BillBoard({ world, bills, lit, selected, onSelect, onShow }: {
       )}
       {last >= 2 && (
         <div className="mt-1">
-          <MonthHandle ago={Math.min(ago, last)} last={last} onMove={setAgo} label="Gesetze zurück durch die Monate" name={ago >= last ? 'Zum Start' : monthLabel(world, round)}>
+          <MonthHandle ago={Math.min(ago, last)} last={last} onMove={setAgo} label="Gesetze zurück durch die Monate" name={ago >= last ? 'Zum Start' : ago > 0 ? `Anfang ${monthLabel(world, round)}` : monthLabel(world, round)}>
             {ago > 0 && ago < last ? (news.length ? <>{news[0]}{news.length > 1 && ` · ${news.length - 1}\u00a0weitere`}</> : 'nichts bewegt') : undefined}
           </MonthHandle>
         </div>

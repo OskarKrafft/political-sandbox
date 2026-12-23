@@ -128,3 +128,25 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/own-idea-worker` (on `feat/builder-ahead`, PR 117) → PR, merge on green CI after PR 117.
 *   **Current State**: UI layer and worker protocol only; no world field, no save change.
 *   **Next Step**: the own idea's carrier search in the worker; the model's reading time (5–6 s); Art. 67 GG (G13), formation memory (G13), withdrawing a doomed draft (G24).
+
+## Session 143: More Diverse Faces and Scenes (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: The owner's note: the pictures are a little too uniform; more diversity, not overdone.
+### Work Log
+*   Counted the cast (96 faces: one Black, one East Asian). Fifteen new portraits and six new scenes with the existing scripts; looks in `cast.py`, prompts in `generate-scenes.py` (`CROWD`, `events/parteitag`).
+### Context Handoff
+*   **Branch**: `feat/diverse-faces` → PR, merged on green CI.
+*   **Current State**: pictures only; names, biographies, values and saves unchanged.
+*   **Next Step**: the owner's reaction; Kalender and Presse to handle (`now.md`, *More tangible screens*).
+
+## Session 144: The Kalender to Handle (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: Kalender in the spirit of Lage, the month report, Vorhaben and Team (session 121).
+### Work Log
+*   `CalendarScreen` with `components/screens/calendar/` (`MonthSheet`, `TermRibbon`, `DayCards`, `TermWall`, `marks`): a month grid on the phone too, leafing by swipe, arrow and handle, day cards with the votes, the wall of the term.
+*   `calendar.ts`: past votes (`record`), later stages of pending bills (`expected`), Landtag results, conferences and TV appearances; `voteRound` in `legislation.ts` for the month of a vote, used by every screen that dates one; the known election days found by their Land code.
+*   `BillRooms`: an objection in the Bundesrat counts the no votes. `PlansScreen` opens on a given bill (`start`).
+### Context Handoff
+*   **Branch**: `feat/tangible-calendar` → PR, merged on green CI.
+*   **Current State**: projections and UI only; no world field, no save change. Looked at on 390 and 360 px and desktop, in month 10, month 41 and in opposition.
+*   **Next Step**: Presse in the same spirit.
