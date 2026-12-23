@@ -311,7 +311,7 @@ function offerPrice(world: World, idea: WorldChange[], ask: BargainAsk): { point
 
 /** The concessions on offer for an idea: the prices of the parties that withhold their votes, at every share, and the offers to the interest groups that would campaign against it. */
 export function offersFor(world: World, idea: WorldChange[]): Offer[] {
-  return [...partyOffersFor(world, idea), ...groupOffersFor(world, idea)];
+  return builderAhead(world, idea)?.offers ?? [...partyOffersFor(world, idea), ...groupOffersFor(world, idea)];
 }
 
 /** The prices of the parties that withhold their votes, at every share. */
@@ -540,8 +540,7 @@ const MEMO_BOARDS = 400;
  * gate, then the player's tap on one of them, whose board is already known).
  * Keyed by the levers in their order, as `toggleOffer` keeps them.
  */
-export function boardMemo(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = [], readings?: RedLineJudgement[]): BoardOf {
-  const known = new Map<string, Board | null>();
+export function boardMemo(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = [], readings?: RedLineJudgement[], known: Map<string, Board | null> = new Map(builderAhead(world, idea, readings)?.boards ?? [])): BoardOf {
   return (share, chosen, chosenTalks = []) => {
     const key = `${share}|${chosen.join(',')}|${chosenTalks.join(',')}`;
     if (known.has(key)) return known.get(key)!;
@@ -931,6 +930,66 @@ export function findCarrier(world: World, idea: WorldChange[], offers: Offer[], 
     const next = steps.next();
     if (next.done) return next.value;
   }
+}
+
+/**
+ * What a builder works out before its first frame, worked out ahead (December
+ * 23, 2026): its offers, the boards the first frame judges (the bare idea,
+ * every single lever, the gate's remedy) and, outside the day's challenge, the
+ * package that carries. Measured on a phone profile (CPU ×4): the first frame
+ * of the start page's idea spent 0.3 s on the offers and 0.16 s on boards on
+ * the screen's thread, and the search for the package that carries came
+ * seconds later. The engine worker works it out while the start page is idle;
+ * the builder takes it as its own (the same functions on the same world).
+ */
+export interface BuilderAhead {
+  /** The idea it was worked out for: a builder on another idea ignores it. */
+  idea: WorldChange[];
+  offers: Offer[];
+  /** Boards by the builder's memo keys (`boardMemo`). */
+  boards: [string, Board | null][];
+  /** The package that carries (null: none found); absent where none was searched (the day's challenge). */
+  carrier?: Levers | null;
+}
+
+/** What was worked out ahead, per world: a cache, not game state (the world is the run's, taken over from the worker). */
+const prepared = new WeakMap<World, BuilderAhead>();
+
+/** Takes over what the engine worker worked out for a builder on this world. */
+export function adoptBuilderAhead(world: World, ahead: BuilderAhead): void {
+  prepared.set(world, ahead);
+}
+
+/**
+ * The work done ahead for a builder on this world and idea, or null. Not where
+ * the run knows the Game Master's readings: they were judged without them.
+ */
+export function builderAhead(world: World, idea: WorldChange[], readings?: RedLineJudgement[]): BuilderAhead | null {
+  const ahead = prepared.get(world);
+  return ahead && !readings?.length && JSON.stringify(ahead.idea) === JSON.stringify(idea) ? ahead : null;
+}
+
+/**
+ * Works out what a builder on a fresh run judges before its first frame
+ * (`BuilderAhead`): the same calls in the same order as the builder, so that
+ * its memo finds every board. Null for a run past its first package.
+ */
+export function prepareBuilder(run: IdeaRun, options: { carrier: boolean }): BuilderAhead | null {
+  const world = run.state.world;
+  if (!world || run.proposals.length || run.judgedAhead || run.fork?.kind !== 'route') return null;
+  const idea = run.changes;
+  const offers = offersFor(world, idea);
+  const talks = talksFor(world, idea);
+  const known = new Map<string, Board | null>();
+  const boardOf = boardMemo(world, idea, offers, talks, undefined, known);
+  const limit = maxOffers(world);
+  const bare: Levers = { share: SHARES[0], offers: [], talks: [] };
+  const board = boardOf(bare.share, bare.offers, bare.talks);
+  for (const offer of offers) boardOf(bare.share, toggleOffer(offers, [], offer.id, limit), []);
+  for (const talk of talks) boardOf(bare.share, [], [talk.id]);
+  const carrier = options.carrier ? findCarrier(world, idea, offers, talks, boardOf) : undefined;
+  if (board?.failsAt) gateFix(world, idea, board, bare, offers, talks, { presets: officePackages(run, offers), boardOf, carrier: carrier ?? null });
+  return { idea, offers, boards: [...known], ...(carrier !== undefined ? { carrier } : {}) };
 }
 
 /**

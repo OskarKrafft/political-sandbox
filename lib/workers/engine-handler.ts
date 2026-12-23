@@ -11,7 +11,7 @@ import { dailyStart, exampleStart } from '@/lib/game-engine/idea-start';
 import { dailyChallenge } from '@/lib/game-engine/daily';
 import { quickGovernmentDeal } from '@/lib/game-engine/quick-start';
 import { bargainSearches } from '@/lib/game-engine/bargains';
-import { bestBoardSteps, offersFor, talksFor } from '@/lib/game-engine/majority';
+import { bestBoardSteps, offersFor, prepareBuilder, talksFor } from '@/lib/game-engine/majority';
 import type { IdeaRun } from '@/lib/game-engine/idea';
 import type { EngineRequest, EngineResponse } from './engine-protocol';
 
@@ -55,19 +55,20 @@ export function handleEngineRequest(request: EngineRequest): EngineResponse {
       case 'moves':
         return { id: request.id, ok: true, kind: request.kind, value: adviserMoves(request.state, request.policy) };
       case 'example': {
-        // The start page's example (December 23, 2026), with the default deal it was negotiated with and the
-        // searches behind the builder's offers: the screen's thread takes all three and works none of them out.
+        // The start page's example (December 23, 2026), with the default deal it was negotiated with, the searches
+        // behind the builder's offers and what its builder judges before the first frame: the screen's thread takes
+        // them and works none of them out.
         const start = exampleStart(request.seed, request.text, request.changes);
+        const builder = start.kind === 'run' ? prepareBuilder(start.run, { carrier: true }) : null;
         const world = start.kind === 'run' ? start.run.state.world! : null;
-        if (world && start.kind === 'run') offersFor(world, start.run.changes);
-        return { id: request.id, ok: true, kind: request.kind, value: { start, deal: quickGovernmentDeal(), searches: world ? bargainSearches(world) : [] } };
+        return { id: request.id, ok: true, kind: request.kind, value: { start, deal: quickGovernmentDeal(), searches: world ? bargainSearches(world) : [], builder } };
       }
       case 'daily': {
         // The day's challenge, prepared while the start page is idle (December 23, 2026), the same way.
         const run = dailyRun(request.number);
-        const world = run.state.world!;
-        offersFor(world, run.changes);
-        return { id: request.id, ok: true, kind: request.kind, value: { run, deal: quickGovernmentDeal(), searches: bargainSearches(world) } };
+        // The day's builder searches no carrying package (the puzzle keeps its answer); its best package comes later.
+        const builder = prepareBuilder(run, { carrier: false });
+        return { id: request.id, ok: true, kind: request.kind, value: { run, deal: quickGovernmentDeal(), searches: bargainSearches(run.state.world!), builder } };
       }
       case 'dailyBest': {
         // The worker runs it in slices (`dailyBestSteps`); here at once (tests).

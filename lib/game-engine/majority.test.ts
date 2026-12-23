@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import type { WorldChange } from '../types/world';
+import type { RedLineJudgement, WorldChange } from '../types/world';
 import { quickGovernment } from './quick-start';
 import { choose, debriefNarration, introducePackage, monthNarration, nextFork, startIdea, stepMonth, type IdeaRun, type NarrationAsk } from './idea';
 import { gmNarrateRequestSchema } from '../modules/game-master';
 import { coalitionChance, dayForm, decideStage, draftProposal, previewActs, procedureFor, withProcedure, withReactions, yesChance } from './world/legislation';
-import { MAX_TALKS, NO_EFFECT, SHARES, TALK_COST, bestBoard, boardMemo, buildBoard, defeatWords, enactedShare, findCarrier, gateFix, leverEffect, maxOffers, offersFor, officePackages, packageLines, scorePackage, shareLabel, startValues, talksFor, toggleOffer, type Board, type Levers } from './majority';
+import { MAX_TALKS, NO_EFFECT, SHARES, TALK_COST, adoptBuilderAhead, bestBoard, boardMemo, buildBoard, builderAhead, defeatWords, enactedShare, findCarrier, gateFix, leverEffect, maxOffers, offersFor, officePackages, packageLines, prepareBuilder, scorePackage, shareLabel, startValues, talksFor, toggleOffer, type Board, type Levers } from './majority';
 import { splitNumbers, withoutNumbers } from '../text/model-numbers';
 import { dailyChallenge, dailyNumber, gateMarks, percent, shareText, streakOf } from './daily';
 import { DAILY_IDEAS } from '../game-data/daily-challenges';
@@ -542,5 +542,58 @@ describe('what a concession does, on its card before it is chosen (persona run, 
     const pure = boardOf(1, [])!;
     const levers = { share: 1 as const, offers: [], talks: [] };
     expect(gateFix(world, MINIMUM_WAGE, pure, levers, offers, talks, { boardOf })).toEqual(gateFix(world, MINIMUM_WAGE, pure, levers, offers, talks));
+  });
+});
+
+describe('the builder\'s work done ahead by the engine worker (December 23, 2026)', () => {
+  it('works out what the first frame judges, and a builder on the copied world judges none of it again', () => {
+    const pension = DAILY_IDEAS.find(entry => entry.id === 'pension-level')!;
+    const run = startIdea(quickGovernment(42), pension.text, pension.changes);
+    const ahead = prepareBuilder(run, { carrier: true })!;
+    expect(ahead.carrier).not.toBeUndefined();
+    // The worker's answer arrives as a copy, on a copy of the world; this thread adopts it there.
+    const copy = structuredClone({ run, ahead });
+    const world = copy.run.state.world!;
+    const idea = copy.run.changes;
+    adoptBuilderAhead(world, copy.ahead);
+    const offers = offersFor(world, idea);
+    expect(offers).toBe(copy.ahead.offers);
+    // What a fresh world computes: the same offers, boards and package.
+    const fresh = startIdea(quickGovernment(42), pension.text, pension.changes);
+    const freshWorld = fresh.state.world!;
+    const freshOffers = offersFor(freshWorld, fresh.changes);
+    const freshTalks = talksFor(freshWorld, fresh.changes);
+    expect(JSON.stringify(offers)).toBe(JSON.stringify(freshOffers));
+    const talks = talksFor(world, idea);
+    const boardOf = boardMemo(world, idea, offers, talks);
+    const bare = boardOf(1, [], []);
+    expect(bare).toBe(copy.ahead.boards.find(([key]) => key === '1||')![1]);
+    expect(JSON.stringify(bare)).toBe(JSON.stringify(buildBoard(freshWorld, fresh.changes, 1, freshOffers, [], freshTalks, [])));
+    expect(copy.ahead.carrier).toEqual(findCarrier(freshWorld, fresh.changes, freshOffers, freshTalks));
+    // The first frame: every single lever's effect and the gate's remedy, all from the boards worked out ahead.
+    const known = new Map(copy.ahead.boards);
+    const counted = boardMemo(world, idea, offers, talks, undefined, known);
+    const before = known.size;
+    const limit = maxOffers(world);
+    for (const offer of offers) counted(1, toggleOffer(offers, [], offer.id, limit), []);
+    for (const talk of talks) counted(1, [], [talk.id]);
+    const fix = gateFix(world, idea, bare!, { share: 1, offers: [], talks: [] }, offers, talks, { presets: officePackages(copy.run, offers), boardOf: counted, carrier: copy.ahead.carrier ?? null });
+    expect(fix?.kind).toBe('package');
+    expect(known.size).toBe(before);
+  });
+
+  it('serves only the idea it was worked out for, and not once the run knows readings', () => {
+    const run = startIdea(quickGovernment(42), 'Mindestlohn auf 15 Euro', MINIMUM_WAGE);
+    const ahead = prepareBuilder(run, { carrier: false })!;
+    // The day's builder searches no carrying package: none is worked out ahead.
+    expect('carrier' in ahead).toBe(false);
+    const world = run.state.world!;
+    adoptBuilderAhead(world, ahead);
+    expect(builderAhead(world, MINIMUM_WAGE)).toBe(ahead);
+    expect(builderAhead(world, [{ ...MINIMUM_WAGE[0], value: 14 }])).toBeNull();
+    const reading = { actor: 'CDU', line: 'Mindestlohn', factor: 1.3, reason: 'Test', model: 'test' } as unknown as RedLineJudgement;
+    expect(builderAhead(world, MINIMUM_WAGE, [reading])).toBeNull();
+    // A run past its first package gets nothing worked out ahead.
+    expect(prepareBuilder({ ...run, proposals: ['bill-1'] }, { carrier: true })).toBeNull();
   });
 });

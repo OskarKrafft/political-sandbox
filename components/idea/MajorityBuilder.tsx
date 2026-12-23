@@ -10,7 +10,7 @@ import { useIdeaStore } from '@/lib/store/ideaStore';
 import { failureSentence, knownReadings, optionBlock, type IdeaRun } from '@/lib/game-engine/idea';
 import { percent } from '@/lib/game-engine/daily';
 import { withArticle } from '@/lib/game-engine/world/party-names';
-import { MAX_TALKS, SHARES, bestBoardSteps, boardMemo, carrierSteps, defeatWords, gateFix, leverEffect, maxOffers, offersFor, officePackages, packageLines, readingNotes, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type LeverEffect, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
+import { MAX_TALKS, SHARES, bestBoardSteps, boardMemo, builderAhead, carrierSteps, defeatWords, gateFix, leverEffect, maxOffers, offersFor, officePackages, packageLines, readingNotes, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type LeverEffect, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
 import { useIdleSteps } from '@/hooks/use-idle-steps';
 import { searchDailyBest } from '@/lib/idea-prepare';
 
@@ -84,19 +84,22 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
   // A package that carries the whole way, searched in idle moments from the moment the builder opens: where no single
   // lever carries a gate, it is the gate's answer (persona quick check, December 23, 2026: over the Union's red line the
   // gate said only "combine offers", and the player left the idea for dead). The day's puzzle keeps its answer to itself.
-  const startCarrier = useMemo(() => (daily ? null : () => carrierSteps(world, idea, offers, talks, boardOf)), [daily, world, idea, offers, talks, boardOf]);
+  // For the start page's idea the engine worker found it while the visitor read (December 23, 2026): nothing to search.
+  const ahead = useMemo(() => builderAhead(world, idea, readings), [world, idea, readings]);
+  const startCarrier = useMemo(() => (daily || ahead?.carrier !== undefined ? null : () => carrierSteps(world, idea, offers, talks, boardOf)), [daily, ahead, world, idea, offers, talks, boardOf]);
   const carrier = useIdleSteps(startCarrier);
+  const carried = ahead?.carrier !== undefined ? ahead.carrier : carrier.value;
   const searching = !!startCarrier && !carrier.done;
   // Where the package fails, what carries it through: the lever stands at the gate, one tap sets it (persona run,
   // December 22, 2026: the remedy named a lever several screens further down, and players tapped the gate itself).
   // While the search runs, the office's packages wait, so that the gate's answer does not change under the player's eyes.
   const fix = useMemo(() => {
     if (!board?.failsAt) return null;
-    const found = gateFix(world, idea, board, { share, offers: chosen, talks: chosenTalks }, offers, talks, { presets: searching ? [] : presets, boardOf, carrier: carrier.value });
+    const found = gateFix(world, idea, board, { share, offers: chosen, talks: chosenTalks }, offers, talks, { presets: searching ? [] : presets, boardOf, carrier: carried });
     // A lever that would not carry the whole way for certain waits for the search as well: the package may be worth more.
     const after = found && searching ? boardOf(found.levers.share, found.levers.offers, found.levers.talks) : null;
     return found && searching && (!after || after.chance < 1) ? null : found;
-  }, [world, idea, board, share, chosen, chosenTalks, offers, talks, presets, boardOf, searching, carrier.value]);
+  }, [world, idea, board, share, chosen, chosenTalks, offers, talks, presets, boardOf, searching, carried]);
   // Nothing carries: what bringing it in anyway costs, and the other way out (no promise the office cannot keep).
   const noFix = daily ? 'Kein einzelner Hebel trägt es heute. Kombiniere Angebote und Gespräche.'
     : searching ? 'Deine Büroleiterin sucht ein Paket, das trägt …'

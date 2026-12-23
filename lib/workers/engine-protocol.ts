@@ -10,7 +10,7 @@ import type { adviserMoves, DelegationPolicy } from '../game-engine/delegation';
 import type { IdeaStart } from '../game-engine/idea-start';
 import type { IdeaRun } from '../game-engine/idea';
 import type { BargainSearch } from '../game-engine/bargains';
-import type { Board } from '../game-engine/majority';
+import type { Board, BuilderAhead } from '../game-engine/majority';
 
 type Moves = ReturnType<typeof adviserMoves>;
 
@@ -41,13 +41,16 @@ export interface PreparedExample {
   start: IdeaStart;
   deal: CoalitionAgreement;
   searches: [string, BargainSearch][];
+  /** What its builder judges before the first frame (`prepareBuilder`); null where the example has no run. */
+  builder: BuilderAhead | null;
 }
 
-/** The day's challenge as the worker prepared it: its run, the deal and the searches, as for an example. */
+/** The day's challenge as the worker prepared it: its run, the deal, the searches and its builder's work, as for an example. */
 export interface PreparedDaily {
   run: IdeaRun;
   deal: CoalitionAgreement;
   searches: [string, BargainSearch][];
+  builder: BuilderAhead | null;
 }
 
 /** What the worker posts once its code has loaded, before any answer. */
