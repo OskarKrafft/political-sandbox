@@ -69,8 +69,20 @@ export function EffectLines({ lines, inline = false, className }: { lines: LawEf
     <dl className={cn('divide-y divide-border/60', className)}>
       {lines.map(line => (
         <div key={line.label} className="flex items-baseline justify-between gap-3 py-1.5">
-          <dt className="min-w-0 text-sm text-muted-foreground">{line.label}</dt>
-          <dd key={line.text} className={tone(line)}>{line.text}</dd>
+          <dt className="min-w-0 flex-1 text-sm text-muted-foreground">
+            {line.label}
+            {/* While the law phases in, how much of this line works already (each rule at its own pace). */}
+            {line.share !== undefined && (
+              // One length for every line, so the bars compare at a glance (the label's width varies with the value beside it).
+              <span className="mt-1.5 block h-1 w-full max-w-36 rounded-full bg-muted" role="img" aria-label={`Wirkt schon zu ${Math.round(line.share * 100)} %`}>
+                <span className={cn('block h-1 rounded-full transition-[width] duration-700', line.tone === 'gain' ? 'bg-success' : 'bg-destructive')} style={{ width: `${Math.round(line.share * 100)}%` }} />
+              </span>
+            )}
+          </dt>
+          <dd key={line.text} className={tone(line)}>
+            {line.text}
+            {line.now !== undefined && <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">jetzt {line.now}</span>}
+          </dd>
         </div>
       ))}
     </dl>

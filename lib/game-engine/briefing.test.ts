@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../types/game-state';
 import { ACTION_DECKS } from '../game-data/action-cards';
 import { GameLoop } from './GameLoop';
-import { briefing, goalLines, leadStory, monthReport, phaseTitle, recommendations, worldWatch } from './briefing';
+import { briefing, goalLines, leadStory, monthReport, phaseTitle, recommendations, worldWatch, type MonthReport } from './briefing';
 import { goalSuggestions, setGoals } from './goals';
 import { governmentState } from './test-helpers';
 import { describeBillWords, partyOptions } from './world/parties';
@@ -150,10 +150,15 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     expect(reports[0].goals.find(line => line.text.endsWith('Mindestlohn 15 €'))).toMatchObject({ text: 'Ziel offen: Mindestlohn 15 €', detail: expect.stringMatching(/– noch 2,18 €\/h entfernt$/) });
     // Every line is grounded in the world: numbers only when they moved, each with its drivers.
     for (const line of reports.flatMap(report => report.numbers)) expect(line.text).toMatch(/[+−]\d/);
-    // Once enacted and implemented, the rule's full effect is reported.
+    // Once enacted, the player's law is named when it works in full, and the rule's own line („Wirkt jetzt voll:
+    // Gesetzlicher Mindestlohn“) gives way to the law's (December 23, 2026).
+    const full = (report: MonthReport) => (report.taking ?? []).find(line => line.text.startsWith('Wirkt jetzt voll: '));
     let later = state;
-    for (let i = 0; i < 8 && !monthReport(later)!.inForce.length; i++) later = month(later);
-    if (decided.text.startsWith('Beschlossen')) expect(monthReport(later)!.inForce[0].text).toBe('Wirkt jetzt voll: Gesetzlicher Mindestlohn');
+    for (let i = 0; i < 10 && !full(monthReport(later)!); i++) later = month(later);
+    if (decided.text.startsWith('Beschlossen')) {
+      expect(full(monthReport(later)!)).toMatchObject({ text: 'Wirkt jetzt voll: Gesetz zur Erhöhung des Mindestlohns', bill: 'Gesetz zur Erhöhung des Mindestlohns', detail: expect.stringMatching(/^Prekär Beschäftigte & Geringverdienende: \+\d+ € im Monat\.$/) });
+      expect(monthReport(later)!.inForce.map(line => line.text)).not.toContain('Wirkt jetzt voll: Gesetzlicher Mindestlohn');
+    }
   });
 
   it('watches a Landtag election in the next three months: the Bundesrat may change (G32)', () => {

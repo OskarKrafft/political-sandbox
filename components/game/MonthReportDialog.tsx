@@ -20,7 +20,7 @@ import { InsightCard } from '@/components/cockpit/Insights';
 
 const VERDICT_TONE = { good: 'text-success', up: 'text-success', bad: 'text-destructive', down: 'text-destructive', mixed: 'text-foreground', calm: 'text-foreground' } as const;
 /** Sections whose lines carry their detail even at the simple level: the player's own sphere and the actors' acts. */
-const DETAILED = ['Deine Entscheidungen', 'Gesetzgebung', 'Streit in der Koalition', 'Dein Team', 'Personen', 'Parteien'];
+const DETAILED = ['Deine Entscheidungen', 'Gesetzgebung', 'Dein Gesetz wirkt', 'Deine Gesetze wirken', 'Streit in der Koalition', 'Dein Team', 'Personen', 'Parteien'];
 
 interface Section { title: string; lines: ReportLine[]; empty: string | null; note?: string; world?: boolean }
 
@@ -56,6 +56,8 @@ export function MonthReportDialog({ state, open, onOpenChange, next: ahead = [],
     // What the player decided comes first, so the numbers below read as their consequences (vision 9.1: feedback).
     { title: 'Deine Entscheidungen', lines: report.decisions ?? [], empty: 'Diesen Monat hast du nichts entschieden; die Welt hat ohne dich weitergemacht.' },
     { title: 'Gesetzgebung', lines: report.laws, empty: 'Kein Entwurf hat diesen Monat eine Stufe genommen.' },
+    // The player's laws while they take effect: what works already (December 23, 2026).
+    { title: (report.taking?.length ?? 0) > 1 ? 'Deine Gesetze wirken' : 'Dein Gesetz wirkt', lines: report.taking ?? [], empty: null },
     // In opposition: the government's quarrels in one place (persona run 10).
     { title: 'Streit in der Koalition', lines: report.coalition ?? [], empty: pressedCoalition(state.world) ? 'Die Koalition hält diesen Monat still.' : null },
     { title: 'Ereignisse', lines: report.events, empty: null, world: true },

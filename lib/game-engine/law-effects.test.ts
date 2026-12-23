@@ -10,6 +10,7 @@ import { draftChanges } from './bills';
 import { monthLabel } from './world/fiscal';
 import { applyChange } from './world/changes';
 import { nextElectionRound } from './Campaign';
+import { monthReport } from './briefing';
 
 const WEALTH_TAX: WorldChange[] = [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
 
@@ -65,7 +66,9 @@ describe('what an enacted law does, and from when (persona quick check, December
     const loop = new GameLoop();
     let state: GameState = run.state;
     let last = 0;
+    let federalShare = 0;
     let full: number | null = null;
+    const ticketStarted: boolean[] = [];
     for (let month = 0; month < 14; month++) {
       state = settleSituations(loop.advanceRound(settleSituations(state)));
       const world = state.world!;
@@ -73,15 +76,54 @@ describe('what an enacted law does, and from when (persona quick check, December
       expect(effects.progress).toBeGreaterThanOrEqual(last);
       last = effects.progress;
       const shown = lawsTakingEffect(world).some(entry => entry.proposal === bill.id);
-      if (effects.progress < 1) expect(shown).toBe(true);
+      const timing = lawTiming(world, effects, nextElectionRound(state));
+      const lines = lawEffectLines(effects);
+      const report = monthReport(state)!;
+      const reported = (report.taking ?? []).find(line => line.bill === bill.title);
+      if (effects.progress < 1) {
+        expect(shown).toBe(true);
+        // What works already, line by line (December 23, 2026): the budget's share grows every month, in the
+        // same measure as the line („jetzt 23 Mrd. €“ of 96 Mrd. € a year).
+        expect(effects.now).toBeDefined();
+        const federal = lines.find(line => line.label === 'Bundeshaushalt')!;
+        expect(federal.share).toBeGreaterThan(federalShare);
+        expect(federal.share).toBeLessThan(1);
+        expect(federal.now).toMatch(/^\d+(,\d)? Mrd\. €$/);
+        federalShare = federal.share!;
+        // The group that gains most gains from the free ticket: nothing while the ticket waits for a budget.
+        const gainer = lines.find(line => line.kind === 'households' && line.tone === 'gain')!;
+        if (timing.waiting) expect(gainer).toMatchObject({ share: 0, now: '0 €' });
+        else expect(gainer.share).toBeGreaterThan(0);
+        ticketStarted.push(!timing.waiting);
+        // The month report names the law while it phases in, with what it costs so far.
+        expect(reported).toMatchObject({ text: `Wirkt zu ${Math.round(effects.progress * 100)} %: ${bill.title}`, detail: expect.stringMatching(/^Bundeshaushalt kostet jetzt \d+(,\d)? Mrd\. € von \d+ Mrd\. € im Jahr; .+ Voll ab August 2026\./) });
+        if (timing.waiting) expect(reported!.detail).toMatch(/Deutschlandticket wartet auf einen Haushalt/);
+      } else {
+        expect(effects.now).toBeUndefined();
+        expect(lines.every(line => line.share === undefined && line.now === undefined)).toBe(true);
+      }
       if (effects.progress >= 1 && full === null) {
         full = world.meta.round;
         expect(monthLabel(world, full)).toBe('August 2026');
-        expect(lawTiming(world, effects, nextElectionRound(state)).text).toBe('Wirkt voll seit August 2026');
+        expect(timing.text).toBe('Wirkt voll seit August 2026');
         expect(shown).toBe(true);
-      } else if (full !== null) expect(shown).toBe(false);
+        // In the month it works in full the report says so once: the law's line, not one line per rule.
+        expect(reported).toMatchObject({ text: `Wirkt jetzt voll: ${bill.title}`, detail: expect.stringMatching(/^Bundeshaushalt kostet \d+ Mrd\. € im Jahr; /) });
+        const labels = effects.rules.map(rule => `Wirkt jetzt voll: ${world.institutions[rule.institution].label}`);
+        expect(report.inForce.filter(line => labels.includes(line.text))).toEqual([]);
+      } else if (full !== null) {
+        expect(shown).toBe(false);
+        expect(reported).toBeUndefined();
+      }
+      // A rule of the package that is done before the package is reported on its own, in words with the numbers on tap.
+      if (monthLabel(world, world.meta.round) === 'November 2025') {
+        expect(report.inForce.find(line => line.text === 'Wirkt jetzt voll: Gebäudeenergiegesetz (Wärmewende)')?.detail).toMatch(/^Umstellungstempo deutlich niedriger/);
+      }
     }
     expect(full).not.toBeNull();
+    // The ticket starts once the 2026 budget is passed, months before the package works in full.
+    expect(ticketStarted.slice(0, 3)).toEqual([false, false, false]);
+    expect(ticketStarted.at(-1)).toBe(true);
   });
 
   it('drops a rule that a later law set again, and says nothing of a bill that is not law', () => {
