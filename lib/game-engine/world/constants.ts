@@ -226,6 +226,20 @@ export const MODEL = {
     delivery: 4,
   },
 
+  /** How parties follow their own voters (voters.ts; L10, T4). Authored estimates; how far they follow is the assumption `voter_responsiveness`. */
+  voters: {
+    /** Months in which a party hears half of what has changed among its voters. */
+    halfLife: 6,
+    /** What their voters' gain weighs for a party that follows them fully, as its own policy gain (`legislation.policyWeight`). */
+    weight: 100,
+    /** The most their voters move a party's judgement of one bill (decision units, before how far it follows). */
+    max: 0.25,
+    /** How much louder a wish gets when those who organise for it have twice their members of the start (0: not at all). */
+    voice: 1,
+    /** Months a course must be in force until half of it counts as the one people live with. */
+    livedHalfLife: 24,
+  },
+
   /** What people learn from public building (experience.ts; L10, T3). Authored estimates. */
   experience: {
     /** The share of the distance to what a month showed that a group touched like the average moves (× the assumption `lived_experience`). */

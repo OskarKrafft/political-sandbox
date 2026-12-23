@@ -137,6 +137,30 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // L10, T4 (December 24, 2026): the way from what people learnt to what parties do.
+      id: 'voter_responsiveness',
+      question: 'Folgen Parteien, wenn ihre eigenen Wählerinnen und Wähler etwas anderes wollen als bisher?',
+      usedBy: ['voters', 'parties'],
+      defaultOption: 'partly',
+      options: [
+        { id: 'hardly', label: 'Kaum', value: 0.1, rationale: 'Eher übernehmen Menschen die Haltung ihrer Partei als umgekehrt.', sources: ['Lenz (2012): Follow the Leader?'] },
+        { id: 'partly', label: 'Zum Teil', value: 0.5, rationale: 'Parteien bewegen sich mit ihren Wählern, aber Programm, Mitglieder und Bündnisse halten sie fest.', sources: ['Autorenschätzung zwischen beiden Positionen'] },
+        { id: 'largely', label: 'Weitgehend', value: 1, rationale: 'Politik folgt spürbaren Verschiebungen der öffentlichen Meinung.', sources: ['Stimson, MacKuen und Erikson (1995): Dynamic Representation, American Political Science Review 89(3)'] },
+      ],
+    },
+    {
+      // L10, T4 (December 24, 2026): a reform can wear out the wish for more, or become the ground the next one stands on.
+      id: 'reform_habituation',
+      question: 'Gewöhnen sich Parteien an Gesetze, die sie nicht wollten?',
+      usedBy: ['voters', 'parties'],
+      defaultOption: 'partly',
+      options: [
+        { id: 'hardly', label: 'Kaum', value: 0, rationale: 'Jede Reform verbraucht Zustimmung: Je weiter ein Kurs geht, desto lauter wird der Ruf nach dem Gegenteil.', sources: ['Wlezien (1995): The Public as Thermostat, American Journal of Political Science 39(4)'] },
+        { id: 'partly', label: 'Zum Teil', value: 0.5, rationale: 'Ein Gesetz, mit dem Menschen leben, wird zum Teil hingenommen, bleibt aber umstritten.', sources: ['Autorenschätzung zwischen beiden Positionen'] },
+        { id: 'largely', label: 'Weitgehend', value: 1, rationale: 'Eingeführte Leistungen schaffen Betroffene, die sie verteidigen. Gegner richten sich nach einigen Jahren darin ein.', sources: ['Pierson (1993): When Effect Becomes Cause, World Politics 45(4)'] },
+      ],
+    },
+    {
       // L10, T3 (December 23, 2026): relief can end a movement or feed it.
       id: 'relief_organising',
       question: 'Was tun Mieterinnen und Mieter, wenn öffentliches Bauen ihnen hilft?',

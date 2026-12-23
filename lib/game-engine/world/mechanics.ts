@@ -43,6 +43,7 @@ import { coalitionPair } from './formation';
 import { alliancesMechanic } from './alliances';
 import { weighAt } from './attempts';
 import { experienceMechanic } from './experience';
+import { votersMechanic } from './voters';
 import { organisationsMechanic } from './organisations';
 import { housingMechanic, isDelivery, problemUnits } from './housing';
 import { coalitionMemory, courtingPull, exitLine, seatsAtStake } from './coalition-mood';
@@ -678,6 +679,7 @@ const opinion: MechanicDefinition = {
       const exposure = segmentExposure(world, segment);
       const salience = segmentSalience(world, get, segment, exposure);
       views.push({ exposure, salience });
+      for (const issue of issues) (cache[`s:${issue}`] ??= [])[k] = salience[issue];
       const groups = approvalGroups(world, get, segment, salience, exposure, months, pocketbook, credit, unity);
       for (const issue of issues) publicSalience[issue] += segment.weight * salience[issue];
       const z = get('calibration.gov') + sumValues(groups);
@@ -1240,5 +1242,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, votersMechanic, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

@@ -3,15 +3,18 @@
 /**
  * A failed bill's second chance (L10, T4): how it would end today, where the one who decided it stood then and stands
  * now, what weighs differently, and the way back into the procedure with the same text. A view: the judgement and its
- * parts come from `world/attempts.ts`, the second attempt is an ordinary bill.
+ * parts come from `world/attempts.ts`, the second attempt is an ordinary bill. For the laws passed in between it asks
+ * what the vote would be without them (`without-law.ts`, computed in the engine worker).
  */
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { RotateCcw, TrendingDown, TrendingUp } from 'lucide-react';
 import type { ActorId, Proposal, World } from '@/lib/types/world';
 import { PARTY_COLORS } from '@/lib/types/enums';
 import type { BillDraft } from '@/lib/game-engine/bills';
 import { attemptVerdict, retryDraft, whatChanged, type ChangedDecider } from '@/lib/game-engine/world/attempts';
+import { lawsSince } from '@/lib/game-engine/without-law';
+import { withoutLawFor } from '@/lib/advisers-client';
 import { Figure } from '@/components/common/Figure';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -44,12 +47,39 @@ export function RetryPanel({ world, proposal, onRetry, blocked }: { world: World
         </ul>
       )}
       {decider && decider.before === null && decider.now && <p className="mt-2 text-xs text-muted-foreground">{decider.name} heute: {WORD[decider.now.vote]} ({decider.now.reason}).</p>}
+      {decider && decider.after !== null && <WithoutLaws key={`${proposal.id}:${world.meta.round}`} world={world} proposal={proposal} />}
       {change.otherProcedure && <p className="mt-2 text-xs text-muted-foreground">Der Entwurf braucht heute ein anderes Verfahren als damals.</p>}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button size="sm" variant={verdict.passes ? 'default' : 'outline'} onClick={() => onRetry(draft)} disabled={!!blocked} className="gap-2"><RotateCcw className="h-4 w-4" aria-hidden="true" />Noch einmal versuchen</Button>
         {blocked && <span className="text-xs text-muted-foreground">{blocked}</span>}
       </div>
     </section>
+  );
+}
+
+/** One question per law passed since the defeat: how would it stand without it? The answer reruns the game, so it is asked, not shown at once. */
+function WithoutLaws({ world, proposal }: { world: World; proposal: Proposal }) {
+  const laws = useMemo(() => lawsSince(world, proposal), [world, proposal]);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  if (!laws.length) return null;
+  const ask = async (law: string) => {
+    setAnswers(known => ({ ...known, [law]: 'Rechnet das Spiel ohne dieses Gesetz noch einmal …' }));
+    const answer = await withoutLawFor(world, proposal.id, law);
+    setAnswers(known => ({ ...known, [law]: answer?.text ?? 'Für dieses Gesetz lässt sich kein Vergleich rechnen.' }));
+  };
+  return (
+    <div className="mt-4">
+      <p className="text-xs font-semibold text-muted-foreground">Und ohne dieses Gesetz?</p>
+      <ul aria-label="Gesetze seit damals" className="mt-2 space-y-2">
+        {laws.map(law => (
+          <li key={law.id} className="text-sm">
+            {answers[law.id]
+              ? <p role="status">{answers[law.id]}</p>
+              : <Button size="sm" variant="outline" onClick={() => void ask(law.id)} className="h-auto min-h-9 max-w-full whitespace-normal text-left">{law.title}</Button>}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

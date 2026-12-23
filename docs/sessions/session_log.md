@@ -257,3 +257,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/retry-bill` → PR, merge on green CI.
 *   **Current State**: T1–T3 and the first part of T4 done.
 *   **Next Step**: T4, second part, as described in `now.md`.
+
+## Session 177: Which Law Made the Difference (December 24, 2026)
+**Status**: COMPLETED
+**Goal**: T4, second part (L10): a way for a changed society to reach every party, a run without one law, and the three housing paths through the ordinary procedure.
+### Work Log
+*   PR 151, 152 (T3) merged; PR 153 (T4, first part) opened.
+*   `world/voters.ts`: what a party's own voters want against the start, and getting used to a course; `World.voters`, model 8.
+*   `without-law.ts` and `RebuildOptions.withoutBill`; „Und ohne dieses Gesetz?“ in `RetryPanel.tsx`, computed in the worker.
+*   Scan of some 65 laws that can pass today against 294 bills that cannot: money and red lines turn votes, tenants' members do not reach the CDU/CSU.
+### Context Handoff
+*   **Branch**: `feat/three-paths` → PR, merge on green CI after PR 153.
+*   **Current State**: T1–T4 done; the rent law stays blocked on every housing path at the default assumptions.
+*   **Next Step**: T5, worker representation: a law that changes how unions and employers organise, as described in `now.md`.

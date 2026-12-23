@@ -8,10 +8,12 @@
  * later.
  */
 import type { GameState } from './types/game-state';
+import type { World } from './types/world';
 import { recommendations, type Recommendation } from './game-engine/briefing';
 import { adviserMoves, type DelegationPolicy } from './game-engine/delegation';
 import { adoptCardForecasts, type Insight } from './game-engine/insights';
 import { askEngine, engineWorkerAvailable } from './engine-worker';
+import { withoutLaw, type WithoutLaw } from './game-engine/without-law';
 import { debateForecasts, type DebateForecast } from './game-data/opposition-cards';
 
 type Moves = ReturnType<typeof adviserMoves>;
@@ -93,4 +95,12 @@ export function debateFor(state: GameState): Promise<DebateForecast[]> {
     debateCache.set(state, known);
   }
   return known;
+}
+
+/** The game rerun without one law, as `withoutLaw(world, bill, law)` gives it, made in the engine worker: a rerun takes seconds after some years. */
+export async function withoutLawFor(world: World, bill: string, law: string): Promise<WithoutLaw | null> {
+  const answer = await askEngine({ kind: 'withoutLaw', world, bill, law });
+  if (answer?.ok && answer.kind === 'withoutLaw') return answer.value;
+  await breathe();
+  return withoutLaw(world, bill, law);
 }

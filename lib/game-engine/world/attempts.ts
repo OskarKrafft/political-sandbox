@@ -5,8 +5,7 @@
  * no old campaigns, talks or concessions.
  *
  * The comparison says what weighs differently for a party, not why the world
- * moved: a run without one law in between is a separate question
- * (roadmap, T4, second part).
+ * moved: the run without one law in between is `without-law.ts`.
  */
 
 import type { ActorId, ActorVote, Proposal, StageKind, StageRecord, Weighed, World } from '@/lib/types/world';
@@ -161,6 +160,7 @@ function partText(world: World, part: string, up: boolean, then: Proposal, now: 
   const words: Record<string, [string, string]> = {
     base: ['Eine Hürde ist niedriger als damals.', 'Eine Hürde ist höher als damals.'],
     policy: ['Der Entwurf liegt heute näher an dem, was die Partei will.', 'Der Entwurf liegt heute weiter von dem weg, was die Partei will.'],
+    voters: ['Die eigenen Wähler wollen es heute eher als damals.', 'Die eigenen Wähler wollen es heute seltener als damals.'],
     power: ['Für die eigene Macht ist er heute günstiger.', 'Für die eigene Macht ist er heute ungünstiger.'],
     contract: ['Der Koalitionsvertrag deckt ihn heute.', 'Der Koalitionsvertrag deckt ihn heute nicht mehr.'],
     goodwill: ['Das Klima in der Koalition ist besser.', 'Das Klima in der Koalition ist schlechter.'],

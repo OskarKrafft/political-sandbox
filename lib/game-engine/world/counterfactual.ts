@@ -38,6 +38,8 @@ function inputsByRound(world: World): Map<number, InputEntry[]> {
 export interface RebuildOptions {
   /** Hold one assumption at an option for the whole game, ignoring the player's changes to it. */
   fixAssumption?: { id: string; option: string };
+  /** A bill (by id) that falls the moment it is brought in: everything it set in motion as a law never happens (L10, T4). */
+  withoutBill?: string;
 }
 
 /**
@@ -65,16 +67,23 @@ export function rebuildWorld(world: World, scenario: ScenarioDefinition, options
     if (!current.assumptions[fixed.id]?.options.some(option => option.id === fixed.option) && !grown) return null;
     if (current.assumptions[fixed.id]) current = holdAssumption(current, fixed);
   }
+  const drop = (state: World): World => dropBill(state, options.withoutBill);
   const inputs = inputsByRound(world);
   for (let round = start.round; round < world.meta.round; round++) {
     for (const entry of inputs.get(round) ?? []) {
-      current = applyInput(current, entry, fixed);
+      current = drop(applyInput(current, entry, fixed));
     }
-    current = stepWorld(current, { recordHistory: false });
+    current = drop(stepWorld(current, { recordHistory: false }));
   }
   // Inputs of the current month that have not yet been followed by a step.
-  for (const entry of inputs.get(world.meta.round) ?? []) current = applyInput(current, entry, fixed);
+  for (const entry of inputs.get(world.meta.round) ?? []) current = drop(applyInput(current, entry, fixed));
   return current;
+}
+
+/** Lets a pending bill fall. It keeps its place in the list, so that every later bill keeps its id and the inputs that name one still find it. */
+function dropBill(world: World, id: string | undefined): World {
+  if (!id || !world.proposals?.some(proposal => proposal.id === id && proposal.status === 'pending')) return world;
+  return { ...world, proposals: world.proposals.map(proposal => (proposal.id === id ? { ...proposal, status: 'failed' as const } : proposal)) };
 }
 
 const holdAssumption = (world: World, fixed: { id: string; option: string }): World =>

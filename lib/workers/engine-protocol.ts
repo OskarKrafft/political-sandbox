@@ -4,7 +4,8 @@
  * the worker's own code does not reference itself.
  */
 import type { CoalitionAgreement, GameState } from '../types/game-state';
-import type { WorldChange } from '../types/world';
+import type { World, WorldChange } from '../types/world';
+import type { WithoutLaw } from '../game-engine/without-law';
 import type { Recommendation } from '../game-engine/briefing';
 import type { adviserMoves, DelegationPolicy } from '../game-engine/delegation';
 import type { IdeaAnswer, IdeaStart } from '../game-engine/idea-start';
@@ -31,7 +32,9 @@ export type EngineRequest =
   /** The best package of the day's challenge (`bestBoardSteps`), searched in slices: a request after it is not held up. */
   | { id: number; kind: 'dailyBest'; number: number }
   /** The forecast of each topic an Aktuelle Stunde may take today (`debateForecasts`): half a year of the world per topic. */
-  | { id: number; kind: 'debate'; state: GameState };
+  | { id: number; kind: 'debate'; state: GameState }
+  /** The game rerun without one law: where the party that stopped the failed bill would stand (`withoutLaw`). */
+  | { id: number; kind: 'withoutLaw'; world: World; bill: string; law: string };
 
 export type EngineResponse =
   | { id: number; ok: true; kind: 'recommendations'; value: Recommendation[] }
@@ -42,6 +45,7 @@ export type EngineResponse =
   | { id: number; ok: true; kind: 'daily'; value: PreparedDaily }
   | { id: number; ok: true; kind: 'dailyBest'; value: Board | null }
   | { id: number; ok: true; kind: 'debate'; value: DebateForecast[] }
+  | { id: number; ok: true; kind: 'withoutLaw'; value: WithoutLaw | null }
   | { id: number; ok: false; error: string };
 
 /** The assessment as the worker made it, and the cards' forecasts it made for it (for the screen's own lever). */
