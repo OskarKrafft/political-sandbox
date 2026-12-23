@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../types/game-state';
 import { ACTION_DECKS } from '../game-data/action-cards';
 import { GameLoop } from './GameLoop';
-import { briefing, goalLines, leadStory, monthReport, phaseTitle, recommendations, worldWatch, type MonthReport } from './briefing';
+import { briefing, chiefOfStaffLine, goalLines, leadStory, monthReport, phaseTitle, recommendations, worldWatch, type MonthReport } from './briefing';
 import { goalSuggestions, setGoals } from './goals';
 import { governmentState } from './test-helpers';
 import { describeBillWords, partyOptions } from './world/parties';
@@ -143,6 +143,10 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     expect(reports[0].laws[0]).toMatchObject({ tone: 'positive', text: 'Gesetz zur Erhöhung des Mindestlohns: Koalitionsausschuss passiert', detail: 'Als Nächstes im Kabinett, Entscheidung frühestens im Juni 2025.' });
     // The month named is the month whose report enacts it, and every report on the way names the same one (month walk,
     // December 23: the reports said July of a law the stage track dated June and the turn enacted in June).
+    // The chief of staff says what the bill cleared, so that two good months do not read alike (month walk, December 23).
+    expect(chiefOfStaffLine(reports[0])).toMatch(/^„Gesetz zur Erhöhung des Mindestlohns“ ist durch den Koalitionsausschuss\. /);
+    expect(chiefOfStaffLine(reports[1])).toMatch(/^„Gesetz zur Erhöhung des Mindestlohns“ ist durchs Kabinett\. /);
+    expect(chiefOfStaffLine(reports[0]).split('. ')[1]).not.toBe(chiefOfStaffLine(reports[1]).split('. ')[1]);
     const enactedIn = reports.find(report => report.laws.some(line => line.text === 'Beschlossen: Gesetz zur Erhöhung des Mindestlohns'));
     expect(enactedIn?.month).toBe('Juni 2025');
     for (const report of reports) {
