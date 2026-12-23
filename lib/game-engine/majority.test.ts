@@ -125,6 +125,19 @@ describe('the daily challenge: one idea a day, the same world for everyone', () 
     }
   }, 120_000);
 
+  it('counts as many concessions in the best package as the builder allows (December 23, 2026)', () => {
+    // The day's wealth tax: with three concessions nothing carried, so the result called 0 points the best, and a
+    // player who took a fourth made it law with 45.
+    const number = Array.from({ length: DAILY_IDEAS.length }, (_, index) => index + 1).find(day => dailyChallenge(day).idea.id === 'wealth-tax')!;
+    const challenge = dailyChallenge(number);
+    const world = quickGovernment(challenge.seed).world!;
+    const idea = challenge.idea.changes;
+    const best = bestBoard(world, idea, offersFor(world, idea), talksFor(world, idea))!;
+    expect(best.offers).toHaveLength(maxOffers(world));
+    expect(best.today).toBe(true);
+    expect(best.expected).toBeGreaterThan(0);
+  }, 120_000);
+
   it('shares the shape of the fight without the solution, and counts a streak', () => {
     const challenge = dailyChallenge(1);
     const text = shareText(challenge, { number: 1, ideaId: challenge.idea.id, enacted: true, score: 95, gates: ['passed', 'passed', 'passed', 'passed'], share: 1, offers: 1, months: 5 }, 3);

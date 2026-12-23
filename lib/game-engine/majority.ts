@@ -991,11 +991,14 @@ export function enactedShare(from: Record<string, number>, idea: WorldChange[], 
 }
 
 /**
- * The best package the board knows today: every share, every set of up to
- * three concessions (two on the same rule excluded), the highest score
- * weighted by its chance (a sure 75 beats a coin toss for 100); on a tie the
- * surer one. Bounded (the menu has a few offers per party); the daily's
- * result compares the player's package with it.
+ * The best package the board knows today: every share, every set of as many
+ * concessions as the builder allows (`maxOffers`; two on the same rule
+ * excluded), the highest score weighted by its chance (a sure 75 beats a coin
+ * toss for 100); on a tie the surer one. Bounded (the menu has a few offers
+ * per party); the daily's result compares the player's package with it. Until
+ * December 23, 2026 it counted three concessions while the builder allowed
+ * four: the day's wealth tax said its best was 0 points, and a player who
+ * took four made it law with 45.
  */
 export function bestBoard(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = []): Board | null {
   const steps = bestBoardSteps(world, idea, offers, talks);
@@ -1013,12 +1016,13 @@ export function bestBoard(world: World, idea: WorldChange[], offers: Offer[], ta
  */
 export function* bestBoardSteps(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = []): Generator<void, Board | null, void> {
   const shares: Share[] = scalable(world, idea) ? [...SHARES] : [1];
+  const limit = maxOffers(world);
   const sets: string[][] = [[]];
   for (const offer of offers) {
     const count = sets.length;
     for (let index = 0; index < count; index++) {
       const set = sets[index];
-      if (set.length >= 3 || set.some(id => id.split('|')[1] === offer.id.split('|')[1])) continue;
+      if (set.length >= limit || set.some(id => id.split('|')[1] === offer.id.split('|')[1])) continue;
       sets.push([...set, offer.id]);
     }
   }
