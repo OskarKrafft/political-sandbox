@@ -1,15 +1,17 @@
 /**
- * The advisers off the screen's thread (UI layer). `adviceFor` and `movesFor`
- * answer what `recommendations` and `adviserMoves` would, computed in the
- * engine worker (`engine-worker`) so that the screen stays responsive while
- * the forecasts run. Where no worker can be started (tests, old browsers, a
+ * The advisers off the screen's thread (UI layer). `adviceFor`, `movesFor`
+ * and `insightsFor` answer what `recommendations`, `adviserMoves` and the
+ * assessment's forecasts would, computed in the engine worker
+ * (`engine-worker`) so that the screen stays responsive while the forecasts
+ * run. Where no worker can be started (tests, old browsers, a
  * worker that failed), they compute on this thread instead: same answer, only
  * later.
  */
 import type { GameState } from './types/game-state';
 import { recommendations, type Recommendation } from './game-engine/briefing';
 import { adviserMoves, type DelegationPolicy } from './game-engine/delegation';
-import { askEngine } from './engine-worker';
+import { adoptCardForecasts, type Insight } from './game-engine/insights';
+import { askEngine, engineWorkerAvailable } from './engine-worker';
 
 type Moves = ReturnType<typeof adviserMoves>;
 
@@ -44,4 +46,29 @@ export async function movesFor(state: GameState, policy: DelegationPolicy): Prom
   if (answer?.ok && answer.kind === 'moves') return answer.value.moves.length ? answer.value : { state, moves: [] };
   await breathe();
   return adviserMoves(state, policy);
+}
+
+const insightCache = new WeakMap<GameState, Promise<Insight[] | null>>();
+
+/**
+ * The situation assessment with its forecasts, as `assess(state, { compute:
+ * true })` gives it, made in the engine worker (December 23, 2026: on a phone
+ * the forecasts held the month's report back by about a second and a half,
+ * in blocks of 0.3 to 0.6 s). The cards' forecasts come along into this
+ * thread's cache, so that a lever asked here and the next assessment of the
+ * same world make none of them again. Null where no worker runs, and a
+ * promise of null where it fails: the screen makes them here then, one per tick.
+ */
+export function insightsFor(state: GameState): Promise<Insight[] | null> | null {
+  if (!engineWorkerAvailable()) return null;
+  let known = insightCache.get(state);
+  if (!known) {
+    known = askEngine({ kind: 'insights', state }).then(answer => {
+      if (!answer?.ok || answer.kind !== 'insights') return null;
+      if (state.world) adoptCardForecasts(state.world, answer.value.forecasts);
+      return answer.value.items;
+    });
+    insightCache.set(state, known);
+  }
+  return known;
 }

@@ -4,7 +4,7 @@ import type { GameState } from '../types/game-state';
 import { GameLoop } from './GameLoop';
 import { governmentState } from './test-helpers';
 import { goalSuggestions, setGoals } from './goals';
-import { assess, insights, issueStandings, leverFor } from './insights';
+import { adoptCardForecasts, assess, insights, issueStandings, knownCardForecasts, leverFor } from './insights';
 import { withoutNumbers } from '../text/model-numbers';
 import { exitLine } from './world/coalition-mood';
 import { latestExplanation } from './world/explain';
@@ -130,5 +130,25 @@ describe('the situation assessment', () => {
     // A world's forecasts are kept: the full assessment of a fresh copy matches step by step.
     const fresh = structuredClone(state);
     expect(JSON.stringify(current.items)).toBe(JSON.stringify(insights(fresh)));
+  }, 60_000);
+
+  it('hands the forecasts made for a copy of the world to the screen\'s world, which makes none of them again (December 23, 2026)', () => {
+    let state = withGoals(governmentState(2, 42));
+    for (let index = 0; index < 4; index++) state = month(state);
+    // The engine worker's side: the full assessment of its copy, and the cards' forecasts it made for it.
+    const copy = structuredClone(state);
+    const made = assess(copy, { compute: true }).items;
+    const forecasts = structuredClone(knownCardForecasts(copy.world!));
+    expect(forecasts.length).toBeGreaterThan(0);
+    // The screen's side: its world takes them, and its assessment is complete at once, the same as the worker's.
+    expect(assess(state).next).not.toBeNull();
+    adoptCardForecasts(state.world!, forecasts);
+    const taken = assess(state);
+    expect(taken.next).toBeNull();
+    expect(JSON.stringify(taken.items)).toBe(JSON.stringify(made));
+    expect(made.flatMap(item => item.actions).some(action => action.kind === 'card' && action.expected)).toBe(true);
+    // A forecast made here stays: a second hand-over changes nothing.
+    adoptCardForecasts(state.world!, forecasts.map(([key, items]) => [key, items.map(item => ({ ...item, delta: 99 }))]));
+    expect(JSON.stringify(assess(state).items)).toBe(JSON.stringify(made));
   }, 60_000);
 });

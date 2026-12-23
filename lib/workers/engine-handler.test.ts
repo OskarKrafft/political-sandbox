@@ -7,6 +7,9 @@ import { quickGovernment, quickGovernmentDeal } from '../game-engine/quick-start
 import { adoptBargainSearches } from '../game-engine/bargains';
 import { bestBoard, offersFor, talksFor } from '../game-engine/majority';
 import { dailyBestSteps, handleEngineRequest } from './engine-handler';
+import { governmentState } from '../game-engine/test-helpers';
+import { goalSuggestions, setGoals } from '../game-engine/goals';
+import { assess, knownCardForecasts } from '../game-engine/insights';
 
 describe('the engine worker answers what the screen would compute', () => {
   it('prepares the start page\'s example as the tap would, with the deal it was negotiated with (December 23, 2026)', () => {
@@ -98,6 +101,17 @@ describe('the engine worker answers what the screen would compute', () => {
     // A day the pool does not know: a failure to answer, not a thrown error in the worker.
     expect(handleEngineRequest({ id: 8, kind: 'dailyBest', number: Number.NaN })).toMatchObject({ id: 8, ok: false });
   });
+
+  it('makes the assessment\'s forecasts as the screen would, and hands them over (December 23, 2026)', () => {
+    const state = governmentState(2, 42);
+    const goals = { ...state, world: setGoals(state.world!, goalSuggestions(state.world!).slice(0, 4), state.round.number) };
+    const answer = handleEngineRequest({ id: 9, kind: 'insights', state: structuredClone(goals) });
+    if (!answer.ok || answer.kind !== 'insights') throw new Error(JSON.stringify(answer));
+    const fresh = structuredClone(goals);
+    expect(JSON.stringify(answer.value.items)).toBe(JSON.stringify(assess(fresh, { compute: true }).items));
+    expect(answer.value.forecasts.length).toBeGreaterThan(0);
+    expect(answer.value.forecasts).toEqual(knownCardForecasts(fresh.world!));
+  }, 60_000);
 
   it('answers a failure instead of throwing, so the screen computes it itself', () => {
     const answer = handleEngineRequest({ id: 4, kind: 'recommendations', state: null as unknown as GameState, limit: 1 });

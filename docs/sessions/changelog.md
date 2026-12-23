@@ -1,5 +1,12 @@
 # Changelog
 
+## „Monat beenden“ hält die Monatsbilanz nicht mehr auf: Die Prognosen der Lageeinschätzung laufen im Engine-Worker (23. Dez. 2026)
+
+- **Warum:** Gemessen auf einem Handy-Profil (vierfach gebremste CPU) mit gespeicherten Spielen in Monat 1 und Monat 15: Nach „Monat beenden“ kam die Monatsbilanz nach 2,7 bis 2,9 s, der Bildschirm stockte in Blöcken von 0,2 bis 0,6 s. Der Monatsschritt selbst brauchte 0,13 s; den Rest rechnete die Lageeinschätzung: für jede Karte, die eine Zahl heben könnte, ein halbes Jahr Welt voraus, eine pro Takt auf dem Bildschirm-Thread, direkt nach dem Umblättern. Die ganze Partie besteht aus fünfzig solchen Monaten.
+- **Gebaut:** Der Engine-Worker macht die Prognosen (Anfrage `insights`: `assess(state, { compute: true })`) und gibt mit den Befunden die Prognosen der Karten zurück (`knownCardForecasts`); der Bildschirm übernimmt sie für seine Welt (`adoptCardForecasts`), sodass die nächste Einschätzung derselben Welt und ein Hebel unter „Warum?“ keine davon noch einmal rechnen. Eine bekannte Karte braucht keinen Vergleichslauf mehr. Ohne Worker rechnet der Bildschirm sie wie bisher eine pro Takt.
+- **Ergebnis:** Handy-Profil: Monatsbilanz nach 1,6 s (das Umblättern selbst dauert 1,15 s), ein Block von 0,5 s bleibt (der Monatsschritt und das Zeichnen des neuen Monats). Tests: der Worker liefert dieselbe Einschätzung wie der Bildschirm, eine Kopie der Welt rechnet nach der Übernahme nichts nach, eine schon bekannte Prognose wird nicht überschrieben; der Client fragt einmal pro Spielstand. Verwandte Tests grün, E2E 10/10.
+- **Entschieden (Lead):** Neue Anfrage `insights` an den Engine-Worker mit der Antwort `AssessedState` (Befunde und Prognosen der Karten; UI-Schicht, kein Spielzustand, keine Speicheränderung). `cardForecasts` verlangt für bekannte Karten keinen Vergleichslauf mehr (für die alten Wege gleichbedeutend: dort entstand eine Karte nie ohne ihn).
+
 ## Die Presse zum Anfassen (23. Dez. 2026)
 
 - **Warum:** Oskars Richtung („kreativere und interaktivere darstellungen“), als letzter der sechs Bereiche. Die Presse war eine lange Liste mit vier nummerierten Antworten, und was ein Statement auslöst, sah man erst danach.
