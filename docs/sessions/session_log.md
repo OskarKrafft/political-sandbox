@@ -1,21 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 131) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md), [Session 119](https://github.com/OskarKrafft/political-sandbox/blob/2b5b50b780bc27eddac37aed70c10503358d56fb/docs/sessions/session_log.md), [Session 120](https://github.com/OskarKrafft/political-sandbox/blob/e4aeab53c89d8eb1638ce05fc8025674154c8cfb/docs/sessions/session_log.md), [Session 121](https://github.com/OskarKrafft/political-sandbox/blob/d905478cef7e79b61ced35b0652e559e873e040f/docs/sessions/session_log.md), [Session 122](https://github.com/OskarKrafft/political-sandbox/blob/7b477b148b0148718daa212026048798737d9d06/docs/sessions/session_log.md), [Session 123](https://github.com/OskarKrafft/political-sandbox/blob/06892926f48c9ca40febe618e5146e53ba70028b/docs/sessions/session_log.md), [Session 124](https://github.com/OskarKrafft/political-sandbox/blob/7b1521c2dc82348f34930d6d28c08f2bc8bdc4d1/docs/sessions/session_log.md), [Session 125](https://github.com/OskarKrafft/political-sandbox/blob/c05482a7e62a2c82c9658b5c79fc6278eb02e74e/docs/sessions/session_log.md), [Session 126](https://github.com/OskarKrafft/political-sandbox/blob/7f9a3fc675c308efa639e9ea9b172a04776eb977/docs/sessions/session_log.md), [Session 127](https://github.com/OskarKrafft/political-sandbox/blob/1fb55d1ec7a9e30ea1eee093523fc1505c97dd63/docs/sessions/session_log.md), [Session 128](https://github.com/OskarKrafft/political-sandbox/blob/26c77f3b6915223cbd4f7f541a39213199bbbffc/docs/sessions/session_log.md), [Session 129](https://github.com/OskarKrafft/political-sandbox/blob/4a2d86cf6b3a96e1359d9fec6c8236a3ed2de2f7/docs/sessions/session_log.md), [Session 130](https://github.com/OskarKrafft/political-sandbox/blob/420bce9565452696542fdf871f87da19ccdda122/docs/sessions/session_log.md), [Session 131](https://github.com/OskarKrafft/political-sandbox/blob/252391c21946671a0c38e89ce61e39999fbc67fd/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 132) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md), [Session 119](https://github.com/OskarKrafft/political-sandbox/blob/2b5b50b780bc27eddac37aed70c10503358d56fb/docs/sessions/session_log.md), [Session 120](https://github.com/OskarKrafft/political-sandbox/blob/e4aeab53c89d8eb1638ce05fc8025674154c8cfb/docs/sessions/session_log.md), [Session 121](https://github.com/OskarKrafft/political-sandbox/blob/d905478cef7e79b61ced35b0652e559e873e040f/docs/sessions/session_log.md), [Session 122](https://github.com/OskarKrafft/political-sandbox/blob/7b477b148b0148718daa212026048798737d9d06/docs/sessions/session_log.md), [Session 123](https://github.com/OskarKrafft/political-sandbox/blob/06892926f48c9ca40febe618e5146e53ba70028b/docs/sessions/session_log.md), [Session 124](https://github.com/OskarKrafft/political-sandbox/blob/7b1521c2dc82348f34930d6d28c08f2bc8bdc4d1/docs/sessions/session_log.md), [Session 125](https://github.com/OskarKrafft/political-sandbox/blob/c05482a7e62a2c82c9658b5c79fc6278eb02e74e/docs/sessions/session_log.md), [Session 126](https://github.com/OskarKrafft/political-sandbox/blob/7f9a3fc675c308efa639e9ea9b172a04776eb977/docs/sessions/session_log.md), [Session 127](https://github.com/OskarKrafft/political-sandbox/blob/1fb55d1ec7a9e30ea1eee093523fc1505c97dd63/docs/sessions/session_log.md), [Session 128](https://github.com/OskarKrafft/political-sandbox/blob/26c77f3b6915223cbd4f7f541a39213199bbbffc/docs/sessions/session_log.md), [Session 129](https://github.com/OskarKrafft/political-sandbox/blob/4a2d86cf6b3a96e1359d9fec6c8236a3ed2de2f7/docs/sessions/session_log.md), [Session 130](https://github.com/OskarKrafft/political-sandbox/blob/420bce9565452696542fdf871f87da19ccdda122/docs/sessions/session_log.md), [Session 131](https://github.com/OskarKrafft/political-sandbox/blob/252391c21946671a0c38e89ce61e39999fbc67fd/docs/sessions/session_log.md), [Session 132](https://github.com/OskarKrafft/political-sandbox/blob/252391c21946671a0c38e89ce61e39999fbc67fd/docs/sessions/session_log.md).
 
 ---
-
-## Session 132: Goal and Progress in View (December 23, 2026)
-**Status**: COMPLETED
-**Goal**: Murat's quick check on PR 105, findings 1, 2 and 4: after a few minutes he still did not see how to win („oben einen simplen Fortschrittsbalken“), waited for the next real decision without feedback, and read too much text per effect.
-### Work Log
-*   `idea.ts`: `billPath` (the latest bill's stations and one line: „Station 1 von 4: Koalitionsausschuss im April“, „Gescheitert im Koalitionsausschuss“, „Beschlossen: Deine Idee ist Gesetz“); `introductionLine` (a package's line: the idea in full, the concessions once by name, their numbers on tap; `plainNumbers` keeps the tap's detail flat); „Abstimmen lassen“ says what follows instead of repeating the card's reason.
-*   `IdeaMode.tsx`: `PathStrip` in the story's sticky head on a phone (segments up to „Gesetz“; the station under way lighter and breathing, since accent and success share a colour); the path panel above the story only from `lg`; story lines and vote results through `GlossaryText` (numbers on tap).
-*   `majority.ts`: a builder package with concessions is titled „<idea> und weiterer Regeln“, as the office's routes are (the full title stood in every campaign line).
-*   Tests: idea engine (the way at introduction, defeat, the new package and the law; the package's line with one tap of numbers; the vote option's text), idea screen (the head after a new attempt, the package's line). Related 905/905, build, E2E 10/10. Phone check (390 px, seed 42): the head from „Station 1 von 4“ through the defeat and the new attempt to „Beschlossen nach 6 Monaten“, one line throughout.
-### Context Handoff
-*   **Branch**: `feat/progress-in-view` → PR, merged on green CI.
-*   **Current State**: projections and texts only; no world field, no change to self-play or saves.
-*   **Next Step**: a persona quick check of the play-through (~$0.10); Art. 67 GG (G13); formation memory (G13); withdrawing a doomed draft (G24).
 
 ## Session 133: No Dead End at the First Builder (December 23, 2026)
 **Status**: COMPLETED
@@ -130,7 +117,19 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: UI layer, worker protocol and a per-world cache in the engine; no world field, no save change.
 *   **Next Step**: the player's own idea's carrier search in the worker; Art. 67 GG (G13), formation memory (G13), withdrawing a doomed draft (G24).
 
-## Session 142: More Diverse Faces and Scenes (December 23, 2026)
+## Session 142: The Own Idea Without a Frozen Phone (December 23, 2026)
+**Status**: COMPLETED
+**Goal**: The player's own idea from the start page without the screen's thread freezing around the Game Master's reading.
+### Work Log
+*   Measured with the live Game Master at CPU ×4: „Durchspielen“ → builder 7.7 s, frozen 0.8 s before the model was asked (`settleAgreement`'s public negotiation context, the world) and 0.8 s after (`beginIdea`, the builder's first frame).
+*   The worker's example answer carries its bare government (`PreparedExample.government`); `preparedGovernment()` gives it with its seed; the store reads the own words against it; request `idea` starts them in the worker (`beginIdea`, `prepareBuilder` without the carrier, searches), `startInWorker` adopts it like the example (`adopt`), else this thread starts the same run.
+*   Tests: the worker's own start equals the screen's (model reading, keyword fallback, no rule); the example's government equals `quickGovernment(42)` and stays unchanged; the store takes the worker's run and builds no government. tsc, eslint, E2E 10/10. Live check: 6.9 s, tasks 87/63/184 ms; an idea without a rule reaches the workshop without a freeze.
+### Context Handoff
+*   **Branch**: `feat/own-idea-worker` (on `feat/builder-ahead`, PR 117) → PR, merge on green CI after PR 117.
+*   **Current State**: UI layer and worker protocol only; no world field, no save change.
+*   **Next Step**: the own idea's carrier search in the worker; the model's reading time (5–6 s); Art. 67 GG (G13), formation memory (G13), withdrawing a doomed draft (G24).
+
+## Session 143: More Diverse Faces and Scenes (December 23, 2026)
 **Status**: COMPLETED
 **Goal**: The owner's note: the pictures are a little too uniform; more diversity, not overdone.
 ### Work Log
@@ -140,7 +139,7 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: pictures only; names, biographies, values and saves unchanged.
 *   **Next Step**: the owner's reaction; Kalender and Presse to handle (`now.md`, *More tangible screens*).
 
-## Session 143: The Kalender to Handle (December 23, 2026)
+## Session 144: The Kalender to Handle (December 23, 2026)
 **Status**: COMPLETED
 **Goal**: Kalender in the spirit of Lage, the month report, Vorhaben and Team (session 121).
 ### Work Log
