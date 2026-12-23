@@ -662,7 +662,7 @@ export const GameDashboard = () => {
         </TabsContent>
 
         <TabsContent value="vorhaben" className="mt-0 tab-in space-y-6">
-          <PlansScreen start={planStart} state={state} onGameMaster={toGameMaster} onWorkshop={() => openWorkshop()} workshopBlocked={unavailable}
+          <PlansScreen start={planStart} state={state} onGameMaster={toGameMaster} onWorkshop={openWorkshop} workshopBlocked={unavailable}
             party={world ? (
               <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
                 <div className="space-y-4">

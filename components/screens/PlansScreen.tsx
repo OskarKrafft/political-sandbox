@@ -15,6 +15,7 @@ import { ChevronDown, FilePen } from 'lucide-react';
 import type { GameState } from '@/lib/types/game-state';
 import type { Proposal, World } from '@/lib/types/world';
 import { decidedRound, firstStageFor, previewProcedure, voteRound } from '@/lib/game-engine/world/legislation';
+import type { BillDraft } from '@/lib/game-engine/bills';
 import { isPlan } from '@/lib/game-engine/bill-course';
 import { stageRound } from '@/lib/game-engine/calendar';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
@@ -25,6 +26,7 @@ import { GlossaryText, ModelText } from '@/components/game/GlossaryText';
 import { BillDetail } from '@/components/game/LegislationPanel';
 import { BillBoard } from './BillBoard';
 import { BillRooms } from './BillRooms';
+import { RetryPanel } from './RetryPanel';
 import { Accent, GateIcon, GmMove, PageHeader, Panel, Segmented } from '@/components/shell/primitives';
 import { Button } from '@/components/ui/button';
 import { prefersReducedMotion } from '@/lib/motion';
@@ -74,7 +76,7 @@ export function StageTrack({ world, proposal, preview, open, onOpen }: { world: 
   );
 }
 
-function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; proposal: Proposal; open: boolean; onToggle: () => void; onGm: (text: string) => void }) {
+function PlanRow({ world, proposal, open, onToggle, onGm, onRetry, retryBlocked }: { world: World; proposal: Proposal; open: boolean; onToggle: () => void; onGm: (text: string) => void; onRetry: (draft: BillDraft) => void; retryBlocked?: string | null }) {
   const preview = useMemo(() => (proposal.status === 'pending' ? previewProcedure(world, proposal) : []), [world, proposal]);
   const procedure = world.procedures?.[proposal.procedure];
   const failed = preview.find(record => !record.passed);
@@ -107,6 +109,7 @@ function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; prop
       </button>
       {open && (
         <div className="space-y-3 px-4 pb-4 sm:pl-12 sm:pr-5">
+          {proposal.status === 'failed' && proposal.author === world.meta.player && <RetryPanel world={world} proposal={proposal} onRetry={onRetry} blocked={retryBlocked} />}
           <BillRooms key={proposal.id} world={world} proposal={proposal} preview={preview} />
           {proposal.status === 'pending' && (
             <div className="flex flex-wrap items-center gap-3">
@@ -131,7 +134,8 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
   state: GameState;
   /** Hands a sentence to the Game Master (the Lage tab's field reads it). */
   onGameMaster: (text: string) => void;
-  onWorkshop: () => void;
+  /** Opens the workshop, with a draft to start from when a failed bill is taken up again. */
+  onWorkshop: (draft?: BillDraft) => void;
   workshopBlocked?: string | null;
   /** The party view's content (milestones, the party's line): mounted by the dashboard. */
   party?: ReactNode;
@@ -206,7 +210,7 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
               {listed.length === 0
                 ? <p className="p-5 text-sm text-muted-foreground">{all.length ? 'Nichts in diesem Filter.' : 'Noch keine Gesetzentwürfe. Schreib rechts eine Idee auf, oder bring einen Entwurf aus der Werkstatt ein.'}</p>
                 : <ul>
-                    {shown.map(proposal => <PlanRow key={proposal.id} world={world} proposal={proposal} open={firstOpen === proposal.id} onToggle={() => setOpen(firstOpen === proposal.id ? '' : proposal.id)} onGm={onGameMaster} />)}
+                    {shown.map(proposal => <PlanRow key={proposal.id} world={world} proposal={proposal} open={firstOpen === proposal.id} onToggle={() => setOpen(firstOpen === proposal.id ? '' : proposal.id)} onGm={onGameMaster} onRetry={onWorkshop} retryBlocked={workshopBlocked} />)}
                     {shown.length < listed.length && (
                       <li className="border-t border-border">
                         <button type="button" onClick={() => setOlder(true)} className="w-full px-5 py-3 text-left text-sm font-medium text-primary hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
@@ -242,7 +246,7 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
               <p className="mb-3 text-sm text-muted-foreground">Schreib eine Idee auf. Der Game Master prüft, wer zustimmen müsste, was sie kostet und wo sie bricht.</p>
               <GmMove title="Ich will, dass …" hint="Der Game Master übersetzt es in einen Entwurf, eine Karte oder ein Gespräch." onSubmit={onGameMaster} />
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button variant="outline" size="sm" onClick={onWorkshop} disabled={!!workshopBlocked} className="gap-2"><FilePen className="h-4 w-4" aria-hidden="true" />Gesetzentwurf selbst schreiben</Button>
+                <Button variant="outline" size="sm" onClick={() => onWorkshop()} disabled={!!workshopBlocked} className="gap-2"><FilePen className="h-4 w-4" aria-hidden="true" />Gesetzentwurf selbst schreiben</Button>
                 {workshopBlocked && <span className="text-xs text-muted-foreground">{workshopBlocked}</span>}
               </div>
             </Panel>

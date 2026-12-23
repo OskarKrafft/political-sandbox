@@ -246,3 +246,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/lived-outcomes` → PR, merge on green CI.
 *   **Current State**: T1, T2 and T3 done.
 *   **Next Step**: T4, as described in `now.md`.
+
+## Session 176: A Failed Bill's Second Attempt (December 24, 2026)
+**Status**: COMPLETED
+**Goal**: T4, first part (L10): keep what decided a defeat, compare it with today, try the same bill again.
+### Work Log
+*   `coalitionAssessment` and `oppositionAssessment` return the parts of their judgement; `world/attempts.ts` records them at a defeat and compares.
+*   Vorhaben: „Seit damals“ under the player's failed bills (`RetryPanel.tsx`).
+### Context Handoff
+*   **Branch**: `feat/retry-bill` → PR, merge on green CI.
+*   **Current State**: T1–T3 and the first part of T4 done.
+*   **Next Step**: T4, second part, as described in `now.md`.

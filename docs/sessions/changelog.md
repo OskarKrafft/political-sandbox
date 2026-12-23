@@ -1,5 +1,14 @@
 # Changelog
 
+## Noch einmal versuchen: was sich seit der Niederlage verändert hat (L10, T4, erster Teil; 24. Dez. 2026)
+
+- **Warum:** „Morgen möglich, was heute scheitert“ braucht einen zweiten Versuch, den man mit dem ersten vergleichen kann. Bisher blieb von einer Niederlage nur ein Satz.
+- **Gebaut:** Scheitert ein Gesetz, merkt sich das Spiel, was jede Partei dabei abgewogen hat: Inhalt, Koalitionsklima, offene Rechnungen, Geld, Kampagnen der Verbände, Gespräche, Stimmen aus den eigenen Reihen. Unter dem gescheiterten Entwurf in Vorhaben steht dann, wie er heute ausginge, ob die Partei, die ihn aufgehalten hat, einem Ja näher gekommen ist, und was heute anders wiegt. „Noch einmal versuchen“ öffnet die Werkstatt mit demselben Text.
+- **Kein Bonus:** Der zweite Versuch geht durch das normale Verfahren. Kampagnen, Gespräche und Zugeständnisse von damals zählen nicht mit.
+- **Befund:** Bringt man ein gescheitertes Mietgesetz bald wieder ein, steht es meist schlechter: Der Streit von damals ist eine offene Rechnung. Wer nichts verändert, verliert deutlicher.
+- **Grenze (G60):** Der Vergleich nennt, was anders wiegt, nicht welches Gesetz es bewirkt hat. Das kommt im zweiten Teil.
+- **Entschieden (Lead):** Neues optionales Feld `StageRecord.weighed`, nur bei gescheiterten Stufen; ältere Niederlagen werden anhand ihrer Begründungen verglichen. Keine neuen Modellwerte, keine Änderung an Abstimmungen.
+
 ## Menschen lernen aus dem, was gebaut wird oder fehlt (L10, T3, dritter Teil; 23. Dez. 2026)
 
 - **Warum:** Ob Menschen eine Politik für möglich halten, hängt auch davon ab, was sie mit ihr erlebt haben. Bisher blieb im Spiel gleich, was jede Gruppe will, egal ob versprochene Wohnungen kamen.

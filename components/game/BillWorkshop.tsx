@@ -59,7 +59,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
   const institutions = useMemo(() => (world ? draftableInstitutions(world) : []), [world]);
   const [selected, setSelected] = useState<string[]>(() => [...new Set((initialDraft?.changes ?? []).map(change => change.institution))]);
   const [changes, setChanges] = useState<BillChange[]>(() => initialDraft?.changes ?? []);
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(initialDraft?.title ?? '');
   const [choice, setChoice] = useState('');
 
   const draft: BillDraft = useMemo(() => ({ title, changes }), [title, changes]);

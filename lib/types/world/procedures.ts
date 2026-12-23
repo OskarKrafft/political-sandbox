@@ -119,6 +119,19 @@ export interface StageRecord {
     /** All members or votes of the body. */
     total: number;
   };
+  /**
+   * What each party that judged the bill weighed, kept where it failed so that
+   * a later attempt can be compared (L10, T4). Absent for a stage that passed,
+   * a stage that weighs nothing and in games decided before December 24, 2026.
+   */
+  weighed?: Record<ActorId, Weighed>;
+}
+
+/** A party's judgement as a sum: at or above 0 it agrees. */
+export interface Weighed {
+  margin: number;
+  /** What added to it, by kind (`JudgementPart` in `world/legislation.ts`). */
+  parts: Record<string, number>;
 }
 
 export interface Proposal {
