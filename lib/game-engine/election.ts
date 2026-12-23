@@ -55,7 +55,13 @@ export interface ElectionNight {
   majorities: Majority[];
   /** Two-party majorities by seats that the parties rule out (one refuses to govern with the other). */
   ruledOut: Majority[];
-  /** The strongest pair the parties would form without the player's party that still falls short. */
+  /**
+   * The strongest pair that would govern together and still falls short: with
+   * the player's party when no majority needs it (its own best try, „Union und
+   * Grüne kommen auf 293 Sitze“), otherwise without it (what the others manage
+   * alone). Persona quick check, December 23, 2026: a Greens' evening said
+   * „Union und SSW kommen auf 209 Sitze“, a pair nobody counts.
+   */
   nearest: Majority | null;
   /** The evening's lines, in the order a broadcast would bring them. */
   lines: string[];
@@ -146,9 +152,11 @@ export function electionNight(input: NightInput): ElectionNight {
   const seated = parties.filter(party => party.seats > 0);
   const pairs = seated.flatMap((a, index) => seated.slice(index + 1).map(b => ({ parties: [a.id, b.id], names: `${a.name} + ${b.name}`, seats: a.seats + b.seats })));
   const ruledOut = pairs.filter(pair => pair.seats >= majority && !input.compatible(pair.parties[0], pair.parties[1]));
-  const nearest = pairs
-    .filter(pair => pair.seats < majority && !pair.parties.includes(input.player) && input.compatible(pair.parties[0], pair.parties[1]))
+  const shortOf = (withPlayer: boolean) => pairs
+    .filter(pair => pair.seats < majority && pair.parties.includes(input.player) === withPlayer && input.compatible(pair.parties[0], pair.parties[1]))
     .sort((a, b) => b.seats - a.seats)[0] ?? null;
+  const playerCounts = found.some(entry => entry.parties.includes(input.player));
+  const nearest = (playerCounts ? null : shortOf(true)) ?? shortOf(false);
 
   const lines: string[] = [];
   const first = parties[0];
@@ -183,6 +191,8 @@ export function electionNight(input: NightInput): ElectionNight {
   const aside = !player ? 'Ein langer Abend.'
     : withPlayer.length && !withoutPlayer.length ? `${de(player.share)} Prozent – und trotzdem führt an uns kein Weg vorbei. Ohne uns gibt es keine Mehrheit. Merk dir das für die Verhandlungen.`
     : withPlayer.length ? `${de(player.share)} Prozent. Es gibt Mehrheiten mit uns und ohne uns. Ab morgen zählt, wer den anderen mehr braucht.`
+    // What opposition means here: the government's margin is its lever (persona quick check, December 23: the numbers needed their meaning).
+    : withoutPlayer.length === 1 ? `${de(player.share)} Prozent, und keine Mehrheit braucht uns. Also Opposition: Wo die Koalition uneins ist, stellen wir Anträge, und jede Stimme, die ihr fehlt, zählt.`
     : `${de(player.share)} Prozent, und keine Mehrheit braucht uns. Das wird eine Oppositionszeit.`;
 
   return {
@@ -260,6 +270,26 @@ const called = (party: NightParty) => CALLED[party.id] ?? party.name;
 const short = (id: string, night: ElectionNight) => SHORT[id] ?? night.parties.find(party => party.id === id)?.name ?? id;
 const pairWords = (entry: Majority, night: ElectionNight) => entry.parties.map(id => short(id, night)).join(entry.parties.length === 2 ? ' und ' : ', ').replace(/, ([^,]+)$/, ' und $1');
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+/** How far a majority lies above the line: „12 mehr als nötig“, „genau so viele wie nötig“. */
+const marginWords = (margin: number) => (margin <= 0 ? 'genau so viele wie nötig' : margin === 1 ? 'einer mehr als nötig' : `${margin} mehr als nötig`);
+
+/**
+ * Where the evening leaves the player's party, in plain words, for the Game
+ * Master's line on the seats (persona quick check, December 23, 2026: the
+ * numbers needed their political meaning, and a live line spoke of „Ihre Idee“
+ * to a party just sent into opposition).
+ */
+export function playerRole(night: ElectionNight): string {
+  const player = night.parties.find(party => party.id === night.player);
+  if (!player) return '';
+  const name = CALLED[player.id] ?? player.name;
+  const withPlayer = night.majorities.filter(entry => entry.parties.includes(night.player));
+  if (!night.majorities.length) return 'Es gibt keine Mehrheit ohne Parteien, mit denen niemand regieren will.';
+  if (withPlayer.length === night.majorities.length) return `Ohne ${name} gibt es keine Mehrheit.`;
+  if (withPlayer.length) return `Es gibt Mehrheiten mit und ohne ${name}.`;
+  const only = night.majorities.length === 1 ? night.majorities[0] : null;
+  return `Keine Mehrheit braucht ${name}. Also Opposition${only ? `, gegen ${pairWords(only, night)}: ${only.seats} Sitze, ${marginWords(only.seats - night.majority)}` : ''}.`;
+}
 
 export interface NightVoice { by: string; text: string }
 export interface SeatOption { parties: string[]; label: string; seats: number; verdict: 'majority' | 'short' | 'ruled_out' }
@@ -313,7 +343,7 @@ export function nightStory(night: ElectionNight): NightStory {
   for (const entry of night.ruledOut.slice(0, 2)) seatLines.push(`${pairWords(entry, night)} hätten ${entry.seats}, regieren aber nicht miteinander.`);
   if (!night.majorities.length) seatLines.push('Eine Mehrheit gibt es nicht, auch nicht zu viert.');
   else if (night.majorities[0].parties.length === 4) seatLines.push(`Zu zweit oder zu dritt reicht es nicht, erst zu viert: ${night.majorities.slice(0, 3).map(entry => `${pairWords(entry, night)} (${entry.seats})`).join('; ')}.`);
-  else if (night.majorities.length === 1) seatLines.push(`Es bleibt eine Mehrheit: ${pairWords(night.majorities[0], night)}, ${night.majorities[0].seats} Sitze.`);
+  else if (night.majorities.length === 1) seatLines.push(`Es bleibt eine Mehrheit: ${pairWords(night.majorities[0], night)}, ${night.majorities[0].seats} Sitze, ${marginWords(night.majorities[0].seats - night.majority)}.`);
   else seatLines.push(`Mehrheiten gibt es ${night.majorities.length}: ${night.majorities.slice(0, 3).map(entry => `${pairWords(entry, night)} (${entry.seats})`).join(', ')}.`);
   const seatsTitle = !night.majorities.length ? 'Keine Mehrheit in Sicht.'
     : needed ? 'Ohne dich geht es nicht.'

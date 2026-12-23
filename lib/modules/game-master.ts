@@ -676,6 +676,21 @@ export function unknownPerson(value: string, given: string): string | undefined 
   return SURNAME_PATTERNS.find(({ name, pattern }) => pattern.test(value) && !given.includes(name))?.name;
 }
 
+/**
+ * A formal „Sie“ to the player (the game says „du“, owner, December 3, 2026):
+ * Sie, Ihnen, Ihre … capitalised inside a sentence. At a sentence's start, or
+ * after a colon or an opening quote, „Sie“ may be „sie“ (they), so it passes.
+ * A live election night said „Für Ihre Idee heißt das …“ (December 23).
+ */
+export function formalAddress(value: string): string | undefined {
+  for (const match of value.matchAll(/(?<!\p{L})(?:Sie|Ihnen|Ihr|Ihre|Ihrem|Ihren|Ihrer|Ihres)(?!\p{L})/gu)) {
+    const before = value.slice(0, match.index).trimEnd();
+    if (before === '' || /[.!?:„“"»(]$/.test(before)) continue;
+    return match[0];
+  }
+  return undefined;
+}
+
 const numbersIn = (value: string): string[] =>
   (value.match(/\d+(?:[.,]\d+)*/g) ?? []).map(number => number.replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
 
@@ -699,6 +714,7 @@ export function parseGmNarration(raw: unknown, request: Pick<GmNarrateRequest, '
   if (aside && aside.length > ASIDE_LIMIT) { dropped.push('Der Satz der Büroleiterin war zu lang.'); aside = null; }
   if (aside && invented(aside)) { dropped.push(`Der Satz der Büroleiterin nannte eine Zahl, die die Welt nicht hergibt (${invented(aside)}).`); aside = null; }
   if (aside && stranger(aside)) { dropped.push(`Der Satz der Büroleiterin nannte eine Person, die in den Fakten nicht vorkommt (${stranger(aside)}).`); aside = null; }
+  if (aside && formalAddress(aside)) { dropped.push(`Die Büroleiterin hat die Spielerin gesiezt („${formalAddress(aside)}“).`); aside = null; }
   if (aside !== null && aside.length < 8) aside = null;
 
   const headlines: ParsedNarration['headlines'] = [];
@@ -730,7 +746,7 @@ export function gmNarrateSystemPrompt(): string {
     'Du schreibst für „Mehrheiten“, ein Politiksimulationsspiel über Deutschland ab 2025. Die Spielerin führt eine Partei im Bundestag (welche, steht im „Stand“). Was im Spiel geschieht, ist Fiktion; berechnet hat es das Weltmodell.',
     'Du sprichst als die Büroleiterin der Spielerin: loyal, illusionslos, trocken. Sie kennt Berlin seit zwanzig Jahren und hat jede Krise schon einmal gesehen. Ton: pointiert, mit trockenem Witz, aber glaubwürdig – die Einsätze sind echt.',
     'Aufgabe:',
-    '- "aside": ein bis zwei Sätze (höchstens 220 Zeichen) zum Monat (occasion "month"), zum Ende der Idee (occasion "debrief") oder am Wahlabend (occasion "election"), direkt an die Spielerin. Kommentiere, was geschehen ist und was es für die Idee heißt; wiederhole dich nicht (deine letzten Sätze stehen dabei).',
+    '- "aside": ein bis zwei Sätze (höchstens 220 Zeichen) zum Monat (occasion "month"), zum Ende der Idee (occasion "debrief") oder am Wahlabend (occasion "election"), direkt an die Spielerin. Du duzt sie („du“, „dein“; nie „Sie“, „Ihnen“ oder „Ihre“). Kommentiere, was geschehen ist und was es heißt: mit einer Idee für die Idee, am Wahlabend für ihre Partei (ob eine Mehrheit sie braucht, ob sie verhandelt oder in die Opposition geht, wie es im „Stand“ steht), sonst für ihre Lage. Wiederhole dich nicht (deine letzten Sätze stehen dabei).',
     '- "headlines": wenn der Monat Berichtenswertes hat, je eine Schlagzeile von BILD (Boulevard, emotional, Großbuchstaben, Ausrufezeichen), taz (links-alternativ, ironisch, gern ein Wortspiel) und FAZ (nüchtern, bürgerlich, ordnungspolitisch), höchstens 100 Zeichen. Sonst eine leere Liste.',
     '- Der Ton jeder Zeitung gegenüber der Spielerin ist berechnet („Ton der Zeitungen“): Schreib jede Schlagzeile in genau diesem Ton und gib ihn als "tone" an ("kritisch", "neutral" oder "positiv"). Eine Zeitung, die laut Welt kritisch berichtet, jubelt nicht; eine wohlwollende spottet nicht über die Spielerin. Steht für eine Zeitung kein Ton da, wähle ihn nach den Fakten.',
     'Regeln:',

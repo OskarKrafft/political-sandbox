@@ -4,7 +4,7 @@ import { Portrait } from '@/components/people/Portrait';
 import { ScenePhoto } from '@/components/common/ScenePhoto';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight, Sparkles } from 'lucide-react';
-import { landStory, nightStory, type ElectionNight as Night, type NightVoice } from '@/lib/game-engine/election';
+import { landStory, nightStory, playerRole, type ElectionNight as Night, type NightVoice } from '@/lib/game-engine/election';
 import type { LandView } from '@/lib/game-engine/laender-view';
 import { STRONGEST_BY_LAND_2025, TURNOUT_2025 } from '@/lib/game-data/election-2025';
 import { LAND_SHAPES } from '@/lib/game-data/geo/laender';
@@ -127,7 +127,8 @@ export function ElectionNight({ night, kicker, continueLabel, onContinue, note, 
       if (!(await checkGameMaster())) return;
       const answer = await narrate({
         occasion: 'election', month: night.date, facts: [...night.lines, ...night.majorities.slice(0, 4).map(entry => `Mehrheit: ${entry.names} mit ${entry.seats} von ${night.totalSeats} Sitzen`)],
-        standing: player ? `${player.name}: ${shareText(player.share)}, ${player.seats} Sitze; Mehrheit ab ${night.majority} Sitzen` : `Mehrheit ab ${night.majority} Sitzen`, headlines: false,
+        // What the numbers mean for the player's party, so that her line says it (persona quick check, December 23).
+        standing: player ? `${player.name}: ${shareText(player.share)}, ${player.seats} Sitze; Mehrheit ab ${night.majority} Sitzen. ${playerRole(night)}`.trim() : `Mehrheit ab ${night.majority} Sitzen`, headlines: false,
       }).catch(() => null);
       if (alive && answer?.aside) setAside({ text: answer.aside, by: answer.provenance.model });
     })();
