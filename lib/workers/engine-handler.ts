@@ -11,8 +11,41 @@ import { dailyStart, exampleStart } from '@/lib/game-engine/idea-start';
 import { dailyChallenge } from '@/lib/game-engine/daily';
 import { quickGovernmentDeal } from '@/lib/game-engine/quick-start';
 import { bargainSearches } from '@/lib/game-engine/bargains';
-import { offersFor } from '@/lib/game-engine/majority';
+import { bestBoardSteps, offersFor, talksFor } from '@/lib/game-engine/majority';
+import type { IdeaRun } from '@/lib/game-engine/idea';
 import type { EngineRequest, EngineResponse } from './engine-protocol';
+
+type DailyBestRequest = Extract<EngineRequest, { kind: 'dailyBest' }>;
+
+/** The day's challenge on this side: the run prepared for the start page, kept for the search of its best package. */
+let daily: { number: number; run: IdeaRun } | null = null;
+
+/** The day's run by its number: the one prepared before, else afresh (the same run: the same seed, the same code). */
+function dailyRun(number: number): IdeaRun {
+  if (daily?.number !== number) daily = { number, run: dailyStart(dailyChallenge(number)) };
+  return daily.run;
+}
+
+/**
+ * The day's best package, one step per few boards (December 23, 2026: on five
+ * of eighteen days the search takes one to three seconds on a desktop, many
+ * on a phone). The worker runs the steps in slices, so that a request after
+ * this one waits a slice, not the search.
+ */
+export function* dailyBestSteps(request: DailyBestRequest): Generator<void, EngineResponse, void> {
+  try {
+    const run = dailyRun(request.number);
+    const world = run.state.world!;
+    const steps = bestBoardSteps(world, run.changes, offersFor(world, run.changes), talksFor(world, run.changes));
+    for (;;) {
+      const next = steps.next();
+      if (next.done) return { id: request.id, ok: true, kind: request.kind, value: next.value };
+      yield;
+    }
+  } catch (error) {
+    return { id: request.id, ok: false, error: (error as Error)?.message ?? String(error) };
+  }
+}
 
 export function handleEngineRequest(request: EngineRequest): EngineResponse {
   try {
@@ -31,10 +64,18 @@ export function handleEngineRequest(request: EngineRequest): EngineResponse {
       }
       case 'daily': {
         // The day's challenge, prepared while the start page is idle (December 23, 2026), the same way.
-        const run = dailyStart(dailyChallenge(request.number));
+        const run = dailyRun(request.number);
         const world = run.state.world!;
         offersFor(world, run.changes);
         return { id: request.id, ok: true, kind: request.kind, value: { run, deal: quickGovernmentDeal(), searches: bargainSearches(world) } };
+      }
+      case 'dailyBest': {
+        // The worker runs it in slices (`dailyBestSteps`); here at once (tests).
+        const steps = dailyBestSteps(request);
+        for (;;) {
+          const next = steps.next();
+          if (next.done) return next.value;
+        }
       }
     }
   } catch (error) {

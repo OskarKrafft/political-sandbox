@@ -186,3 +186,36 @@ describe('the day\'s challenge, prepared after the example (December 23, 2026)',
     expect(JSON.stringify(useIdeaStore.getState().run)).toBe(JSON.stringify(run));
   });
 });
+
+describe('the day\'s best package, searched by the worker while the player builds (December 23, 2026)', () => {
+  it('lets the package go in at once and puts the best on the plan once the worker finds it', async () => {
+    vi.resetModules();
+    const { searchDailyBest, dailyBest } = await import('./idea-prepare');
+    const { useIdeaStore } = await import('./store/ideaStore');
+    const { bestBoard, buildBoard, offersFor, talksFor } = await import('./game-engine/majority');
+    useIdeaStore.getState().startDaily(dailyChallenge(1));
+    const run = useIdeaStore.getState().run!;
+    const world = run.state.world!;
+    const offers = offersFor(world, run.changes);
+    const talks = talksFor(world, run.changes);
+    expect(searchDailyBest(1)).toBe(true);
+    expect(searchDailyBest(1)).toBe(true);
+    expect(dailyBest(2)).toBeNull();
+    // The worker still loads: the package goes in without the best, nothing waits.
+    const board = buildBoard(world, run.changes, 1, offers, [], talks, [])!;
+    await useIdeaStore.getState().introduceBoard(board, offers, null, talks);
+    expect(useIdeaStore.getState().plan).toMatchObject({ best: null, daily: { number: 1 } });
+    worker().load();
+    const best = bestBoard(world, run.changes, offers, talks)!;
+    await vi.waitFor(() => expect(useIdeaStore.getState().plan?.best).toEqual({ score: best.score.total, share: best.share, offers: best.offers, chance: best.chance, talks: best.talks }));
+    // Asked once for the day.
+    expect(worker().requests.filter(request => request.kind === 'dailyBest')).toHaveLength(1);
+  });
+
+  it('leaves the search to the builder where no worker runs', async () => {
+    vi.unstubAllGlobals();
+    const { searchDailyBest, dailyBest } = await load();
+    expect(searchDailyBest(1)).toBe(false);
+    expect(dailyBest(1)).toBeNull();
+  });
+});

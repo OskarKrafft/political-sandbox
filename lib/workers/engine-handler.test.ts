@@ -5,8 +5,8 @@ import { dailyStart, exampleStart } from '../game-engine/idea-start';
 import { dailyChallenge } from '../game-engine/daily';
 import { quickGovernmentDeal } from '../game-engine/quick-start';
 import { adoptBargainSearches } from '../game-engine/bargains';
-import { offersFor } from '../game-engine/majority';
-import { handleEngineRequest } from './engine-handler';
+import { bestBoard, offersFor, talksFor } from '../game-engine/majority';
+import { dailyBestSteps, handleEngineRequest } from './engine-handler';
 
 describe('the engine worker answers what the screen would compute', () => {
   it('prepares the start page\'s example as the tap would, with the deal it was negotiated with (December 23, 2026)', () => {
@@ -36,6 +36,25 @@ describe('the engine worker answers what the screen would compute', () => {
     adoptBargainSearches(run.state.world!, structuredClone(answer.value.searches));
     const fresh = dailyStart(dailyChallenge(7));
     expect(JSON.stringify(offersFor(run.state.world!, run.changes))).toBe(JSON.stringify(offersFor(fresh.state.world!, fresh.changes)));
+  });
+
+  it('searches the day\'s best package as the builder would, in steps the worker runs in slices (December 23, 2026)', () => {
+    const fresh = dailyStart(dailyChallenge(1));
+    const world = fresh.state.world!;
+    const best = bestBoard(world, fresh.changes, offersFor(world, fresh.changes), talksFor(world, fresh.changes));
+    const answer = handleEngineRequest({ id: 6, kind: 'dailyBest', number: 1 });
+    if (!answer.ok || answer.kind !== 'dailyBest') throw new Error(JSON.stringify(answer));
+    expect(answer.value).not.toBeNull();
+    expect(JSON.stringify(answer.value)).toBe(JSON.stringify(best));
+    // The worker's slices: many small steps, the same answer.
+    const steps = dailyBestSteps({ id: 7, kind: 'dailyBest', number: 1 });
+    let count = 0;
+    for (let next = steps.next(); ; next = steps.next(), count++) {
+      if (next.done) { expect(next.value).toEqual({ ...answer, id: 7 }); break; }
+    }
+    expect(count).toBeGreaterThan(10);
+    // A day the pool does not know: a failure to answer, not a thrown error in the worker.
+    expect(handleEngineRequest({ id: 8, kind: 'dailyBest', number: Number.NaN })).toMatchObject({ id: 8, ok: false });
   });
 
   it('answers a failure instead of throwing, so the screen computes it itself', () => {
