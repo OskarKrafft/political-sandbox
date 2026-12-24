@@ -1206,7 +1206,7 @@ function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: Wo
 
 const legislation: MechanicDefinition = {
   id: 'legislation', label: 'Gesetzgebung', phase: 8,
-  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*', 'problem.*', 'reference.*', 'poll.*', 'court.partisan.*', 'laender.stress', 'eu.excessiveDeficit'], writes: [], assumptions: [],
+  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*', 'problem.*', 'reference.*', 'poll.*', 'court.partisan.*', 'laender.stress', 'eu.excessiveDeficit', 'housing.*', 'organisation.*'], writes: [], assumptions: ['membership_power', 'tenant_say', 'workplace_say', GROWN_ASSUMPTIONS],
   capabilities: ['proposals', 'institutions', 'log', 'memory', 'narratives'],
   run(ctx) {
     const world = ctx.world;

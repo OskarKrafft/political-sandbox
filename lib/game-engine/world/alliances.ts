@@ -20,7 +20,7 @@
  * Stepping stone (G60): one kind of deal, one rule per deal, with one group.
  */
 
-import type { Actor, Alliance, AllianceDemand, Narrative, Proposal, World, WorldChange } from '@/lib/types/world';
+import type { Actor, AssignmentTask, Alliance, AllianceDemand, Narrative, Proposal, World, WorldChange } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import { candidateValues, parameterChangeWords, snap, stepOf } from './changes';
 import { groupInterest } from './distribution';
@@ -152,7 +152,7 @@ export interface AllianceWish {
  * fits its programme best. Derived from the group's interests over the whole
  * vocabulary of rules, never from an authored wish list.
  */
-export function allianceDemands(world: World, party: string, groupId: string, limit = 6): AllianceWish[] {
+export function allianceDemands(world: World, party: string, groupId: string, limit = 6, preferred?: AllianceDemand): AllianceWish[] {
   const group = world.actors[groupId];
   if (!group || 'refusal' in groupMeans(world, party, group)) return [];
   const actor = world.actors[party];
@@ -177,12 +177,41 @@ export function allianceDemands(world: World, party: string, groupId: string, li
       }
     }
   }
-  return found.sort((a, b) => Number(b.retry) - Number(a.retry) || b.gain - a.gain || a.label.localeCompare(b.label)).slice(0, limit)
-    .map(({ demand, label, retry, gain }) => ({ demand, label, retry, against: gain < -1e-9 }));
+  found.sort((a, b) => Number(b.retry) - Number(a.retry) || b.gain - a.gain || a.label.localeCompare(b.label));
+  // The dialog also opens from a specific bill. Its exact promise may be stronger than the first acceptable step.
+  if (preferred && allianceAnswer(world, party, groupId, preferred).answer === 'accept') {
+    const current = world.institutions[preferred.institution].parameters[preferred.parameter];
+    const label = demandWords(world, preferred);
+    const duplicate = found.findIndex(wish => wish.label === label);
+    if (duplicate >= 0) found.splice(duplicate, 1);
+    found.unshift({ demand: preferred, label, retry: lost.some(proposal => brings(proposal, preferred, current)),
+      gain: policyGain(world, actor, changeImpact(world, [demandChange(preferred)])) });
+  }
+  return found.slice(0, limit).map(({ demand, label, retry, gain }) => ({ demand, label, retry, against: gain < -1e-9 }));
 }
 
 /** The groups an alliance is possible with at all: those with members and a fund. */
 export const alliablePartners = (world: World): Actor[] => (world.alliances ? actorsOfKind(world, 'interest_group').filter(group => organisationState(world, group)) : []);
+
+export type AllianceTask = Extract<AssignmentTask, { kind: 'alliance' }>;
+
+/** From a player's defeat, one promise at a time. A counteroffer must be shown as a different demand. */
+export function retryAlliances(world: World, proposal: Proposal) {
+  if (!world.people || !world.alliances || proposal.status !== 'failed' || proposal.author !== world.meta.player) return [];
+  const offers: { task: AllianceTask; label: string; counter: boolean }[] = [];
+  for (const change of proposal.changes) {
+    const rule = world.institutions[change.institution];
+    if (change.kind !== 'set_parameter' || !rule?.amendment || !PROMISABLE.has(rule.amendment)) continue;
+    const demand = { institution: change.institution, parameter: change.parameter, value: change.value };
+    for (const group of alliablePartners(world)) {
+      const answer = allianceAnswer(world, proposal.author, group.id, demand);
+      const agreed = answer.answer === 'accept' ? demand : answer.demand;
+      if (!agreed) continue;
+      offers.push({ task: { kind: 'alliance', group: group.id, demand: agreed }, label: demandWords(world, agreed), counter: answer.answer === 'bargain' });
+    }
+  }
+  return offers.sort((a, b) => Number(a.counter) - Number(b.counter));
+}
 
 /** The alliance as signed in the month `round`, or null when the group does not accept. */
 export function signedAlliance(world: World, party: string, group: string, demand: AllianceDemand, round: number): Alliance | null {

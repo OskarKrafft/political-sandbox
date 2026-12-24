@@ -24,6 +24,8 @@ import type {
   Actor, ActorId, MemoryEntry, Narrative, PartyAction, PartyChoice, Proposal, StageRecord, World, WorldChange,
 } from '@/lib/types/world';
 import type { MechanicContext, MechanicDefinition } from './context';
+import { organisingStake } from './organisations';
+import { worldAssumptions } from './fiscal';
 import { model } from './settings';
 import { coalitionPair } from './formation';
 import { actorsOfKind, issueIds, wingsOf } from './model';
@@ -206,7 +208,7 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
             // The rules of competition count by what they do to the party's power, restrained by its forbearance (vision L7);
             // a gain behind a qualified majority its camp cannot reach counts only in part (Level 5: it anticipates the vote).
             const stake = powerStake(world, party.id, impact, party.id).value;
-            const gain = weight * policyGain(world, party, impact) + (stake > 0 && !reachable(world, party.id, [billChange(action)]) ? model(world).power.voidedShare * stake : stake);
+            const gain = weight * policyGain(world, party, impact) + organisingStake(world, party.id, impact, worldAssumptions(world)).value + (stake > 0 && !reachable(world, party.id, [billChange(action)]) ? model(world).power.voidedShare * stake : stake);
             if (gain <= 0) continue;
             let motive = gain - p.billStake + (value === back ? word : 0);
             if (!governing && partner) {
@@ -217,7 +219,7 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
             // A governing party wants bills its coalition partners can carry (the SPD while it governs).
             let partnerGain = Infinity;
             if (governing) for (const other of partners) {
-              const otherGain = weight * policyGain(world, other, impact) + powerStake(world, other.id, impact, party.id).value;
+              const otherGain = weight * policyGain(world, other, impact) + powerStake(world, other.id, impact, party.id).value + organisingStake(world, other.id, impact, worldAssumptions(world)).value;
               partnerGain = Math.min(partnerGain, otherGain);
               motive += 0.3 * Math.min(0, otherGain);
             }
@@ -391,8 +393,8 @@ function story(world: World, base: Omit<Narrative, 'tones'>): Narrative {
  */
 export const partiesMechanic: MechanicDefinition = {
   id: 'parties', label: 'Parteien handeln', phase: 6.5,
-  reads: ['seats.*', 'poll.*', 'policy.*', 'problem.*', 'satisfaction.*', 'macro.*', 'profile.*', 'profileStrength.*'],
-  writes: ['profile.*', 'profileStrength.*'], assumptions: [],
+  reads: ['seats.*', 'poll.*', 'policy.*', 'problem.*', 'satisfaction.*', 'macro.*', 'profile.*', 'profileStrength.*', 'housing.*', 'organisation.*'],
+  writes: ['profile.*', 'profileStrength.*'], assumptions: ['membership_power', 'tenant_say', 'workplace_say', 'gen_*'],
   capabilities: ['proposals', 'narratives', 'log', 'memory', 'alliances'],
   run(ctx) {
     const world = ctx.world;

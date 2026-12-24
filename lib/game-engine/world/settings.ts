@@ -218,6 +218,7 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   shockMin: ['shocks', 'Kleinste Stärke eines Schocks'],
   shockMax: ['shocks', 'Größte Stärke eines Schocks'],
   profileMaxStrength: ['media', 'Größte Stärke eines Profils'],
+  'legislation.organisingWeight': ['legislation', 'Wie stark Parteien den künftigen Einfluss von Verbänden abwägen'],
   'legislation.policyWeight': ['legislation', 'Gewicht der Politik'],
   'legislation.coalitionBase': ['legislation', 'Grundwohlwollen im Koalitionsausschuss'],
   'legislation.goodwillWeight': ['legislation', 'Gewicht des Koalitionsklimas'],

@@ -161,6 +161,7 @@ function partText(world: World, part: string, up: boolean, then: Proposal, now: 
     base: ['Eine Hürde ist niedriger als damals.', 'Eine Hürde ist höher als damals.'],
     policy: ['Der Entwurf liegt heute näher an dem, was die Partei will.', 'Der Entwurf liegt heute weiter von dem weg, was die Partei will.'],
     voters: ['Die eigenen Wähler wollen es heute eher als damals.', 'Die eigenen Wähler wollen es heute seltener als damals.'],
+    organising: ['Der erwartete Einfluss der Verbände spricht heute stärker für den Entwurf.', 'Der erwartete Einfluss der Verbände spricht heute stärker gegen den Entwurf.'],
     power: ['Für die eigene Macht ist er heute günstiger.', 'Für die eigene Macht ist er heute ungünstiger.'],
     contract: ['Der Koalitionsvertrag deckt ihn heute.', 'Der Koalitionsvertrag deckt ihn heute nicht mehr.'],
     goodwill: ['Das Klima in der Koalition ist besser.', 'Das Klima in der Koalition ist schlechter.'],

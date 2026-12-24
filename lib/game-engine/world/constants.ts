@@ -107,6 +107,8 @@ export const MODEL = {
   legislation: {
     /** Decision units per unit of policy utility gained. */
     policyWeight: 100,
+    /** Decision units per unit of anticipated campaign strength, adjusted for relative ties (estimate, L10). */
+    organisingWeight: 4,
     /** Partners pass small items by default (coalition routine). */
     coalitionBase: 0.05,
     /** Partner satisfaction 100 vs. 50 adds this much willingness. */

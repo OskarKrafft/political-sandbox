@@ -106,3 +106,29 @@ describe('the run without a law (L10, T4)', () => {
     expect(withoutLaw(old, failed.id, bill(world, 'Wohnungsbau').id)).toBeNull();
   }, 60_000);
 });
+
+it('retries the same rent bill on three paths forked only after a common defeat (L10)', () => {
+  const loss = months(propose(governmentState(2, 4).world!, 'Entwurf', RENT), 2);
+  const original = bill(loss, 'Entwurf');
+  expect(original.status).toBe('failed');
+  const paths: Record<string, WorldChange>[] = [{}, HOMES, COUNCILS];
+  const [none, homes, councils] = paths.map(laws => {
+    // All three branches need the same budget. Under provisional spending an enacted programme may start no homes.
+    let path = propose(structuredClone(loss), 'Haushalt', set('budget_law', 'enactedForYear', 2026));
+    for (const [title, change] of Object.entries(laws)) path = propose(path, title, change);
+    path = months(path, 28);
+    for (const title of ['Haushalt', ...Object.keys(laws)]) expect(bill(path, title).status).toBe('enacted');
+    const change = whatChanged(path, original)!;
+    const second = bill(months(propose(path, 'Entwurf', RENT), 2), 'Entwurf');
+    expect(second.id).not.toBe(original.id);
+    expect(second.changes).toEqual(original.changes);
+    expect(second.record[0].passed).toBe(attemptVerdict(path, original, change).passes);
+    expect(second.record[0].votes?.byActor.CDU.vote).toBe('no');
+    return path;
+  });
+  expect(none.variables['housing.completed']).toBe(0);
+  expect(homes.variables['housing.completed']).toBeGreaterThan(0);
+  expect(councils.variables['housing.completed']).toBeCloseTo(homes.variables['housing.completed'], 8);
+  expect(councils.variables['organisation.members.mieterbund']).toBeGreaterThan(homes.variables['organisation.members.mieterbund']);
+  expect(margin(councils)).not.toBeCloseTo(margin(homes), 5);
+}, 60_000);
