@@ -26,13 +26,13 @@ export const LOOP_LABELS: Record<LoopNode, string> = {
 /** Which node of the loop a mechanic belongs to. Unknown mechanics (grown during play) sit with the laws. */
 const MECHANIC_NODE: Record<string, LoopNode> = {
   opinion: 'opinion', party: 'parties', parties: 'parties', coalition: 'parties', legislation: 'laws', court: 'laws',
-  economy: 'money', public_finances: 'money', monetary_policy: 'money', geopolitics: 'money', industry: 'money', emissions: 'households',
+  economy: 'money', public_finances: 'money', monetary_policy: 'money', geopolitics: 'money', abroad: 'money', industry: 'money', emissions: 'households',
   problems: 'households', distribution: 'households', narratives: 'media', broadcasting: 'media', experience: 'opinion', voters: 'parties', organisations: 'households',
 };
 
 export const MECHANIC_LABELS: Record<string, string> = {
   opinion: 'Meinung', party: 'Parteien', parties: 'Parteien', coalition: 'Koalition', legislation: 'Gesetzgebung', court: 'Gericht',
-  economy: 'Wirtschaft', public_finances: 'Haushalt', monetary_policy: 'Zentralbank', geopolitics: 'Außenpolitik', industry: 'Industrie', emissions: 'Klima',
+  economy: 'Wirtschaft', public_finances: 'Haushalt', monetary_policy: 'Zentralbank', geopolitics: 'Außenpolitik', abroad: 'Ukraine, Russland, China', industry: 'Industrie', emissions: 'Klima',
   problems: 'Probleme', distribution: 'Haushalte', narratives: 'Medien', broadcasting: 'Rundfunk', experience: 'Erfahrungen', voters: 'Parteien und ihre Wähler', organisations: 'Verbände',
 };
 

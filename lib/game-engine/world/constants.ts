@@ -821,6 +821,169 @@ export const MODEL = {
     counterTariffInflation: 0.02,
   },
   /**
+   * Ukraine, Russia and China with separate accounts (T5.3, December 24, 2026; `abroad.ts`). Anchored: the civilian toll and its causes
+   * (UN human rights monitors), displacement (UNHCR, IOM), the pace of the front in 2025. The coefficients are game estimates: they
+   * set directions and rough sizes, not forecasts.
+   */
+  abroad: {
+    /** € bn a year beyond the start at which civil aid reaches three quarters of what it can do. */
+    civilScaleBn: 4,
+    /** Share of civilian casualties from long-range weapons (UN human rights monitors, 2025: 35 %; 63 % near the front). */
+    farShare: 0.35,
+    /** Casualties near the front rise by this share per unit of position Ukraine loses. */
+    frontHarm: 2,
+    /** Casualties from long-range weapons fall by this share per 100 % more military support (air defence). */
+    airDefence: 0.6,
+    /** Casualties fall by this share with all that civil aid can do (shelters, evacuation, hospitals). */
+    protection: 0.15,
+    /** Monthly adjustment of the civilian toll. */
+    harmAdjust: 0.5,
+    /** Points of territory lost a month while the front stands as in early 2025 (about 0.7 % of the country in 2025). */
+    groundPct: 0.06,
+    /** How much faster land is lost per unit of position below the start; above it by a tenth, the front stands still. */
+    groundSlope: 10,
+    /** Share of what is still to be cleared that Russian troops leave a month after agreeing to withdraw. */
+    withdrawalAdjust: 0.2,
+    /** Points of services lost per 100 % more fighting; a truce gives them back. */
+    strikeServices: 30,
+    /** Points of services that civil aid can add. */
+    civilServices: 12,
+    /** Points of services saved per 100 % more military support (air defence over power plants). */
+    airServices: 6,
+    /** Monthly adjustment of services. */
+    servicesAdjust: 0.08,
+    /** Displaced people move by this share per 100 % more (or less) harm … */
+    displacedHarm: 0.35,
+    /** … per 100 % of services lost … */
+    displacedServices: 0.5,
+    /** … and per 100 % of the country newly occupied. */
+    displacedOccupied: 1.5,
+    /** People leave within months … */
+    fleeAdjust: 0.1,
+    /** … and return over years. */
+    returnAdjust: 0.02,
+    /** How much of a truce people and firms trust without a guarantee. */
+    unguaranteed: 0.5,
+    /** Ukraine's economy per point of services … */
+    economyServices: 0.35,
+    /** … per percent more people displaced … */
+    economyDisplaced: 0.4,
+    /** … and in a guaranteed truce, points. */
+    trucePayoff: 10,
+    /** Monthly adjustment of the economies. */
+    economyAdjust: 0.04,
+    /** Points of state capacity that civil aid can add (it pays pensions and salaries). */
+    civilState: 10,
+    /** … per 100 % more military support … */
+    armsState: 5,
+    /** … per point of the economy (Ukraine and Russia) … */
+    stateEconomy: 0.3,
+    /** … and lost per point of territory occupied. */
+    stateOccupied: 1.5,
+    /** Monthly adjustment of state capacity. */
+    stateAdjust: 0.06,
+    /** Ukraine's position per 100 % of state capacity: a state that works carries the front. */
+    stateFront: 0.3,
+    /** Points of people's safety and lives lost in Ukraine per 100 % more harm … */
+    peopleHarm: 25,
+    /** … per point of services … */
+    peopleServices: 0.3,
+    /** … per point of territory under occupation … */
+    peopleOccupied: 1.5,
+    /** … and per percent more displaced. */
+    peopleDisplaced: 0.2,
+    /** Monthly adjustment of how people live, and of China's industry. */
+    peopleAdjust: 0.12,
+    /** Points Russia's civilian economy loses per 100 % more war effort … */
+    warDrain: 30,
+    /** … per 100 % more Western support for Ukraine … */
+    supportDrain: 10,
+    /** … and gains when sanctions fall. */
+    reliefPayoff: 10,
+    /** Points of control Moscow gains per 100 % more war effort. */
+    warControl: 15,
+    /** Points of safety and living conditions Russians lose per 100 % more war effort … */
+    warBurden: 30,
+    /** … and per point of the economy. */
+    peopleEconomy: 0.3,
+    /** Russia's war effort in a truce (it keeps arming). */
+    truceEffort: 0.6,
+    /** Russia's pressure lost per 100 % its economy falls below the start. */
+    economyPressure: 0.5,
+    /** Russia's pressure in a truce, below what the situation would give. */
+    trucePressure: 0.2,
+    /** Violence that a truce leaves (mines, shelling at the line). */
+    truceIntensity: 0.06,
+    /** Points China's industry gains in a full wave of exports … */
+    surgeIndustry: 10,
+    /** … less this share per 100 % EU duties … */
+    tariffBite: 1.5,
+    /** … and per unit of tension with Germany. */
+    tensionIndustry: 10,
+    /** Points China's state loses to subsidies in a full wave. */
+    surgeSubsidies: 4,
+    /** Points Chinese households lose in a full wave (weak wages, falling prices, thin social security; IMF, Article IV 2025). */
+    surgeWages: 8,
+    /** Talks open with this chance a month (before the crisis rate) … */
+    talksBase: 0.02,
+    /** … and more often the less Washington stands behind Ukraine. */
+    talksUs: 0.1,
+    /** Months from the opening of talks to the two answers. */
+    talkMonths: 2,
+    /** What a European guarantee is worth by itself … */
+    guaranteeBase: 0.4,
+    /** … per unit of Germany's deterrence … */
+    guaranteeDeterrence: 0.6,
+    /** … and per 100 % more military support. */
+    guaranteeSupport: 0.6,
+    /** Kyiv: willingness to sign anything … */
+    kyivBase: 0.1,
+    /** … per unit of position lost … */
+    kyivExhaustion: 1.5,
+    /** … and less to sign per unit gained: an army that advances hopes for more, but not as much as one that breaks despairs … */
+    kyivConfidence: 0.5,
+    /** … per 100 points people's lives fall … */
+    kyivSuffering: 0.8,
+    /** … against leaving land occupied … */
+    kyivLand: 0.3,
+    /** … for getting it back … */
+    kyivReturn: 0.3,
+    /** … for a credible guarantee … */
+    kyivGuarantee: 0.4,
+    /** … against none … */
+    kyivAlone: 0.25,
+    /** … and against lifting sanctions. */
+    kyivRelief: 0.05,
+    /** Moscow: willingness to sign anything … */
+    moscowBase: -0.1,
+    /** … for keeping what it took … */
+    moscowLand: 0.2,
+    /** … against leaving it … */
+    moscowLoss: 0.6,
+    /** … against stopping while it advances (per unit) … */
+    moscowWinning: 1,
+    /** … per 100 points its economy falls … */
+    moscowExhaustion: 1.2,
+    /** … against Western troops … */
+    moscowGuarantee: 0.3,
+    /** … and for an end of sanctions. */
+    moscowRelief: 0.15,
+    /** Monthly chance that a truce breaks by itself … */
+    breakBase: 0.005,
+    /** … per unit of Russia's pressure … */
+    breakPressure: 0.03,
+    /** … per unit of position Ukraine lost … */
+    breakWeakness: 0.08,
+    /** … and the share of it a fully credible guarantee takes away. */
+    breakGuarantee: 0.75,
+    /** Position Ukraine loses in the surprise. */
+    breakFront: 0.06,
+    /** The migration problem follows displaced people (per 100 %, times `geo.refugeePressure`). */
+    displacedMigration: 1,
+    /** How far ahead a preview of aid looks (months). */
+    forecastMonths: 12,
+  },
+  /**
    * Trade with China (T5.2, December 24, 2026; `china-trade.ts`): prices, branches, second suppliers. Anchors: Destatis (trade 2024),
    * IW-Kurzbericht 2026 on China's part in deindustrialisation (1.4 % of GDP and about 400,000 industrial jobs, 2019–2025; the authors call it
    * rough), the ECB's blog of July 30, 2025 (diverted Chinese goods lower inflation by about 0.15 points at the peak). The rest are game estimates.

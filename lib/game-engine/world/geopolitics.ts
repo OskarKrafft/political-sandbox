@@ -35,7 +35,7 @@
  * or chooses its moment; a crisis does not end with a decision of its own.
  */
 
-import type { Driver, MemoryEntry, Narrative, World } from '@/lib/types/world';
+import type { Driver, MemoryEntry, Narrative, PeaceTerms, World } from '@/lib/types/world';
 import type { CrisisTemplate, GeoSetup } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import type { Getter } from './model';
@@ -59,6 +59,9 @@ export const GEO_STATE: Record<string, string> = {
   'geo.chinaTension': 'Spannung mit China',
   'geo.chinaControls': 'Chinas Exportkontrollen auf kritische Rohstoffe',
 };
+
+/** What Washington puts on the table: the front as the line, no troops, an end of sanctions (its proposals of 2025, simplified). */
+export const OPENING_TERMS: PeaceTerms = { line: 'front', guarantee: false, relief: true };
 
 const SALT_DRAW = 0x9e05;
 const SALT_SIZE = 0x51ce;
@@ -108,6 +111,45 @@ export function threatOf(get: Getter, prefix = ''): number {
   return clamp(0.45 * get(`${prefix}geo.hybrid`) + 0.35 * get(`${prefix}geo.russia`) + 0.2 * (1 - get(`${prefix}geo.usCommitment`)));
 }
 
+/**
+ * What stands behind Ukraine against the start: Germany's aid (long-range weapons make a euro go further), the rest of Europe, the
+ * United States at this commitment.
+ */
+export function supportFrom(world: World, get: Getter, aid: number, longRange: number, commitment: number): number {
+  const g = model(world).geo;
+  const german = aid * (1 + g.longRangeWeight * longRange);
+  const german0 = reference(world, 'ukraine_aid', 'bnPerYear', 0) * (1 + g.longRangeWeight * reference(world, 'ukraine_aid', 'longRange', 0));
+  const total0 = german0 + g.otherEuropeAidBn + 2 * g.usAidBn * get('reference.geo.usCommitment');
+  return (german + g.otherEuropeAidBn + 2 * g.usAidBn * commitment) / Math.max(1, total0);
+}
+
+/** What moves the front besides weapons, in a game that knows it (T5.3): how well the state behind it works, what the war economy can still carry, a truce. */
+export interface FrontConditions { ukraineState: number; russiaEconomy: number; ceasefire: boolean }
+
+/** One month of the front: Ukraine's position and Russia's pressure, for the mechanic and for every preview. */
+export function stepFront(world: World, get: Getter, state: { u: number; r: number }, input: { support: number; commitment: number; deterrence: number; deterrence0: number; conditions?: FrontConditions }): { u: number; r: number; support: number; russia: number; state: number } {
+  const g = model(world).geo;
+  const a = model(world).abroad;
+  const ref = (id: string) => get(`reference.${id}`);
+  const { u, r } = state;
+  const { conditions } = input;
+  const support = g.ukraineSupport * (input.support - 1);
+  // Nobody attacks in a truce: Russia's pressure no longer pushes the front.
+  const russia = conditions?.ceasefire ? 0 : -g.ukraineRussia * (r - ref('geo.russia'));
+  const behind = conditions ? a.stateFront * (conditions.ukraineState / 100 - 1) : 0;
+  const rTarget = ref('geo.russia') + g.russiaWeakness * (ref('geo.ukraine') - u) + g.russiaUs * (ref('geo.usCommitment') - input.commitment)
+    - g.russiaDeterrence * (input.deterrence - input.deterrence0) + (conditions ? a.economyPressure * Math.min(0, conditions.russiaEconomy / 100 - 1) - (conditions.ceasefire ? a.trucePressure : 0) : 0);
+  return {
+    u: clamp(u + g.ukraineAdjust * (ref('geo.ukraine') + support + russia + behind - u)),
+    r: clamp(r + g.russiaAdjust * (rTarget - r)),
+    support, russia, state: behind,
+  };
+}
+
+/** The crises of a war that is being fought: no offensive and no new talks while a truce holds or terms lie on the table (T5.3). */
+const barredBy = (world: World, id: string): boolean =>
+  !!world.war && ((world.war.phase === 'ceasefire' && (id === 'russia-offensive' || id === 'ceasefire')) || (!!world.war.table && id === 'ceasefire'));
+
 /** A crisis's chance this month (before the world's crisis rate). */
 export function hazardOf(template: CrisisTemplate, get: Getter): number {
   return Math.max(0, template.hazard.base + template.hazard.drivers.reduce((sum, driver) => {
@@ -133,7 +175,7 @@ export function crisisChances(world: World, get: Getter = id => world.variables[
   const rate = model(world).geo.crisisRate;
   return (world.crises ?? [])
     .filter(template => world.actors[template.power] && template.effects.every(effect => world.variables[effect.variable] !== undefined))
-    .map(template => ({ template, chance: recentCrisis(world, template.id, template.cooldown) ? 0 : rate * hazardOf(template, get) }));
+    .map(template => ({ template, chance: barredBy(world, template.id) || recentCrisis(world, template.id, template.cooldown) ? 0 : rate * hazardOf(template, get) }));
 }
 
 /**
@@ -171,10 +213,10 @@ export function geoVariables(world: World, setup: GeoSetup, family: (id: string,
 
 export const geopoliticsMechanic: MechanicDefinition = {
   id: 'geopolitics', label: 'Weltlage: USA, Russland, China, Ukraine', phase: 22,
-  reads: ['geo.*', 'reference.*', 'trade.usTariff', 'energy.price', 'shock.*'],
+  reads: ['geo.*', 'reference.*', 'trade.usTariff', 'energy.price', 'shock.*', 'abroad.*'],
   writes: ['geo.*', 'trade.usTariff', 'energy.price', 'shock.*'],
   assumptions: ['countertariff_response', 'russia_escalation'],
-  capabilities: ['narratives', 'log', 'trace', 'suppliers'],
+  capabilities: ['narratives', 'log', 'trace', 'suppliers', 'war'],
   run(ctx) {
     const world = ctx.world;
     if (world.variables['geo.ukraine'] === undefined) return;
@@ -204,18 +246,13 @@ export const geopoliticsMechanic: MechanicDefinition = {
     const p = get('geo.usPressure');
     const t = get('geo.chinaTension');
 
-    // Western support for Ukraine against the start: Germany (long-range weapons make a euro go further), the rest of Europe, the United States.
-    const german = aid * (1 + g.longRangeWeight * longRange);
-    const german0 = aid0 * (1 + g.longRangeWeight * longRange0);
-    const total0 = german0 + g.otherEuropeAidBn + 2 * g.usAidBn * ref('geo.usCommitment');
-    const support = (german + g.otherEuropeAidBn + 2 * g.usAidBn * c) / Math.max(1, total0);
-
-    // Ukraine holds with support against Russia's pressure.
-    const uDrivers = { support: g.ukraineSupport * (support - 1), russia: -g.ukraineRussia * (r - ref('geo.russia')) };
-    const uNext = clamp(u + g.ukraineAdjust * (ref('geo.ukraine') + uDrivers.support + uDrivers.russia - u));
-    // Russia presses where the West looks weak.
-    const rTarget = ref('geo.russia') + g.russiaWeakness * (ref('geo.ukraine') - u) + g.russiaUs * (ref('geo.usCommitment') - c) - g.russiaDeterrence * (deterrence - deterrence0);
-    const rNext = clamp(r + g.russiaAdjust * (rTarget - r));
+    // Ukraine holds with support against Russia's pressure; Russia presses where the West looks weak. Where the game knows it (T5.3),
+    // the state behind the front, Russia's war economy and a truce count too.
+    const support = supportFrom(world, get, aid, longRange, c);
+    const conditions = world.war ? { ukraineState: get('abroad.state.ukraine'), russiaEconomy: get('abroad.economy.russia'), ceasefire: world.war.phase === 'ceasefire' } : undefined;
+    const front = stepFront(world, get, { u, r }, { support, commitment: c, deterrence, deterrence0, conditions });
+    const uDrivers = { support: front.support, russia: front.russia, state: front.state };
+    const [uNext, rNext] = [front.u, front.r];
     // Hybrid attacks answer the weapons Germany sends (as hard as the assumption says) and shy from deterrence and talks.
     const escalation = assumption('russia_escalation', 1);
     const hDrivers = {
@@ -274,7 +311,10 @@ export const geopoliticsMechanic: MechanicDefinition = {
       }
       // On the scale of an exogenous shock: the problem's jump (a strong crisis counts as one in the situation, `recentCrisis`).
       // Its lasting weight lies in the state it changed, so the jump itself is smaller than a shock at home.
-      const size = 0.75 * magnitude * model(world).shockMax;
+      // Talks open with Washington's terms on the table; Kyiv and Moscow answer them in `abroad`, and Berlin can back others until then.
+      if (template.id === 'ceasefire' && world.war) ctx.setWar({ ...world.war, table: { round, by: 'usa', terms: OPENING_TERMS } });
+      // Talks are news, not a worse war: where Kyiv and Moscow answer them (T5.3), the opening weighs a quarter.
+      const size = (template.id === 'ceasefire' && world.war ? 0.25 : 1) * 0.75 * magnitude * model(world).shockMax;
       if (world.issues[template.issue]) ctx.set(`shock.${template.issue}`, get(`shock.${template.issue}`) + size);
       const id = `crisis:${template.id}:${round}`;
       ctx.appendLog({ id, round, kind: 'shock', issue: template.issue, title: template.title, description: template.description, magnitude: size, crisis: template.id, power: template.power });
@@ -382,12 +422,13 @@ export function worldAffairs(world: World): WorldAffairs | null {
   if (v['geo.ukraine'] === undefined) return null;
   const ref = (id: string) => v[`reference.${id}`] ?? v[id];
   const tariff = v['trade.usTariff'] ?? 0;
+  const truce = world.war?.phase === 'ceasefire';
   const doing: Record<PowerId, string> = {
     usa: v['geo.usPressure'] >= 0.6 ? `drängt auf mehr Verteidigungsausgaben und hält die Zölle hoch (${tariff.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %)`
       : v['geo.usPressure'] <= 0.35 ? 'ist mit Berlin zufrieden und baut Zölle ab' : 'verlangt mehr Lastenteilung in der NATO',
-    russia: v['geo.hybrid'] >= 0.55 ? 'greift mit Sabotage, Drohnen und Cyberangriffen an' : v['geo.russia'] >= 0.65 ? 'drückt an der Front' : v['geo.russia'] <= 0.45 ? 'ist erschöpft und tastet nach Verhandlungen' : 'führt den Krieg weiter',
+    russia: truce ? 'hält die Waffenruhe und rüstet weiter' : v['geo.hybrid'] >= 0.55 ? 'greift mit Sabotage, Drohnen und Cyberangriffen an' : v['geo.russia'] >= 0.65 ? 'drückt an der Front' : v['geo.russia'] <= 0.45 ? 'ist erschöpft und tastet nach Verhandlungen' : 'führt den Krieg weiter',
     china: (v['geo.chinaControls'] ?? 0) >= 0.2 ? 'hält Exportkontrollen für Seltene Erden aufrecht' : (v['geo.chinaSurge'] ?? 0) >= 0.3 ? 'verkauft überschüssige Autos und Maschinen billig nach Europa' : v['geo.chinaTension'] >= 0.55 ? 'droht mit Gegenmaßnahmen' : 'will Handel ohne Bedingungen',
-    ukraine: v['geo.ukraine'] <= 0.35 ? 'gerät unter Druck und bittet dringend um Hilfe' : v['geo.ukraine'] >= 0.55 ? 'gewinnt Boden zurück' : 'hält die Front unter hohen Verlusten',
+    ukraine: truce ? 'baut wieder auf und bleibt in Alarmbereitschaft' : v['geo.ukraine'] <= 0.35 ? 'gerät unter Druck und bittet dringend um Hilfe' : v['geo.ukraine'] >= 0.55 ? 'gewinnt Boden zurück' : 'hält die Front unter hohen Verlusten',
   };
   const powers = POWERS.filter(power => world.actors[power]).map(power => {
     const relation = v[`geo.relation.${power}`] ?? 0;
@@ -408,6 +449,7 @@ export function worldAffairs(world: World): WorldAffairs | null {
     ['defence_budget', 'pctGdp', (value: number) => `${de(value)} % des BIP`],
     ['ukraine_aid', 'bnPerYear', (value: number) => `${de(value, 0)} Mrd. € im Jahr`],
     ['ukraine_aid', 'longRange', (value: number) => (value >= 0.99 ? 'ja' : value <= 0.01 ? 'nein' : `zum Teil (${Math.round(value * 100)} %)`)],
+    ['ukraine_civil_aid', 'bnPerYear', (value: number) => `${de(value, 0)} Mrd. € im Jahr`],
     ['eu_countertariffs', 'pct', (value: number) => (value > 0 ? `${de(value, 0)} %` : 'keine')],
     ['eu_china_tariffs', 'pct', (value: number) => (value > 0 ? `${de(value, 0)} %` : 'keine zusätzlichen')],
     ['china_derisking', 'level', (value: number) => level(value, ['gering', 'begonnen', 'weit', 'umfassend'])],

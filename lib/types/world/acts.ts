@@ -5,6 +5,7 @@
 
 import type { ActorId, IssueId, MediaChannel, NarrativeFrame } from './core';
 import type { InteractionKind } from './actors';
+import type { PeaceTerms } from './foreign';
 import type { WorldChange } from './institutions';
 
 export type Intensity = 'low' | 'medium' | 'high';
@@ -67,7 +68,12 @@ export type ActorAct =
    * Bundesrat can name a price (December 14, 2026): the rules the party wants
    * in return, which the mediation committee tries first (Art. 77 Abs. 2 GG).
    */
-  | { kind: 'line'; proposal: string; vote: PartyLine; scale?: number; price?: WorldChange[] };
+  | { kind: 'line'; proposal: string; vote: PartyLine; scale?: number; price?: WorldChange[] }
+  /**
+   * Backs terms in the talks between Kyiv and Moscow (T5.3). Germany can change what lies on the table; whether they sign, the
+   * two governments decide. Without talks under way it changes nothing.
+   */
+  | { kind: 'terms'; terms: PeaceTerms };
 
 /** A party's line on a bill: for, against, or a free vote of its members. */
 export type PartyLine = 'yes' | 'no' | 'free';

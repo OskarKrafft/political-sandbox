@@ -1,5 +1,6 @@
 import type { CampaignDecision, CampaignDilemma, DilemmaChoice, PendingDilemma } from '../types/campaign';
-import type { ActorAct, LogEntry, World, WorldChange } from '../types/world';
+import type { ActorAct, LogEntry, PeaceTerms, World, WorldChange } from '../types/world';
+import { answerSentence, talksOutlook } from '../game-engine/world/abroad';
 import { calendarMonth } from '../game-engine/world/fiscal';
 import { model } from '../game-engine/world/settings';
 
@@ -63,6 +64,33 @@ export function natoSummitDue(world: World, decisions: CampaignDecision[], round
 function shockOf(world: World, pending: PendingDilemma): Shock | null {
   const [, crisis, round] = pending.dilemmaId.split(':');
   return world.log.find((entry): entry is Shock => entry.kind === 'shock' && entry.crisis === crisis && entry.round === Number(round)) ?? null;
+}
+
+/** How Kyiv and Moscow would answer these terms today, by the weighing that decides the talks (T5.3). */
+const outlook = (world: World, terms: PeaceTerms): string => `Heute gefragt: ${talksOutlook(world, terms).map(answerSentence).join(' ')}`;
+
+/** Talks between Kyiv and Moscow: Berlin decides what it puts on the table, not whether they sign (T5.3). */
+function talksChoices(world: World): DilemmaChoice[] {
+  const guarantee: PeaceTerms = { line: 'front', guarantee: true, relief: false };
+  const withdrawal: PeaceTerms = { line: 'withdrawal', guarantee: true, relief: false };
+  const quick: PeaceTerms = { line: 'front', guarantee: false, relief: true };
+  return [
+    {
+      id: 'guarantee', title: 'Waffenruhe nur mit europäischer Garantie',
+      description: `Die Front wird zur Linie, und Europa sichert sie. Wie viel die Garantie wert ist, hängt an der Bundeswehr und den Waffen für Kyjiw. Die besetzten Gebiete blieben besetzt. ${outlook(world, guarantee)}`,
+      acts: [{ kind: 'terms', terms: guarantee }, gesture('ukraine', 'cooperation', 2, 'ukraine_russia')],
+    },
+    {
+      id: 'withdrawal', title: 'Kein Frieden ohne russischen Abzug',
+      description: `Berlin verlangt, dass Russland räumt, was es seit 2022 besetzt hat. Bis dahin geht der Krieg weiter, mit allem, was er die Menschen kostet. ${outlook(world, withdrawal)}`,
+      acts: [{ kind: 'terms', terms: withdrawal }, gesture('ukraine', 'cooperation', 1, 'ukraine_russia'), { kind: 'communicate', issues: ['ukraine_russia'], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' }],
+    },
+    {
+      id: 'quick', title: 'Waffenruhe sofort, auch ohne Garantie',
+      description: `Du stützt Washingtons Vorschlag: Die Waffen schweigen an der heutigen Front, die Sanktionen fallen. Ob das hält, sichert niemand ab. ${outlook(world, quick)}`,
+      acts: [{ kind: 'terms', terms: quick }, gesture('russia', 'consultation', 1, 'ukraine_russia'), gesture('usa', 'cooperation', 1, 'ukraine_russia')],
+    },
+  ];
 }
 
 /** What the government can do about each crisis. */
@@ -172,7 +200,7 @@ function governmentChoices(world: World, crisis: string): DilemmaChoice[] {
         acts: [gesture('china', 'public_conflict', 1, 'economy_industry'), { kind: 'communicate', issues: ['economy_industry'], stance: 'platform', frame: 'conflict', intensity: 'medium', channel: 'press' }],
       },
     ];
-    case 'ceasefire': return [
+    case 'ceasefire': if (world.war) return talksChoices(world); return [
       {
         id: 'guarantee', title: 'Sicherheitsgarantie: Bundeswehr stärken',
         description: `Deutschland garantiert mit: Verteidigungsausgaben von ${de(defence)} auf ${de(Math.min(5, defence + 0.3))} % des BIP und weiter Hilfe. Das schreckt ab – und kostet.`,

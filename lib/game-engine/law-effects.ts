@@ -15,7 +15,9 @@ import { assumptionValue, fiscalImpact, monthLabel } from './world/fiscal';
 import { climateImpact } from './world/emissions';
 import { voteRound } from './world/legislation';
 import { joinsBySay } from './world/organisations';
+import { civiliansForecast } from './world/abroad';
 import { industryForecast } from './world/china-trade';
+import { deNumber } from './world/math';
 import { model } from './world/settings';
 import { deliveredUnits, deliveryFullRound, homesPerYear, housingProgress, isDelivery, unitsAt, type HousingProgress } from './world/housing';
 
@@ -60,6 +62,8 @@ export interface ChangeEffects {
   say?: { homes: number; group: string; joins: number };
   /** Industrial jobs more or fewer than without it, and after how many months (thousands; T5.2); absent below half a thousand. */
   jobs?: { thousand: number; months: number };
+  /** Civilians killed or injured in Ukraine, more or fewer a month than without it, and after how many months (T5.3); absent below five. */
+  civilians?: { perMonth: number; months: number };
 }
 
 export interface LawEffects extends ChangeEffects {
@@ -256,6 +260,12 @@ function sayOf(before: World, rules: RuleChange[]): { say?: ChangeEffects['say']
   } };
 }
 
+/** What aid and deterrence do for civilians in Ukraine, by the simulation's own steps (T5.3). */
+function civiliansIn(before: World, targets: { institution: string; parameter: string; to: number }[]): Pick<ChangeEffects, 'civilians'> {
+  const perMonth = civiliansForecast(before, targets);
+  return Math.abs(perMonth) >= 5 ? { civilians: { perMonth, months: model(before).abroad.forecastMonths } } : {};
+}
+
 /** What the rules on trade with China do to industrial jobs, by the simulation's own steps (T5.2). */
 function jobsIn(before: World, targets: { institution: string; parameter: string; to: number }[]): Pick<ChangeEffects, 'jobs'> {
   const thousand = industryForecast(before, targets);
@@ -281,6 +291,7 @@ function effectsOf(before: World, rules: RuleChange[], exact = false): ChangeEff
     ...transferredOf(before, rules),
     ...sayOf(before, rules),
     ...jobsIn(before, targets),
+    ...civiliansIn(before, targets),
   };
 }
 
@@ -351,7 +362,7 @@ export interface LawEffectLine {
   /** Good or bad for whom it names; neutral for a shift of ownership or power, which is a gain or a loss depending on where one stands. */
   tone: 'gain' | 'loss' | 'neutral';
   /** What the line measures: a budget, a household group, homes, who controls them, a problem, the emissions. */
-  kind: 'budget' | 'households' | 'homes' | 'control' | 'jobs' | 'problem' | 'climate';
+  kind: 'budget' | 'households' | 'homes' | 'control' | 'jobs' | 'civilians' | 'problem' | 'climate';
   /** Its size, for ranking lines of a kind (€ bn, € a month, homes, the push, Mt). */
   size: number;
   /** While the law phases in: how much of it works already, 0–1 (the same measure today against at full effect). */
@@ -432,6 +443,10 @@ export function lawEffectLines(effects: ChangeEffects & { now?: ChangeEffects; b
     const { thousand, months } = effects.jobs;
     lines.push({ label: 'Stellen in der Industrie', text: `${homeCount(Math.abs(thousand))} ${thousand > 0 ? 'mehr' : 'weniger'} nach ${months === 24 ? 'zwei Jahren' : `${months} Monaten`}`, tone: thousand > 0 ? 'gain' : 'loss', kind: 'jobs', size: Math.abs(thousand) });
   }
+  if (effects.civilians) {
+    const { perMonth, months } = effects.civilians;
+    lines.push({ label: 'Getötete und verletzte Zivilisten in der Ukraine', text: `rund ${deNumber(Math.round(Math.abs(perMonth) / 5) * 5, 0)} ${perMonth > 0 ? 'mehr' : 'weniger'} im Monat nach ${months === 12 ? 'einem Jahr' : `${months} Monaten`}`, tone: perMonth > 0 ? 'loss' : 'gain', kind: 'civilians', size: Math.abs(perMonth) });
+  }
   for (const problem of effects.problems.slice(0, 2)) {
     // Today's push on the problem, counted even below the noticeable share (problemsOf leaves those out).
     const today = now ? pushOf(now, problem.issue) : undefined;
@@ -452,7 +467,7 @@ const pushOf = (effects: ChangeEffects, issue: string): number => effects.proble
  */
 export function weightiestLines(lines: LawEffectLine[], count = 3): LawEffectLine[] {
   const largest = (kind: LawEffectLine['kind']) => lines.filter(line => line.kind === kind).sort((a, b) => b.size - a.size)[0];
-  const first = [largest('budget'), largest('households'), largest('homes'), largest('control'), largest('jobs'), largest('problem')].filter((line): line is LawEffectLine => !!line).slice(0, count);
+  const first = [largest('budget'), largest('households'), largest('homes'), largest('control'), largest('jobs'), largest('civilians'), largest('problem')].filter((line): line is LawEffectLine => !!line).slice(0, count);
   return [...first, ...lines.filter(line => !first.includes(line))].slice(0, count).sort((a, b) => lines.indexOf(a) - lines.indexOf(b));
 }
 

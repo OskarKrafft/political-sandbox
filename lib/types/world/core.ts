@@ -19,7 +19,7 @@ import type { Alliance } from './alliances';
 import type { VotersState } from './voters';
 import type { GeneratedMechanic, GmProvenance, GmReading, RedLineJudgement, RuleDraft } from './game-master';
 import type { PartyChoice } from './parties';
-import type { CrisisTemplate, IndustrySector, SupplierProject } from './foreign';
+import type { CrisisTemplate, IndustrySector, SupplierProject, WarState } from './foreign';
 
 export type IssueId = string;
 export type ActorId = string;
@@ -467,6 +467,8 @@ export interface World {
   /** Industry by branch, and the second suppliers being built (T5.2, December 24, 2026). Absent in games begun before: trade with China works as it did. */
   industry?: IndustrySector[];
   suppliers?: SupplierProject[];
+  /** The war in Ukraine: fighting or a truce, and talks (T5.3, December 24, 2026). Absent in games begun before: the war is one number. */
+  war?: WarState;
   /**
    * The player's own model values (owner, October 2026: "everything adjustable
    * and clear"): overrides of the model's coefficients by path, e.g.
