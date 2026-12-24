@@ -8,6 +8,7 @@ import { getAvailableCards, getCardBlockReason } from './action-availability';
 import { ACTION_DECKS } from '../game-data/action-cards';
 import { CAMPAIGN_DILEMMAS, DILEMMAS_BY_ID, PARTNER_AGENDA, dilemmaFor } from '../game-data/campaign-events';
 import { BUDGET_DRAFT, BUDGET_PARTNER } from '../game-data/budget-events';
+import { crisisDue } from '../game-data/crisis-events';
 import { monthLabel, projectBudget } from './world/fiscal';
 import type { GameState } from '../types/game-state';
 import { applyActs } from './world/engine';
@@ -110,6 +111,10 @@ describe('campaign rules', () => {
     const waiting = awaitingAnswer(initiative.world, []);
     expect(waiting).toMatchObject({ author: 'CDU', stage: 0 });
     expect(nextDilemma(initiative)?.dilemmaId).toBe(`initiative:${waiting!.id}`);
+    // A foreign crisis the same month waits for the next: the committee decides now (December 24, 2026).
+    const both = { ...initiative, world: { ...initiative.world!, log: [...initiative.world!.log, { id: 'crisis:sabotage:6', round: 6, kind: 'shock' as const, issue: 'security_defence', title: 'Sabotage', description: '', magnitude: 0.1, crisis: 'sabotage', power: 'russia' }] } };
+    expect(nextDilemma(both)?.dilemmaId).toBe(`initiative:${waiting!.id}`);
+    expect(crisisDue(both.world, [], 7)?.dilemmaId).toBe('crisis:sabotage:6');
 
     const pressured = budgeted(governmentState(9));
     // The partner's last initiative was recent enough, and the last situation is two months back.

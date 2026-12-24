@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import type { World } from '@/lib/types/world';
 import { worldAffairs, type GaugeView, type WorldAffairs } from '@/lib/game-engine/world/geopolitics';
+import { abroad, answerSentence, type AbroadView } from '@/lib/game-engine/world/abroad';
 import { chinaTrade } from '@/lib/game-engine/world/china-trade';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { cn } from '@/lib/utils';
@@ -43,6 +44,84 @@ const MOOD_STYLE: Record<string, string> = {
 
 /** Thousands of jobs in words: „−65.000“, „unverändert“ below half a thousand. */
 const jobs = (thousand: number) => Math.abs(thousand) < 0.5 ? 'unverändert' : `${thousand > 0 ? '+' : '−'}${de(Math.round(Math.abs(thousand)) * 1000, 0)}`;
+
+const ACCOUNTS = [['state', 'Staat'], ['economy', 'Wirtschaft'], ['people', 'Menschen']] as const;
+
+/** An account against the start in one sign and number: „+4“, „−7“, „±0“. No colour: a stronger state is not good or bad by itself. */
+function Account({ value }: { value: number }) {
+  const change = Math.round(value - 100);
+  return <span className={cn('font-numeric text-lg font-semibold', change === 0 && 'text-muted-foreground')}>{change === 0 ? '±0' : `${change > 0 ? '+' : '−'}${Math.abs(change)}`}</span>;
+}
+
+/** One number of the war beside what it was at the start. */
+function Toll({ label, value, start }: { label: string; value: string; start: string }) {
+  return (
+    <div>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="font-numeric text-xl font-semibold">{value}</dd>
+      <dd className="text-xs text-muted-foreground">Februar 2025: {start}</dd>
+    </div>
+  );
+}
+
+/** Talks under way or how the last ones ended: the terms, and each side's own answer. */
+function Talks({ world, war }: { world: World; war: AbroadView['war'] }) {
+  if (war.table) {
+    return (
+      <div className="space-y-1 rounded-lg bg-muted/50 p-3 text-sm">
+        <p><span className="font-medium">Es wird verhandelt.</span> Auf dem Tisch: {war.table.terms}. Entscheidung im {monthLabel(world, war.table.decides)}.</p>
+        <p className="text-muted-foreground">Stand heute: {war.table.answers.map(answerSentence).join(' ')}</p>
+      </div>
+    );
+  }
+  if (war.phase === 'ceasefire') {
+    return (
+      <p className="rounded-lg bg-muted/50 p-3 text-sm"><span className="font-medium">Waffenruhe seit {monthLabel(world, war.since)}.</span> Vereinbart: {war.terms}. Dass sie bricht: etwa {de(war.breakdown * 100)} % im Monat.</p>
+    );
+  }
+  if (!war.last) return null;
+  return (
+    <p className="rounded-lg bg-muted/50 p-3 text-sm"><span className="font-medium">Verhandelt im {monthLabel(world, war.last.round)}, {war.last.agreed ? 'geeinigt' : 'gescheitert'}:</span> {war.last.terms}. {war.last.answers.filter(answer => answer.accepts === war.last!.agreed).map(answerSentence).join(' ')}</p>
+  );
+}
+
+/**
+ * The war as people live it, and three countries with three accounts each
+ * that are never added up (T5.3): a state can grow stronger while its people
+ * live worse. It gives no verdict.
+ */
+function AbroadCard({ world }: { world: World }) {
+  const view = abroad(world);
+  if (!view) return null;
+  const { ukraine: ua } = view;
+  const hundreds = (value: number) => de(Math.round(value / 10) * 10, 0);
+  return (
+    <div role="region" aria-label="Krieg und Menschen" className="rounded-2xl border border-border bg-card p-4 space-y-4">
+      <h3 className="font-display text-base font-semibold">Der Krieg und die Menschen</h3>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Toll label="Zivilisten getötet oder verletzt, im Monat" value={hundreds(ua.harm)} start={hundreds(ua.harmStart)} />
+        <Toll label="Aus ihrem Zuhause vertrieben" value={`${de(ua.displaced)} Mio.`} start={`${de(ua.displacedStart)} Mio.`} />
+        <Toll label="Unter russischer Besatzung" value={`${de(ua.occupied)} %`} start={`${de(ua.occupiedStart)} %`} />
+        <Toll label="Strom, Kliniken, Schulen, Renten" value={`${de(ua.services, 0)} %`} start="100 %" />
+      </dl>
+      <Talks world={world} war={view.war} />
+      <table className="w-full text-sm">
+        <caption className="pb-2 text-left text-xs text-muted-foreground">Veränderung seit Februar 2025 in Punkten, geschätzt</caption>
+        <thead>
+          <tr className="text-left text-muted-foreground"><th scope="col" className="font-normal"><span className="sr-only">Land</span></th>{ACCOUNTS.map(([id, label]) => <th key={id} scope="col" className="pb-1 text-right font-normal">{label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {view.countries.map(country => (
+            <tr key={country.id} className="border-t border-border">
+              <th scope="row" className="py-1.5 text-left font-medium">{country.name}</th>
+              {ACCOUNTS.map(([id]) => <td key={id} className="py-1.5 text-right"><Account value={country[id]} /></td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /**
  * Trade with China (T5.2): what the same goods save at the till and cost in
@@ -131,6 +210,8 @@ export function WorldAffairsPanel({ world, onAssumption }: { world: World; onAss
         )}
       </div>
 
+      <AbroadCard world={world} />
+
       <ChinaTradeCard world={world} />
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -148,7 +229,7 @@ export function WorldAffairsPanel({ world, onAssumption }: { world: World; onAss
               </div>
             ))}
           </dl>
-          <p className="text-xs text-muted-foreground">Ändern kannst du sie in der Gesetzeswerkstatt oder wenn eine Krise dich fragt. Hilfe und Taurus entscheidet die Bundesregierung, Verteidigungsausgaben der Bundestag, Zölle die EU.</p>
+          <p className="text-xs text-muted-foreground">Ändern kannst du sie in der Gesetzeswerkstatt oder wenn eine Krise dich fragt. Waffen und zivile Hilfe entscheidet die Bundesregierung, Verteidigungsausgaben der Bundestag, Zölle die EU.</p>
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-4 space-y-3">

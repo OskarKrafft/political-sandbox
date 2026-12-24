@@ -36,7 +36,8 @@ describe('the world outside: foreign powers as actors (vision pillar 6, L6)', ()
   it('stays where it is when Berlin changes nothing and no crisis comes (multi-round)', () => {
     const start = calm(governmentState(2).world!);
     const later = months(start, 36);
-    for (const id of GEO) expect(later.variables[id]).toBeCloseTo(start.variables[id], 6);
+    // A war that goes on wears Ukraine down a little (T5.3): the front and what follows from it may drift by less than a hundredth.
+    for (const id of GEO) expect(Math.abs(later.variables[id] - start.variables[id])).toBeLessThan(['geo.ukraine', 'geo.russia', 'geo.threat', 'geo.hybrid'].includes(id) ? 0.01 : 1e-6);
     expect(later.variables['trade.usTariff']).toBeCloseTo(start.variables['trade.usTariff'], 6);
   }, 60_000);
 

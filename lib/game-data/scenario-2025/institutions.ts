@@ -477,6 +477,13 @@ const SPECS: Spec[] = [
     costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'defence' }],
   },
   {
+    id: 'ukraine_civil_aid', label: 'Zivile Hilfe für die Ukraine', legalLevel: 'regulation', issue: 'ukraine_russia', lag: 2,
+    description: 'Geld für Strom, Kliniken, Schutzräume, Renten und Gehälter in der Ukraine. Der Betrag für 2025 ist geschätzt; Leistungen für Geflüchtete in Deutschland zählen nicht dazu.',
+    parameters: { bnPerYear: p('Umfang', 'Mrd. €/Jahr', 1, 0, 15) },
+    positions: [{ issue: 'ukraine_russia', parameter: 'bnPerYear', perUnit: 0.004 }],
+    costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'other' }],
+  },
+  {
     id: 'eu_countertariffs', label: 'EU-Gegenzölle auf US-Waren', legalLevel: 'eu_secondary_law', issue: 'economy_industry', lag: 1,
     description: 'Zusätzliche Zölle der EU auf Waren aus den USA als Antwort auf US-Zölle. 2025 bereitete die EU Gegenzölle auf Waren im Wert von rund 93 Mrd. € vor und setzte sie für Verhandlungen aus.',
     parameters: { pct: p('Zollsatz', '%', 0, 0, 50) },

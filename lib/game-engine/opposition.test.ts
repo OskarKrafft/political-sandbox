@@ -413,7 +413,9 @@ describe('an offer counts by the majority behind it (December 22, 2026)', () => 
 
   it('a year of monthly offers with a majority behind them unsettles the SPD far more than without', () => {
     const year = (court: boolean, seats?: Record<string, number>) => {
+      // Without foreign crises: one that asks its question in the last month displaces the wedge motion there, which is not the offers' doing.
       let state = opposition();
+      state = { ...state, world: { ...state.world!, crises: [] } };
       if (seats) state = { ...state, world: withSeats(state.world!, seats) };
       for (let month = 0; month < 12; month++) {
         const pending = state.campaign.pendingDilemma;

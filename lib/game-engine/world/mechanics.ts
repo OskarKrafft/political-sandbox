@@ -38,6 +38,7 @@ import { laenderMechanic } from './laender';
 import { agendaMechanic } from './grown-issues';
 import { geopoliticsMechanic } from './geopolitics';
 import { industryMechanic } from './china-trade';
+import { abroadMechanic } from './abroad';
 import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
 import { coalitionPair } from './formation';
@@ -451,7 +452,7 @@ const subnational: MechanicDefinition = {
 
 const problems: MechanicDefinition = {
   id: 'problems', label: 'Problemlagen', phase: 30,
-  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'geo.threat', 'geo.russia', 'geo.ukraine', 'laender.stress', 'laender.cuts', 'laender.spending', 'kommunen.stress', 'pension.rate', 'health.rate', 'care.rate'],
+  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'geo.threat', 'geo.russia', 'geo.ukraine', 'abroad.displaced', 'laender.stress', 'laender.cuts', 'laender.spending', 'kommunen.stress', 'pension.rate', 'health.rate', 'care.rate'],
   writes: ['problem.*', 'problemDelta.*', 'record.*', 'fiscal.programmeCosts'],
   assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment', 'works_council_firms', GROWN_ASSUMPTIONS],
   run(ctx) {
@@ -494,7 +495,10 @@ const problems: MechanicDefinition = {
         const ref = (id: string) => ctx.get(`reference.${id}`);
         if (world.issues.security_defence) change.security_defence += g.threatPressure * (ctx.get('geo.threat') - ref('geo.threat'));
         if (world.issues.ukraine_russia) change.ukraine_russia += g.warPressure * (ctx.get('geo.russia') - ref('geo.russia') + ref('geo.ukraine') - ctx.get('geo.ukraine'));
-        if (world.issues.migration) change.migration += g.refugeePressure * Math.max(0, ref('geo.ukraine') - ctx.get('geo.ukraine'));
+        // Refugees: the people who had to leave, where the game counts them (T5.3); before, a weaker Ukraine stood for them.
+        if (world.issues.migration) change.migration += world.war
+          ? g.refugeePressure * model(ctx.world).abroad.displacedMigration * (ctx.get('abroad.displaced') / ref('abroad.displaced') - 1)
+          : g.refugeePressure * Math.max(0, ref('geo.ukraine') - ctx.get('geo.ukraine'));
       }
       // Contributions above the start raise labour costs (the economy's problem).
       if (world.variables['pension.rate'] !== undefined && world.issues.economy_industry) {
@@ -1245,5 +1249,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, industryMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, votersMechanic, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, abroadMechanic, industryMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, votersMechanic, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

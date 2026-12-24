@@ -4,14 +4,14 @@
  * (data model, Section 2.6).
  */
 
-import type { ElectionRecord, HousingState, SupplierProject, Alliance, VotersState, LandHead, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
+import type { ElectionRecord, HousingState, SupplierProject, WarState, Alliance, VotersState, LandHead, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import { nextRandom } from './rng';
 import { definitionFor } from './model';
 import { applyChange } from './changes';
 import { addParty, type PartyFounding } from './founding';
 
-export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors' | 'housing' | 'alliances' | 'voters' | 'suppliers';
+export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors' | 'housing' | 'alliances' | 'voters' | 'suppliers' | 'war';
 
 export interface MechanicContext {
   readonly world: World;
@@ -54,6 +54,8 @@ export interface MechanicContext {
   setVoters(voters: VotersState): void;
   /** Replaces the second suppliers being built. */
   setSuppliers(suppliers: SupplierProject[]): void;
+  /** Replaces the state of the war in Ukraine (fighting, truce, talks). */
+  setWar(war: WarState): void;
 }
 
 export interface MechanicDefinition {
@@ -174,6 +176,7 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
     setAlliances(alliances) { allowed('alliances'); world.alliances = alliances; },
     setVoters(voters) { allowed('voters'); world.voters = voters; },
     setSuppliers(suppliers) { allowed('suppliers'); world.suppliers = suppliers; },
+    setWar(war) { allowed('war'); world.war = war; },
   };
   mechanic.run(ctx);
 }

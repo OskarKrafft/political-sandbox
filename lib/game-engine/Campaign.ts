@@ -257,16 +257,18 @@ export function nextDilemma(state: GameState): PendingDilemma | null {
     if (value <= trigger.threshold && !recent) return make(dilemma.id);
   }
 
+  // The partner's initiative waits for the SPD's answer in the coalition committee (M3, third slice: the partner chose it itself). It comes
+  // before what can wait a month: the committee decides now, and an initiative nobody answered failed and cost the partner's goodwill
+  // (December 24, 2026). A foreign crisis still asks next month, the budget draft until it is answered.
+  const initiative = awaitingAnswer(world, decisions);
+  if (initiative) return make(`initiative:${initiative.id}`);
+
   // The world outside (December 14): a foreign crisis asks at once, in government and in opposition.
   const crisis = crisisDue(world, decisions, round);
   if (crisis) return crisis;
 
   const budget = budgetSituation(state);
   if (budget) return budget;
-
-  // The partner's initiative waits for the SPD's answer in the coalition committee (M3, third slice: the partner chose it itself).
-  const initiative = awaitingAnswer(world, decisions);
-  if (initiative) return make(`initiative:${initiative.id}`);
 
   // The NATO summit in early summer, after the budget draft and the partner's initiative if they fall in the same month.
   const summit = governs ? natoSummitDue(world, decisions, round) : null;

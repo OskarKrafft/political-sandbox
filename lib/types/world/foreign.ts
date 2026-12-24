@@ -58,6 +58,42 @@ export interface SupplierProject {
   due: number;
 }
 
+/** What a truce between Russia and Ukraine rests on (December 24, 2026; T5.3). */
+export interface PeaceTerms {
+  /** Where the line runs: at today's front, or Russian troops leave what they took since 2022. */
+  line: 'front' | 'withdrawal';
+  /** Europe guarantees Ukraine's security with its own troops and weapons. */
+  guarantee: boolean;
+  /** Sanctions on Russia are lifted. */
+  relief: boolean;
+}
+
+/** How one side answers terms: its own weighing, positive to accept, and what decided it. */
+export interface TalksAnswer { power: 'ukraine' | 'russia'; accepts: boolean; margin: number; reasons: string[] }
+
+/** The war as a course of events: fighting or a truce, terms on the table, and how the last talks ended. */
+export interface WarState {
+  phase: 'war' | 'ceasefire';
+  /** The month the phase began. */
+  since: number;
+  /** The terms of the truce in force. */
+  terms?: PeaceTerms;
+  /** Talks under way: since when, whose terms lie on the table. */
+  table?: { round: number; by: ActorId; terms: PeaceTerms };
+  last?: { round: number; terms: PeaceTerms; answers: TalksAnswer[]; agreed: boolean };
+}
+
+/** Starting values for the separate accounts of Ukraine, Russia and China. */
+export interface AbroadSetup {
+  /** Civilians killed or injured per month in Ukraine. */
+  harm: number;
+  /** People from Ukraine who had to leave home, millions (inside the country and abroad). */
+  displaced: number;
+  /** Share of Ukraine under Russian occupation, %, today and before February 2022. */
+  occupied: number;
+  occupiedBefore: number;
+}
+
 /** A scenario's foreign relations at the start. */
 export interface GeoSetup {
   /** Starting values of the `geo.*` state (Ukraine's position, Russia's pressure, …). */
@@ -67,4 +103,6 @@ export interface GeoSetup {
   crises: CrisisTemplate[];
   /** Industry by branch (T5.2). */
   industry?: IndustrySector[];
+  /** Ukraine, Russia and China with separate accounts (T5.3). */
+  abroad?: AbroadSetup;
 }

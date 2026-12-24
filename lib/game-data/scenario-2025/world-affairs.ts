@@ -56,6 +56,10 @@ export const GEO_2025: GeoSetup = {
       SSW: { ideal: 0.6, salience: 0.5, reason: 'Folgt der Mitte.' },
     },
   },
+  // The toll in 2024: 2,088 civilians killed and 9,138 injured (UN Human Rights Monitoring Mission). Displaced: about 6.9 million refugees
+  // (UNHCR) and 3.7 million inside the country (IOM) in early 2025. Occupied: about 19 %, about 7 % before February 2022 (Crimea, parts of
+  // Donetsk and Luhansk).
+  abroad: { harm: 935, displaced: 10.6, occupied: 19, occupiedBefore: 7 },
   // Jobs: Destatis, firms with 50 or more employees at the end of 2024 (press release of April 2, 2025); the rest up to about 7.25 million in all
   // manufacturing (IW 2026: 7.77 million in 2019, about 520,000 fewer by 2025). Exposures are game estimates: competition with Chinese goods,
   // jobs per percent of exports, and the need for rare earths and magnets (KfW Research, Fokus Nr. 516, 2025: 22 % of industry's value added).

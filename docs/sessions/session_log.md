@@ -298,3 +298,18 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/china-trade` → PR, merge on green CI.
 *   **Current State**: no paid model call made.
 *   **Next Step**: T5, third part: Ukraine and European security (roadmap, T5.3), with separate accounts of state capacity, competitiveness and people's safety and living conditions for Ukraine, Russia and China.
+
+## Session 180: The War and Its People (December 24, 2026)
+**Status**: COMPLETED
+**Goal**: T5, third part, first half (L6, G51): separate accounts for Ukraine, Russia and China, and talks the affected governments decide.
+### Work Log
+*   PR 156 (T5, second part) merged on green CI.
+*   `world/abroad.ts`: the `abroad` mechanic, talks, the truce and one step shared by simulation and preview; `stepFront` taken out of `geopolitics` so that the preview moves the front the same way; `ukraine_civil_aid`, the act `terms`, model 11.
+*   „Der Krieg und die Menschen“ in Analyse › Atlas, a line on civilians in every aid bill's effects.
+*   A first version tied a guarantee to 0.3 % of GDP for defence at once. It cost the coalition its budgets even when the talks failed, so the guarantee now only counts what stands behind it.
+*   Comparing six seeds with main showed an old fault: a crisis or the budget pushed out the question about the partner's initiative, which then failed unanswered. The initiative now asks first (`nextDilemma`).
+*   Sources read December 23–24, 2026: UN human rights monitors (civilian casualties 2024 and 2025), UNHCR fact sheet of February 2025, Bundesregierung (support for Ukraine), IMF Article IV 2025 on China, OSW on Russia's budget, Belfer Center on a possible attack.
+### Context Handoff
+*   **Branch**: `feat/ukraine-security` → PR, merge on green CI.
+*   **Current State**: no paid model call made.
+*   **Next Step**: T5, third part, second half (roadmap, T5.3), then T6.
