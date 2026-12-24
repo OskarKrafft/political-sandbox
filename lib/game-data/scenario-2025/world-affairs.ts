@@ -56,6 +56,16 @@ export const GEO_2025: GeoSetup = {
       SSW: { ideal: 0.6, salience: 0.5, reason: 'Folgt der Mitte.' },
     },
   },
+  // Jobs: Destatis, firms with 50 or more employees at the end of 2024 (press release of April 2, 2025); the rest up to about 7.25 million in all
+  // manufacturing (IW 2026: 7.77 million in 2019, about 520,000 fewer by 2025). Exposures are game estimates: competition with Chinese goods,
+  // jobs per percent of exports, and the need for rare earths and magnets (KfW Research, Fokus Nr. 516, 2025: 22 % of industry's value added).
+  industry: [
+    { id: 'cars', label: 'Autoindustrie', jobs: 761, imports: 1.3, exports: 0.6, materials: 2.2 },
+    { id: 'machinery', label: 'Maschinenbau', jobs: 948, imports: 1.4, exports: 0.6, materials: 1.5 },
+    { id: 'electronics', label: 'Elektronik und Optik', jobs: 319, imports: 1.9, exports: 0.6, materials: 2.2 },
+    { id: 'chemicals', label: 'Chemie', jobs: 326, imports: 1.2, exports: 0.5, materials: 0.5 },
+    { id: 'other', label: 'Übrige Industrie', jobs: 4896, imports: 0.8, exports: 0.3, materials: 0.7 },
+  ],
   crises: [
     {
       id: 'russia-offensive', power: 'russia', issue: 'ukraine_russia', cooldown: 6,
@@ -98,6 +108,14 @@ export const GEO_2025: GeoSetup = {
       description: 'Unter Vermittlung verhandeln Moskau und Kyjiw über eine Waffenruhe. Europa soll Sicherheitsgarantien geben – und zahlen.',
       hazard: { base: 0.005, drivers: [{ variable: 'geo.russia', below: 0.55, slope: 0.12 }, { variable: 'geo.ukraine', above: 0.5, slope: 0.08 }] },
       effects: [{ variable: 'geo.russia', by: -0.2 }],
+    },
+    {
+      // Last in the list, so that the same seed draws the same other crises as before. Chinese firms produce more than China buys, and the United States shut their market: the goods look for buyers in Europe (ECB blog, July 30, 2025).
+      id: 'china-surge', power: 'china', issue: 'economy_industry', cooldown: 18,
+      title: 'Billige Autos und Maschinen aus China drängen nach Europa',
+      description: 'Chinas Fabriken stellen mehr her, als China kauft, und die USA schotten sich ab. Hier wird vieles billiger, und heimische Werke verlieren Aufträge.',
+      hazard: { base: 0.012, drivers: [{ variable: 'geo.usPressure', above: 0.4, slope: 0.06 }, { variable: 'trade.usTariff', above: 2, slope: 0.001 }] },
+      effects: [{ variable: 'geo.chinaSurge', by: 0.9 }],
     },
   ],
 };

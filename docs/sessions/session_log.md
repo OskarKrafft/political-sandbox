@@ -284,3 +284,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/worker-say` → PR, merge on green CI.
 *   **Current State**: no paid model call made; the new field of the drafts has only met synthetic answers.
 *   **Next Step**: T5, second part: trade with China (roadmap, T5.2).
+
+## Session 179: Cheap Goods, Lost Jobs (December 24, 2026)
+**Status**: COMPLETED
+**Goal**: T5, second part (L6, G51): trade with China that divides households and branches, duties with a price, and suppliers that take time.
+### Work Log
+*   PR 155 (T5, first part) merged on green CI.
+*   `world/china-trade.ts`: the `industry` mechanic, second suppliers, and one step shared by simulation and preview; `eu_china_tariffs`, `china_shock`, the crisis `china-surge` with three answers, model 10.
+*   „Handel mit China: an der Kasse und im Werk“ in Analyse › Atlas, a line on industrial jobs in every bill's effects.
+*   The new crisis stands last in the list, so that a seed draws the same other crises as before.
+*   Sources read December 23–24, 2026: Destatis (trade 2025, press release of February 2026; industrial employment, April 2, 2025), IW-Kurzbericht 2026 on China's part in deindustrialisation, ECB blog of July 30, 2025, KfW Research Fokus Nr. 516 (rare earths).
+### Context Handoff
+*   **Branch**: `feat/china-trade` → PR, merge on green CI.
+*   **Current State**: no paid model call made.
+*   **Next Step**: T5, third part: Ukraine and European security (roadmap, T5.3), with separate accounts of state capacity, competitiveness and people's safety and living conditions for Ukraine, Russia and China.

@@ -672,8 +672,10 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   await page.getByRole('tab', { name: 'Lage', exact: true }).click();
 
   const labels: Record<ActionDeckId, string> = { government: 'Regierungsgeschäfte', party: 'Parteiinternes', media: 'Medien & Öffentlichkeit', economy: 'Wirtschaftspolitik' };
-  // A cooperative strategy, chosen from the visible/saved game through real controls only.
-  const prefer = ['agreement', 'build', 'retraining', 'network', 'retrofit', 'pact', 'training', 'investment', 'unity', 'record', 'competence', 'mediate', 'deliver', 'soften'];
+  // A cooperative strategy, chosen from the visible/saved game through real controls only. It answers the wave of cheap
+  // goods from China with an open market ('open'): both other answers table a bill the CDU/CSU blocks, and with that
+  // quarrel on top of the others it refuses the 2029 budget too (measured December 24, 2026).
+  const prefer = ['agreement', 'build', 'retraining', 'open', 'network', 'retrofit', 'pact', 'training', 'investment', 'unity', 'record', 'competence', 'mediate', 'deliver', 'soften'];
   let freed: string | null = null;
   for (let turns = 0; turns < 60; turns++) {
     state = await savedGame(page);

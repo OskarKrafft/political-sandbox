@@ -40,6 +40,7 @@ import type { CrisisTemplate, GeoSetup } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import type { Getter } from './model';
 import { actorsOfKind } from './model';
+import { CHINA_TARIFFS, stepSuppliers, tensionDrivers } from './china-trade';
 import { model } from './settings';
 import { seededHash } from './people-model';
 import { clamp } from './math';
@@ -173,7 +174,7 @@ export const geopoliticsMechanic: MechanicDefinition = {
   reads: ['geo.*', 'reference.*', 'trade.usTariff', 'energy.price', 'shock.*'],
   writes: ['geo.*', 'trade.usTariff', 'energy.price', 'shock.*'],
   assumptions: ['countertariff_response', 'russia_escalation'],
-  capabilities: ['narratives', 'log', 'trace'],
+  capabilities: ['narratives', 'log', 'trace', 'suppliers'],
   run(ctx) {
     const world = ctx.world;
     if (world.variables['geo.ukraine'] === undefined) return;
@@ -195,7 +196,6 @@ export const geopoliticsMechanic: MechanicDefinition = {
     const deterrence0 = deterrenceAt(world, reference(world, 'defence_budget', 'pctGdp', 2.1));
     const counter = effective(world, 'eu_countertariffs', 'pct', 0);
     const derisk = effective(world, 'china_derisking', 'level', 0);
-    const derisk0 = reference(world, 'china_derisking', 'level', 0);
 
     const u = get('geo.ukraine');
     const r = get('geo.russia');
@@ -233,8 +233,8 @@ export const geopoliticsMechanic: MechanicDefinition = {
     const pNext = clamp(p + g.usAdjust * (ref('geo.usPressure') + pDrivers.defence + pDrivers.relation + pDrivers.counter - p));
     const cNext = clamp(c + g.commitmentAdjust * (ref('geo.usCommitment') - g.commitmentPressure * (p - ref('geo.usPressure')) + g.commitmentRelation * relation.usa - c));
     // China grows tense as Germany de-risks; its export controls fade, and hit less where de-risking has gone far.
-    const tDrivers = { derisk: g.chinaDerisk * (derisk - derisk0), relation: -g.chinaRelation * relation.china };
-    const tNext = clamp(t + g.chinaAdjust * (ref('geo.chinaTension') + tDrivers.derisk + tDrivers.relation - t));
+    const tDrivers = tensionDrivers(world, derisk, effective(world, CHINA_TARIFFS, 'pct', 0), relation.china);
+    const tNext = clamp(t + g.chinaAdjust * (ref('geo.chinaTension') + tDrivers.derisk + tDrivers.tariff + tDrivers.relation - t));
     const controls = clamp(get('geo.chinaControls') * (1 - g.controlsDecay));
 
     ctx.set('geo.ukraine', uNext);
@@ -244,6 +244,8 @@ export const geopoliticsMechanic: MechanicDefinition = {
     ctx.set('geo.usCommitment', cNext);
     ctx.set('geo.chinaTension', tNext);
     ctx.set('geo.chinaControls', controls);
+    // The wave of cheap goods ebbs as firms and markets adjust; a new one is China's act (the crises below).
+    if (world.industry) ctx.set('geo.chinaSurge', get('geo.chinaSurge') * (1 - model(world).chinaTrade.surgeDecay));
     ctx.set('geo.support', support);
     ctx.set('geo.deterrence', deterrence);
 
@@ -287,7 +289,15 @@ export const geopoliticsMechanic: MechanicDefinition = {
 
     // What export controls take from industry this month (the trade mechanic turns it into output).
     ctx.set('geo.supplyHitLast', get('geo.supplyHit'));
-    ctx.set('geo.supplyHit', clamp(get('geo.chinaControls') * (1 - g.resilience * derisk)));
+    // Other suppliers protect once they deliver, not once they are paid for (T5.2); in games begun before, with the rule itself.
+    let protection = derisk;
+    if (world.suppliers) {
+      const suppliers = stepSuppliers(world, world.suppliers, get('geo.suppliers'), derisk);
+      ctx.setSuppliers(suppliers.projects);
+      ctx.set('geo.suppliers', suppliers.available);
+      protection = suppliers.available;
+    }
+    ctx.set('geo.supplyHit', clamp(get('geo.chinaControls') * (1 - g.resilience * protection)));
     ctx.set('geo.threat', threatOf(get));
 
     // Why the world outside moved (vision pillar 8): the drivers of this month's change.
@@ -376,7 +386,7 @@ export function worldAffairs(world: World): WorldAffairs | null {
     usa: v['geo.usPressure'] >= 0.6 ? `drängt auf mehr Verteidigungsausgaben und hält die Zölle hoch (${tariff.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %)`
       : v['geo.usPressure'] <= 0.35 ? 'ist mit Berlin zufrieden und baut Zölle ab' : 'verlangt mehr Lastenteilung in der NATO',
     russia: v['geo.hybrid'] >= 0.55 ? 'greift mit Sabotage, Drohnen und Cyberangriffen an' : v['geo.russia'] >= 0.65 ? 'drückt an der Front' : v['geo.russia'] <= 0.45 ? 'ist erschöpft und tastet nach Verhandlungen' : 'führt den Krieg weiter',
-    china: (v['geo.chinaControls'] ?? 0) >= 0.2 ? 'hält Exportkontrollen für Seltene Erden aufrecht' : v['geo.chinaTension'] >= 0.55 ? 'droht mit Gegenmaßnahmen' : 'will Handel ohne Bedingungen',
+    china: (v['geo.chinaControls'] ?? 0) >= 0.2 ? 'hält Exportkontrollen für Seltene Erden aufrecht' : (v['geo.chinaSurge'] ?? 0) >= 0.3 ? 'verkauft überschüssige Autos und Maschinen billig nach Europa' : v['geo.chinaTension'] >= 0.55 ? 'droht mit Gegenmaßnahmen' : 'will Handel ohne Bedingungen',
     ukraine: v['geo.ukraine'] <= 0.35 ? 'gerät unter Druck und bittet dringend um Hilfe' : v['geo.ukraine'] >= 0.55 ? 'gewinnt Boden zurück' : 'hält die Front unter hohen Verlusten',
   };
   const powers = POWERS.filter(power => world.actors[power]).map(power => {
@@ -399,6 +409,7 @@ export function worldAffairs(world: World): WorldAffairs | null {
     ['ukraine_aid', 'bnPerYear', (value: number) => `${de(value, 0)} Mrd. € im Jahr`],
     ['ukraine_aid', 'longRange', (value: number) => (value >= 0.99 ? 'ja' : value <= 0.01 ? 'nein' : `zum Teil (${Math.round(value * 100)} %)`)],
     ['eu_countertariffs', 'pct', (value: number) => (value > 0 ? `${de(value, 0)} %` : 'keine')],
+    ['eu_china_tariffs', 'pct', (value: number) => (value > 0 ? `${de(value, 0)} %` : 'keine zusätzlichen')],
     ['china_derisking', 'level', (value: number) => level(value, ['gering', 'begonnen', 'weit', 'umfassend'])],
   ] as const).filter(([id, parameter]) => world.institutions[id]?.parameterDefinitions[parameter]).map(([id, parameter, format]) => {
     const institution = world.institutions[id];

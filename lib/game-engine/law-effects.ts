@@ -15,6 +15,8 @@ import { assumptionValue, fiscalImpact, monthLabel } from './world/fiscal';
 import { climateImpact } from './world/emissions';
 import { voteRound } from './world/legislation';
 import { joinsBySay } from './world/organisations';
+import { industryForecast } from './world/china-trade';
+import { model } from './world/settings';
 import { deliveredUnits, deliveryFullRound, homesPerYear, housingProgress, isDelivery, unitsAt, type HousingProgress } from './world/housing';
 
 export interface LawRule {
@@ -56,6 +58,8 @@ export interface ChangeEffects {
   transferred?: number;
   /** A say where people live or work: the homes it newly covers (none for a right at work) (negative: no longer; thousands), and who can win how many more members a year with it (thousands). */
   say?: { homes: number; group: string; joins: number };
+  /** Industrial jobs more or fewer than without it, and after how many months (thousands; T5.2); absent below half a thousand. */
+  jobs?: { thousand: number; months: number };
 }
 
 export interface LawEffects extends ChangeEffects {
@@ -252,6 +256,12 @@ function sayOf(before: World, rules: RuleChange[]): { say?: ChangeEffects['say']
   } };
 }
 
+/** What the rules on trade with China do to industrial jobs, by the simulation's own steps (T5.2). */
+function jobsIn(before: World, targets: { institution: string; parameter: string; to: number }[]): Pick<ChangeEffects, 'jobs'> {
+  const thousand = industryForecast(before, targets);
+  return Math.abs(thousand) >= 0.5 ? { jobs: { thousand, months: model(before).chinaTrade.forecastMonths } } : {};
+}
+
 /**
  * The projection both use: `before` is the world without the changes, each change at full effect against it, through
  * the projections the bill workshop shows before a vote (households, budget, emissions) and the rules' problem effects.
@@ -270,6 +280,7 @@ function effectsOf(before: World, rules: RuleChange[], exact = false): ChangeEff
     ...homesOf(before, rules),
     ...transferredOf(before, rules),
     ...sayOf(before, rules),
+    ...jobsIn(before, targets),
   };
 }
 
@@ -340,7 +351,7 @@ export interface LawEffectLine {
   /** Good or bad for whom it names; neutral for a shift of ownership or power, which is a gain or a loss depending on where one stands. */
   tone: 'gain' | 'loss' | 'neutral';
   /** What the line measures: a budget, a household group, homes, who controls them, a problem, the emissions. */
-  kind: 'budget' | 'households' | 'homes' | 'control' | 'problem' | 'climate';
+  kind: 'budget' | 'households' | 'homes' | 'control' | 'jobs' | 'problem' | 'climate';
   /** Its size, for ranking lines of a kind (€ bn, € a month, homes, the push, Mt). */
   size: number;
   /** While the law phases in: how much of it works already, 0–1 (the same measure today against at full effect). */
@@ -355,7 +366,7 @@ const euros = (value: number) => `${value > 0 ? '+' : '−'}${de(Math.abs(Math.r
 /** What a household group gets or pays already: „−14 €“, „0 €“ before its rule begins. */
 const eurosNow = (value: number) => (Math.round(value) === 0 ? '0 €' : euros(value).replace(' im Monat', ''));
 
-/** Thousands of homes in words, rounded to what a reader can use: „40.000“, „3.300“. */
+/** Thousands of homes (or jobs) in words, rounded to what a reader can use: „40.000“, „3.300“. */
 const homeCount = (thousands: number) => { const homes = thousands * 1000; const step = homes >= 10_000 ? 1000 : 100; return de(Math.round(homes / step) * step); };
 /** „13.000 fertig, 60.000 im Bau“; and how many of the finished are still affordable once bindings end. */
 export function buildingWords(building: HousingProgress): string {
@@ -416,6 +427,11 @@ export function lawEffectLines(effects: ChangeEffects & { now?: ChangeEffects; b
     const words = (value: number) => homeCount(Math.abs(value));
     if (Math.abs(joins) > 0.05) lines.push({ label: group, text: `${words(joins)} Eintritte ${joins > 0 ? 'mehr' : 'weniger'} im Jahr`, tone: 'neutral', kind: 'control', size: Math.abs(joins), ...partly(joins, now ? now.say?.joins ?? 0 : undefined, words) });
   }
+  if (effects.jobs) {
+    // No share of it „now“: jobs follow orders over years, long after the rule itself works.
+    const { thousand, months } = effects.jobs;
+    lines.push({ label: 'Stellen in der Industrie', text: `${homeCount(Math.abs(thousand))} ${thousand > 0 ? 'mehr' : 'weniger'} nach ${months === 24 ? 'zwei Jahren' : `${months} Monaten`}`, tone: thousand > 0 ? 'gain' : 'loss', kind: 'jobs', size: Math.abs(thousand) });
+  }
   for (const problem of effects.problems.slice(0, 2)) {
     // Today's push on the problem, counted even below the noticeable share (problemsOf leaves those out).
     const today = now ? pushOf(now, problem.issue) : undefined;
@@ -436,7 +452,7 @@ const pushOf = (effects: ChangeEffects, issue: string): number => effects.proble
  */
 export function weightiestLines(lines: LawEffectLine[], count = 3): LawEffectLine[] {
   const largest = (kind: LawEffectLine['kind']) => lines.filter(line => line.kind === kind).sort((a, b) => b.size - a.size)[0];
-  const first = [largest('budget'), largest('households'), largest('homes'), largest('control'), largest('problem')].filter((line): line is LawEffectLine => !!line).slice(0, count);
+  const first = [largest('budget'), largest('households'), largest('homes'), largest('control'), largest('jobs'), largest('problem')].filter((line): line is LawEffectLine => !!line).slice(0, count);
   return [...first, ...lines.filter(line => !first.includes(line))].slice(0, count).sort((a, b) => lines.indexOf(a) - lines.indexOf(b));
 }
 
