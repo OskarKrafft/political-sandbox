@@ -47,10 +47,10 @@ const jobs = (thousand: number) => Math.abs(thousand) < 0.5 ? 'unverändert' : `
 
 const ACCOUNTS = [['state', 'Staat'], ['economy', 'Wirtschaft'], ['people', 'Menschen']] as const;
 
-/** An account against the start in one sign and number: „+4“, „−7“, „±0“. */
+/** An account against the start in one sign and number: „+4“, „−7“, „±0“. No colour: a stronger state is not good or bad by itself. */
 function Account({ value }: { value: number }) {
   const change = Math.round(value - 100);
-  return <span className={cn('font-numeric text-lg font-semibold', change < 0 ? 'text-destructive' : change > 0 ? 'text-success' : 'text-muted-foreground')}>{change === 0 ? '±0' : `${change > 0 ? '+' : '−'}${Math.abs(change)}`}</span>;
+  return <span className={cn('font-numeric text-lg font-semibold', change === 0 && 'text-muted-foreground')}>{change === 0 ? '±0' : `${change > 0 ? '+' : '−'}${Math.abs(change)}`}</span>;
 }
 
 /** One number of the war beside what it was at the start. */
@@ -70,13 +70,13 @@ function Talks({ world, war }: { world: World; war: AbroadView['war'] }) {
     return (
       <div className="space-y-1 rounded-lg bg-muted/50 p-3 text-sm">
         <p><span className="font-medium">Es wird verhandelt.</span> Auf dem Tisch: {war.table.terms}. Entscheidung im {monthLabel(world, war.table.decides)}.</p>
-        <p className="text-muted-foreground">Heute gefragt: {war.table.answers.map(answerSentence).join(' ')}</p>
+        <p className="text-muted-foreground">Stand heute: {war.table.answers.map(answerSentence).join(' ')}</p>
       </div>
     );
   }
   if (war.phase === 'ceasefire') {
     return (
-      <p className="rounded-lg bg-muted/50 p-3 text-sm"><span className="font-medium">Waffenruhe seit {monthLabel(world, war.since)}.</span> {war.terms}. Dass sie bricht: etwa {de(war.breakdown * 100)} % im Monat.</p>
+      <p className="rounded-lg bg-muted/50 p-3 text-sm"><span className="font-medium">Waffenruhe seit {monthLabel(world, war.since)}.</span> Vereinbart: {war.terms}. Dass sie bricht: etwa {de(war.breakdown * 100)} % im Monat.</p>
     );
   }
   if (!war.last) return null;

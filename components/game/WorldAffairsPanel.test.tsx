@@ -30,7 +30,7 @@ describe('the world outside on screen', () => {
     expect(card()).not.toHaveTextContent('verhandelt');
     const talking: World = { ...world, war: { ...world.war!, table: { round: world.meta.round, by: 'usa', terms: { line: 'front', guarantee: false, relief: true } } }, variables: { ...world.variables, 'abroad.state.russia': 104, 'abroad.people.russia': 92 } };
     rerender(<WorldAffairsPanel world={talking} />);
-    expect(card()).toHaveTextContent(/Es wird verhandelt.*Waffenruhe an der heutigen Front, ohne Garantie, Sanktionen fallen.*Kyjiw lehnt ab: .*Moskau stimmt zu/);
+    expect(card()).toHaveTextContent(/Es wird verhandelt.*die Front als Linie, ohne Garantie, Sanktionen fallen.*Kyjiw lehnt ab \(.*Moskau stimmt zu/);
     // The grip tightens while the people live worse: two numbers, no sum.
     expect(within(card()).getByRole('row', { name: /Russland \+4 ±0 −8/ })).toBeInTheDocument();
   });

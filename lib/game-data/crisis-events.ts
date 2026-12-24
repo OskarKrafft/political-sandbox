@@ -67,7 +67,7 @@ function shockOf(world: World, pending: PendingDilemma): Shock | null {
 }
 
 /** How Kyiv and Moscow would answer these terms today, by the weighing that decides the talks (T5.3). */
-const outlook = (world: World, terms: PeaceTerms): string => `Heute gefragt: ${talksOutlook(world, terms).map(answerSentence).join(' ')}`;
+const outlook = (world: World, terms: PeaceTerms): string => `Stand heute: ${talksOutlook(world, terms).map(answerSentence).join(' ')}`;
 
 /** Talks between Kyiv and Moscow: Berlin decides what it puts on the table, not whether they sign (T5.3). */
 function talksChoices(world: World): DilemmaChoice[] {
@@ -250,10 +250,12 @@ export function crisisDilemma(world: World, pending: PendingDilemma): CampaignDi
   const governs = world.meta.governingParties.includes(world.meta.player);
   const choices = governs ? governmentChoices(world, shock.crisis).filter(choice => choice.acts.every(act => act.kind !== 'propose' || act.changes.every(change => has(world, change.institution)))) : oppositionChoices(world, shock.issue);
   if (choices.length < 2) return null;
-  const power = world.actors[shock.power ?? '']?.displayName;
+  // In talks the choices themselves say how Kyiv and Moscow answer (T5.3).
+  const doing: Record<string, string> = { usa: 'die USA als Nächstes tun', russia: 'Russland als Nächstes tut', china: 'China als Nächstes tut', ukraine: 'die Ukraine als Nächstes tut' };
+  const next = world.war?.table && shock.crisis === 'ceasefire' || !doing[shock.power ?? ''] ? '' : ` Was ${doing[shock.power!]}, hängt auch davon ab, was Berlin jetzt tut.`;
   return {
     id: pending.dilemmaId, title: shock.title,
-    description: `${shock.description}${power ? ` Was ${power} als Nächstes tut, hängt auch davon ab, was Berlin jetzt tut.` : ''}`,
+    description: `${shock.description}${next}`,
     trigger: { kind: 'issue', issue: shock.issue }, choices,
   };
 }

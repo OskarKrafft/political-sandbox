@@ -235,10 +235,10 @@ export function talksOutlook(world: World, terms: PeaceTerms, get: Getter = gett
 const CAPITAL = { ukraine: 'Kyjiw', russia: 'Moskau' } as const;
 /** One side's answer in a sentence. */
 export const answerSentence = (answer: TalksAnswer): string =>
-  `${CAPITAL[answer.power]} ${answer.accepts ? 'stimmt zu' : 'lehnt ab'}${answer.reasons.length ? `: ${answer.reasons.join(', und ')}` : ''}.`;
+  `${CAPITAL[answer.power]} ${answer.accepts ? 'stimmt zu' : 'lehnt ab'}${answer.reasons.length ? ` (${answer.reasons.join(', und ')})` : ''}.`;
 /** Terms in words. */
 export const termsText = (terms: PeaceTerms): string =>
-  [terms.line === 'front' ? 'Waffenruhe an der heutigen Front' : 'Abzug der russischen Truppen', terms.guarantee ? 'mit europäischer Garantie' : 'ohne Garantie', terms.relief ? 'Sanktionen fallen' : 'Sanktionen bleiben'].join(', ');
+  [terms.line === 'front' ? 'die Front als Linie' : 'Abzug der russischen Truppen', terms.guarantee ? 'mit europäischer Garantie' : 'ohne Garantie', terms.relief ? 'Sanktionen fallen' : 'Sanktionen bleiben'].join(', ');
 
 /** The chance per month that a truce breaks: what stands behind it, and how strong the attacker feels. 0 without a truce. */
 export function breakdownChance(world: World, get: Getter = getterOf(world)): number {
