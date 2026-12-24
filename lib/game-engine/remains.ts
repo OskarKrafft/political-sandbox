@@ -77,7 +77,7 @@ export interface WhatRemains {
   law: string;
   fates: RuleFate[];
   remaining: Remaining[];
-  /** Other laws that would have gone the other way without it (groups' campaign money, moods and votes are shared among bills): part of every difference above. */
+  /** Other laws that would have gone the other way without it (groups' campaign money, moods and votes are shared among bills; some bills exist in only one of the two games): part of every difference above. */
   otherwise: { title: string; /** Whether it is in the books today. */ enacted: boolean }[];
 }
 
@@ -108,12 +108,19 @@ export function whatRemains(world: World, lawId: string): WhatRemains | null {
     if (!today || !without || !!today.blocked === !!without.blocked) return [];
     return [{ field: 'majority', unit: 'yesno', label: bill.title, today: today.blocked ? 0 : 1, without: without.blocked ? 0 : 1 }];
   });
-  const otherwise = (world.proposals ?? [])
-    .filter(bill => bill.id !== lawId && bill.status !== 'pending' && !isCourtCase(world, bill))
-    .flatMap(bill => {
-      const same = other.proposals?.find(proposal => proposal.id === bill.id && proposal.title === bill.title);
-      return same && same.status !== 'pending' && same.status !== bill.status ? [{ title: bill.title, enacted: bill.status === 'enacted', round: decidedRound(bill) }] : [];
-    })
-    .sort((a, b) => a.round - b.round).slice(0, RETRIED).map(({ title, enacted }) => ({ title, enacted }));
+  // Bills are matched by author, title and occurrence: a bill can exist in one of the two games only.
+  const decidedBills = (game: World) => {
+    const seen = new Map<string, number>();
+    return new Map((game.proposals ?? []).filter(bill => bill.id !== lawId && bill.status !== 'pending' && !isCourtCase(game, bill)).map(bill => {
+      const name = `${bill.author}:${bill.title}`;
+      seen.set(name, (seen.get(name) ?? 0) + 1);
+      return [`${name}:${seen.get(name)}`, bill] as const;
+    }));
+  };
+  const [here, there] = [decidedBills(world), decidedBills(other)];
+  const otherwise = [...new Set([...here.keys(), ...there.keys()])]
+    .filter(key => (here.get(key)?.status === 'enacted') !== (there.get(key)?.status === 'enacted'))
+    .map(key => ({ title: (here.get(key) ?? there.get(key))!.title, enacted: here.get(key)?.status === 'enacted', round: decidedRound((here.get(key) ?? there.get(key))!) }))
+    .sort((a, b) => a.round - b.round || a.title.localeCompare(b.title)).slice(0, RETRIED).map(({ title, enacted }) => ({ title, enacted }));
   return { law: lawId, fates: lawFate(world, law), remaining: [...homes, ...members, ...incomes, ...majorities], otherwise };
 }

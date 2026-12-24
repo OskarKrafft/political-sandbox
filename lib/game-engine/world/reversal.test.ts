@@ -7,6 +7,7 @@ import { fateOf, lawFate, whatRemains } from '../remains';
 import { governmentState } from '../test-helpers';
 import { applyActs, createWorld, enactChanges, stepWorld } from './engine';
 import { rebuildWorld } from './counterfactual';
+import { partyIds } from './model';
 import { partyOptions } from './parties';
 import { reversibleBy } from './reversal';
 
@@ -19,13 +20,14 @@ import { reversibleBy } from './reversal';
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
 const months = (world: World, count: number): World => { let next = world; for (let i = 0; i < count; i++) next = stepWorld(next); return next; };
 
-/** Laws in force as bills of `author`, without a vote (the votes are not what is tested here). */
-function withLaws(world: World, author: string, laws: Record<string, WorldChange[]>): World {
+/** Laws in force as bills of `author`, passed against every other party but `partners` (the votes are not what is tested here). */
+function withLaws(world: World, author: string, laws: Record<string, WorldChange[]>, partners: string[] = []): World {
   let next = world;
+  const byActor = Object.fromEntries(partyIds(world).map(party => [party, { vote: party === author || partners.includes(party) ? 'yes' : 'no', weight: 1, reason: '' }]));
   for (const [title, changes] of Object.entries(laws)) {
     next = enactChanges(next, changes, { id: title, title }).world;
     const sourceLogId = next.institutions[changes[0].institution].history.at(-1)!.sourceLogId;
-    const law = { id: `bill:${title}`, title, author, changes, procedure: 'federal_law', stage: 0, stageStartedRound: next.meta.round, status: 'enacted', record: [], createdRound: next.meta.round, sourceLogId, agreedBy: [] } as unknown as Proposal;
+    const law = { id: `bill:${title}`, title, author, changes, procedure: 'federal_law', stage: 0, stageStartedRound: next.meta.round, status: 'enacted', record: [{ stage: 0, kind: 'bundestag', round: next.meta.round, passed: true, note: '', votes: { byActor, yes: 0, no: 0, abstain: 0, required: 0, total: 0 } }], createdRound: next.meta.round, sourceLogId, agreedBy: [] } as unknown as Proposal;
     next = { ...next, proposals: [...(next.proposals ?? []), law] };
   }
   return next;
@@ -67,11 +69,16 @@ describe('a new majority and the old one\'s laws (L10, T6)', () => {
     expect(after.variables['housing.homes.public']).toBeGreaterThanOrEqual(start.variables['housing.homes.public']);
   }, 120_000);
 
-  it('is open to every party against every other, never against a law it carried itself', () => {
+  it('is open to every party against every other, never against its own; who voted for it has no word to keep', () => {
     const world = withLaws(governmentState(8, 42).world!, 'CDU', { Steuer: [set('corporate_tax', 'ratePct', 20)] });
     const key = 'corporate_tax.ratePct';
-    expect(reversibleBy(world, 'LINKE').get(key)).toMatchObject({ before: governmentState(8, 42).world!.institutions.corporate_tax.parameters.ratePct });
+    expect(reversibleBy(world, 'LINKE').get(key)).toMatchObject({ opposed: true, before: governmentState(8, 42).world!.institutions.corporate_tax.parameters.ratePct });
     expect(reversibleBy(world, 'CDU').has(key)).toBe(false);
+    // A former partner may want it back too, without having promised it; partners in office leave each other's laws alone.
+    const joint = withLaws(governmentState(8, 42).world!, 'SPD', { Steuer: [set('corporate_tax', 'ratePct', 20)] }, ['CDU']);
+    expect(reversibleBy(joint, 'CDU').has(key)).toBe(false);
+    expect(reversibleBy({ ...joint, meta: { ...joint.meta, governingParties: ['CDU', 'GRUNE'] } }, 'CDU').get(key)).toMatchObject({ opposed: false });
+    expect(reversibleBy({ ...joint, meta: { ...joint.meta, governingParties: ['CDU', 'GRUNE'] } }, 'LINKE').get(key)).toMatchObject({ opposed: true });
     const wanted = partyOptions(world, world.meta.round + 1).LINKE ?? [];
     const others = partyOptions({ ...world, meta: { ...world.meta, start: { ...world.meta.start!, model: 12 } } }, world.meta.round + 1).LINKE ?? [];
     expect(JSON.stringify(others)).not.toContain('wie vor dem Gesetz');

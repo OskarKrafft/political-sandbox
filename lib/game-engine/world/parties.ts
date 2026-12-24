@@ -198,6 +198,7 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
           if (EXCLUDED_PARAMETERS.has(key) || pending.has(key) || recent.has(key)) continue;
           let best: PartyOption | null = null;
           const back = reversible.get(key)?.before;
+          const word = reversible.get(key)?.opposed ? reversalMotive(world) : 0;
           const steps = candidateValues(institution, parameter);
           for (const value of back === undefined || steps.includes(back) ? steps : [...steps, back]) {
             const action: Extract<PartyAction, { kind: 'bill' }> = { kind: 'bill', institution: institution.id, parameter, value };
@@ -207,7 +208,7 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
             const stake = powerStake(world, party.id, impact, party.id).value;
             const gain = weight * policyGain(world, party, impact) + (stake > 0 && !reachable(world, party.id, [billChange(action)]) ? model(world).power.voidedShare * stake : stake);
             if (gain <= 0) continue;
-            let motive = gain - p.billStake + (value === back ? reversalMotive(world) : 0);
+            let motive = gain - p.billStake + (value === back ? word : 0);
             if (!governing && partner) {
               // A motion that splits the coalition: one of the player's wings would want it, the partner would not.
               const wedge = Math.max(0, ...playerWings.map(wing => weight * policyGain(world, wing, impact)));
