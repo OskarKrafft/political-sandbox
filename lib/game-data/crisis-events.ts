@@ -116,7 +116,7 @@ function attackChoices(world: World): DilemmaChoice[] {
       { kind: 'communicate', issues: ['security_defence'], stance: 0.85, frame: 'crisis', intensity: 'high', channel: 'tv' }),
     course('evacuate', 'Erst die Menschen herausholen', 'Truppen sichern Straßen und Züge nach Westen, die Rückeroberung wartet. Weniger Menschen geraten ins Feuer, mehr verlieren ihr Zuhause, und die Besatzung dauert länger.',
       { kind: 'communicate', issues: ['security_defence'], stance: 'policy', frame: 'unity', intensity: 'high', channel: 'tv' }),
-    course('negotiate', 'Ein Ende der Kämpfe verhandeln', 'Du drängst auf ein Ende der Kämpfe an der heutigen Linie. Beide Seiten müssen zustimmen, und wer dahinter wohnt, bleibt unter Besatzung.',
+    course('negotiate', 'Ein Ende der Kämpfe verhandeln', `Du drängst auf ein Ende der Kämpfe an der heutigen Linie. Beide Seiten müssen zustimmen, und wer dahinter wohnt, bleibt unter Besatzung. Stand heute: ${attackOutlook(world, 'negotiate').answers.map(attackAnswerSentence).join(' ')}`,
       gesture('russia', 'consultation', 1, 'security_defence'), { kind: 'communicate', issues: ['security_defence'], stance: 0.4, frame: 'listening', intensity: 'high', channel: 'tv' }),
   ];
 }

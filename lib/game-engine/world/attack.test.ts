@@ -139,7 +139,7 @@ describe('preview, replay and old games', () => {
   it('says before the vote what a preparation does to the risk, or to people if it comes', () => {
     const lines = (institution: string, parameter: string, value: number) => lawEffectLines(projectedEffects(calm(), [{ kind: 'set_parameter', institution, parameter, value }])!).filter(line => line.kind === 'attack');
     expect(lines('civil_protection', 'bnPerYear', 4)).toEqual([expect.objectContaining({ tone: 'gain', text: expect.stringMatching(/weniger getötete oder verletzte Zivilisten/) })]);
-    expect(lines('defence_budget', 'pctGdp', 3.5)[0].label).toBe('Risiko eines russischen Angriffs');
+    expect(lines('defence_budget', 'pctGdp', 3.5)[0]).toMatchObject({ label: 'Risiko eines russischen Angriffs', tone: 'gain', text: expect.stringMatching(/^sinkt in zwei Jahren von 1,\d auf [01],\d % im Jahr$/) });
     expect(lines('minimum_wage', 'hourlyEur', 15)).toEqual([]);
   });
 

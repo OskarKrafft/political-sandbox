@@ -463,7 +463,7 @@ export function lawEffectLines(effects: ChangeEffects & { now?: ChangeEffects; b
   }
   if (effects.attack) {
     const { risk, riskBefore, toll, under } = effects.attack;
-    if (Math.abs(risk) >= RISK_SHOWN) lines.push({ label: 'Risiko eines russischen Angriffs', text: `${risk > 0 ? 'steigt' : 'sinkt'} in zwei Jahren von ${de(riskBefore)} auf ${de(riskBefore + risk)} % im Jahr`, tone: risk > 0 ? 'loss' : 'gain', kind: 'attack', size: Math.abs(risk) * 1000 });
+    if (Math.abs(risk) >= RISK_SHOWN) lines.push({ label: 'Risiko eines russischen Angriffs', text: `${risk > 0 ? 'steigt' : 'sinkt'} in zwei Jahren von ${deNumber(riskBefore, 1)} auf ${deNumber(riskBefore + risk, 1)} % im Jahr`, tone: risk > 0 ? 'loss' : 'gain', kind: 'attack', size: Math.abs(risk) * 1000 });
     if (Math.abs(toll) >= TOLL_SHOWN) lines.push({ label: under ? 'Krieg im Baltikum' : 'Falls Russland im Baltikum angreift', text: `rund ${deNumber(Math.round(Math.abs(toll) / 50) * 50, 0)} ${toll > 0 ? 'mehr' : 'weniger'} getötete oder verletzte Zivilisten im ${under ? 'nächsten' : 'ersten'} Jahr`, tone: toll > 0 ? 'loss' : 'gain', kind: 'attack', size: Math.abs(toll) });
   }
   for (const problem of effects.problems.slice(0, 2)) {
