@@ -81,7 +81,9 @@ describe('the world outside: foreign powers as actors (vision pillar 6, L6)', ()
     const start = calm(governmentState(2).world!);
     const controls = (world: World): World => ({ ...world, variables: { ...world.variables, 'geo.chinaControls': 0.8 } });
     const exposed = months(controls(start), 6);
-    const derisked = months(controls(withRule(start, 'china_derisking', 'level', 1)), 6);
+    // Its second suppliers deliver by now (while they are being built: china-trade.test.ts).
+    const law = withRule(start, 'china_derisking', 'level', 1);
+    const derisked = months(controls({ ...law, variables: { ...law.variables, 'geo.suppliers': 1 } }), 6);
     expect(derisked.variables['geo.chinaTension']).toBeGreaterThan(exposed.variables['geo.chinaTension']);
     expect(derisked.variables['geo.supplyHit']).toBeLessThan(exposed.variables['geo.supplyHit']);
     expect(derisked.variables['macro.outputGap']).toBeGreaterThan(exposed.variables['macro.outputGap']);

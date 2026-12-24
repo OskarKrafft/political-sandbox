@@ -4,14 +4,14 @@
  * (data model, Section 2.6).
  */
 
-import type { ElectionRecord, HousingState, Alliance, VotersState, LandHead, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
+import type { ElectionRecord, HousingState, SupplierProject, Alliance, VotersState, LandHead, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import { nextRandom } from './rng';
 import { definitionFor } from './model';
 import { applyChange } from './changes';
 import { addParty, type PartyFounding } from './founding';
 
-export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors' | 'housing' | 'alliances' | 'voters';
+export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors' | 'housing' | 'alliances' | 'voters' | 'suppliers';
 
 export interface MechanicContext {
   readonly world: World;
@@ -52,6 +52,8 @@ export interface MechanicContext {
   setAlliances(alliances: Alliance[]): void;
   /** Replaces what the parties have heard from their own voters. */
   setVoters(voters: VotersState): void;
+  /** Replaces the second suppliers being built. */
+  setSuppliers(suppliers: SupplierProject[]): void;
 }
 
 export interface MechanicDefinition {
@@ -171,6 +173,7 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
     setHousing(housing) { allowed('housing'); world.housing = housing; },
     setAlliances(alliances) { allowed('alliances'); world.alliances = alliances; },
     setVoters(voters) { allowed('voters'); world.voters = voters; },
+    setSuppliers(suppliers) { allowed('suppliers'); world.suppliers = suppliers; },
   };
   mechanic.run(ctx);
 }

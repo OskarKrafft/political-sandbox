@@ -501,7 +501,7 @@ function worldLayer(world: World, requested?: string): AtlasLayer {
   if (theme === 'handel') {
     summary = {
       eyebrow: 'Welt · Handel 2024', title: 'Mit wem Deutschland handelt',
-      sentence: `${listWords(partners.slice(0, 3).map(name))} sind die größten Partner. Im Spiel wirken bisher die US-Zölle, Chinas Exportkontrollen und der Energiepreis auf die Wirtschaft – den übrigen Handel rechnet es noch nicht einzeln.`,
+      sentence: `${listWords(partners.slice(0, 3).map(name))} sind die größten Partner. Im Spiel wirken die US-Zölle, Chinas Exportkontrollen und Billigwaren und der Energiepreis auf die Wirtschaft. Den übrigen Handel rechnet es noch nicht einzeln.`,
       rows: [...tariff, ...(v['trade.exportGap'] !== undefined ? [{ label: 'Exporte gegenüber dem Trend', value: pct(v['trade.exportGap'], 1), trend: history(world, 'trade.exportGap') }] : []), ...energy],
     };
     focus = { label: 'Größte Handelspartner', ids: partners };

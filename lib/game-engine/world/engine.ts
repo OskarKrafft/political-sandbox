@@ -31,6 +31,7 @@ import { normaliseShares } from './elections';
 import { coalitionPair } from './formation';
 import { withArticle } from './party-names';
 import { geoVariables } from './geopolitics';
+import { CHINA_TARIFFS, CHINA_TRADE_SINCE, defineIndustry, INDUSTRY_CHANNEL } from './china-trade';
 import { addIssue } from './grown-issues';
 import { ALLIANCES_SINCE } from './alliances';
 import { VOTERS_SINCE } from './voters';
@@ -151,6 +152,16 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   }
   if ((start.model ?? 1) >= ALLIANCES_SINCE) world.alliances = [];
   if ((start.model ?? 1) >= VOTERS_SINCE) world.voters = { follow: 0, start: {}, now: {}, habituation: 0, courses: {} };
+  // Before trade with China divided households and branches, there were no duties on its goods and no channel for industrial jobs.
+  if ((start.model ?? 1) < CHINA_TRADE_SINCE) {
+    delete world.institutions[CHINA_TARIFFS];
+    delete world.assumptions.china_shock;
+    const without = (channels: Record<string, number>) => Object.fromEntries(Object.entries(channels).filter(([channel]) => channel !== INDUSTRY_CHANNEL));
+    for (const actor of Object.values(world.actors)) {
+      if (actor.interests) actor.interests = without(actor.interests);
+      if (actor.household) actor.household = { ...actor.household, exposure: without(actor.household.exposure) };
+    }
+  }
   // Before the mechanisms left housing, no law changed who organises at work.
   if ((start.model ?? 1) < WORKPLACES_SINCE) {
     delete world.institutions.works_councils;
@@ -396,6 +407,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   // The world outside, after the calibration: its conflict line enters neutrally (voters weigh it as it reaches the agenda).
   if (scenario.geo) {
     geoVariables(world, scenario.geo, (id, label, unit, min, max, kind, derivedBy) => family(world, id, label, unit, min, max, kind, derivedBy));
+    if (scenario.geo.industry && (start.model ?? 1) >= CHINA_TRADE_SINCE) defineIndustry(world, scenario.geo.industry, (id, label, unit, min, max, kind, derivedBy) => family(world, id, label, unit, min, max, kind, derivedBy));
     if (scenario.geo.issue) addIssue(world, scenario.geo.issue, 'scenario');
   }
 

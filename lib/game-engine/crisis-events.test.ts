@@ -14,7 +14,7 @@ import { governmentState } from './test-helpers';
  */
 
 const loop = new GameLoop();
-const CRISES = ['russia-offensive', 'sabotage', 'us-tariffs', 'us-aid-halt', 'rare-earths', 'ceasefire'];
+const CRISES = ['russia-offensive', 'sabotage', 'us-tariffs', 'us-aid-halt', 'rare-earths', 'china-surge', 'ceasefire'];
 
 /** The world with a crisis logged this month, as the geopolitics mechanic logs it. */
 function withCrisis(world: World, crisis: string): World {

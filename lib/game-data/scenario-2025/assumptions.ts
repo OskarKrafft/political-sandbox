@@ -380,6 +380,18 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // T5.2 (December 24, 2026): how many industrial jobs cheap goods from China cost is contested.
+      id: 'china_shock',
+      question: 'Was machen billige Waren aus China mit der deutschen Industrie?',
+      usedBy: ['industry', 'distribution'],
+      defaultOption: 'costs',
+      options: [
+        { id: 'adapts', label: 'Sie passt sich an', value: 0.4, rationale: 'Betriebe nutzen billigere Vorprodukte und weichen auf anderes aus; im ersten China-Schock gewann die deutsche Industrie durch den Handel mit dem Osten unterm Strich Stellen.', sources: ['Dauth, Findeisen und Suedekum (2014): The Rise of the East and the Far East'] },
+        { id: 'costs', label: 'Sie verliert Stellen', value: 1, rationale: 'China stellt inzwischen dieselben Autos und Maschinen her; rund 400.000 Industriestellen gingen 2019 bis 2025 so verloren, nach einer groben Schätzung.', sources: ['IW-Kurzbericht 2026: Chinas Beitrag zur Deindustrialisierung'] },
+        { id: 'hollows', label: 'Sie höhlt aus', value: 1.6, rationale: 'Mit einem Werk gehen Zulieferer, Wissen und Ausbildung; Regionen, die der Schock trifft, erholen sich über Jahrzehnte kaum.', sources: ['Autor, Dorn und Hanson (2021): On the Persistence of the China Shock', 'Autorenschätzung'] },
+      ],
+    },
+    {
       id: 'russia_escalation',
       question: 'Wie hart antwortet Moskau auf mehr Waffen für die Ukraine?',
       usedBy: ['geopolitics'],

@@ -37,6 +37,7 @@ import { promisesMechanic } from './promises';
 import { laenderMechanic } from './laender';
 import { agendaMechanic } from './grown-issues';
 import { geopoliticsMechanic } from './geopolitics';
+import { industryMechanic } from './china-trade';
 import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
 import { coalitionPair } from './formation';
@@ -316,7 +317,7 @@ const PERSISTENT_SHOCKS = ['trade.usTariff', 'energy.price'];
  */
 const trade: MechanicDefinition = {
   id: 'trade', label: 'Handel, Wechselkurs und Energiepreise', phase: 24,
-  reads: ['trade.*', 'energy.*', 'fx.*', 'ecb.*', 'euro.*', 'reference.*', 'geo.*'],
+  reads: ['trade.*', 'energy.*', 'fx.*', 'ecb.*', 'euro.*', 'reference.*', 'geo.*', 'industry.*'],
   writes: ['trade.usTariff', 'trade.exportGap', 'trade.outputImpulse', 'trade.inflationImpulse', 'fx.eurUsd', 'energy.price', 'energy.last', 'geo.counterTariffLast'],
   assumptions: [],
   run(ctx) {
@@ -349,9 +350,11 @@ const trade: MechanicDefinition = {
     const counter = geo ? world.institutions.eu_countertariffs?.effective.pct ?? 0 : 0;
     const counterImpulse = geo ? geo.counterTariffInflation * (counter - ctx.get('geo.counterTariffLast')) : 0;
     if (geo) ctx.set('geo.counterTariffLast', counter);
+    // What cheap goods from China do to factories and prices (T5.2, `china-trade.ts`).
+    const fromChina = (id: string) => (world.industry ? ctx.get(id) : 0);
     // Level effects on output (the gap's persistence makes them last while the cause does), changes on inflation.
-    ctx.set('trade.outputImpulse', t.valueAddedShare * (exports - f.gapPersistence * exportsBefore) - f.energyShockOutput * (energyGap - f.gapPersistence * energyGapLast) - supply);
-    ctx.set('trade.inflationImpulse', t.importPassThrough * (before - deviation) + f.energyShockInflation * (energyGap - energyGapLast) + counterImpulse);
+    ctx.set('trade.outputImpulse', t.valueAddedShare * (exports - f.gapPersistence * exportsBefore) - f.energyShockOutput * (energyGap - f.gapPersistence * energyGapLast) - supply + fromChina('industry.outputImpulse'));
+    ctx.set('trade.inflationImpulse', t.importPassThrough * (before - deviation) + f.energyShockInflation * (energyGap - energyGapLast) + counterImpulse + fromChina('industry.inflationImpulse'));
     ctx.set('trade.usTariff', tariff);
     ctx.set('trade.exportGap', exports);
     ctx.set('fx.eurUsd', fxStart * (1 + deviation / 100));
@@ -628,7 +631,7 @@ interface SegmentView { exposure: Exposure; salience: Record<string, number> }
  */
 const distribution: MechanicDefinition = {
   id: 'distribution', label: 'Verteilung', phase: 75,
-  reads: ['macro.gdp', 'pension.rate', 'pension.retirementAge', 'health.rate', 'care.rate'], writes: ['income.*', 'incomeShare.*'], assumptions: ['wealth_tax_yield', GROWN_ASSUMPTIONS],
+  reads: ['macro.gdp', 'pension.rate', 'pension.retirementAge', 'health.rate', 'care.rate', 'industry.*', 'geo.chinaSurge'], writes: ['income.*', 'incomeShare.*'], assumptions: ['wealth_tax_yield', 'china_shock', GROWN_ASSUMPTIONS],
   run(ctx) {
     const world = ctx.world;
     const segments = householdSegments(world);
@@ -1028,7 +1031,7 @@ function campaignMeans({ members = 1, funded = 1 }: CampaignStance): string {
 const lobbying: MechanicDefinition = {
   id: 'lobbying', label: 'Verbände', phase: 7,
   // The groups' members and funds are read through `campaignPower`; the `organisations` mechanic books what the campaigns cost.
-  reads: ['policy.*', 'macro.gdp', 'organisation.*'], writes: [], assumptions: ['wealth_tax_yield', 'membership_power', GROWN_ASSUMPTIONS],
+  reads: ['policy.*', 'macro.gdp', 'organisation.*', 'industry.*', 'geo.chinaSurge'], writes: [], assumptions: ['wealth_tax_yield', 'china_shock', 'membership_power', GROWN_ASSUMPTIONS],
   capabilities: ['proposals', 'narratives', 'log'],
   run(ctx) {
     const world = ctx.world;
@@ -1242,5 +1245,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, votersMechanic, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, industryMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, votersMechanic, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

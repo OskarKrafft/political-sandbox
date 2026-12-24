@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import type { World } from '@/lib/types/world';
 import { worldAffairs, type GaugeView, type WorldAffairs } from '@/lib/game-engine/world/geopolitics';
+import { chinaTrade } from '@/lib/game-engine/world/china-trade';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { cn } from '@/lib/utils';
 
@@ -40,6 +41,56 @@ const MOOD_STYLE: Record<string, string> = {
   abwartend: 'bg-muted text-muted-foreground', verstimmt: 'bg-destructive/10 text-destructive', feindselig: 'bg-destructive/10 text-destructive font-semibold',
 };
 
+/** Thousands of jobs in words: „−65.000“, „unverändert“ below half a thousand. */
+const jobs = (thousand: number) => Math.abs(thousand) < 0.5 ? 'unverändert' : `${thousand > 0 ? '+' : '−'}${de(Math.round(Math.abs(thousand)) * 1000, 0)}`;
+
+/**
+ * Trade with China (T5.2): what the same goods save at the till and cost in
+ * the factories, side by side, and how much of the raw materials other
+ * suppliers can deliver by now. It gives no verdict.
+ */
+function ChinaTradeCard({ world }: { world: World }) {
+  const trade = chinaTrade(world);
+  if (!trade) return null;
+  const { suppliers } = trade;
+  const saved = Math.round(trade.savedEur);
+  const worst = Math.max(...trade.sectors.map(sector => Math.abs(sector.change / sector.jobs)), 0.01);
+  return (
+    <div role="region" aria-label="Handel mit China" className="rounded-2xl border border-border bg-card p-4 space-y-4">
+      <h3 className="font-display text-base font-semibold">Handel mit China: an der Kasse und im Werk</h3>
+      <dl className="grid grid-cols-2 gap-3">
+        <div>
+          <dt className="text-sm text-muted-foreground">Ein Haushalt {saved < 0 ? 'zahlt mehr' : 'spart'}</dt>
+          <dd className={cn('font-numeric text-2xl font-semibold', saved > 0 ? 'text-success' : saved < 0 ? 'text-destructive' : '')}>{de(Math.abs(saved), 0)} €<span className="text-sm font-normal text-muted-foreground"> im Monat</span></dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Industriestellen seit dem Start</dt>
+          <dd className={cn('font-numeric text-2xl font-semibold', trade.jobs <= -0.5 ? 'text-destructive' : trade.jobs >= 0.5 ? 'text-success' : '')}>{jobs(trade.jobs)}</dd>
+        </div>
+      </dl>
+      {Math.abs(trade.jobs) >= 0.5 && (
+        <ul className="space-y-1.5" aria-label="Stellen nach Branchen">
+          {trade.sectors.map(sector => (
+            <li key={sector.id} className="grid grid-cols-[8.5rem_1fr_4.5rem] items-center gap-2 text-sm">
+              <span className="truncate">{sector.label}</span>
+              <span className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden><span className={cn('block h-full rounded-full', sector.change < 0 ? 'bg-destructive/70' : 'bg-success/70')} style={{ width: `${Math.abs(sector.change / sector.jobs) / worst * 100}%` }} /></span>
+              <span className="text-right font-numeric">{de(sector.change / sector.jobs * 100)} %</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="space-y-1.5">
+        <p className="text-sm">Kritische Rohstoffe: <strong className="font-numeric">{de(suppliers.available * 100, 0)} %</strong> des Bedarfs können andere Lieferanten decken.</p>
+        <div className="flex h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${de(suppliers.available * 100, 0)} % lieferbar, ${de(suppliers.building * 100, 0)} % im Aufbau`}>
+          <span className="h-full bg-primary" style={{ width: `${suppliers.available * 100}%` }} />
+          <span className="h-full bg-primary/30" style={{ width: `${suppliers.building * 100}%` }} />
+        </div>
+        {suppliers.next !== null && <p className="text-xs text-muted-foreground">Weitere {de(suppliers.building * 100, 0)} % sind im Aufbau. Die ersten liefern ab {monthLabel(world, suppliers.next)}, bis dahin schützen sie nicht.</p>}
+      </div>
+    </div>
+  );
+}
+
 /**
  * The world outside (December 14, 2026): what the United States, Russia,
  * China and Ukraine are doing and how they see Berlin, the four readings that
@@ -49,7 +100,7 @@ const MOOD_STYLE: Record<string, string> = {
 export function WorldAffairsPanel({ world, onAssumption }: { world: World; onAssumption?: (id: string, option: string) => void }) {
   const affairs = useMemo(() => worldAffairs(world), [world]);
   if (!affairs) return <p className="text-sm text-muted-foreground">Dieser Spielstand kennt die Welt außerhalb Deutschlands noch nicht. Ein neues Spiel bringt sie mit.</p>;
-  const assumptions = ['countertariff_response', 'russia_escalation'].map(id => world.assumptions[id]).filter(Boolean);
+  const assumptions = ['countertariff_response', 'china_shock', 'russia_escalation'].map(id => world.assumptions[id]).filter(Boolean);
   const gap = affairs.defence.demand - affairs.defence.pctGdp;
   return (
     <section aria-label="Welt und Sicherheit" className="space-y-6">
@@ -80,6 +131,8 @@ export function WorldAffairsPanel({ world, onAssumption }: { world: World; onAss
         )}
       </div>
 
+      <ChinaTradeCard world={world} />
+
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
           <h3 className="font-display text-base font-semibold">Deine Hebel</h3>
@@ -95,7 +148,7 @@ export function WorldAffairsPanel({ world, onAssumption }: { world: World; onAss
               </div>
             ))}
           </dl>
-          <p className="text-xs text-muted-foreground">Ändern kannst du sie in der Gesetzeswerkstatt oder wenn eine Krise dich fragt. Hilfe und Taurus entscheidet die Bundesregierung, Verteidigungsausgaben der Bundestag, Gegenzölle die EU.</p>
+          <p className="text-xs text-muted-foreground">Ändern kannst du sie in der Gesetzeswerkstatt oder wenn eine Krise dich fragt. Hilfe und Taurus entscheidet die Bundesregierung, Verteidigungsausgaben der Bundestag, Zölle die EU.</p>
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
@@ -116,7 +169,7 @@ export function WorldAffairsPanel({ world, onAssumption }: { world: World; onAss
       {assumptions.length > 0 && (
         <div className="rounded-2xl border border-border bg-card p-4 space-y-4">
           <div>
-            <h3 className="font-display text-base font-semibold">Umstritten: Wie reagieren die anderen?</h3>
+            <h3 className="font-display text-base font-semibold">Umstritten: Was die Welt mit uns macht</h3>
             <p className="text-sm text-muted-foreground">Darüber streiten Fachleute. Du entscheidest, in welcher Welt du spielst.</p>
           </div>
           {assumptions.map(assumption => (

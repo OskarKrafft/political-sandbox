@@ -138,10 +138,27 @@ function governmentChoices(world: World, crisis: string): DilemmaChoice[] {
         acts: [{ kind: 'communicate', issues: ['budget_taxes'], stance: 'platform', frame: 'listening', intensity: 'medium', channel: 'press' }],
       },
     ];
+    case 'china-surge': return [
+      {
+        id: 'duties', title: 'EU-Schutzzölle durchsetzen',
+        description: 'Berlin drängt Brüssel zu Zöllen von 20 % auf Waren aus China; der Rat muss mitziehen. Werke hier behalten Aufträge, Einkaufen wird teurer, und Peking wird antworten.',
+        acts: [propose('EU-Zölle auf Waren aus China', [setTo(world, 'eu_china_tariffs', 'pct', 20)]), gesture('china', 'public_conflict', 1, 'economy_industry')],
+      },
+      {
+        id: 'retrain', title: 'Den Beschäftigten helfen, nicht den Werken',
+        description: 'Mehr Geld für Umschulung und neue Berufe. Die Waren bleiben billig, die Stellen gehen trotzdem, und die Hilfe wirkt erst nach einem Jahr.',
+        acts: [propose('Mehr Qualifizierung für Beschäftigte in der Industrie', [setTo(world, 'retraining', 'bnPerYear', value(world, 'retraining', 'bnPerYear') + 3)])],
+      },
+      {
+        id: 'open', title: 'Den Markt offen halten',
+        description: 'Keine Zölle, keine neuen Ausgaben: Haushalte sparen beim Einkaufen, und die Betriebe müssen sich dem Wettbewerb stellen. Wer dort arbeitet, wird das anders sehen.',
+        acts: [gesture('china', 'cooperation', 1, 'economy_industry'), { kind: 'communicate', issues: ['economy_industry'], stance: 'policy', frame: 'listening', intensity: 'medium', channel: 'press' }],
+      },
+    ];
     case 'rare-earths': return [
       {
         id: 'derisk', title: 'Unabhängiger werden: De-Risking beschleunigen',
-        description: 'Ein Gesetz für Rohstofflager, andere Lieferanten und strengere Investitionsprüfung. Es wirkt erst nach einem Jahr, kostet Geld – und Peking wird es als Affront lesen.',
+        description: 'Ein Gesetz für Rohstofflager, andere Lieferanten und strengere Investitionsprüfung. Neue Lieferanten brauchen Jahre, bis sie liefern, kosten schon vorher Geld, und Peking wird es als Affront lesen.',
         acts: [propose('Rohstoffsicherheit und De-Risking gegenüber China', [setTo(world, 'china_derisking', 'level', value(world, 'china_derisking', 'level') + 0.3)])],
       },
       {

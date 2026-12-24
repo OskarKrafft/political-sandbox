@@ -820,6 +820,47 @@ export const MODEL = {
     /** Points of inflation per point of EU counter-tariff when it comes in (import prices, once). */
     counterTariffInflation: 0.02,
   },
+  /**
+   * Trade with China (T5.2, December 24, 2026; `china-trade.ts`): prices, branches, second suppliers. Anchors: Destatis (trade 2024),
+   * IW-Kurzbericht 2026 on China's part in deindustrialisation (1.4 % of GDP and about 400,000 industrial jobs, 2019–2025; the authors call it
+   * rough), the ECB's blog of July 30, 2025 (diverted Chinese goods lower inflation by about 0.15 points at the peak). The rest are game estimates.
+   */
+  chinaTrade: {
+    /** Imports from China, bn € a year (Destatis, 2024: about 157; 2025: 170.6). */
+    importsBn: 157,
+    /** How much cheaper a full wave makes them (%). */
+    surgePricePct: 15,
+    /** Monthly ebbing of the wave (half-life about three years). */
+    surgeDecay: 0.02,
+    /** Monthly adjustment of import prices. */
+    priceAdjust: 0.08,
+    /** The share of the imports that ends in what households buy … */
+    consumerShare: 0.5,
+    /** … and of a price change that reaches them. */
+    passThrough: 0.6,
+    /** Private consumption, bn € a year (to turn savings into inflation). */
+    consumptionBn: 2250,
+    /** Industrial jobs a full, lasting wave costs (%; IW 2026: 5.2 % of 7.77 million, 2019–2025) at the assumption's middle reading. */
+    industryLossPct: 5.2,
+    /** Points of GDP per percent of industry lost this way (industry's 21.6 % of value added, four fifths of the whole loss). */
+    outputPerIndustry: 0.27,
+    /** Monthly adjustment of competition to the wave: customers and orders move over years. */
+    competitionAdjust: 0.04,
+    /** Monthly adjustment of jobs to orders. */
+    jobsAdjust: 0.15,
+    /** Jobs lost (%) in a branch of average need while raw materials stop entirely; short-time work bridges part. */
+    supplyLossPct: 1.5,
+    /** Net income a household loses with an industrial job, € a month on average (benefits and new, often worse paid jobs counted). */
+    netLossEur: 1200,
+    /** Tension with China added by duties of 100 % on its goods. */
+    tariffTension: 1,
+    /** Months until a second supplier delivers (mines take longer, processing and magnets about this). */
+    supplierMonths: 24,
+    /** Monthly loss of suppliers nobody pays for any more: they cannot match China's price. */
+    supplierFade: 0.03,
+    /** How far ahead a preview of duties looks (months). */
+    forecastMonths: 24,
+  },
   /** The Länder and the municipalities as budgets (G8, October 26): estimates, adjustable. */
   subnational: {
     /** Revenue per point of output gap (percent; the cycle of the tax base, about proportional to output). */

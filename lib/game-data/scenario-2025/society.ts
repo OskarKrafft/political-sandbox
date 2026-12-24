@@ -107,17 +107,18 @@ const SEGMENTS: SegmentSpec[] = [
  * (income tax at the top, solidarity surcharge, enforcement), wealth, business
  * (corporate taxes), low_wages (minimum wage), wages (contributions), pensions,
  * transfers, per_capita (per-person payments), rent (tenants), families
- * (childcare, schools), public_services (what spending cuts take away).
+ * (childcare, schools), public_services (what spending cuts take away), industry
+ * (who lives on jobs in manufacturing).
  */
 const HOUSEHOLDS: Record<string, { netIncomeEur: number; exposure: Record<string, number> }> = {
-  industrial_workers: { netIncomeEur: 3600, exposure: { consumption: 1, top_income: 0.3, wealth: 0.3, business: 0.2, low_wages: 0.5, wages: 1.3, pensions: 0.2, transfers: 0.4, per_capita: 1, rent: 0.9, families: 1, public_services: 1 } },
-  precarious: { netIncomeEur: 1900, exposure: { consumption: 0.65, top_income: 0, wealth: 0, business: 0, low_wages: 3.5, wages: 0.8, pensions: 0.3, transfers: 3, per_capita: 0.9, rent: 1.4, families: 0.9, public_services: 1.2 } },
-  urban_academics: { netIncomeEur: 4300, exposure: { consumption: 1.1, top_income: 1.6, wealth: 1, business: 0.8, low_wages: 0.2, wages: 1.4, pensions: 0.1, transfers: 0.2, per_capita: 0.8, rent: 1.6, families: 0.8, public_services: 0.9 } },
-  rural_middle: { netIncomeEur: 3800, exposure: { consumption: 1.1, top_income: 0.7, wealth: 0.9, business: 0.8, low_wages: 0.5, wages: 1.2, pensions: 0.4, transfers: 0.4, per_capita: 1.1, rent: 0.4, families: 1.1, public_services: 1 } },
-  pensioners: { netIncomeEur: 2500, exposure: { consumption: 0.8, top_income: 0.3, wealth: 1.1, business: 0.4, low_wages: 0.05, wages: 0.1, pensions: 4, transfers: 0.6, per_capita: 0.8, rent: 0.8, families: 0.1, public_services: 1 } },
-  young_adults: { netIncomeEur: 2000, exposure: { consumption: 0.6, top_income: 0.1, wealth: 0.05, business: 0.05, low_wages: 2.5, wages: 0.9, pensions: 0, transfers: 1.2, per_capita: 0.7, rent: 1.6, families: 0.4, public_services: 0.9 } },
-  self_employed: { netIncomeEur: 6000, exposure: { consumption: 1.5, top_income: 3.5, wealth: 5, business: 4.5, low_wages: 0.1, wages: 0.6, pensions: 0.3, transfers: 0.1, per_capita: 1, rent: 0.6, families: 0.9, public_services: 0.8 } },
-  middle_families: { netIncomeEur: 4300, exposure: { consumption: 1.3, top_income: 0.6, wealth: 0.4, business: 0.3, low_wages: 0.6, wages: 1.4, pensions: 0.05, transfers: 0.6, per_capita: 1.8, rent: 1.1, families: 3, public_services: 1.1 } },
+  industrial_workers: { netIncomeEur: 3600, exposure: { consumption: 1, top_income: 0.3, wealth: 0.3, business: 0.2, low_wages: 0.5, wages: 1.3, pensions: 0.2, transfers: 0.4, per_capita: 1, rent: 0.9, families: 1, public_services: 1, industry: 3.4 } },
+  precarious: { netIncomeEur: 1900, exposure: { consumption: 0.65, top_income: 0, wealth: 0, business: 0, low_wages: 3.5, wages: 0.8, pensions: 0.3, transfers: 3, per_capita: 0.9, rent: 1.4, families: 0.9, public_services: 1.2, industry: 0.9 } },
+  urban_academics: { netIncomeEur: 4300, exposure: { consumption: 1.1, top_income: 1.6, wealth: 1, business: 0.8, low_wages: 0.2, wages: 1.4, pensions: 0.1, transfers: 0.2, per_capita: 0.8, rent: 1.6, families: 0.8, public_services: 0.9, industry: 0.7 } },
+  rural_middle: { netIncomeEur: 3800, exposure: { consumption: 1.1, top_income: 0.7, wealth: 0.9, business: 0.8, low_wages: 0.5, wages: 1.2, pensions: 0.4, transfers: 0.4, per_capita: 1.1, rent: 0.4, families: 1.1, public_services: 1, industry: 1.2 } },
+  pensioners: { netIncomeEur: 2500, exposure: { consumption: 0.8, top_income: 0.3, wealth: 1.1, business: 0.4, low_wages: 0.05, wages: 0.1, pensions: 4, transfers: 0.6, per_capita: 0.8, rent: 0.8, families: 0.1, public_services: 1, industry: 0.05 } },
+  young_adults: { netIncomeEur: 2000, exposure: { consumption: 0.6, top_income: 0.1, wealth: 0.05, business: 0.05, low_wages: 2.5, wages: 0.9, pensions: 0, transfers: 1.2, per_capita: 0.7, rent: 1.6, families: 0.4, public_services: 0.9, industry: 0.7 } },
+  self_employed: { netIncomeEur: 6000, exposure: { consumption: 1.5, top_income: 3.5, wealth: 5, business: 4.5, low_wages: 0.1, wages: 0.6, pensions: 0.3, transfers: 0.1, per_capita: 1, rent: 0.6, families: 0.9, public_services: 0.8, industry: 0.3 } },
+  middle_families: { netIncomeEur: 4300, exposure: { consumption: 1.3, top_income: 0.6, wealth: 0.4, business: 0.3, low_wages: 0.6, wages: 1.4, pensions: 0.05, transfers: 0.6, per_capita: 1.8, rent: 1.1, families: 3, public_services: 1.1, industry: 1.1 } },
 };
 
 /**
@@ -396,14 +397,14 @@ const GROUPS: { id: string; name: string; identity: string; weight: number; inte
   {
     id: 'wirtschaftsverbaende', name: 'Wirtschaftsverbände', weight: 0.8,
     identity: 'BDI, BDA und Familienunternehmer: niedrige Steuern und Abgaben, Schutz von Betriebsvermögen, Flexibilität am Arbeitsmarkt.',
-    interests: { business: 1, wealth: 0.8, top_income: 0.6, consumption: 0.2, low_wages: -0.5, wages: -0.3 },
+    interests: { business: 1, wealth: 0.8, top_income: 0.6, consumption: 0.2, low_wages: -0.5, wages: -0.3, industry: 0.7 },
     affinity: { CDU: 1, FDP: 1, AFD: 0.2, SPD: 0.1 },
     organisation: { unit: 'Unternehmen', members: 100, eligible: 3400, organisingEur: 25, participationCost: 200, acceptableCost: 200, turnover: 0.004 },
   },
   {
     id: 'gewerkschaften', name: 'Gewerkschaften', weight: 0.7,
     identity: 'DGB und Einzelgewerkschaften: gute Löhne, Tarifbindung, starke Sozialversicherung und Beiträge großer Vermögen.',
-    interests: { low_wages: 1, wages: 1, pensions: 0.5, transfers: 0.4, public_services: 0.6, top_income: -0.4, wealth: -0.4, business: -0.2 },
+    interests: { low_wages: 1, wages: 1, pensions: 0.5, transfers: 0.4, public_services: 0.6, top_income: -0.4, wealth: -0.4, business: -0.2, industry: 1 },
     affinity: { SPD: 1, LINKE: 0.8, GRUNE: 0.5, CDU: 0.2 },
     organisation: { unit: 'Personen', members: 5579, eligible: 42000, organisingEur: 0.4, participationCost: 25, acceptableCost: 25, turnover: 0.005 },
   },

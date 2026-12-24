@@ -483,6 +483,12 @@ const SPECS: Spec[] = [
     positions: [{ issue: 'economy_industry', parameter: 'pct', perUnit: 0.004 }],
   },
   {
+    id: 'eu_china_tariffs', label: 'EU-Zölle auf Waren aus China', legalLevel: 'eu_secondary_law', issue: 'economy_industry', lag: 3,
+    description: 'Zusätzliche Zölle auf Waren aus China über die von 2025 hinaus (E-Autos: 7,8 bis 35,3 %). Sie schützen Betriebe, die mit diesen Waren konkurrieren, und verteuern sie für alle.',
+    parameters: { pct: p('Zollsatz', '%', 0, 0, 50) },
+    positions: [{ issue: 'economy_industry', parameter: 'pct', perUnit: 0.004 }],
+  },
+  {
     id: 'china_derisking', label: 'De-Risking gegenüber China', legalLevel: 'statute', issue: 'economy_industry', lag: 12,
     description: 'Wie weit Deutschland Abhängigkeiten von China abbaut: Investitionsprüfung, Ausschluss von Bauteilen aus kritischer Infrastruktur, Rohstofflager und andere Lieferanten. 2025 galt die China-Strategie von 2023, Huawei-Komponenten sollten bis 2026 aus dem 5G-Kernnetz.',
     parameters: { level: p('Umfang', 'Index 0–1', 0.3, 0, 1) },

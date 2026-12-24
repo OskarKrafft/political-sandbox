@@ -52,6 +52,7 @@ export const CHANNEL_LABELS: Record<string, string> = {
   rent: 'Mieterinnen und Mieter',
   families: 'Familien mit Kindern',
   public_services: 'Öffentliche Leistungen',
+  industry: 'Industriebeschäftigte',
 };
 
 /**

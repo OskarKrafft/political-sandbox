@@ -281,6 +281,14 @@ describe('a law that shifts who controls homes (L10, T2)', () => {
     expect(union(0.1)).toMatchObject({ label: 'Gewerkschaften', text: expect.stringMatching(/^\d+\.000 Eintritte weniger im Jahr$/), tone: 'neutral' });
   });
 
+  it('says what duties on goods from China cost at the till and do to industrial jobs, which depends on the wave (T5)', () => {
+    const jobs = (world: World) => lawEffectLines(projectedEffects(world, [set('eu_china_tariffs', 'pct', 20)])!);
+    const wave = { ...ready, variables: { ...ready.variables, 'geo.chinaSurge': 0.8 } };
+    expect(jobs(wave).find(line => line.kind === 'jobs')).toMatchObject({ label: 'Stellen in der Industrie', text: expect.stringMatching(/^\d+\.000 mehr nach zwei Jahren$/), tone: 'gain' });
+    expect(jobs(ready).find(line => line.kind === 'jobs')).toMatchObject({ text: expect.stringMatching(/^\d\.\d00 weniger nach zwei Jahren$/), tone: 'loss' });
+    expect(jobs(wave).find(line => line.kind === 'households')).toMatchObject({ tone: 'loss' });
+  });
+
   it('says month by month how far the councils already help, until the law works in full (multi-round)', () => {
     const changes = [set('tenant_councils', 'say', 1)];
     let world = enactChanges(ready, changes, { id: 'say', title: 'Mieterräte' }).world;

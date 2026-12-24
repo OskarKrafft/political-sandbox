@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { governmentState } from '@/lib/game-engine/test-helpers';
+import { stepWorld } from '@/lib/game-engine/world/engine';
 import type { World } from '@/lib/types/world';
 import { WorldAffairsPanel, WorldGlance } from './WorldAffairsPanel';
 
@@ -18,6 +19,21 @@ describe('the world outside on screen', () => {
     expect(panel).toHaveTextContent('Bisher ruhig');
     fireEvent.click(within(panel).getAllByRole('button', { pressed: false })[0]);
     expect(onAssumption).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets what cheap goods from China save beside the jobs they cost, and says that suppliers being built protect nobody yet (T5)', () => {
+    const world = governmentState(3).world!;
+    const { rerender } = renderWithI18n(<WorldAffairsPanel world={world} />);
+    const card = () => screen.getByRole('region', { name: 'Handel mit China' });
+    expect(card()).toHaveTextContent('unverändert');
+    expect(within(card()).queryByRole('list')).toBeNull();
+    let hit: World = { ...world, shocks: [], crises: [], variables: { ...world.variables, 'geo.chinaSurge': 0.9 }, suppliers: [{ capacity: 0.4, due: world.meta.round + 20 }] };
+    for (let month = 0; month < 12; month++) hit = stepWorld(hit);
+    rerender(<WorldAffairsPanel world={hit} />);
+    expect(card()).toHaveTextContent(/Ein Haushalt spart\d+ € im Monat/);
+    expect(card()).toHaveTextContent(/Industriestellen seit dem Start−\d+\.000/);
+    expect(within(card()).getAllByRole('listitem')[0]).toHaveTextContent('Elektronik und Optik');
+    expect(card()).toHaveTextContent(/Weitere 40 % sind im Aufbau.*bis dahin schützen sie nicht/);
   });
 
   it('lists a crisis and names it at a glance', () => {

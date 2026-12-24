@@ -1,5 +1,17 @@
 # Changelog
 
+## Handel mit China: billiger an der Kasse, Stellen weg im Werk (L6, T5, zweiter Teil; 24. Dez. 2026)
+
+- **Warum:** Handel war bisher eine Zahl: Exporte gegenüber dem Trend. Ob derselbe Schock den einen hilft und den anderen schadet, konnte das Spiel nicht zeigen. Und wer ein Gesetz für andere Lieferanten beschloss, war geschützt, sobald das Gesetz galt, ohne dass jemand etwas aufgebaut hatte.
+- **Gebaut:** Eine Welle billiger Waren aus China ist eine neue Krise. Preise sinken binnen Monaten, Aufträge und Stellen in Autoindustrie, Maschinenbau, Elektronik, Chemie und übriger Industrie gehen über Jahre verloren. Haushalte sparen nach dem, was sie kaufen, und verlieren nach dem, wo sie arbeiten.
+- **Neues Gesetz „EU-Zölle auf Waren aus China“:** Es hält Aufträge hier, verteuert Waren für alle, und Peking antwortet, was Exporte kostet. Vor dem Beschluss steht, wie viele Stellen es in zwei Jahren bringt oder kostet. Die Vorschau rechnet mit denselben Schritten wie das Spiel.
+- **Andere Lieferanten brauchen zwei Jahre:** Bis dahin trifft ein Exportstopp so hart wie ohne Gesetz. Zahlt niemand mehr, verschwinden sie nach und nach wieder.
+- **Neue umstrittene Annahme:** „Was machen billige Waren aus China mit der deutschen Industrie?“ (sie passt sich an, sie verliert Stellen, sie höhlt aus).
+- **Zu sehen:** Analyse › Atlas, „Handel mit China: an der Kasse und im Werk“: was ein Haushalt spart, welche Stellen fehlen, welche Branche es am stärksten trifft, wie viel andere Lieferanten schon decken.
+- **Befund:** Eine starke Welle kostet in zwei Jahren rund 120.000 Industriestellen und spart Rentnerhaushalten rund 6 € im Monat; Haushalte von Industriebeschäftigten verlieren im Schnitt rund 7 €. Zölle von 20 % retten dann fast alle dieser Stellen, aber im Schnitt steht danach jede Gruppe schlechter da als mit der Welle ohne Zölle, auch die Industriebeschäftigten. Ohne Welle kosten dieselben Zölle rund 8.000 Stellen. Die Gewerkschaften werben deshalb nur in einer Welle für sie. Das ist gerechnet, nicht gesetzt.
+- **Grenze (G51):** Eine Gruppe ist ein Durchschnitt: Wer seine Stelle verliert, verliert viel mehr als 7 €, und das wiegt in Umfragen noch nicht eigens. Deutschland ist ein Ort, Werksregionen gibt es nicht. Betriebe, die billige Vorprodukte kaufen, gewinnen noch nichts. China selbst hat noch keine eigene Rechnung für Staat, Wettbewerbsfähigkeit und Lebensbedingungen; das kommt mit dem dritten Teil.
+- **Entschieden (Lead):** Zustand `World.industry` und `World.suppliers`, Mechanik `industry` (Phase 23), Regel `eu_china_tariffs`, Kanal `industry`, Annahme `china_shock` (Standard „Sie verliert Stellen“), Krise `china-surge`, Modellwerte `chinaTrade.*`, `WorldStart.model` 10; ältere Spiele rechnen wie bisher. Belegt: Importe 2024 rund 157 Mrd. € (Destatis), rund 400.000 Stellen von 2019 bis 2025 (IW 2026, nach eigenen Worten grob), Inflation in der Spitze rund 0,15 Punkte niedriger (EZB-Blog, 30. Juli 2025). Geschätzt: Preisvorteil 15 %, Abebben 2 % im Monat, 1.200 € Nettoeinkommen je verlorener Stelle, 24 Monate bis zur Lieferung, Empfindlichkeit der Branchen. Der Wortschatz für die KI darf 41.200 statt 40.500 Zeichen lang sein (eine Regel mehr).
+
 ## Mitbestimmung im Betrieb: Mitsprache verändert, wer sich organisiert (L10, T5, erster Teil; 24. Dez. 2026)
 
 - **Warum:** Bisher konnte ein Gesetz nur beim Wohnen ändern, wie leicht sich Menschen organisieren. Gewerkschaften und Arbeitgeber haben seit T1 Mitglieder und eine Kasse, aber kein Gesetz veränderte ihre Kraft.
