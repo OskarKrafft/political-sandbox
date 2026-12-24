@@ -71,11 +71,12 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
   const wings = useMemo(() => wingsOf(world, world.meta.player), [world]);
   const opposition = !(world.meta.governingParties as string[]).includes(world.meta.player);
   // A group that would back a law the party lost comes first, then the closest one.
+  const requested = initial?.task?.kind === 'alliance' ? initial.task : undefined;
   const partners = useMemo(() => {
     const tie = (group: string) => world.actors[group]?.affinity?.[world.meta.player] ?? 0;
-    return alliablePartners(world).map(group => ({ id: group.id, label: group.displayName, wishes: allianceDemands(world, world.meta.player, group.id) }))
+    return alliablePartners(world).map(group => ({ id: group.id, label: group.displayName, wishes: allianceDemands(world, world.meta.player, group.id, 6, requested?.group === group.id ? requested.demand : undefined) }))
     .sort((a, b) => Number(b.wishes.some(wish => wish.retry)) - Number(a.wishes.some(wish => wish.retry)) || Number(b.wishes.length > 0) - Number(a.wishes.length > 0) || tie(b.id) - tie(a.id));
-  }, [world]);
+  }, [world, requested]);
   const kinds = KINDS.filter(entry => (entry.kind !== 'alliance' || partners.length > 0) && (opposition ? !GOVERNMENT_ONLY.has(entry.kind) : !OPPOSITION_ONLY.has(entry.kind)));
   // The groups worth talking to: the government's junior partner first, then the rest by seats.
   const groups = useMemo(() => {

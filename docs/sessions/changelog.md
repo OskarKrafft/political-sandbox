@@ -1,5 +1,12 @@
 # Changelog
 
+## Who gains influence from a law? (L10, December 24, 2026)
+
+- Plan and risk. Reuse the law preview's recruitment estimate and the campaign formula in party judgements. Count future influence separately from lobbying. A second forecast of actual campaigns would double-count pressure and slow down the search. No new phase or model call.
+- On Vorhaben, a defeated bill now leads directly to the assignment dialog. The group can ask for more. Its actual price must survive the handoff even if another demand is easier. A fresh browser can load a playtest file at the foot of the start page.
+- Evidence. The earlier three paths could all have zero completions under provisional spending. With a common budget and a fork after defeat, both building paths finish the same homes. Councils change membership. All three repeat votes still fail.
+- **Entschieden (Lead):** Model 14 for new games, no new required save fields. Optional judgement component `organising`, adjustable `legislation.organisingWeight` of 4 (estimate). This covers rights to participate. G60 remains open.
+
 ## Die Nächsten nehmen es zurück: Machtwechsel und was ein Gesetz überdauert (L10, T6; 24. Dez. 2026)
 
 - **Warum:** Nach einem Regierungswechsel blieben die Gesetze der Vorgänger meist stehen, oder eine Partei drehte sie in groben Schritten weiter. Und am Ende einer Ära stand, was sich verändert hat, aber nicht, was davon bleibt.

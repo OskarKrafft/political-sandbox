@@ -82,6 +82,7 @@
         "start": "Start as the AfD"
       }
     },
+    "openSaves": "Load a saved game",
     "continueTitle": "Continue playing",
     "continue": "Continue",
     "allSaves": "All saved games ({count})",

@@ -12,7 +12,7 @@ import { scenario2025 } from '@/lib/game-data/scenario-2025';
 import { governmentState } from '../test-helpers';
 import { applyActs, createWorld, stepWorld } from './engine';
 import { rebuildWorld } from './counterfactual';
-import { allianceAnswer, allianceDemands } from './alliances';
+import { allianceAnswer, allianceDemands, retryAlliances } from './alliances';
 import { assign, assignmentBlockReason } from './people';
 import { partyOptions } from './parties';
 
@@ -153,4 +153,18 @@ describe('replay and older games (L10, T3)', () => {
     // It stops organising for it: the fund fills up again.
     expect(funds(stepWorld(left), 'mieterbund')).toBeGreaterThan(funds(left, 'mieterbund'));
   }, 60_000);
+});
+
+it('keeps the original and the counteroffers apart after defeat, and a bound group cannot sign twice', () => {
+  const loss = months(propose(base(), set('rent_regulation', 'strictness', 0.7)), 2);
+  const bill = loss.proposals!.find(p => p.title === 'Mietrecht')!;
+  const offers = retryAlliances(loss, bill);
+  expect(offers[0]).toMatchObject({ task: { group: 'mieterbund', demand: { value: 0.7 } }, counter: false });
+  expect(offers.some(option => option.counter && option.task.demand.value > 0.7)).toBe(true);
+  for (const { task } of offers) {
+    expect(allianceAnswer(loss, 'SPD', task.group, task.demand).answer).toBe('accept');
+    expect(retryAlliances(send(loss, task), bill).some(option => option.task.group === task.group)).toBe(false);
+  }
+  expect(retryAlliances({ ...loss, alliances: undefined }, bill)).toEqual([]);
+  expect(retryAlliances(loss, { ...bill, author: 'CDU' })).toEqual([]);
 });

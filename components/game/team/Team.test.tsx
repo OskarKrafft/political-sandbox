@@ -53,6 +53,15 @@ describe('the team on screen (data model 2.10)', () => {
     expect(screen.getByRole('region', { name: 'Ergebnis des Auftrags' })).toHaveTextContent(promised.split(':')[0]);
   });
 
+  it('keeps the promised value from the defeat even when a smaller step would do', () => {
+    const task: AssignmentTask = { kind: 'alliance', group: 'mieterbund', demand: { institution: 'rent_regulation', parameter: 'strictness', value: 1 } };
+    const onAssign = vi.fn();
+    renderWithI18n(<AssignmentDialog world={withRailBill()} open onOpenChange={vi.fn()} initial={{ task }} onAssign={onAssign} onAmend={vi.fn()} onInterview={vi.fn()} />);
+    expect(onAssign).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Auftrag erteilen' }));
+    expect(onAssign).toHaveBeenCalledWith(expect.any(String), task);
+  });
+
   it('reminds you of the promise until it is kept', () => {
     const state = governmentState(2, 4);
     const task: AssignmentTask = { kind: 'alliance', group: 'mieterbund', demand: { institution: 'rent_regulation', parameter: 'strictness', value: 0.8 } };

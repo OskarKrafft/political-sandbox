@@ -12,7 +12,7 @@ import { governmentState } from '../test-helpers';
 import { applyActs, createWorld, enactChanges, setAssumption, stepWorld } from './engine';
 import { rebuildWorld } from './counterfactual';
 import { latestExplanation } from './explain';
-import { draftProposal, expectedCampaigns, previewEveryStage } from './legislation';
+import { coalitionAssessment, changeImpact, oppositionAssessment, draftProposal, expectedCampaigns, previewEveryStage } from './legislation';
 import { whatChanged } from './attempts';
 import { checkRuleDraft, describeRule, extendWorld, ruleCatalog, ruleRoutes } from './extensions';
 import { parseRuleDraft } from '@/lib/modules/rule-smith';
@@ -181,4 +181,24 @@ describe('older games and replay (L10, T5)', () => {
     expect(stepWorld(reloaded).variables).toEqual(stepWorld(played).variables);
     expect(rebuildWorld(reloaded, scenario2025('SPD'))!.variables).toEqual(played.variables);
   }, 60_000);
+});
+
+describe('parties anticipate the influence a right creates (L10)', () => {
+  it('distinguishes a close group from a rival’s, holding the policy fixed', () => {
+    const world = base();
+    const impact = changeImpact(world, [MORE]);
+    const assess = (w: World) => coalitionAssessment(w, 'CDU', 'SPD', impact);
+    const reform = assess(world);
+    expect(reform.parts.organising).toBeLessThan(0);
+    expect(reform.vote.reason).toContain('Gewerkschaften');
+    expect(oppositionAssessment(world, 'SPD', impact).parts.organising).toBeGreaterThan(0);
+    expect(assess(setAssumption(world, 'workplace_say', 'replaces')).parts.organising).toBeGreaterThan(0);
+    for (const neutral of [setAssumption(world, 'membership_power', 'none'), setAssumption(world, 'workplace_say', 'none'), earlier(13)]) {
+      const other = assess(neutral);
+      expect(other.parts.organising ?? 0).toBe(0);
+      expect(other.parts.policy).toBe(reform.parts.policy);
+      expect(reform.score - other.score).toBeCloseTo(reform.parts.organising!, 9);
+    }
+    expect(coalitionAssessment(world, 'CDU', 'SPD', changeImpact(world, [MORE, set('works_councils', 'say', 0.4)])).parts.organising ?? 0).toBe(0);
+  });
 });

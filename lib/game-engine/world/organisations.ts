@@ -37,9 +37,10 @@
 import type { Actor, Driver, Institution, Organisation, ParticipationRight, World } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import { hope } from './experience';
+import type { ChangeImpact } from './legislation';
 import type { AssumptionReader } from './fiscal';
 import { clamp } from './math';
-import { actorsOfKind } from './model';
+import { actorsOfKind, partyIds } from './model';
 import { model } from './settings';
 
 /** The model version (`WorldStart.model`) from which groups carry an organisation; games begun earlier are rebuilt without it. */
@@ -91,8 +92,13 @@ export function campaignPower(world: World, group: Actor, assumption: Assumption
   const available = Math.max(0, state.funds - committed);
   const funded = organisation.campaignCost > 0 ? Math.min(1, available / organisation.campaignCost) : 1;
   if (funded < m.minFunding) return null;
-  const members = clamp((state.members / organisation.members) ** assumption('membership_power'), m.minFactor, m.maxFactor);
+  const members = memberFactor(world, organisation, state.members, assumption);
   return { strength: group.weight * members * funded, cost: organisation.campaignCost * funded, members, funded };
+}
+
+function memberFactor(world: World, organisation: Organisation, members: number, assumption: AssumptionReader) {
+  const m = model(world).organisation;
+  return clamp((members / organisation.members) ** assumption('membership_power'), m.minFactor, m.maxFactor);
 }
 
 /** Of those a group's outreach reaches, the share that joins at what taking part costs them. */
@@ -270,6 +276,52 @@ export function joinsBySay(world: World, institution: Institution, from: number,
     focus: chooses && start < 1 ? model(world).organisation.maxFocus * clamp((sayLevel(institution, value) - start) / (1 - start), 0, 1) : 0,
   }).joins;
   return 12 * (joins(to) - joins(from));
+}
+
+/**
+ * Strategic interest in a future campaign, separate from pressure on today's vote (L10).
+ * Estimate one year's extra recruits at today's stock, as in the law preview. Hold funding
+ * fixed. A party compares its tie with the group's average tie to parliamentary parties.
+ * This is a judgement only. No campaign, cash or membership is booked here.
+ * G60: participation rights only. No forecast of a future alliance or of a group's tactics.
+ */
+export function organisingStake(world: World, party: string, impact: ChangeImpact, assumption: AssumptionReader) {
+  const empty = { value: 0, reason: '' };
+  if ((world.meta.start?.model ?? 1) < 14 || !impact.parameters.some(p => world.institutions[p.institution]?.participation?.parameter === p.parameter)) return empty;
+  const weight = model(world).legislation.organisingWeight;
+  if (!weight || !assumption('membership_power')) return empty;
+  const represented = partyIds(world).filter(id => world.variables['seats.' + id] > 0);
+  if (!represented.length) return empty;
+  const targets = new Map<string, number>();
+  for (const p of impact.parameters) {
+    if (world.institutions[p.institution]?.participation?.parameter === p.parameter) targets.set(p.institution, p.to);
+  }
+  const growth = new Map<string, number>();
+  for (const [id, to] of targets) {
+    const rule = world.institutions[id];
+    const { group, parameter } = rule.participation!;
+    const extra = joinsBySay(world, rule, rule.parameters[parameter], to, assumption);
+    growth.set(group, (growth.get(group) ?? 0) + extra);
+  }
+  let value = 0;
+  const reasons: string[] = [];
+  for (const [id, extra] of growth) {
+    const group = world.actors[id];
+    const state = group && organisationState(world, group);
+    if (!extra || !state) continue;
+    const { members, organisation } = state;
+    const tie = (key: string) => group.affinity?.[key] ?? 0;
+    const proximity = tie(party) - represented.reduce((sum, p) => sum + tie(p), 0) / represented.length;
+    const strength = (n: number) => group.weight * memberFactor(world, organisation, n, assumption);
+    const change = strength(clamp(members + extra, 0, organisation.eligible)) - strength(members);
+    const stake = weight * change * proximity;
+    if (Math.abs(stake) < 1e-9) continue;
+    value += stake;
+    const tieWords = proximity > 0 ? 'der Partei näher' : 'anderen Parteien näher';
+    const direction = change > 0 ? 'mehr' : 'weniger';
+    reasons.push(`${group.displayName} (${tieWords}): voraussichtlich ${direction} Einfluss durch ${extra > 0 ? 'mehr' : 'weniger'} Mitglieder, spricht ${stake > 0 ? 'dafür' : 'dagegen'}`);
+  }
+  return { value, reason: reasons.join(' · ') };
 }
 
 /** What the player sees of a group's power: its size against the start, what its fund pays for, and what moves it now. */

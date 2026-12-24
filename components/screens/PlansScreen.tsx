@@ -26,6 +26,7 @@ import { GlossaryText, ModelText } from '@/components/game/GlossaryText';
 import { BillDetail } from '@/components/game/LegislationPanel';
 import { BillBoard } from './BillBoard';
 import { BillRooms } from './BillRooms';
+import type { AllianceTask } from '@/lib/game-engine/world/alliances';
 import { RetryPanel } from './RetryPanel';
 import { LawRemains, fateText } from '@/components/common/LawRemains';
 import { fateOf, lawFate } from '@/lib/game-engine/remains';
@@ -78,7 +79,7 @@ export function StageTrack({ world, proposal, preview, open, onOpen }: { world: 
   );
 }
 
-function PlanRow({ world, proposal, open, onToggle, onGm, onRetry, retryBlocked }: { world: World; proposal: Proposal; open: boolean; onToggle: () => void; onGm: (text: string) => void; onRetry: (draft: BillDraft) => void; retryBlocked?: string | null }) {
+function PlanRow({ world, proposal, open, onToggle, onGm, onRetry, onAlliance, retryBlocked }: { onAlliance?: (task: AllianceTask) => void; world: World; proposal: Proposal; open: boolean; onToggle: () => void; onGm: (text: string) => void; onRetry: (draft: BillDraft) => void; retryBlocked?: string | null }) {
   const preview = useMemo(() => (proposal.status === 'pending' ? previewProcedure(world, proposal) : []), [world, proposal]);
   const procedure = world.procedures?.[proposal.procedure];
   const failed = preview.find(record => !record.passed);
@@ -114,7 +115,7 @@ function PlanRow({ world, proposal, open, onToggle, onGm, onRetry, retryBlocked 
       </button>
       {open && (
         <div className="space-y-3 px-4 pb-4 sm:pl-12 sm:pr-5">
-          {proposal.status === 'failed' && proposal.author === world.meta.player && <RetryPanel world={world} proposal={proposal} onRetry={onRetry} blocked={retryBlocked} />}
+          {proposal.status === 'failed' && proposal.author === world.meta.player && <RetryPanel world={world} proposal={proposal} onRetry={onRetry} onAlliance={onAlliance} blocked={retryBlocked} />}
           {proposal.status === 'enacted' && proposal.author === world.meta.player && fates.length > 0 && (
             <section aria-label="Was bleibt" className="space-y-3 rounded-xl bg-background/60 p-4">
               <ul className="space-y-1 text-sm">{fates.map(entry => <li key={entry.id}><GlossaryText text={entry.text} />: <span className="font-semibold">{fateText(world, entry)}</span></li>)}</ul>
@@ -141,12 +142,13 @@ function PlanRow({ world, proposal, open, onToggle, onGm, onRetry, retryBlocked 
 /** Decided drafts shown before „ältere zeigen“. */
 const RECENT_DECIDED = 8;
 
-export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, party, details, start }: {
+export function PlansScreen({ state, onGameMaster, onWorkshop, onAlliance, workshopBlocked, party, details, start }: {
   state: GameState;
   /** Hands a sentence to the Game Master (the Lage tab's field reads it). */
   onGameMaster: (text: string) => void;
   /** Opens the workshop, with a draft to start from when a failed bill is taken up again. */
   onWorkshop: (draft?: BillDraft) => void;
+  onAlliance?: (task: AllianceTask) => void;
   workshopBlocked?: string | null;
   /** The party view's content (milestones, the party's line): mounted by the dashboard. */
   party?: ReactNode;
@@ -221,7 +223,7 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
               {listed.length === 0
                 ? <p className="p-5 text-sm text-muted-foreground">{all.length ? 'Nichts in diesem Filter.' : 'Noch keine Gesetzentwürfe. Schreib rechts eine Idee auf, oder bring einen Entwurf aus der Werkstatt ein.'}</p>
                 : <ul>
-                    {shown.map(proposal => <PlanRow key={proposal.id} world={world} proposal={proposal} open={firstOpen === proposal.id} onToggle={() => setOpen(firstOpen === proposal.id ? '' : proposal.id)} onGm={onGameMaster} onRetry={onWorkshop} retryBlocked={workshopBlocked} />)}
+                    {shown.map(proposal => <PlanRow key={proposal.id} world={world} proposal={proposal} open={firstOpen === proposal.id} onToggle={() => setOpen(firstOpen === proposal.id ? '' : proposal.id)} onGm={onGameMaster} onRetry={onWorkshop} onAlliance={onAlliance} retryBlocked={workshopBlocked} />)}
                     {shown.length < listed.length && (
                       <li className="border-t border-border">
                         <button type="button" onClick={() => setOlder(true)} className="w-full px-5 py-3 text-left text-sm font-medium text-primary hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">

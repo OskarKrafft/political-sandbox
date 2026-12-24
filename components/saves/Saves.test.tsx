@@ -9,7 +9,7 @@ import { useGameStore } from '@/lib/store/gameStore';
 import { closeLibrary } from '@/lib/saves/library';
 import { autosaveNow, useResumeStore } from '@/lib/saves/session';
 import { SavesDialog } from './SavesDialog';
-import { ContinuePanel } from './ContinuePanel';
+import { ContinuePanel, OpenSaves } from './ContinuePanel';
 import { ResumeRecap } from './ResumeRecap';
 
 const playing = (gameId: string) => ({ ...governmentState(2, 42), gameId, startedAt: Date.UTC(2026, 9, 28) });
@@ -22,6 +22,12 @@ beforeEach(() => {
 });
 
 describe('save games on screen', () => {
+  it('lets a first-time visitor load a playtest file without starting a campaign', async () => {
+    renderWithI18n(<OpenSaves />);
+    fireEvent.click(screen.getByRole('button', { name: 'Load a saved game' }));
+    expect(await screen.findByRole('button', { name: 'Spielstand aus Datei laden' })).toBeEnabled();
+  });
+
   it('sets a save point in the game and lists the other games of this browser to continue', async () => {
     useGameStore.setState({ state: playing('other') });
     await autosaveNow();

@@ -82,6 +82,7 @@
         "start": "Als AfD beginnen"
       }
     },
+    "openSaves": "Spielstand laden",
     "continueTitle": "Weiterspielen",
     "continue": "Weiterspielen",
     "allSaves": "Alle Spielstände ({count})",
