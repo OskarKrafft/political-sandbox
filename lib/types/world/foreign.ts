@@ -94,6 +94,18 @@ export interface AbroadSetup {
   occupiedBefore: number;
 }
 
+/** What Berlin backs when Russia attacks in Europe (December 24, 2026; T5.3): fight back, take people out first, or negotiate. */
+export type AttackCourse = 'defend' | 'evacuate' | 'negotiate';
+export interface AttackState {
+  since: number;
+  course: AttackCourse;
+  /** How the fighting ended, if it has: the troops driven out, or an agreement at the line. */
+  ended?: { round: number; how: 'repelled' | 'agreed' };
+}
+/** How the attacked government or Moscow answers an end at today's line. */
+export interface AttackAnswer { power: 'attacked' | 'russia'; accepts: boolean; margin: number; reasons: string[] }
+export interface AttackSetup { crisis: CrisisTemplate }
+
 /** A scenario's foreign relations at the start. */
 export interface GeoSetup {
   /** Starting values of the `geo.*` state (Ukraine's position, Russia's pressure, …). */
@@ -105,4 +117,6 @@ export interface GeoSetup {
   industry?: IndustrySector[];
   /** Ukraine, Russia and China with separate accounts (T5.3). */
   abroad?: AbroadSetup;
+  /** A possible Russian attack in Europe (T5.3). */
+  attack?: AttackSetup;
 }

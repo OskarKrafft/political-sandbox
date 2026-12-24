@@ -313,3 +313,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/ukraine-security` → PR, merge on green CI.
 *   **Current State**: no paid model call made.
 *   **Next Step**: T5, third part, second half (roadmap, T5.3), then T6.
+
+## Session 181: Before and After an Attack (December 24, 2026)
+**Status**: COMPLETED
+**Goal**: T5, third part, second half (L6, G51): compare preparations before a possible Russian attack in Europe, and three answers after it from one save.
+### Work Log
+*   PR 157 (T5, third part, first half) merged on green CI.
+*   `world/attack.ts`: the `attack` mechanic, the crisis `russia-attack`, rules `civil_protection` and `baltic_presence`, assumption `arms_spiral`, the act `response`, model 12; a card in Analyse › Atlas, lines in a law's effects, the course asked again every four months.
+*   The first version weighed the two rules too heavily: the CDU/CSU took them as a price, and 24 tests lost the package that carries the wealth tax. Their weight now follows the defence budget's per euro, and the bargain search drops a price that a better one on the same course beats. No older package changed.
+*   Sources: ZDF and Bundesregierung (10 bn € for civil defence until 2029), Reuters October 10, 2025 (evacuation plans of the Baltic states), Belfer Center (a limited incursion more plausible than a large offensive), Jervis 1978 on the security dilemma.
+### Context Handoff
+*   **Branch**: `feat/european-security` → PR, merge on green CI.
+*   **Current State**: no paid model call made.
+*   **Next Step**: T6 (roadmap): a change of government, repeal and what outlasts it, the legacy.

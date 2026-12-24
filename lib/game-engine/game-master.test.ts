@@ -63,8 +63,8 @@ describe('the Game Master\'s vocabulary', () => {
     expect(vocabulary.world).toContain('Bundesverfassungsgericht');
     // Ministry work is offered only where an implementation runs: none at the start.
     expect(vocabulary.persons.some(person => person.ministry)).toBe(false);
-    // 41,500 since December 24, 2026 (duties on goods from China, civil aid for Ukraine): one rule more is about 100 tokens of a cached prefix.
-    expect(JSON.stringify(vocabulary).length).toBeLessThan(41_500);
+    // 42,500 since December 24, 2026 (duties on goods from China, civil aid for Ukraine, civil protection, troops in the Baltic states): one rule more is about 100 tokens of a cached prefix.
+    expect(JSON.stringify(vocabulary).length).toBeLessThan(42_500);
     // Anchors the world's law cites are told apart from those only the model names.
     expect(anchorSources(state.world!, ['Art. 127 AEUV', 'Art. 88 GG', 'Art. 3 Abs. 2 GG', 'Art. 23 GG', 'Art. 50 EUV', 'EU-Vertragsänderungsverfahren']))
       .toEqual({ held: ['Art. 127 AEUV', 'Art. 88 GG', 'Art. 3 Abs. 2 GG', 'Art. 23 GG'], named: ['Art. 50 EUV', 'EU-Vertragsänderungsverfahren'] });

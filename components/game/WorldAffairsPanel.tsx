@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import type { World } from '@/lib/types/world';
 import { worldAffairs, type GaugeView, type WorldAffairs } from '@/lib/game-engine/world/geopolitics';
 import { abroad, answerSentence, type AbroadView } from '@/lib/game-engine/world/abroad';
+import { attackAnswerSentence, attackView, COURSE_LABELS } from '@/lib/game-engine/world/attack';
 import { chinaTrade } from '@/lib/game-engine/world/china-trade';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { cn } from '@/lib/utils';
@@ -54,12 +55,12 @@ function Account({ value }: { value: number }) {
 }
 
 /** One number of the war beside what it was at the start. */
-function Toll({ label, value, start }: { label: string; value: string; start: string }) {
+function Toll({ label, value, start }: { label: string; value: string; start?: string }) {
   return (
     <div>
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="font-numeric text-xl font-semibold">{value}</dd>
-      <dd className="text-xs text-muted-foreground">Februar 2025: {start}</dd>
+      {start && <dd className="text-xs text-muted-foreground">Februar 2025: {start}</dd>}
     </div>
   );
 }
@@ -124,6 +125,45 @@ function AbroadCard({ world }: { world: World }) {
 }
 
 /**
+ * A possible Russian attack in Europe (T5.3): how likely, and what is ready
+ * if it comes. Once it has come: civilians, evacuated and occupied stay
+ * three numbers. It gives no verdict.
+ */
+function AttackCard({ world }: { world: World }) {
+  const view = attackView(world);
+  if (!view) return null;
+  const { attack } = view;
+  const hundreds = (value: number) => de(Math.round(value / 100) * 100, 0);
+  return (
+    <div role="region" aria-label="Möglicher Angriff im Baltikum" className="rounded-2xl border border-border bg-card p-4 space-y-4">
+      <h3 className="font-display text-base font-semibold">{attack && !attack.ended ? 'Krieg im Baltikum' : 'Greift Russland im Baltikum an?'}</h3>
+      {attack && (
+        <>
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Toll label="Zivilisten getötet oder verletzt, seit dem Angriff" value={hundreds(attack.toll)} />
+            <Toll label="Derzeit im Monat" value={hundreds(attack.harm)} />
+            <Toll label="Aus ihrem Zuhause geholt" value={hundreds(attack.evacuatedPeople)} />
+            <Toll label="Vom Grenzgebiet besetzt" value={`${de(attack.occupied, 0)} %`} />
+          </dl>
+          <p className="rounded-lg bg-muted/50 p-3 text-sm">
+            {attack.ended
+              ? <><span className="font-medium">{attack.ended.how === 'repelled' ? 'Die russischen Truppen sind vertrieben' : 'Die Kämpfe enden an der heutigen Linie'}</span>, {monthLabel(world, attack.ended.round)}. Der Angriff begann im {monthLabel(world, attack.since)}.</>
+              : <><span className="font-medium">Angriff seit {monthLabel(world, attack.since)}.</span> Berlins Kurs: {COURSE_LABELS[attack.course]}.{attack.answers && ` Stand heute: ${attack.answers.map(attackAnswerSentence).join(' ')}`}</>}
+          </p>
+        </>
+      )}
+      {(!attack || attack.ended) && (
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Toll label="Risiko innerhalb eines Jahres, geschätzt" value={`${de(view.riskYear)} %`} start={`${de(view.riskYearStart)} %`} />
+          <Toll label="Verteidigung vor Ort" value={`${de(view.strength * 100, 0)} von 100`} start={de(view.strengthStart * 100, 0)} />
+          <Toll label="Zivilschutz, der steht" value={`${de(view.readiness * 100, 0)} von 100`} start={de(view.readinessStart * 100, 0)} />
+        </dl>
+      )}
+    </div>
+  );
+}
+
+/**
  * Trade with China (T5.2): what the same goods save at the till and cost in
  * the factories, side by side, and how much of the raw materials other
  * suppliers can deliver by now. It gives no verdict.
@@ -179,7 +219,7 @@ function ChinaTradeCard({ world }: { world: World }) {
 export function WorldAffairsPanel({ world, onAssumption }: { world: World; onAssumption?: (id: string, option: string) => void }) {
   const affairs = useMemo(() => worldAffairs(world), [world]);
   if (!affairs) return <p className="text-sm text-muted-foreground">Dieser Spielstand kennt die Welt außerhalb Deutschlands noch nicht. Ein neues Spiel bringt sie mit.</p>;
-  const assumptions = ['countertariff_response', 'china_shock', 'russia_escalation'].map(id => world.assumptions[id]).filter(Boolean);
+  const assumptions = ['countertariff_response', 'china_shock', 'russia_escalation', 'arms_spiral'].map(id => world.assumptions[id]).filter(Boolean);
   const gap = affairs.defence.demand - affairs.defence.pctGdp;
   return (
     <section aria-label="Welt und Sicherheit" className="space-y-6">
@@ -211,6 +251,8 @@ export function WorldAffairsPanel({ world, onAssumption }: { world: World; onAss
       </div>
 
       <AbroadCard world={world} />
+
+      <AttackCard world={world} />
 
       <ChinaTradeCard world={world} />
 

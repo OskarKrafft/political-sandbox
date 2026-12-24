@@ -35,6 +35,18 @@ describe('the world outside on screen', () => {
     expect(within(card()).getByRole('row', { name: /Russland \+4 ±0 −8/ })).toBeInTheDocument();
   });
 
+  it('shows how likely a Russian attack is and what is ready; once it has come, civilians, evacuated and occupied apart (T5)', () => {
+    const world = governmentState(3).world!;
+    const { rerender } = renderWithI18n(<WorldAffairsPanel world={world} />);
+    const card = () => screen.getByRole('region', { name: 'Möglicher Angriff im Baltikum' });
+    expect(card()).toHaveTextContent(/Risiko innerhalb eines Jahres, geschätzt1,\d %/);
+    expect(card()).toHaveTextContent('Zivilschutz, der steht15 von 100');
+    const under: World = { ...world, attack: { since: world.meta.round, course: 'negotiate' }, variables: { ...world.variables, 'attack.occupied': 28, 'attack.toll': 3140, 'attack.harm': 900, 'attack.evacuated': 0.2 } };
+    rerender(<WorldAffairsPanel world={under} />);
+    expect(card()).toHaveTextContent(/seit dem Angriff3\.100.*im Monat900.*geholt200\.000.*besetzt28 %/);
+    expect(card()).toHaveTextContent(/Berlins Kurs: verhandeln\. Stand heute: Das angegriffene Land (stimmt zu|lehnt ab) \(.*Moskau/);
+  });
+
   it('sets what cheap goods from China save beside the jobs they cost, and says that suppliers being built protect nobody yet (T5)', () => {
     const world = governmentState(3).world!;
     const { rerender } = renderWithI18n(<WorldAffairsPanel world={world} />);

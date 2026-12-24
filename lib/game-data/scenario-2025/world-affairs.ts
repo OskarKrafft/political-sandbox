@@ -56,6 +56,16 @@ export const GEO_2025: GeoSetup = {
       SSW: { ideal: 0.6, salience: 0.5, reason: 'Folgt der Mitte.' },
     },
   },
+  // A limited attack on the Baltic borderlands. Its chance is the state of the world (`attack.risk`), not a figure written here.
+  attack: {
+    crisis: {
+      id: 'russia-attack', power: 'russia', issue: 'security_defence', cooldown: 48,
+      title: 'Russland greift im Baltikum an',
+      description: 'Russische Truppen haben die Grenze überschritten und einen Teil des Grenzgebiets besetzt. Die NATO ruft den Bündnisfall aus. Rund eine Million Menschen leben dort.',
+      hazard: { base: 0, drivers: [{ variable: 'attack.risk', above: 0, slope: 1 }] },
+      effects: [{ variable: 'attack.occupied', by: 30 }, { variable: 'geo.hybrid', by: 0.2 }, { variable: 'energy.price', by: 20 }],
+    },
+  },
   // The toll in 2024: 2,088 civilians killed and 9,138 injured (UN Human Rights Monitoring Mission). Displaced: about 6.9 million refugees
   // (UNHCR) and 3.7 million inside the country (IOM) in early 2025. Occupied: about 19 %, about 7 % before February 2022 (Crimea, parts of
   // Donetsk and Luhansk).

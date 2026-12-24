@@ -402,6 +402,18 @@ export function scenarioAssumptions(): Assumption[] {
         { id: 'escalates', label: 'Mit offener Eskalation', value: 2, rationale: 'Weitreichende Waffen gelten in Moskau als Kriegsbeteiligung; die Antwort trifft den Lieferanten direkt und härter.', sources: ['Erklärungen der russischen Regierung zu Taurus, 2024', 'Autorenschätzung'] },
       ],
     },
+    {
+      // T5.3, second half (December 24, 2026): deterrence and escalation are two channels, and how strong the second is, is contested.
+      id: 'arms_spiral',
+      question: 'Was macht Aufrüstung mit Moskau?',
+      usedBy: ['attack'],
+      defaultOption: 'both',
+      options: [
+        { id: 'deters', label: 'Sie schreckt ab', value: 0, rationale: 'Wer angreift, sucht Schwäche; ein Gegner, der sich sichtbar wehren kann, wird nicht angegriffen.', sources: ['Schelling (1966): Arms and Influence', 'Autorenschätzung'] },
+        { id: 'both', label: 'Beides, unterm Strich schreckt sie ab', value: 0.5, rationale: 'Aufrüstung schließt Lücken und verschärft zugleich das Misstrauen; bei klar defensiver Aufstellung überwiegt die Abschreckung.', sources: ['Jervis (1978): Cooperation under the Security Dilemma', 'Autorenschätzung'] },
+        { id: 'provokes', label: 'Sie treibt die Eskalation', value: 2, rationale: 'Jede Seite liest die Rüstung der anderen als Vorbereitung auf einen Angriff; im Wettrüsten wächst die Kriegsgefahr.', sources: ['Jervis (1978): Cooperation under the Security Dilemma', 'Autorenschätzung'] },
+      ],
+    },
   ];
   return list.map(assumption => ({ ...assumption, current: assumption.defaultOption }));
 }

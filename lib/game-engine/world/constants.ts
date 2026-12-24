@@ -984,6 +984,90 @@ export const MODEL = {
     forecastMonths: 12,
   },
   /**
+   * A possible Russian attack in Europe (T5.3, second half, December 24, 2026; `attack.ts`). Nobody has measured any of this: the values
+   * are game estimates that set directions and rough sizes. Anchors are named where there are any.
+   */
+  attack: {
+    /** The defence on the spot: what the attacked country and other allies bring (0–1) … */
+    strengthBase: 0.2,
+    /** … per unit of Germany's deterrence … */
+    strengthArmy: 0.4,
+    /** … per unit of the United States' commitment … */
+    strengthUs: 0.3,
+    /** … and with many more German troops already there. */
+    strengthPresence: 0.2,
+    /** € bn a year beyond the start at which troops in the region reach three quarters of what they can do. */
+    presenceScaleBn: 3,
+    /** How much troops in the region count as arming, against the way from no to full deterrence. */
+    presenceArms: 0.5,
+    /** Chance of an attack a month at the start, before the crisis rate (about 2 % a year; analysts call a limited attack more plausible than a large one, nobody has a figure). */
+    riskBase: 0.0012,
+    /** The risk rises by this share per unit of defence missing on the spot … */
+    riskOpportunity: 3,
+    /** … per unit of Russia's pressure above the start … */
+    riskPressure: 2,
+    /** … when a truce in Ukraine frees Russian forces … */
+    riskFreedForces: 0.5,
+    /** … and per unit of arming, times the assumption on how Moscow reads it. */
+    riskSpiral: 1.5,
+    /** Civil protection that stands at the start, 0–1. */
+    readinessStart: 0.15,
+    /** € bn a year beyond the start at which civil protection reaches three quarters of what it can do. */
+    protectionScaleBn: 3,
+    /** Monthly building of civil protection: half after two years. */
+    readinessAdjust: 0.03,
+    /** People living in the borderlands, million (Lithuania alone plans for about 400,000, half of those within 40 km of the border; Reuters, October 2025). */
+    peopleMillion: 1,
+    /** Share of the region occupied in the first strike, % (for previews; the crisis itself takes 18 to 30). */
+    firstStrike: 24,
+    /** Points of the region that change hands a month per unit of momentum. */
+    ground: 15,
+    /** What an attack at the start's pressure pushes with. */
+    grab: 0.55,
+    /** Share of those behind the line who cannot leave. */
+    trapped: 0.7,
+    /** Share of those still to leave who get out a month … */
+    leaveAdjust: 0.15,
+    /** … and more with civil protection ready. */
+    leaveReadiness: 0.6,
+    /** Civilians killed or injured a month if everyone stayed and the fight were as fierce as fighting back makes it. */
+    harmFighting: 3000,
+    /** Share of them full civil protection spares. */
+    shelter: 0.5,
+    /** Civilians killed or injured a month under full occupation (raids, arrests, violence). */
+    harmOccupation: 600,
+    /** The attacked country: willingness to end the fighting at today's line … */
+    attackedBase: 0.1,
+    /** … against giving up land (per share of the region) … */
+    attackedLand: 0.9,
+    /** … per 1,000 civilians killed or injured … */
+    attackedToll: 0.04,
+    /** … and less while it wins land back. */
+    attackedHope: 0.8,
+    /** Moscow: willingness to stop … */
+    russiaBase: -0.05,
+    /** … for what it holds … */
+    russiaLand: 0.6,
+    /** … less while it advances, more while it loses ground. */
+    russiaHope: 1,
+    /** How far an answer's outlook looks (months) … */
+    outlookMonths: 12,
+    /** … how much better or worse the defence could turn out … */
+    outlookSpread: 0.2,
+    /** … and the harm with it (times the same share). */
+    outlookHarm: 1,
+    /** How far ahead a preview of preparations looks (months). */
+    forecastMonths: 24,
+    /** Months after which Berlin decides on its course again while the fighting goes on. */
+    askAgain: 4,
+    /** How hard each course pushes back. */
+    effort: { defend: 1, evacuate: 0.75, negotiate: 0.6 },
+    /** The share of people each course gets out in the end. */
+    leave: { defend: 0.5, evacuate: 0.9, negotiate: 0.3 },
+    /** How fierce the fight is for those who stay. */
+    intensity: { defend: 1, evacuate: 0.55, negotiate: 0.45 },
+  },
+  /**
    * Trade with China (T5.2, December 24, 2026; `china-trade.ts`): prices, branches, second suppliers. Anchors: Destatis (trade 2024),
    * IW-Kurzbericht 2026 on China's part in deindustrialisation (1.4 % of GDP and about 400,000 industrial jobs, 2019–2025; the authors call it
    * rough), the ECB's blog of July 30, 2025 (diverted Chinese goods lower inflation by about 0.15 points at the peak). The rest are game estimates.
