@@ -211,7 +211,9 @@ export function outlookText(world: World, course: AttackCourse): string {
   const people = (value: number) => deNumber(Math.round(value / 100) * 100, 0);
   const occupied = o.occupied.map(value => deNumber(Math.round(value), 0));
   const million = model(world).attack.peopleMillion;
-  return `Geschätzt für ein Jahr: ${people(o.toll[0])} bis ${people(o.toll[1])} Zivilisten getötet oder verletzt, rund ${deNumber(Math.round(o.evacuated * million * 20) * 50, 0)}.000 Menschen aus ihrem Zuhause geholt, ${occupied[0] === occupied[1] ? occupied[0] : `${occupied[0]} bis ${occupied[1]}`} % der Region am Ende besetzt.`;
+  // Asked again, the count goes on from what has already happened.
+  const span = world.variables['attack.toll'] > 0 ? 'Geschätzt für heute in einem Jahr, seit Beginn des Angriffs' : 'Geschätzt für ein Jahr';
+  return `${span}: ${people(o.toll[0])} bis ${people(o.toll[1])} Zivilisten getötet oder verletzt, rund ${deNumber(Math.round(o.evacuated * million * 20) * 50, 0)}.000 Menschen aus ihrem Zuhause geholt, ${occupied[0] === occupied[1] ? occupied[0] : `${occupied[0]} bis ${occupied[1]}`} % der Region am Ende besetzt.`;
 }
 
 export interface AttackForecast { risk: number; riskBefore: number; toll: number; months: number; /** Whether the fighting has already begun. */ under: boolean }
