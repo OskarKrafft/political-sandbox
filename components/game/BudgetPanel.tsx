@@ -11,7 +11,7 @@ import { HOME_OWNERS, OWNER_LABELS } from '@/lib/game-engine/world/housing';
 import { allianceOf } from '@/lib/game-engine/world/alliances';
 import { withArticle } from '@/lib/game-engine/world/party-names';
 import { averageTrust, deliveryRecord, UNDECIDED } from '@/lib/game-engine/world/experience';
-import { groupSay, groupStandings } from '@/lib/game-engine/world/organisations';
+import { groupSays, groupStandings } from '@/lib/game-engine/world/organisations';
 import { DEFENCE_ESCAPE, euDeficit, hasEuRules } from '@/lib/game-engine/world/eu-fiscal';
 import { AlertTriangle, CheckCircle2, Landmark, TrendingUp, Users } from 'lucide-react';
 import { Sparkline } from '@/components/cockpit/KpiStrip';
@@ -80,7 +80,7 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
   const history = world.history;
   const first = (id: string) => history[id]?.[0] ?? v[id];
   const year = calendarYear(world);
-  const tenantSay = groupSay(world, 'mieterbund');
+  const tenantSay = groupSays(world, 'mieterbund', worldAssumptions(world)).find(say => say.right.owners);
   const lived = deliveryRecord(world, 'public_housing');
   const trust = averageTrust(world, 'public_housing');
   const groups = groupStandings(world, worldAssumptions(world));
@@ -194,7 +194,7 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
           {v['housing.completed'] + v['housing.building'] > 0.05 && <p className="text-xs mt-2">Aus neuen Mitteln: {v['housing.completed'] > 0.05 ? `${thousands(v['housing.completed'])} fertig, davon ${thousands(v['housing.occupied'])} bezogen; ${thousands(v['housing.building'])} im Bau.` : `${thousands(v['housing.building'])} im Bau, noch keine fertig.`}</p>}
           {(v['housing.bought'] ?? 0) + (v['housing.sold'] ?? 0) > 0.05 && <p className="text-xs mt-2">Eigentümer gewechselt: {thousands(v['housing.bought'])} von der öffentlichen Hand gekauft, {thousands(v['housing.sold'])} von ihr verkauft.</p>}
           {lived && trust !== null && <p className="text-xs mt-2">Bis heute sollten {thousands(lived.announced)} neue Wohnungen bezogen sein, {thousands(lived.occupied)} sind es. {trust > UNDECIDED + 0.03 ? 'Wer zur Miete wohnt, traut dem öffentlichen Bauen mehr zu als zum Start und wünscht es sich eher.' : trust < UNDECIDED - 0.03 ? 'Wer zur Miete wohnt, traut dem öffentlichen Bauen weniger zu als zum Start und wünscht es sich seltener.' : 'Das Urteil der Menschen, die zur Miete wohnen, hat sich dadurch noch kaum bewegt.'}</p>}
-          {tenantSay && <p className="text-xs mt-2">Mieterräte gibt es in {millions(tenantSay.homes)} Wohnungen{tenantSay.level < 0.995 ? `, mit ${Math.round(tenantSay.level * 100)} % der vollen Rechte` : ''}.</p>}
+          {tenantSay && <p className="text-xs mt-2">Mieterräte gibt es in {millions(tenantSay.people)} Wohnungen{tenantSay.level < 0.995 ? `, mit ${Math.round(tenantSay.level * 100)} % der vollen Rechte` : ''}.</p>}
         </div>
       )}
 
@@ -214,7 +214,8 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
                 <p className="mt-0.5 text-muted-foreground">{[
                   `Die Kasse reicht für ${de(group.campaigns, 0)} ${Math.round(group.campaigns) === 1 ? 'Kampagne' : 'Kampagnen'}.`,
                   alliance ? `Im Bündnis mit ${withArticle(world.actors[alliance.party]?.displayName ?? alliance.party, 'dative')} bis ${monthLabel(world, alliance.until)}: wirbt mehr und spart an Kampagnen.` : '',
-                  group.focus > 0 ? 'Wirbt gezielt in Häusern mit Mieterrat.' : '',
+                  ...group.says.map(say => `${say.body}: ${say.change > 0 ? 'mehr' : 'weniger'} Mitsprache als zum Start.`),
+                  group.focus > 0 ? `Wirbt gezielt ${group.place}.` : '',
                   group.echo >= 0.05 ? 'Nach einem umkämpften Gesetz treten mehr ein.' : group.echo <= -0.05 ? 'Nach einem gewonnenen Gesetz treten weniger ein.' : '',
                 ].filter(Boolean).join(' ')}</p>
               </li>

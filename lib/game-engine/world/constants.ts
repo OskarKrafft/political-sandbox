@@ -196,6 +196,8 @@ export const MODEL = {
     sayReach: 3,
     /** With a full say, by how much taking part costs less in time and dues. Authored estimate. */
     sayCostCut: 0.5,
+    /** A right outside homes is a full fight over ground once it covers this share of those its group could organise (all public homes: about 14 % of the tenants). Authored estimate. */
+    sayGround: 0.15,
     /** The most of its outreach a group puts where people have a say; the rest stays with everyone else. Authored estimate. */
     maxFocus: 0.5,
     /** How much of its outreach a group shifts in a month. */

@@ -33,7 +33,8 @@ import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
 import { householdSegments } from './distribution';
 import { addIssue } from './grown-issues';
 import { attachMechanic, testMechanic, type MechanicTest } from './generated';
-import { partyIds } from './model';
+import { actorsOfKind, partyIds } from './model';
+import { groupDative } from './party-names';
 
 type ExtensionEntry = Extract<LogEntry, { kind: 'extension' }>;
 
@@ -109,6 +110,12 @@ export function ruleCatalog(world: World): RuleCatalog {
     clusters: [...new Set(Object.values(world.issues).map(issue => issue.cluster))].map(cluster => ({ ref: `cluster:${cluster}`, label: POLICY_CLUSTER_DISPLAY_NAMES[cluster] ?? cluster })),
     ministries: [...new Set([...Object.keys(world.meta.ministries), ...Object.values(world.issues).map(issue => issue.ministry)])].map(ministry => ({ ref: `ministry:${ministry}`, label: ministry })),
     sectors: (world.emissions?.sectors ?? []).map(sector => ({ ref: `sector:${sector.id}`, label: sector.label })),
+    groups: actorsOfKind(world, 'interest_group').flatMap(group => {
+      if (!group.organisation) return [];
+      const right = Object.values(world.institutions).find(institution => institution.participation?.group === group.id)?.participation;
+      const assumption = right && (right.assumption ?? 'tenant_say');
+      return [{ ref: `group:${group.id}`, label: group.displayName, eligible: group.organisation.eligible, unit: group.organisation.unit, ...(assumption && world.assumptions[assumption] ? { assumption } : {}) }];
+    }),
   };
 }
 
@@ -135,6 +142,10 @@ function asAnswer(draft: RuleDraft): RuleAnswer {
     incidence: draft.incidence.map(effect => ({ parameter: effect.parameter, channel: effect.channel, eurPerUnit: effect.eurPerUnit, ...ref(effect.assumption) })),
     emissions: (draft.emissions ?? []).map(effect => ({ sector: effect.sector, parameter: effect.parameter, perUnit: effect.perUnit, ...ref(effect.assumption) })),
     routes: draft.routes, uncertainty: draft.uncertainty, support: [],
+    ...(draft.participation ? { participation: {
+      parameter: draft.participation.parameter, group: draft.participation.group, against: draft.participation.against ?? [], people: draft.participation.people,
+      body: draft.participation.body ?? '', place: draft.participation.place ?? '', ...ref(draft.participation.assumption),
+    } } : {}),
     ...(draft.assumption ? { assumption: { question: draft.assumption.question, defaultOption: draft.assumption.options.find(option => option.id === draft.assumption!.defaultOption)?.label, options: draft.assumption.options } } : {}),
     ...(draft.mechanic ? { mechanic: {
       label: draft.mechanic.label, description: draft.mechanic.description, variables: draft.mechanic.variables,
@@ -180,6 +191,7 @@ export function checkRuleDraft(world: World, draft: RuleDraft): RuleDraft | null
   return {
     ...result.draft, id,
     problems: result.draft.problems.map(renamed), revenues: result.draft.revenues.map(renamed), incidence: result.draft.incidence.map(renamed),
+    ...(result.draft.participation ? { participation: renamed(result.draft.participation) } : {}),
     ...(result.draft.assumption ? { assumption: { ...result.draft.assumption, id } } : {}),
     ...(result.draft.newBody ? { newBody: { ...result.draft.newBody, id } } : {}),
     ...(result.draft.mechanic ? { mechanic: { ...result.draft.mechanic, rule: id } } : {}),
@@ -208,7 +220,7 @@ export function mechanicTest(world: World, draft: RuleDraft): MechanicTest | nul
 export function assumptionFromDraft(draft: RuleDraft): Assumption | null {
   if (!draft.assumption) return null;
   const names = (effects: { assumption?: string }[]) => effects.some(effect => effect.assumption === draft.assumption!.id);
-  const usedBy = [names(draft.problems) && 'problems', names(draft.revenues) && 'public_finances', names(draft.incidence) && 'distribution', names(draft.emissions ?? []) && 'emissions'].filter((use): use is string => !!use);
+  const usedBy = [names(draft.problems) && 'problems', names(draft.revenues) && 'public_finances', names(draft.incidence) && 'distribution', names(draft.emissions ?? []) && 'emissions', names(draft.participation ? [draft.participation] : []) && 'organisations'].filter((use): use is string => !!use);
   return { ...draft.assumption, usedBy, current: draft.assumption.defaultOption };
 }
 
@@ -221,6 +233,7 @@ export function institutionFromDraft(draft: RuleDraft): Institution {
     parameterDefinitions: draft.parameters, implementationLag: draft.lag,
     positionEffects: draft.positions, problemEffects: draft.problems, costs: draft.costs, revenues: draft.revenues, incidence: draft.incidence, review: [],
     ...(draft.emissions?.length ? { emissions: draft.emissions.map(effect => ({ ...effect })) } : {}),
+    ...(draft.participation ? { participation: { ...draft.participation } } : {}),
     history: [], provenance: 'generated', amendment: draft.procedure, ...(draft.basis ? { amendmentBasis: draft.basis } : {}),
     ...(draft.newBody ? { stage: {
       body: draft.newBody.id, label: draft.newBody.label, procedures: draft.newBody.procedures, rule: draft.newBody.rule, months: draft.newBody.months,
@@ -300,9 +313,9 @@ const signed = (value: number, digits = 1) => `${value > 0 ? '+' : value < 0 ? '
 /**
  * What a drafted rule does, in words, at its first route (the idea as meant):
  * which way it moves policy, which problems it eases or sharpens, what it
- * costs or raises, whose incomes it touches.
+ * costs or raises, whose incomes it touches, who can organise more easily.
  */
-export function describeRule(world: World, draft: RuleDraft): { policy: string[]; problems: string[]; money: string[]; incomes: string[]; climate: string[] } {
+export function describeRule(world: World, draft: RuleDraft): { policy: string[]; problems: string[]; money: string[]; incomes: string[]; climate: string[]; organising: string[] } {
   const route = draft.routes[0]?.values ?? {};
   // An effect resting on an assumption is shown as the world will compute it: under the option in force (the draft's own: its default).
   const own = (id: string | undefined) => (id && draft.assumption?.id === id && !world.assumptions[id] ? assumptionFromDraft(draft) : null);
@@ -342,5 +355,13 @@ export function describeRule(world: World, draft: RuleDraft): { policy: string[]
     const now = world.variables[`emissions.${sector.id}`] ?? sector.startMt;
     return [`${sector.label}: ${signed(share * 100, 1)} % Treibhausgase, wenn die Regel voll wirkt (rund ${Math.abs(Math.round(share * now)).toLocaleString('de-DE')} Mio. t im Jahr)`];
   });
-  return { policy, problems, money, incomes, climate };
+  // Who it lets organise, and who loses ground by it (L10, T5).
+  const { participation } = draft;
+  const more = participation ? units(participation.parameter) : 0;
+  const name = (id: string) => groupDative(world.actors[id]?.displayName ?? id);
+  const organising = participation && Math.abs(more) > 1e-9 ? [
+    `${participation.body ?? 'Räte'}: Sich bei ${name(participation.group)} zu organisieren wird ${more > 0 ? 'leichter' : 'schwerer'}${assumptionNamed(participation.assumption) ? ' (je nach Annahme)' : ''}`,
+    ...(participation.against?.length ? [`Boden ${more > 0 ? 'verlieren' : 'gewinnen'}: ${participation.against.map(id => world.actors[id]?.displayName ?? id).join(', ')}`] : []),
+  ] : [];
+  return { policy, problems, money, incomes, climate, organising };
 }

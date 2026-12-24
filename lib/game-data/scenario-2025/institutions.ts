@@ -58,6 +58,21 @@ const SPECS: Spec[] = [
     incidence: [{ parameter: 'hourlyEur', channel: 'low_wages', eurPerUnit: 170 }],
   },
   {
+    // Mandated works councils since 1952, wider since 1972. Today's 0.4 is their reach: 37 % of private employees in firms with five or more
+    // have one (7 % of these firms; IAB-Betriebspanel 2024, WSI-Mitteilungen 4/2025). 28 million employees in such firms: an authored estimate.
+    // Towards 1: the unions' draft of April 6, 2022 (easier founding, protection of those who start one, a say in training, staffing and closures).
+    id: 'works_councils', label: 'Mitbestimmung im Betrieb', legalLevel: 'statute', issue: 'labour', lag: 24,
+    description: 'Wie leicht Beschäftigte einen Betriebsrat gründen und worüber er mitentscheidet. Bei 0 gibt es keine Betriebsräte, heute (0,4) hat gut ein Drittel der Beschäftigten in privaten Betrieben ab fünf Personen einen, bei 1 fast jeder Betrieb, auch mit Mitsprache bei Personal und Standorten. Mitglied einer Gewerkschaft wird dadurch niemand.',
+    parameters: { say: p('Mitbestimmung', 'Index 0–1', 0.4, 0, 1) },
+    positions: [{ issue: 'labour', parameter: 'say', perUnit: 0.25 }],
+    // Fewer dismissals and quits where there is a council; what it means for firms is contested (Jirjahn and Smith 2017, a survey of the German evidence). Sizes: authored estimates.
+    problems: [
+      { issue: 'labour', parameter: 'say', perUnit: -0.002 },
+      { issue: 'economy_industry', parameter: 'say', perUnit: 0.0015, assumption: 'works_council_firms' },
+    ],
+    participation: { parameter: 'say', people: 28000, group: 'gewerkschaften', against: ['wirtschaftsverbaende'], assumption: 'workplace_say', body: 'Betriebsräte', place: 'in Betrieben mit Betriebsrat' },
+  },
+  {
     id: 'rent_regulation', label: 'Mietpreisbremse & Mieterschutz', legalLevel: 'statute', issue: 'housing', lag: 3,
     description: 'Begrenzt Mietsteigerungen bei Neuvermietung und im Bestand.',
     parameters: { strictness: p('Regulierungsstärke', 'Index 0–1', 0.4, 0, 1) },

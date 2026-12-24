@@ -4,7 +4,7 @@
  * has started. Numbers of homes are in thousands, for Germany as a whole.
  */
 
-import type { ActorId, InstitutionId } from './core';
+import type { InstitutionId } from './core';
 
 /** Who owns a rented home: private persons and companies; municipalities, Länder and Bund; cooperatives and non-profits. */
 export type HomeOwner = 'private' | 'public' | 'cooperative';
@@ -37,18 +37,6 @@ export interface HousingTransfer {
   homesPerBn: number;
   /** What a household pays less in a public home than in a comparable private one, € a month. */
   rentReliefEur: number;
-}
-
-/**
- * A right to take part for those who live in the homes of certain owners: it
- * lowers what organising costs a group there. It makes nobody a member.
- */
-export interface ParticipationRight {
-  /** The parameter with how far the right goes: 0 none, 1 in full. */
-  parameter: string;
-  owners: HomeOwner[];
-  /** The group that can organise them. */
-  group: ActorId;
 }
 
 /** The homes one month's money started. */

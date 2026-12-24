@@ -155,7 +155,8 @@ export function groupStake(group: Actor, impact: Record<string, number>): number
 /** What changes put at stake for a group: its clientele's money and the ground it organises on, in the campaign threshold's units. */
 export function groupInterest(world: World, group: Actor, parameters: { institution: string; parameter: string; to: number; from?: number }[], assumption: AssumptionReader = worldAssumptions(world), channels = channelImpact(world, parameters, assumption)): { money: number; ground: number } {
   const own = group.interests?.[TENANT_CONTROL] ?? 0;
-  return { money: groupStake(group, channels), ground: own ? own * model(world).lobby.controlStake * controlImpact(world, parameters) : 0 };
+  const { controlStake } = model(world).lobby;
+  return { money: groupStake(group, channels), ground: (own ? own * controlStake * controlImpact(world, parameters) : 0) + controlStake * sayImpact(world, group.id, parameters) };
 }
 
 export interface CampaignStance extends CampaignPower {
@@ -183,10 +184,30 @@ export function controlImpact(world: World, parameters: { institution: string; p
     const institution = world.institutions[change.institution];
     const delta = change.to - (change.from ?? institution?.parameters[change.parameter] ?? change.to);
     const { participation, transfer } = institution ?? {};
-    if (participation?.parameter === change.parameter) return sum + delta;
+    if (participation?.owners && participation.parameter === change.parameter) return sum + delta;
     if (transfer?.purchase === change.parameter) return sum + 4 * delta * transfer.homesPerBn / homes;
     if (transfer?.sale === change.parameter) return sum - 4 * delta / homes;
     return sum;
+  }, 0);
+}
+
+/**
+ * How far changes to rights to take part outside homes (L10, T5) give a group
+ * ground (positive) or take it: 1 = a full say, from none, for a share of the
+ * people its beneficiary could organise that a right in all public homes would
+ * reach (`organisation.sayGround`) or more.
+ */
+export function sayImpact(world: World, group: string, parameters: { institution: string; parameter: string; to: number; from?: number }[]): number {
+  return parameters.reduce((sum, change) => {
+    const institution = world.institutions[change.institution];
+    const right = institution?.participation;
+    if (!right?.people || right.parameter !== change.parameter) return sum;
+    const side = right.group === group ? 1 : right.against?.includes(group) ? -1 : 0;
+    const eligible = world.actors[right.group]?.organisation?.eligible ?? 0;
+    if (!side || eligible <= 0) return sum;
+    const reach = Math.min(1, right.people / eligible / model(world).organisation.sayGround);
+    const { min, max } = institution.parameterDefinitions[right.parameter];
+    return sum + side * reach * (change.to - (change.from ?? institution.parameters[change.parameter])) / (max - min);
   }, 0);
 }
 
@@ -203,7 +224,7 @@ export const RULES_OF_COMPETITION = 'rules_of_competition';
  * gives its author (when known) an advantage in the rules of competition, as
  * strongly as the advantage is large (L7, October 26). Every other group
  * weighs what the bill does to its clientele's money and to the ground it
- * organises on (`controlImpact`), and campaigns with the members and the fund it has now (`campaignPower`), less
+ * organises on (`controlImpact`, `sayImpact`), and campaigns with the members and the fund it has now (`campaignPower`), less
  * what it has `committed` to other bills of the month (Mio. € per group).
  */
 export function campaignStances(world: World, parameters: { institution: string; parameter: string; to: number; from?: number }[], assumption: AssumptionReader = worldAssumptions(world), author?: string, committed: Record<string, number> = {}): CampaignStance[] {

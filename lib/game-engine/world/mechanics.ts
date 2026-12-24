@@ -450,7 +450,7 @@ const problems: MechanicDefinition = {
   id: 'problems', label: 'Problemlagen', phase: 30,
   reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'geo.threat', 'geo.russia', 'geo.ukraine', 'laender.stress', 'laender.cuts', 'laender.spending', 'kommunen.stress', 'pension.rate', 'health.rate', 'care.rate'],
   writes: ['problem.*', 'problemDelta.*', 'record.*', 'fiscal.programmeCosts'],
-  assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment', GROWN_ASSUMPTIONS],
+  assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment', 'works_council_firms', GROWN_ASSUMPTIONS],
   run(ctx) {
     const world = ctx.world;
     const change: Record<string, number> = Object.fromEntries(issueIds(world).map(issue => [issue, world.issues[issue].problemTrend]));

@@ -54,7 +54,7 @@ export interface ChangeEffects {
   homes?: number;
   /** Homes a year that become public, or private (negative), without one being built (thousands; L10, T2). */
   transferred?: number;
-  /** A say for tenants: the homes it newly covers (negative: no longer; thousands), and who can win how many more members a year with it (thousands). */
+  /** A say where people live or work: the homes it newly covers (none for a right at work) (negative: no longer; thousands), and who can win how many more members a year with it (thousands). */
   say?: { homes: number; group: string; joins: number };
 }
 
@@ -235,13 +235,16 @@ function transferredOf(before: World, rules: RuleChange[]): { transferred?: numb
   return Math.abs(change) < 0.05 ? {} : { transferred: change };
 }
 
-/** What a right for tenants covers, and what it lets their association win. */
+/** What a right for tenants or employees covers, and how many more members it lets their association win. */
 function sayOf(before: World, rules: RuleChange[]): { say?: ChangeEffects['say'] } {
-  const rule = rules.find(entry => before.housing && before.institutions[entry.institution].participation?.parameter === entry.parameter);
+  const rule = rules.find(entry => {
+    const right = before.institutions[entry.institution].participation;
+    return right?.parameter === entry.parameter && (right.people || before.housing);
+  });
   if (!rule) return {};
   const institution = before.institutions[rule.institution];
   const { owners, group } = institution.participation!;
-  const covered = owners.reduce((sum, owner) => sum + before.variables[`housing.homes.${owner}`], 0);
+  const covered = (owners ?? []).reduce((sum, owner) => sum + before.variables[`housing.homes.${owner}`], 0);
   return { say: {
     homes: ((rule.to > 1e-9 ? 1 : 0) - (rule.from > 1e-9 ? 1 : 0)) * covered,
     group: before.actors[group]?.displayName ?? group,

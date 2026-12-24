@@ -56,7 +56,7 @@ const RED_LINES: Partial<Record<Party, RedLine[]>> = {
     { issue: 'budget_taxes', direction: 'above', threshold: 0.7, label: 'Keine Steuererhöhungen, Schuldenbremse einhalten' },
     { issue: 'migration', direction: 'above', threshold: 0.65, label: 'Keine Lockerung der Migrationspolitik' },
     { issue: 'security_defence', direction: 'below', threshold: 0.45, label: 'Bündnis- und Verteidigungsfähigkeit sind nicht verhandelbar' },
-    { issue: 'labour', direction: 'above', threshold: 0.75, label: 'Keine Lohnpolitik an der Mindestlohnkommission vorbei' },
+    { issue: 'labour', direction: 'above', threshold: 0.75, label: 'Keine Lohnpolitik an der Mindestlohnkommission vorbei, keine neuen Auflagen für Betriebe' },
     { issue: 'money', direction: 'above', threshold: 0.3, label: 'Keine Aufweichung von Unabhängigkeit und Stabilitätsauftrag der EZB' },
     // Wahlprogramm 2025: "Die Wiedereinführung der Vermögensteuer lehnen wir ab."
     { institution: 'wealth_tax', parameter: 'ratePct', direction: 'above', threshold: 0, label: 'Keine Wiedereinführung der Vermögensteuer' },

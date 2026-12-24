@@ -15,10 +15,11 @@
  * It is the only writer, so a preview costs nothing and a campaign is paid
  * for once.
  *
- * A right to take part (`Institution.participation`; T2) lowers what
- * organising costs in the homes it covers: a tenants' council opens doors for
- * outreach and makes taking part cheaper. It makes nobody a member; without
- * outreach nothing grows. How much it helps is contested (`tenant_say`).
+ * A right to take part (`Institution.participation`; T2, T5) lowers what
+ * organising costs where it applies: a council in the homes or the firm opens
+ * doors for outreach and makes taking part cheaper. It makes nobody a member;
+ * without outreach nothing grows. How much it helps is contested
+ * (`tenant_say`, `workplace_say`); a council may also stand in for the group.
  *
  * Groups act on their own (T3): each month a group shifts part of its
  * outreach to where it wins most (`organisation.focus.<id>`), and a law it
@@ -33,7 +34,7 @@
  * joins as well (`experience.ts`), in a direction the player sets.
  */
 
-import type { Actor, Driver, Institution, Organisation, World } from '@/lib/types/world';
+import type { Actor, Driver, Institution, Organisation, ParticipationRight, World } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import { hope } from './experience';
 import type { AssumptionReader } from './fiscal';
@@ -46,6 +47,12 @@ export const ORGANISATIONS_SINCE = 2;
 
 /** The model version from which groups choose where to organise and laws they fought over change who joins. */
 export const ORGANISING_SINCE = 5;
+
+/** The model version from which a law changes who organises at work (T5). */
+export const WORKPLACES_SINCE = 9;
+
+/** Assumptions a drafted rule brought (`gen_…`): a right to take part may rest on one. */
+const GROWN_ASSUMPTIONS = 'gen_*';
 
 const membersId = (group: string) => `organisation.members.${group}`;
 const fundsId = (group: string) => `organisation.funds.${group}`;
@@ -94,58 +101,90 @@ const takeUp = (organisation: Organisation) => 1 / (1 + organisation.participati
 /** Mio. € a month the members' contributions leave for outreach and campaigns. */
 const organisingIncome = (organisation: Organisation, members: number) => members * organisation.organisingEur / 1000;
 
-/** Where a group's right to take part applies: the homes (thousands) and how far the right goes there, 0–1. */
-export interface Say { homes: number; level: number }
+/** Where a group's right to take part applies: how many homes or people (thousands), how far the right goes there now and went at the start, 0–1, and how much it helps (contested; below zero it stands in for the group). */
+export interface Say { institution: string; right: ParticipationRight; people: number; level: number; start: number; power: number }
 
-/** The say those a group could organise have where they live, at the rules in force (`values`: at other ones); null without a right. */
-export function groupSay(world: World, group: string, values: (institution: Institution) => Record<string, number> = institution => institution.effective): Say | null {
-  let homes = 0;
-  let weighted = 0;
-  for (const institution of Object.values(world.institutions)) {
-    const right = institution.participation;
-    if (right?.group !== group) continue;
-    const level = clamp(values(institution)[right.parameter] ?? 0, 0, 1);
-    if (level <= 0) continue;
-    const covered = right.owners.reduce((sum, owner) => sum + (world.variables[`housing.homes.${owner}`] ?? 0), 0);
-    homes += covered;
-    weighted += covered * level;
-  }
-  return homes > 0 ? { homes, level: weighted / homes } : null;
+/** What a right does for its group: the assumption it rests on, −1 to 1. */
+function sayPower(world: World, right: ParticipationRight, assumption: AssumptionReader): number {
+  const id = right.assumption ?? 'tenant_say';
+  return world.assumptions[id] ? clamp(assumption(id), -1, 1) : 0;
 }
 
-/**
- * How many times more members the same outreach wins with a say than without.
- * It reaches people evenly; where they have a say it reaches more of them and
- * more join. Who joined since the start counts as won there first, so those
- * homes fill up like any others.
- */
-function sayFactor(world: World, organisation: Organisation, members: number, say: Say, power: number, focus = 0): number {
-  const { spread, focused } = sayYields(world, organisation, members, say, power);
+/** How far a right goes at a value of its parameter: its place in the parameter's range, 0 none to 1 in full. */
+function sayLevel(institution: Institution, value: number | undefined): number {
+  const definition = institution.parameterDefinitions[institution.participation!.parameter];
+  return definition && definition.max > definition.min ? clamp(((value ?? definition.min) - definition.min) / (definition.max - definition.min), 0, 1) : 0;
+}
+
+/** Every right a group's people have, at the rules in force (`values`: at other ones), where it exists or existed at the start. */
+export function groupSays(world: World, group: string, assumption: AssumptionReader, values: (institution: Institution) => Record<string, number> = institution => institution.effective): Say[] {
+  return Object.values(world.institutions).flatMap(institution => {
+    const right = institution.participation;
+    if (right?.group !== group) return [];
+    const level = sayLevel(institution, values(institution)[right.parameter]);
+    const start = sayLevel(institution, institution.parameterDefinitions[right.parameter]?.reference);
+    const people = right.owners ? right.owners.reduce((sum, owner) => sum + (world.variables[`housing.homes.${owner}`] ?? 0), 0) : right.people ?? 0;
+    return people > 0 && (level > 0 || start > 0) ? [{ institution: institution.id, right, people, level, start, power: sayPower(world, right, assumption) }] : [];
+  });
+}
+
+/** How many times more members the same outreach wins with the group's rights than without, or than at the start where they are older. */
+function sayFactor(world: World, organisation: Organisation, members: number, says: Say[], focus = 0): number {
+  const { spread, focused } = sayYields(world, organisation, members, says);
   return (1 - focus) * spread + focus * focused;
 }
 
-/** What outreach wins compared with the usual without a say (1): spread evenly over everyone, and kept to the homes with a say. */
-function sayYields(world: World, organisation: Organisation, members: number, say: Say, power: number): { spread: number; focused: number } {
+/**
+ * What outreach wins compared with the start (1): spread evenly over everyone,
+ * and kept to where a right does most for the group. With a say outreach
+ * reaches more people and more join; who joined since the start counts as won
+ * there first, so those places fill up like any others. A right as old as the
+ * game is in the group's members already: only what changes counts.
+ */
+function sayYields(world: World, organisation: Organisation, members: number, says: Say[]): { spread: number; focused: number } {
   const m = model(world).organisation;
   const { eligible } = organisation;
-  const homes = Math.min(say.homes, eligible);
-  const strength = say.level * power;
-  const cheaper = { ...organisation, participationCost: organisation.participationCost * (1 - m.sayCostCut * strength) };
-  const pull = (1 + (m.sayReach - 1) * strength) * takeUp(cheaper) / takeUp(organisation);
-  const start = Math.min(members, organisation.members) / eligible;
   const free = Math.max(0, 1 - members / eligible);
-  const freeThere = Math.max(0, homes * (1 - start) - Math.max(0, members - organisation.members)) / eligible;
   if (free <= 0) return { spread: 1, focused: 0 };
-  return { spread: 1 + (pull - 1) * Math.min(1, freeThere / free), focused: pull * freeThere / (homes / eligible) / free };
+  const start = Math.min(members, organisation.members) / eligible;
+  const pullAt = (strength: number) => (1 + (m.sayReach - 1) * strength) * takeUp({ ...organisation, participationCost: organisation.participationCost * (1 - m.sayCostCut * strength) }) / takeUp(organisation);
+  let spread = 1;
+  let focused = 0;
+  for (const say of says) {
+    if (say.level === say.start) continue;
+    const people = Math.min(say.people, eligible);
+    const pull = pullAt(say.level * say.power) / pullAt(say.start * say.power);
+    const freeThere = Math.max(0, people * (1 - start) - Math.max(0, members - organisation.members)) / eligible;
+    spread += (pull - 1) * Math.min(1, freeThere / free);
+    focused = Math.max(focused, pull * freeThere / (people / eligible) / free);
+  }
+  return { spread: Math.max(0, spread), focused };
 }
 
-/** The focus a group chooses for next month: a step towards the homes with a say while its outreach wins more there than spread evenly, a step back otherwise. */
-function nextFocus(world: World, organisation: Organisation, members: number, say: Say | null, power: number, focus: number): number {
+/** The focus a group chooses for next month: a step towards the places with a say while its outreach wins more there than spread evenly, a step back otherwise. */
+function nextFocus(world: World, organisation: Organisation, members: number, says: Say[], focus: number): number {
   const { focusStep, maxFocus } = model(world).organisation;
-  const yields = say && power > 0 ? sayYields(world, organisation, members, say, power) : null;
-  const wanted = yields && yields.focused > yields.spread + 1e-9 ? focus + focusStep : focus - focusStep;
-  const next = clamp(wanted, 0, maxFocus);
+  const { spread, focused } = sayYields(world, organisation, members, says);
+  const next = clamp(focused > spread + 1e-9 ? focus + focusStep : focus - focusStep, 0, maxFocus);
   return next < 1e-9 ? 0 : next;
+}
+
+/** What the rights of a group are called („Mieterräte“, „Betriebsräte“), and where it recruits with them. */
+const bodiesOf = (says: Say[]) => [...new Set(says.map(say => say.right.body ?? 'Mieterräte'))].join(' und ');
+const placeOf = (right: ParticipationRight | undefined) => right?.place ?? 'in Häusern mit Mieterrat';
+/** Where a group that keeps its outreach together does so: where its right was extended most. */
+function focusPlace(world: World, group: string): string {
+  const says = groupSays(world, group, () => 1).sort((a, b) => (b.level - b.start) * b.people - (a.level - a.start) * a.people);
+  return placeOf(says[0]?.right);
+}
+
+/** Why a right brings the group more or fewer joins, in words. */
+function sayLabel(says: Say[], joins: number): string {
+  const moved = says.filter(say => say.level !== say.start && say.power !== 0);
+  const bodies = bodiesOf(moved.length ? moved : says);
+  const less = moved.every(say => say.level < say.start);
+  if (joins > 0) return less ? `Eintritte, wo ${bodies} weniger mitreden` : `Eintritte, die ${bodies} möglich machen`;
+  return less ? `Ausbleibende Eintritte, wo ${bodies} weniger mitreden` : `Ausbleibende Eintritte, weil ${bodies} den Verband ersetzen`;
 }
 
 /** New members (thousands) that `outreach` (Mio. €) wins from the people not yet organised. */
@@ -158,7 +197,7 @@ export function balancedRecruitmentCost(organisation: Omit<Organisation, 'recrui
   return joinsFrom({ ...organisation, recruitmentCost: 1 }, organisation.members, outreach) / (organisation.turnover * organisation.members);
 }
 
-export interface OrganisationMonth { members: number; joins: number; /** Of the joins, those a say where people live made possible. */ bySay: number; /** Of the joins, those a law lost and a law won added (or kept away). */ byAlarm: number; byVictory: number; byHope: number; leaves: number; funds: number; contributions: number; outreach: number; services: number }
+export interface OrganisationMonth { members: number; joins: number; /** Of the joins, those a say where people live or work made possible (negative: kept away). */ bySay: number; /** Of the joins, those a law lost and a law won added (or kept away). */ byAlarm: number; byVictory: number; byHope: number; leaves: number; funds: number; contributions: number; outreach: number; services: number }
 
 /** Mio. € a month a group takes from its fund for organising under an alliance in force (alliances.ts). */
 export const allianceEffort = (world: World, group: string): number => (world.alliances ?? [])
@@ -167,10 +206,8 @@ export const allianceEffort = (world: World, group: string): number => (world.al
 
 /** What changes how many a month's outreach wins. */
 export interface OrganisingConditions {
-  say?: Say | null;
-  /** How much a say helps (`tenant_say`). */
-  power?: number;
-  /** The share of outreach kept to the homes with a say. */
+  says?: Say[];
+  /** The share of outreach kept to the places with a say. */
   focus?: number;
   /** More or fewer joins (shares) after laws lost and won. */
   alarm?: number;
@@ -188,7 +225,7 @@ export interface OrganisingConditions {
  * which grows with the members, and the rest goes into services. The net
  * change of members is bounded a month, and by the people there are.
  */
-export function organisationMonth(world: World, organisation: Organisation, members: number, funds: number, spent: number, { say = null, power = 0, focus = 0, alarm = 0, victory = 0, hope = 0, effort = 0 }: OrganisingConditions = {}): OrganisationMonth {
+export function organisationMonth(world: World, organisation: Organisation, members: number, funds: number, spent: number, { says = [], focus = 0, alarm = 0, victory = 0, hope = 0, effort = 0 }: OrganisingConditions = {}): OrganisationMonth {
   const left = Math.max(0, funds - spent);
   // Under an alliance the group keeps a reserve: a fight of its own that drains the fund pauses the effort.
   const reserve = model(world).alliances.reserve * organisation.campaignCost;
@@ -202,7 +239,7 @@ export function organisationMonth(world: World, organisation: Organisation, memb
 
   const bound = model(world).organisation.maxMonthlyChange * members;
   const usual = joinsFrom(organisation, members, outreach);
-  const bySay = say && power > 0 ? usual * (sayFactor(world, organisation, members, say, power, focus) - 1) : 0;
+  const bySay = says.some(say => say.power !== 0) ? usual * (sayFactor(world, organisation, members, says, focus) - 1) : 0;
   // A law lost or won changes how many of those reached join, wherever they live.
   const byAlarm = (usual + bySay) * alarm;
   const byVictory = (usual + bySay) * victory;
@@ -224,13 +261,13 @@ export function joinsBySay(world: World, institution: Institution, from: number,
   const right = institution.participation;
   const group = right && world.actors[right.group];
   const state = group ? organisationState(world, group) : null;
-  if (!right || !state || !world.assumptions.tenant_say) return 0;
-  const power = assumption('tenant_say');
+  if (!right || !state) return 0;
+  const start = sayLevel(institution, institution.parameterDefinitions[right.parameter]?.reference);
   // The group will move its outreach there as the right grows (T3); one that cannot choose spreads it.
-  const chooses = world.variables[focusId(right.group)] !== undefined && power > 0;
-  const joins = (level: number) => organisationMonth(world, state.organisation, state.members, state.funds, 0, {
-    say: groupSay(world, right.group, other => other.id === institution.id ? { ...other.parameters, [right.parameter]: level } : other.parameters),
-    power, focus: chooses ? model(world).organisation.maxFocus * clamp(level, 0, 1) : 0,
+  const chooses = world.variables[focusId(right.group)] !== undefined && sayPower(world, right, assumption) > 0;
+  const joins = (value: number) => organisationMonth(world, state.organisation, state.members, state.funds, 0, {
+    says: groupSays(world, right.group, assumption, other => other.id === institution.id ? { ...other.parameters, [right.parameter]: value } : other.parameters),
+    focus: chooses && start < 1 ? model(world).organisation.maxFocus * clamp((sayLevel(institution, value) - start) / (1 - start), 0, 1) : 0,
   }).joins;
   return 12 * (joins(to) - joins(from));
 }
@@ -246,8 +283,11 @@ export interface GroupStanding {
   growth: number;
   /** Full campaigns the fund pays for today. */
   campaigns: number;
-  /** The share of outreach it keeps to homes with a tenants' council. */
+  /** The share of outreach it keeps to where people have a say, and where that is. */
   focus: number;
+  place: string;
+  /** Rights outside homes that go further or less far than at the start: what they created („Betriebsräte“) and by how much (−1 to 1). */
+  says: { body: string; change: number }[];
   /** A law it lost or won still changes who joins: more (positive) or fewer, as a share. */
   echo: number;
 }
@@ -263,7 +303,8 @@ export function groupStandings(world: World, assumption: AssumptionReader): Grou
     return [{
       id: group.id, name: group.displayName, unit: organisation.unit, members, growth: members / organisation.members,
       campaigns: organisation.campaignCost > 0 ? funds / organisation.campaignCost : 0,
-      focus: world.variables[focusId(group.id)] ?? 0,
+      focus: world.variables[focusId(group.id)] ?? 0, place: focusPlace(world, group.id),
+      says: groupSays(world, group.id, assumption).filter(say => say.right.people && Math.abs(say.level - say.start) >= 0.005).map(say => ({ body: bodiesOf([say]), change: say.level - say.start })),
       echo: response * (reads('threat_mobilisation') * (world.variables[alarmId(group.id)] ?? 0) + reads('victory_effect') * (world.variables[victoryId(group.id)] ?? 0)),
     }];
   }).sort((a, b) => Math.abs(b.growth - 1) - Math.abs(a.growth - 1) || a.name.localeCompare(b.name));
@@ -272,11 +313,10 @@ export function groupStandings(world: World, assumption: AssumptionReader): Grou
 /** Members join and leave, contributions fill the campaign fund, and the month's campaigns are paid from it (phase 76). */
 export const organisationsMechanic: MechanicDefinition = {
   id: 'organisations', label: 'Mitglieder und Mittel der Verbände', phase: 76,
-  reads: ['housing.*', 'expectation.*'], writes: ['organisation.*'], assumptions: ['tenant_say', 'threat_mobilisation', 'victory_effect', 'relief_organising'], capabilities: ['trace', 'log'],
+  reads: ['housing.*', 'expectation.*'], writes: ['organisation.*'], assumptions: ['tenant_say', 'workplace_say', 'threat_mobilisation', 'victory_effect', 'relief_organising', GROWN_ASSUMPTIONS], capabilities: ['trace', 'log'],
   run(ctx) {
     const world = ctx.world;
     const round = world.meta.round;
-    const power = world.assumptions.tenant_say ? ctx.assumption('tenant_say') : 0;
     const m = model(world).organisation;
     const threat = world.assumptions.threat_mobilisation ? ctx.assumption('threat_mobilisation') : 0;
     const success = world.assumptions.victory_effect ? ctx.assumption('victory_effect') : 0;
@@ -287,11 +327,11 @@ export const organisationsMechanic: MechanicDefinition = {
       const paid = (world.proposals ?? []).flatMap(proposal => (proposal.campaigns ?? [])
         .filter(campaign => campaign.actor === group.id && campaign.round === round && campaign.cost)
         .map(campaign => ({ id: `campaign:${proposal.id}`, label: `Kampagne ${campaign.stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`, value: -campaign.cost! })));
-      const say = power > 0 ? groupSay(world, group.id) : null;
+      const says = groupSays(world, group.id, id => ctx.assumption(id));
       const chooses = world.variables[focusId(group.id)] !== undefined;
       const [focus, alarm, victory] = chooses ? [focusId, alarmId, victoryId].map(id => ctx.get(id(group.id))) : [0, 0, 0];
       const month = organisationMonth(world, state.organisation, state.members, state.funds, -paid.reduce((sum, driver) => sum + driver.value, 0), {
-        say, power, focus, alarm: m.lawResponse * threat * alarm, victory: m.lawResponse * success * victory, hope: relief ? relief * hope(world, group, id => ctx.get(id)) : 0, effort: allianceEffort(world, group.id),
+        says, focus, alarm: m.lawResponse * threat * alarm, victory: m.lawResponse * success * victory, hope: relief ? relief * hope(world, group, id => ctx.get(id)) : 0, effort: allianceEffort(world, group.id),
       });
       const book = (metric: string, label: string, before: number, after: number, drivers: Driver[]) => {
         ctx.set(metric, after);
@@ -302,7 +342,7 @@ export const organisationsMechanic: MechanicDefinition = {
         ...(month.byAlarm ? [{ id: 'alarm', label: 'Eintritte nach einem Gesetz, das der Verband verhindern wollte', value: month.byAlarm }] : []),
         ...(month.byVictory ? [{ id: 'victory', label: month.byVictory > 0 ? 'Eintritte nach einem gewonnenen Gesetz' : 'Ausbleibende Eintritte nach einem gewonnenen Gesetz', value: month.byVictory }] : []),
         ...(month.byHope ? [{ id: 'hope', label: month.byHope > 0 ? 'Eintritte nach dem, was öffentliches Bauen gebracht hat' : 'Ausbleibende Eintritte nach dem, was öffentliches Bauen gebracht hat', value: month.byHope }] : []),
-        ...(month.bySay > 0 ? [{ id: 'say', label: 'Eintritte, die Mieterräte möglich machen', value: month.bySay }] : []),
+        ...(month.bySay ? [{ id: 'say', label: sayLabel(says, month.bySay), value: month.bySay }] : []),
         { id: 'leaves', label: 'Austritte', value: -month.leaves },
       ]);
       book(fundsId(group.id), 'Kampagnenkasse', state.funds, month.funds, [
@@ -312,13 +352,13 @@ export const organisationsMechanic: MechanicDefinition = {
         { id: 'services', label: 'Beratung und Service für Mitglieder', value: -month.services },
       ]);
       if (!chooses) continue;
-      const shifted = nextFocus(world, state.organisation, month.members, say, power, focus);
+      const shifted = nextFocus(world, state.organisation, month.members, says, focus);
       ctx.set(focusId(group.id), shifted);
       if ((focus > 0) !== (shifted > 0)) ctx.appendLog({
         id: `focus:${group.id}:${round}`, round, kind: 'decision', actor: group.id, tone: 'neutral',
-        title: shifted > 0 ? `${group.displayName}: Werbung gezielt in Häusern mit Mieterrat` : `${group.displayName}: wirbt wieder überall gleich`,
+        title: shifted > 0 ? `${group.displayName}: Werbung gezielt ${focusPlace(world, group.id)}` : `${group.displayName}: wirbt wieder überall gleich`,
         description: shifted > 0
-          ? 'Dort kennt der Verband die Nachbarschaft und gewinnt mit demselben Aufwand mehr Mitglieder. Entschieden hat das der Verband selbst.'
+          ? 'Dort findet der Verband leichter Gehör und gewinnt mit demselben Aufwand mehr Mitglieder. Entschieden hat das der Verband selbst.'
           : 'Gezielte Werbung bringt dem Verband nicht mehr Mitglieder als Werbung überall.',
       });
       // The laws decided this month that the group fought over echo in who joins from the next month on.

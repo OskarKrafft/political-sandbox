@@ -15,6 +15,7 @@
 import type { ActorId, AssumptionOption, IssueId } from './core';
 import type { CostEffect, IncidenceEffect, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect, RevenueEffect } from './institutions';
 import type { EmissionsEffect } from './emissions';
+import type { ParticipationRight } from './participation';
 import type { PolicyCluster } from '../enums';
 import type { AssignmentTask, PersonId } from './people';
 
@@ -192,6 +193,8 @@ export interface RuleDraft {
   incidence: IncidenceEffect[];
   /** How far the rule moves the emissions of sectors (October 28); absent in drafts from before. */
   emissions?: EmissionsEffect[];
+  /** A say the rule gives people where they work, live or learn (L10, T5): what organising then costs a group there. */
+  participation?: ParticipationRight;
   /** What the idea means in this rule: one to three settings (the first as the idea was meant). */
   routes: { label: string; values: Record<string, number> }[];
   /** What is uncertain about the effects and what they rest on. */

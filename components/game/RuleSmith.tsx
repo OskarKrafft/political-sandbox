@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from 'react';
-import { Check, Coins, Hammer, Landmark, Leaf, Loader2, Scale, TriangleAlert, Users } from 'lucide-react';
+import { Check, Coins, Hammer, Handshake, Landmark, Leaf, Loader2, Scale, TriangleAlert, Users } from 'lucide-react';
 import type { GmProvenance, RuleDraft, World } from '@/lib/types/world';
 import { describeRule, mechanicTest } from '@/lib/game-engine/world/extensions';
 import { draftRule, gameMasterAvailable } from '@/lib/game-master-client';
@@ -37,6 +37,7 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
     { label: 'Haushalt', icon: Coins, lines: effects.money },
     { label: 'Einkommen', icon: Users, lines: effects.incomes },
     { label: 'Klima', icon: Leaf, lines: effects.climate },
+    { label: 'Wer sich organisiert', icon: Handshake, lines: effects.organising },
   ].filter(group => group.lines.length);
   if (adopted) {
     return (

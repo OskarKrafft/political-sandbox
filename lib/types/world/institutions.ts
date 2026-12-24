@@ -6,7 +6,8 @@
 import type { DecisionRule } from './procedures';
 import type { AssumptionId, InstitutionId, IssueId } from './core';
 import type { EmissionsEffect } from './emissions';
-import type { HousingDelivery, HousingTransfer, ParticipationRight } from './housing';
+import type { HousingDelivery, HousingTransfer } from './housing';
+import type { ParticipationRight } from './participation';
 
 export type LegalLevel =
   | 'party_statute'
@@ -178,7 +179,7 @@ export interface Institution {
   delivery?: HousingDelivery;
   /** Homes change owner by this rule (L10, T2). */
   transfer?: HousingTransfer;
-  /** The rule gives people a say where they live (L10, T2). */
+  /** The rule gives people a say where they live or work (L10, T2 and T5). */
   participation?: ParticipationRight;
   /** Constitutional limits the court enforces. */
   review?: ReviewRule[];
