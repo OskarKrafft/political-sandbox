@@ -1,5 +1,16 @@
 # Changelog
 
+## Die Nächsten nehmen es zurück: Machtwechsel und was ein Gesetz überdauert (L10, T6; 24. Dez. 2026)
+
+- **Warum:** Nach einem Regierungswechsel blieben die Gesetze der Vorgänger meist stehen, oder eine Partei drehte sie in groben Schritten weiter. Und am Ende einer Ära stand, was sich verändert hat, aber nicht, was davon bleibt.
+- **Gebaut:** Jede Partei kann eine Regel so zurückholen, wie sie vor dem Gesetz einer anderen war, im normalen Verfahren und mit offenem Ausgang. Wer damals dagegen gestimmt hat, will das eher. Regierungspartner lassen die Gesetze des anderen stehen.
+- **Zu sehen:** Am Ende einer Ära die neue Szene „Was davon bleibt“: welche Gesetze noch stehen, wer sie geändert oder zurückgenommen hat, wie sich Eigentum, Mitglieder und Abhängigkeiten seit 2025 verschoben haben und ob ein gescheiterter Entwurf heute durchkäme. „Und ohne dieses Gesetz?“ rechnet das Spiel noch einmal ohne das Gesetz. Dasselbe steht bei jedem eigenen Gesetz auf Vorhaben.
+- **Neue Ziele:** Wohnungen nach Eigentümern, Wohnungen mit bezahlbarer Bindung, Mitglieder jeder Organisation und Rohstoffe, die nicht aus China kommen müssen. Jeder Partei schlägt das Spiel vor, die ihr nächste Organisation wachsen zu lassen, den Gewerkschaften für die SPD ebenso wie den Wirtschaftsverbänden für die CDU/CSU.
+- **Befund:** Eine Regierung aus CDU/CSU und Grünen nimmt SPD-Gesetze einzeln zurück und scheitert bei anderen an ihrem Partner. Mit dem BSW als drittem Partner fiel in dreieinhalb Jahren keines. Mitglieder, die der Mieterbund durch Mieterräte gewonnen hat, bleiben auch zwei Jahre nach deren Ende.
+- **Behoben:** Vorhaben nannte ein Gesetz „in Kraft“, auch wenn es längst zurückgenommen war.
+- **Grenze (G60):** Eine Regel nach der anderen, nie ein Paket. Eine Partei wiegt ein Gesetz nach seinem Kurs, nicht danach, wer dadurch an Einfluss gewinnt. Der Vergleich ist ein zweiter Spielverlauf und kein Beweis: Ohne ein Gesetz entscheiden auch die anderen neu.
+- **Entschieden (Lead):** `WorldStart.model` 13, ältere Spiele rechnen wie bisher; Modellwert `parties.reversalMotive` 0,3 (geschätzt, einstellbar); keine Gesamtpunktzahl; was Wählerinnen und Wähler anrechnen, bleibt getrennt in „Deine Bilanz“. Die Ziele machen den Wortschatz für die KI etwas länger.
+
 ## Greift Russland im Baltikum an? Drei Vorbereitungen, drei Antworten (L6, T5, dritter Teil b; 24. Dez. 2026)
 
 - **Warum:** Verteidigung senkte bisher eine Bedrohungszahl. Ob ein Angriff kommt, was er für Menschen heißt und was Vorsorge dagegen ausrichtet, konnte das Spiel nicht zeigen.
