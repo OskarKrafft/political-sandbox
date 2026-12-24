@@ -738,7 +738,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   // The era in scenes first (December 14, 2026): its verdict, then the full balance behind „Alle Details“.
   await expect(page.getByText('Urteil', { exact: true })).toBeVisible();
   await expect(page.getByText(/Nach der Wahl hast du abgegeben\./)).toBeVisible();
-  for (const next of ['Was sich verändert hat', 'Für wen', 'Zu welchem Preis', 'Die Zeitungen', 'Dein Vermächtnis']) await page.getByRole('button', { name: next }).click();
+  for (const next of ['Was sich verändert hat', 'Für wen', 'Zu welchem Preis', 'Was davon bleibt', 'Die Zeitungen', 'Dein Vermächtnis']) await page.getByRole('button', { name: next }).click();
   await page.getByRole('region', { name: 'Teilen' }).getByRole('button', { name: 'Alle Details' }).click();
   // The balance of the game: the world's election as seats under the law in force.
   await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();

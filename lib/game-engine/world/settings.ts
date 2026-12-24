@@ -632,6 +632,7 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'parties.billStake': ['parties_agency', 'Antrag: nötiger Gewinn für die Partei (Entscheidungseinheiten)'],
   'parties.wedgeWeight': ['parties_agency', 'Opposition: Gewicht eines Antrags, der die Koalition spaltet'],
   'parties.billCooldown': ['parties_agency', 'Monate zwischen zwei Anträgen einer Partei'],
+  'parties.reversalMotive': ['parties_agency', 'Antrieb, ein fremdes Gesetz zurückzunehmen'],
   'parties.retryCooldown': ['parties_agency', 'Monate, bevor eine Partei dieselbe Regel erneut beantragt'],
   'parties.initiativeStart': ['parties_agency', 'Erste Initiative des Koalitionspartners frühestens in Runde'],
   'parties.campaignStake': ['parties_agency', 'Kampagne: nötiger Abstand zum Regierungskurs × Bedeutung'],

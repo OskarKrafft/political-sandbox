@@ -8,7 +8,7 @@ import { createWorld } from './engine';
 export const playerParty = (state: Pick<GameState, 'party'>): Party => state.party ?? 'SPD';
 
 /** The version of the model new games begin under (`WorldStart.model`); raise it when a rebuild of an earlier game would need its old rules. */
-const CURRENT_MODEL = 12;
+const CURRENT_MODEL = 13;
 
 /** The calibration targets of a game state: its polls, approval, members, wings and stability. */
 function targetsOf(state: GameState, stability: number, partnerSatisfaction?: number): WorldStart['targets'] {

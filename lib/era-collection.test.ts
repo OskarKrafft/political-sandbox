@@ -6,7 +6,7 @@ const era = (points: number, title = 'Die Jahre des Umbaus'): EraBalance => ({
   party: 'SPD', partyName: 'SPD', from: 2025, to: 2029, months: 48, monthsGoverning: 48, monthsChancellery: 0, terms: 1, ending: 'election',
   archetype: { id: 'rebuild', title, line: '' }, points, rank: { id: 'era', title: 'Eine Ära', line: '', min: 250 }, next: null,
   milestones: [{ id: 'first-law', group: 'laws', tier: 'bronze', title: 'Dein erstes Gesetz', description: '', done: true, progress: 1, hint: '' }],
-  numbers: [], changes: [], changesTotal: 0, winners: [], losers: [], eased: [], worsened: [], price: [], voices: [], moments: [], share: '', goals: { met: 0, total: 0 },
+  numbers: [], changes: [], changesTotal: 0, winners: [], losers: [], eased: [], worsened: [], price: [], remains: { laws: [], shifts: [], failed: [] }, voices: [], moments: [], share: '', goals: { met: 0, total: 0 },
   vote: { from: 16.4, to: 18, atElection: true },
 });
 

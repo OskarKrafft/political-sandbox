@@ -326,3 +326,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/european-security` → PR, merge on green CI.
 *   **Current State**: no paid model call made.
 *   **Next Step**: T6 (roadmap): a change of government, repeal and what outlasts it, the legacy.
+
+## Session 182: Power Changes Hands (December 24, 2026)
+**Status**: COMPLETED
+**Goal**: T6 (L10, G60): rivals take laws back after a change of office, and the player sees what outlasts a law.
+### Work Log
+*   PR 158 (T5, third part, second half) merged on green CI.
+*   `world/reversal.ts` and `partyOptions`: the value before a rival's law is one more candidate; model 13.
+*   `remains.ts`: a law's fate, the game without it, conditions moved since the start; scene „Was davon bleibt“, the same panel on Vorhaben, goals on the same quantities.
+*   A first version let a coalition partner take back the other's law while both governed, and gave a word to keep to parties that had voted for it. Both are gone.
+*   The run without one law first compared only bills that exist in both games; a bill that exists in one of them is now named too.
+### Context Handoff
+*   **Branch**: `feat/power-changes-hands` → PR, merge on green CI.
+*   **Current State**: T1–T6 built; no paid model call made.
+*   **Next Step**: see now.md, *Building majorities over time*.

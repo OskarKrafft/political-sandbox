@@ -17,6 +17,7 @@ import type { Proposal, World } from '../types/world';
 import { ELECTION_2025 } from '../game-data/election-2025';
 import { isCourtCase } from './world/legislation';
 import { parameterChangeText } from './world/changes';
+import { eraRemains, type EraRemains } from './remains';
 import { calendarYear, monthLabel } from './world/fiscal';
 import { evaluateGoal } from './goals';
 import { BOOKKEEPING, legacyPoints, milestoneFacts, milestones, rankFor, TIER_POINTS, type MilestoneStatus, type Rank } from './milestones';
@@ -66,6 +67,8 @@ export interface EraBalance {
   eased: EraProblem[];
   worsened: EraProblem[];
   price: EraLine[];
+  /** What became of the player's laws, and how the conditions of later majorities moved (L10, T6). */
+  remains: EraRemains;
   voices: EraVoice[];
   moments: EraMoment[];
   share: string;
@@ -280,7 +283,7 @@ export function eraBalance(state: GameState): EraBalance | null {
   return {
     party: player, partyName, from, to, months: facts.months, monthsGoverning, monthsChancellery, terms: termCount, ending, archetype,
     points, rank, next, milestones: statuses, numbers, changes: changes.slice(0, 6), changesTotal: changes.length, winners, losers, eased, worsened,
-    price, voices, moments, share, goals, vote,
+    price, remains: eraRemains(world), voices, moments, share, goals, vote,
   };
 }
 
