@@ -41,7 +41,7 @@ test('steps down in opposition and sees the era, then the collection', async ({ 
   // The era in scenes.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Die Jahre auf der Oppositionsbank');
   await expect(page.getByText('Urteil', { exact: true })).toBeVisible();
-  for (const next of ['Was sich verändert hat', 'Für wen', 'Zu welchem Preis', 'Die Zeitungen', 'Dein Vermächtnis']) {
+  for (const next of ['Was sich verändert hat', 'Für wen', 'Zu welchem Preis', 'Was davon bleibt', 'Die Zeitungen', 'Dein Vermächtnis']) {
     await page.getByRole('button', { name: next }).click();
   }
   await expect(page.getByRole('region', { name: 'Meilensteine', exact: true })).toContainText('Dein erstes Gesetz');

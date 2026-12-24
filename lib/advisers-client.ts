@@ -14,6 +14,7 @@ import { adviserMoves, type DelegationPolicy } from './game-engine/delegation';
 import { adoptCardForecasts, type Insight } from './game-engine/insights';
 import { askEngine, engineWorkerAvailable } from './engine-worker';
 import { withoutLaw, type WithoutLaw } from './game-engine/without-law';
+import { whatRemains, type WhatRemains } from './game-engine/remains';
 import { debateForecasts, type DebateForecast } from './game-data/opposition-cards';
 
 type Moves = ReturnType<typeof adviserMoves>;
@@ -103,4 +104,12 @@ export async function withoutLawFor(world: World, bill: string, law: string): Pr
   if (answer?.ok && answer.kind === 'withoutLaw') return answer.value;
   await breathe();
   return withoutLaw(world, bill, law);
+}
+
+/** What is different today because of a law, as `whatRemains(world, law)` gives it, made in the engine worker. */
+export async function remainsFor(world: World, law: string): Promise<WhatRemains | null> {
+  const answer = await askEngine({ kind: 'remains', world, law });
+  if (answer?.ok && answer.kind === 'remains') return answer.value;
+  await breathe();
+  return whatRemains(world, law);
 }

@@ -6,13 +6,17 @@ import type { GameState } from '@/lib/types/game-state';
 import { eraBalance, pointsOf, type EraBalance } from '@/lib/game-engine/legacy';
 import { GROUP_LABELS, TIER_LABELS, type MilestoneGroup, type MilestoneStatus } from '@/lib/game-engine/milestones';
 import { recordEra } from '@/lib/era-collection';
+import type { ConditionShift, RuleFate } from '@/lib/game-engine/remains';
+import type { World } from '@/lib/types/world';
+import { FATE_WORDS, LawRemains, fateText } from '@/components/common/LawRemains';
+import { GlossaryText } from '@/components/game/GlossaryText';
 import { Mark } from '@/components/common/Mark';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-type SceneId = 'verdict' | 'changes' | 'whom' | 'price' | 'press' | 'legacy';
-const SCENES: SceneId[] = ['verdict', 'changes', 'whom', 'price', 'press', 'legacy'];
+type SceneId = 'verdict' | 'changes' | 'whom' | 'price' | 'remains' | 'press' | 'legacy';
+const SCENES: SceneId[] = ['verdict', 'changes', 'whom', 'price', 'remains', 'press', 'legacy'];
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const euros = (value: number) => `${value >= 0 ? '+' : '−'}${Math.abs(Math.round(value)).toLocaleString('de-DE')} €`;
@@ -24,10 +28,10 @@ const TIER_STYLE: Record<MilestoneStatus['tier'], string> = {
 
 /**
  * The end of a game as an era (December 14, 2026; vision Section 8: an honest
- * account of what changed, for whom and at what cost). Six scenes in the
+ * account of what changed, for whom and at what cost). Seven scenes in the
  * grammar of election night — one statement, one picture, one voice, one way
- * on: the verdict, what changed, for whom, the price, the papers, and the
- * legacy with the moments, the milestones and a text to share. Everything is
+ * on: the verdict, what changed, for whom, the price, what outlasts it (L10,
+ * T6), the papers, and the legacy with the moments, the milestones and a text to share. Everything is
  * read from the world (`eraBalance`); nothing is decided here.
  */
 export function EraEnd({ state, onDetails, onRestart, atLegacy = false }: { state: GameState; onDetails: () => void; onRestart: () => void; /** Back from the details: open on the legacy. */ atLegacy?: boolean }) {
@@ -48,7 +52,7 @@ export function EraEnd({ state, onDetails, onRestart, atLegacy = false }: { stat
   const last = index === SCENES.length - 1;
   const go = (to: number) => { moved.current = true; setIndex(Math.max(0, Math.min(SCENES.length - 1, to))); };
   const content = sceneText(era, scene);
-  const nextLabel: Record<SceneId, string> = { verdict: 'Was sich verändert hat', changes: 'Für wen', whom: 'Zu welchem Preis', price: 'Die Zeitungen', press: 'Dein Vermächtnis', legacy: '' };
+  const nextLabel: Record<SceneId, string> = { verdict: 'Was sich verändert hat', changes: 'Für wen', whom: 'Zu welchem Preis', price: 'Was davon bleibt', remains: 'Die Zeitungen', press: 'Dein Vermächtnis', legacy: '' };
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -82,6 +86,7 @@ export function EraEnd({ state, onDetails, onRestart, atLegacy = false }: { stat
           {scene === 'changes' && <Changes era={era} />}
           {scene === 'whom' && <ForWhom era={era} />}
           {scene === 'price' && <Price era={era} />}
+          {scene === 'remains' && state.world && <Remains era={era} world={state.world} />}
           {scene === 'press' && <Press era={era} />}
           {scene === 'legacy' && <Legacy era={era} onDetails={onDetails} onRestart={onRestart} />}
         </div>
@@ -147,6 +152,18 @@ function sceneText(era: EraBalance, scene: SceneId): { kicker: string; title: st
         kicker: 'Zu welchem Preis',
         title: costs === 0 ? 'Fast ohne Rechnung.' : costs >= 4 ? 'Es hatte seinen Preis.' : 'Nicht umsonst.',
         body: 'Was die Jahre gekostet haben – und wo sie etwas gespart haben. Ehrlich, aus den Zahlen der Welt.',
+      };
+    }
+    case 'remains': {
+      const { laws } = era.remains;
+      const standing = laws.filter(law => law.state === 'stands').length;
+      return {
+        kicker: 'Was davon bleibt',
+        title: !laws.length ? 'Kein eigenes Gesetz.'
+          : standing === laws.length ? (laws.length === 1 ? 'Dein Gesetz steht noch.' : `Alle ${laws.length} Gesetze stehen noch.`)
+          : standing === 0 ? (laws.length === 1 ? 'Dein Gesetz steht nicht mehr, wie du es wolltest.' : 'Keines deiner Gesetze steht mehr, wie du es wolltest.')
+          : `${standing} von ${laws.length} Gesetzen ${standing === 1 ? 'steht' : 'stehen'} noch.`,
+        body: laws.length ? 'Ein Gesetz kann fallen und trotzdem etwas hinterlassen: Wohnungen, Mitglieder, neue Mehrheiten. Und es kann in Kraft bleiben, ohne viel zu verändern.' : era.remains.shifts.length ? 'Die Verhältnisse haben sich trotzdem bewegt.' : 'Und an den Verhältnissen hat sich kaum etwas verschoben.',
       };
     }
     case 'press': return {
@@ -276,6 +293,68 @@ function Price({ era }: { era: EraBalance }) {
         );
       })}
     </ul>
+  );
+}
+
+const FATE_STYLE: Record<RuleFate['state'], string> = { stands: 'bg-success/15 text-success', changed: 'bg-muted text-foreground', undone: 'bg-destructive/12 text-destructive' };
+const SHIFT_FIELDS: Record<ConditionShift['field'], string> = { control: 'Wem die Mietwohnungen gehören', organisation: 'Wer organisiert ist', dependence: 'Wovon das Land abhängt' };
+/** Laws shown before „weitere zeigen“. */
+const LAWS_SHOWN = 4;
+
+/** What became of the player's laws, each with its comparison on tap, and how the conditions of later majorities moved. */
+function Remains({ era, world }: { era: EraBalance; world: World }) {
+  const { laws, shifts, failed } = era.remains;
+  const [all, setAll] = useState(false);
+  const shown = all ? laws : laws.slice(0, LAWS_SHOWN);
+  const amount = (entry: ConditionShift, value: number) => (entry.unit === 'share' ? `${Math.round(value * 100)} %` : Math.round(value).toLocaleString('de-DE'));
+  return (
+    <div className="space-y-7">
+      {laws.length > 0 && (
+        <ul aria-label="Deine Gesetze" className="space-y-4">
+          {shown.map(law => (
+            <li key={law.id} className="rounded-2xl border border-border p-4">
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 font-semibold leading-snug">{law.title}</p>
+                <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold', FATE_STYLE[law.state])}>{FATE_WORDS[law.state]}</span>
+              </div>
+              <ul className="mb-3 mt-1 space-y-0.5 text-sm text-muted-foreground">
+                {law.fates.map(fate => <li key={fate.id}><GlossaryText text={fate.text} />{fate.state !== 'stands' && <span className="block text-foreground">{fateText(world, fate).replace(/^./, letter => letter.toUpperCase())}</span>}</li>)}
+              </ul>
+              <LawRemains world={world} law={law.id} />
+            </li>
+          ))}
+          {laws.length > shown.length && <li><Button variant="ghost" size="sm" onClick={() => setAll(true)}>{laws.length - shown.length} weitere zeigen</Button></li>}
+        </ul>
+      )}
+      {shifts.length > 0 && (
+        <section aria-label="Die Verhältnisse seit 2025">
+          <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">Seit 2025, gleich durch wen</h2>
+          {(Object.keys(SHIFT_FIELDS) as ConditionShift['field'][]).filter(field => shifts.some(entry => entry.field === field)).map(field => (
+            <div key={field} className="mt-3">
+              <p className="text-xs font-semibold text-muted-foreground">{SHIFT_FIELDS[field]}{field === 'dependence' ? '' : ' (Tausend)'}</p>
+              <ul className="mt-1 space-y-1.5 text-sm">
+                {shifts.filter(entry => entry.field === field).map(entry => (
+                  <li key={entry.id} className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0">{entry.label}</span>
+                    <span className="shrink-0 font-numeric"><span className="text-muted-foreground">{amount(entry, entry.from)} → </span><span className="font-bold">{amount(entry, entry.to)}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
+      {failed.length > 0 && (
+        <section aria-label="Gescheitert und heute">
+          <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">Was damals scheiterte</h2>
+          <ul className="mt-2 space-y-1.5 text-sm">
+            {failed.map(bill => <li key={bill.id} className="flex items-baseline justify-between gap-3"><span className="min-w-0">{bill.title}</span><span className={cn('shrink-0 text-right font-semibold', bill.passes ? 'text-success' : 'text-muted-foreground')}>{bill.passes ? 'hätte heute eine Mehrheit' : 'heute auch nicht'}</span></li>)}
+          </ul>
+        </section>
+      )}
+      {!laws.length && !shifts.length && !failed.length && <p className="py-12 text-center text-muted-foreground">Eigentum, Organisationen und Abhängigkeiten stehen da, wo sie 2025 standen.</p>}
+      {laws.length > 0 && <p className="text-xs text-muted-foreground">Hier steht, was sich verändert hat. Was Wählerinnen und Wähler dir dafür anrechnen, steht getrennt davon in den Details unter „Deine Bilanz“.</p>}
+    </div>
   );
 }
 

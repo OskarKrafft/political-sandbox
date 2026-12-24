@@ -16,6 +16,7 @@ import { bestBoardSteps, offersFor, prepareBuilder, talksFor } from '@/lib/game-
 import type { IdeaRun } from '@/lib/game-engine/idea';
 import { debateForecasts } from '@/lib/game-data/opposition-cards';
 import { withoutLaw } from '@/lib/game-engine/without-law';
+import { whatRemains } from '@/lib/game-engine/remains';
 import type { EngineRequest, EngineResponse } from './engine-protocol';
 
 type DailyBestRequest = Extract<EngineRequest, { kind: 'dailyBest' }>;
@@ -57,6 +58,8 @@ export function handleEngineRequest(request: EngineRequest): EngineResponse {
         return { id: request.id, ok: true, kind: request.kind, value: request.state.world ? debateForecasts(request.state.world) : [] };
       case 'withoutLaw':
         return { id: request.id, ok: true, kind: request.kind, value: withoutLaw(request.world, request.bill, request.law) };
+      case 'remains':
+        return { id: request.id, ok: true, kind: request.kind, value: whatRemains(request.world, request.law) };
       case 'recommendations':
         return { id: request.id, ok: true, kind: request.kind, value: recommendations(request.state, request.limit) };
       case 'moves':

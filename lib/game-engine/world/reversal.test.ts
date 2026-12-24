@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Proposal, World, WorldChange } from '@/lib/types/world';
 import { SCENARIO_2025 } from '@/lib/game-data/scenario-2025';
 import { formWithoutPlayer } from '../formation';
-import { fateOf, lawFate, whatRemains } from '../remains';
+import { conditionShifts, eraRemains, fateOf, lawFate, whatRemains } from '../remains';
 import { governmentState } from '../test-helpers';
 import { applyActs, createWorld, enactChanges, stepWorld } from './engine';
 import { rebuildWorld } from './counterfactual';
@@ -105,6 +105,21 @@ describe('a new majority and the old one\'s laws (L10, T6)', () => {
     expect(later.institutions.tenant_councils.effective.say).toBeCloseTo(0, 6);
     expect(later.variables['organisation.members.mieterbund']).toBeGreaterThan(members.today - 5);
   }, 120_000);
+
+  it('tells an era\'s laws and how conditions moved, whoever moved them', () => {
+    const start = governmentState(2, 42).world!;
+    expect(conditionShifts(start)).toEqual([]);
+    expect(eraRemains(start)).toMatchObject({ laws: [], shifts: [] });
+    // A law of the player and one of a rival both build public homes: the shift is the same record.
+    const built = (author: string) => conditionShifts(months(withLaws(start, author, { Wohnungsbau: REFORMS.Wohnungsbau }), 30)).find(entry => entry.id === 'housing.homes.public')!;
+    expect(built('SPD').to).toBeGreaterThan(built('SPD').from + 5);
+    expect(built('LINKE').to).toBeCloseTo(built('SPD').to, 0);
+    // The budget's year is no rule, a rule set again by another is changed, and back at the start it is undone.
+    let world = withLaws(start, 'SPD', { Wohnungsbau: REFORMS.Wohnungsbau, Mindestlohn: REFORMS.Mindestlohn });
+    expect(eraRemains(world).laws.map(law => [law.title, law.state, law.fates.length])).toEqual(expect.arrayContaining([['Wohnungsbau', 'stands', 1], ['Mindestlohn', 'stands', 1]]));
+    world = withLaws(stepWorld(world), 'CDU', { Lohn: [set('minimum_wage', 'hourlyEur', 13.5)] });
+    expect(eraRemains(world).laws.find(law => law.title === 'Mindestlohn')).toMatchObject({ state: 'changed', fates: [{ by: 'CDU/CSU' }] });
+  }, 60_000);
 
   it('replays exactly, and a game begun before keeps its parties\' choices', () => {
     const world = months(governmentState(2, 7).world!, 12);

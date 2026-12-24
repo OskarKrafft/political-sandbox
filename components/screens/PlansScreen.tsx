@@ -27,6 +27,8 @@ import { BillDetail } from '@/components/game/LegislationPanel';
 import { BillBoard } from './BillBoard';
 import { BillRooms } from './BillRooms';
 import { RetryPanel } from './RetryPanel';
+import { LawRemains, fateText } from '@/components/common/LawRemains';
+import { fateOf, lawFate } from '@/lib/game-engine/remains';
 import { Accent, GateIcon, GmMove, PageHeader, Panel, Segmented } from '@/components/shell/primitives';
 import { Button } from '@/components/ui/button';
 import { prefersReducedMotion } from '@/lib/motion';
@@ -82,9 +84,12 @@ function PlanRow({ world, proposal, open, onToggle, onGm, onRetry, retryBlocked 
   const failed = preview.find(record => !record.passed);
   const stage = procedure?.stages[proposal.stage];
   const owner = procedure?.label ?? '';
+  // A law someone took back is decided and no longer in force (L10, T6).
+  const fates = useMemo(() => (proposal.status === 'enacted' ? lawFate(world, proposal) : []), [world, proposal]);
+  const fate = fateOf(fates);
   const status = proposal.status === 'pending'
     ? { text: billOutlook(world, proposal, failed).word, tone: failed ? 'text-warning' : 'text-primary' }
-    : proposal.status === 'enacted' ? { text: 'in Kraft', tone: 'text-primary' } : { text: 'gescheitert', tone: 'text-destructive' };
+    : proposal.status === 'enacted' ? { text: fate === 'undone' ? 'zurückgenommen' : fate === 'changed' ? 'verändert' : 'in Kraft', tone: fate === 'undone' ? 'text-destructive' : fate === 'changed' ? 'text-foreground' : 'text-primary' } : { text: 'gescheitert', tone: 'text-destructive' };
   // Where it stands: the stage it is in, or where it ended (the status word beside it says how).
   const lastRecord = proposal.record.at(-1);
   const where = proposal.status === 'pending' ? stage?.label ?? ''
@@ -110,6 +115,12 @@ function PlanRow({ world, proposal, open, onToggle, onGm, onRetry, retryBlocked 
       {open && (
         <div className="space-y-3 px-4 pb-4 sm:pl-12 sm:pr-5">
           {proposal.status === 'failed' && proposal.author === world.meta.player && <RetryPanel world={world} proposal={proposal} onRetry={onRetry} blocked={retryBlocked} />}
+          {proposal.status === 'enacted' && proposal.author === world.meta.player && fates.length > 0 && (
+            <section aria-label="Was bleibt" className="space-y-3 rounded-xl bg-background/60 p-4">
+              <ul className="space-y-1 text-sm">{fates.map(entry => <li key={entry.id}><GlossaryText text={entry.text} />: <span className="font-semibold">{fateText(world, entry)}</span></li>)}</ul>
+              <LawRemains key={`${proposal.id}:${world.meta.round}`} world={world} law={proposal.id} />
+            </section>
+          )}
           <BillRooms key={proposal.id} world={world} proposal={proposal} preview={preview} />
           {proposal.status === 'pending' && (
             <div className="flex flex-wrap items-center gap-3">

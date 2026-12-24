@@ -20,6 +20,7 @@ import { SCENARIOS } from '@/lib/game-data/scenarios';
 import { parameterChangeText } from './world/changes';
 import { whatChanged } from './world/attempts';
 import { canReplay, rebuildWorld } from './world/counterfactual';
+import { DERISKING } from './world/china-trade';
 import { HOME_OWNERS, OWNER_LABELS } from './world/housing';
 import { decidedRound, isCourtCase } from './world/legislation';
 import { actorsOfKind } from './world/model';
@@ -43,7 +44,8 @@ export function lawFate(world: World, law: Proposal): RuleFate[] {
     const changes = (institution?.history ?? []).filter(entry => entry.parameter === change.parameter);
     // The law's own entry: the last one of the month it was decided in, or the one that names it.
     const at = changes.findLastIndex(entry => entry.round <= decidedRound(law));
-    if (!definition || at < 0) return [];
+    // A year in the books (the budget's, an emergency's) is bookkeeping, not a rule.
+    if (!definition || definition.unit === 'Jahr' || at < 0) return [];
     const own = changes[at];
     const last = changes.at(-1)!;
     const value = institution.parameters[change.parameter];
@@ -123,4 +125,53 @@ export function whatRemains(world: World, lawId: string): WhatRemains | null {
     .map(key => ({ title: (here.get(key) ?? there.get(key))!.title, enacted: here.get(key)?.status === 'enacted', round: decidedRound((here.get(key) ?? there.get(key))!) }))
     .sort((a, b) => a.round - b.round || a.title.localeCompare(b.title)).slice(0, RETRIED).map(({ title, enacted }) => ({ title, enacted }));
   return { law: lawId, fates: lawFate(world, law), remaining: [...homes, ...members, ...incomes, ...majorities], otherwise };
+}
+
+/** One condition of later majorities, at the start of the game and today: whoever changed it. */
+export interface ConditionShift {
+  field: 'control' | 'organisation' | 'dependence';
+  id: string;
+  label: string;
+  from: number;
+  to: number;
+  unit: 'homes' | 'members' | 'share';
+}
+
+/** Groups named at most, those that changed most first. */
+const GROUPS = 3;
+
+/** How who owns, who is organised and what the country depends on have moved since the start. Only what moved. */
+export function conditionShifts(world: World): ConditionShift[] {
+  const v = world.variables;
+  const homes = HOME_OWNERS.map((owner): ConditionShift => ({ field: 'control', id: `housing.homes.${owner}`, label: OWNER_LABELS[owner], from: v[`reference.housing.homes.${owner}`], to: v[`housing.homes.${owner}`], unit: 'homes' }));
+  const groups = actorsOfKind(world, 'interest_group')
+    .flatMap((group): ConditionShift[] => (group.organisation ? [{ field: 'organisation', id: `organisation.members.${group.id}`, label: group.displayName, from: group.organisation.members, to: v[`organisation.members.${group.id}`], unit: 'members' }] : []))
+    .sort((a, b) => Math.abs(b.to / b.from - 1) - Math.abs(a.to / a.from - 1) || a.id.localeCompare(b.id));
+  const suppliers: ConditionShift = { field: 'dependence', id: 'geo.suppliers', label: 'Kritische Rohstoffe, die nicht aus China kommen müssen', from: world.institutions[DERISKING]?.parameterDefinitions.level?.reference ?? 0, to: v['geo.suppliers'], unit: 'share' };
+  const notable = { homes: 5, members: 10, share: 0.01 } as const;
+  const moved = (entry: ConditionShift) => Number.isFinite(entry.from) && Number.isFinite(entry.to) && Math.abs(entry.to - entry.from) >= notable[entry.unit];
+  return [...homes.filter(moved), ...groups.filter(moved).slice(0, GROUPS), ...[suppliers].filter(moved)];
+}
+
+export interface LawLeft { id: string; title: string; round: number; state: RuleFate['state']; fates: RuleFate[] }
+export interface EraRemains {
+  /** The player's laws, the latest first. */
+  laws: LawLeft[];
+  shifts: ConditionShift[];
+  /** The player's bills that failed, the latest first, and whether each would pass today. */
+  failed: { id: string; title: string; passes: boolean }[];
+}
+
+/** What the player's years leave behind, read from the record; what a single law changed is asked with `whatRemains`. */
+export function eraRemains(world: World): EraRemains {
+  const own = (world.proposals ?? []).filter(proposal => proposal.author === world.meta.player && !isCourtCase(world, proposal)).sort((a, b) => decidedRound(b) - decidedRound(a));
+  const laws = own.filter(proposal => proposal.status === 'enacted').flatMap((proposal): LawLeft[] => {
+    const fates = lawFate(world, proposal);
+    return fates.length ? [{ id: proposal.id, title: proposal.title, round: decidedRound(proposal), state: fateOf(fates), fates }] : [];
+  });
+  const failed = own.filter(proposal => proposal.status === 'failed').slice(0, RETRIED).flatMap(proposal => {
+    const change = whatChanged(world, proposal);
+    return change ? [{ id: proposal.id, title: proposal.title, passes: !change.blocked }] : [];
+  });
+  return { laws, shifts: conditionShifts(world), failed };
 }

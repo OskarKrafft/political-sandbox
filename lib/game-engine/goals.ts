@@ -8,7 +8,8 @@
 import { subjectName, verbFor } from './world/party-names';
 import type { GameState } from '../types/game-state';
 import type { Goal, GoalCondition, GoalEvaluation, GoalMeasure, World } from '../types/world';
-import { courseLean, definitionFor, issueIds, partyIds, wingsOf } from './world/model';
+import { HOME_OWNERS, OWNER_LABELS } from './world/housing';
+import { actorsOfKind, courseLean, definitionFor, issueIds, partyIds, wingsOf } from './world/model';
 import { compatibleBy } from './world/coalition-mood';
 import { householdSegments } from './world/distribution';
 import { calendarYear } from './world/fiscal';
@@ -47,6 +48,9 @@ function variableOption(world: World, id: string, label: string): GoalMeasureOpt
   return { ref: id, measure: { kind: 'variable', variable: id }, label, unit: definition.unit, min: definition.min, max: definition.max, current };
 }
 
+/** The groups with members of their own (L10, T1). */
+const organised = (world: World) => actorsOfKind(world, 'interest_group').filter(group => group.organisation);
+
 /** Everything a goal can be measured with in this world, labelled for players and for the model. */
 export function goalVocabulary(world: World): GoalMeasureOption[] {
   const player = world.meta.player;
@@ -79,6 +83,11 @@ export function goalVocabulary(world: World): GoalMeasureOption[] {
     variableOption(world, 'emissions.gap', 'Lücke zum nächsten Klimaziel (Mio. t; 0 oder weniger = erreichbar)'),
     ...(world.emissions?.sectors ?? []).map(sector => variableOption(world, `emissions.${sector.id}`, `Treibhausgase: ${sector.label} (Mio. t im Jahr)`)),
     ...householdSegments(world).map(segment => variableOption(world, `income.${segment.id}`, `Nettoeinkommen ${segment.displayName}: Veränderung seit Regierungsbeginn (€ pro Haushalt und Monat)`)),
+    // The conditions of later majorities (L10, T6): who owns, who is organised, what the country depends on.
+    ...HOME_OWNERS.map(owner => variableOption(world, `housing.homes.${owner}`, `Mietwohnungen, Eigentümer ${OWNER_LABELS[owner]}`)),
+    variableOption(world, 'housing.bound', 'Mietwohnungen mit bezahlbarer Bindung'),
+    ...organised(world).map(group => variableOption(world, `organisation.members.${group.id}`, `Mitglieder ${group.displayName}`)),
+    variableOption(world, 'geo.suppliers', 'Kritische Rohstoffe, die nicht aus China kommen müssen'),
     ...issueIds(world).map(issue => variableOption(world, `problem.${issue}`, `Problemdruck: ${world.issues[issue].problemLabel}`)),
     ...issueIds(world).map(issue => {
       const definition = world.issues[issue];
@@ -132,7 +141,9 @@ export const isYesNo = (unit: string) => unit === 'ja/nein' || unit === '0/1';
 export function formatMeasureValue(option: Pick<GoalMeasureOption, 'unit'>, value: number): string {
   if (!Number.isFinite(value)) return '–';
   if (isYesNo(option.unit)) return value >= 0.5 ? 'ja' : 'nein';
-  const decimals = /0–1$/.test(option.unit) || option.unit === 'Anteil' ? 2
+  if (option.unit === 'Anteil') return `${Math.round(value * 100).toLocaleString('de-DE')} %`;
+  if (option.unit.startsWith('Tsd.')) return `${Math.round(value).toLocaleString('de-DE')} ${option.unit}`;
+  const decimals = /0–1$/.test(option.unit) ? 2
     : option.unit.startsWith('%') || option.unit.startsWith('Mrd.') ? 1 : /0–100$/.test(option.unit) ? 0 : 2;
   const number = (Math.round(value * 10 ** decimals) / 10 ** decimals).toLocaleString('de-DE');
   return option.unit === '%' ? `${number} %` : option.unit.startsWith('Index') || option.unit.startsWith('Position') ? number : `${number} ${option.unit}`;
@@ -182,7 +193,8 @@ function startValue(world: World, measure: GoalMeasure): number | null {
   if (measure.kind === 'variable') {
     const id = measure.variable;
     if (id.startsWith('problem.') || id.startsWith('policy.')) return world.variables[`reference.${id}`] ?? world.history[id]?.[0] ?? null;
-    return world.history[id]?.[0] ?? null;
+    if (id.startsWith('organisation.members.')) return world.actors[id.slice('organisation.members.'.length)]?.organisation?.members ?? null;
+    return world.history[id]?.[0] ?? world.variables[`reference.${id}`] ?? null;
   }
   if (measure.kind === 'parameter') {
     const institution = world.institutions[measure.institution];
@@ -421,6 +433,18 @@ export function goalSuggestions(world: World): GoalDraft[] {
     .slice(0, ISSUE_SUGGESTIONS)
     .sort((a, b) => a.order - b.order);
   for (const { draft } of chosen) if (!drafts.some(entry => entry.text === draft.text)) drafts.push(draft);
+  // Ground for later majorities (L10, T6): the organised group closest to the party grows, whichever that is.
+  const ally = organised(world)
+    .map(group => ({ group, tie: group.affinity?.[player as keyof NonNullable<typeof group.affinity>] ?? 0 }))
+    .sort((a, b) => b.tie - a.tie || a.group.id.localeCompare(b.group.id))[0];
+  const strength = ally && ally.tie > 0 ? has(`organisation.members.${ally.group.id}`) : undefined;
+  if (strength) {
+    const goal = Math.ceil(strength.current * 1.03 / 10) * 10;
+    drafts.push({
+      text: `Unsere Verbündeten wachsen: ${ally.group.displayName}.`, summary: `${ally.group.displayName}: mindestens ${formatMeasureValue(strength, goal)} Mitglieder`,
+      conditions: [{ measure: strength.measure, op: '>=', target: goal }],
+    });
+  }
   if (has(`members.${player}`)) drafts.push({
     text: 'Die Partei steht geschlossen hinter der Führung.', summary: 'Zustimmung der Parteibasis mindestens 50 von 100',
     conditions: [{ measure: { kind: 'variable', variable: `members.${player}` }, op: '>=', target: 50 }],
