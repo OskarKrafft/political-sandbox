@@ -645,6 +645,8 @@ export const MODEL = {
     billStake: 0.3,
     /** How much an opposition party values a motion that splits the coalition: × the gain of the player's most sympathetic wing. */
     wedgeWeight: 0.5,
+    /** What keeping its word adds to a party's motive for taking back exactly the law it did not carry (L10, T6; estimate: about as much as it takes to table a bill at all). */
+    reversalMotive: 0.3,
     /** Months before a party tables another bill (the partner: before its next initiative). */
     billCooldown: 6,
     /** Months before a party tables a bill on the same rule again. */

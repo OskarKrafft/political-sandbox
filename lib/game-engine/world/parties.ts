@@ -35,6 +35,7 @@ import { combine, electionCloseness, recentCrisis, type Situational } from './si
 import { limitOf } from './persons';
 import { allianceMoves, allianceTerms, owedDemand, signedAlliance } from './alliances';
 import { loggedPersons } from './gm-records';
+import { reversalMotive, reversibleBy, standingLaws, type Reversible } from './reversal';
 
 /** Rules an opposition party can move by a motion in the Bundestag; the partner also by the government's own regulation. */
 export const OPPOSITION_PROCEDURES = new Set(['federal_law', 'consent_law', 'constitutional_amendment']);
@@ -125,7 +126,14 @@ export function describeBillWords(world: World, action: Extract<PartyAction, { k
 /** The title a party's bill carries in the procedures. */
 export function partyBillTitle(world: World, party: string, action: Extract<PartyAction, { kind: 'bill' }>): string {
   const label = world.institutions[action.institution]?.label ?? action.institution;
-  return `${isGoverning(world, party) ? 'Initiative' : 'Antrag'} ${partyGenitive(world, party)}: ${label}`;
+  const kind = `${isGoverning(world, party) ? 'Initiative' : 'Antrag'} ${partyGenitive(world, party)}`;
+  return takesBack(world, party, action) ? `${kind}: ${label} wie vor dem Gesetz ${partyGenitive(world, takesBack(world, party, action)!.law.author)}` : `${kind}: ${label}`;
+}
+
+/** The rival's law a bill would take back exactly (L10, T6); null for any other bill. */
+function takesBack(world: World, party: string, action: Extract<PartyAction, { kind: 'bill' }>): Reversible | null {
+  const found = reversibleBy(world, party).get(`${action.institution}.${action.parameter}`);
+  return found && Math.abs(found.before - action.value) < 1e-9 ? found : null;
 }
 
 const billChange = (action: Extract<PartyAction, { kind: 'bill' }>): WorldChange => ({ kind: 'set_parameter', institution: action.institution, parameter: action.parameter, value: action.value });
@@ -163,6 +171,7 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
   const tried = (party: string) => new Set((world.proposals ?? []).filter(proposal => proposal.author === party && round - proposal.createdRound < p.retryCooldown).flatMap(keyOf));
   const closeness = electionCloseness(world, round);
   const issues = issueIds(world);
+  const standing = standingLaws(world);
 
   for (const party of actingParties(world)) {
     const options: PartyOption[] = [];
@@ -179,6 +188,7 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
       const bills: PartyOption[] = [];
       const screened: { action: Extract<PartyAction, { kind: 'bill' }>; motive: number; key: string; impact: ReturnType<typeof changeImpact> }[] = [];
       const recent = tried(party.id);
+      const reversible = reversibleBy(world, party.id, standing);
       for (const institution of Object.values(world.institutions)) {
         // A treaty of the Länder is open to a party with a Land government, in the federal government or not (L7).
         const open = allowed.has(institution.amendment ?? '') || (LAND_PROCEDURES.has(institution.amendment ?? '') && governsLand(world, party.id));
@@ -187,7 +197,9 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
           const key = `${institution.id}.${parameter}`;
           if (EXCLUDED_PARAMETERS.has(key) || pending.has(key) || recent.has(key)) continue;
           let best: PartyOption | null = null;
-          for (const value of candidateValues(institution, parameter)) {
+          const back = reversible.get(key)?.before;
+          const steps = candidateValues(institution, parameter);
+          for (const value of back === undefined || steps.includes(back) ? steps : [...steps, back]) {
             const action: Extract<PartyAction, { kind: 'bill' }> = { kind: 'bill', institution: institution.id, parameter, value };
             const impact = changeImpact(world, [billChange(action)]);
             // The rules of competition count by what they do to the party's power, restrained by its forbearance (vision L7);
@@ -195,7 +207,7 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
             const stake = powerStake(world, party.id, impact, party.id).value;
             const gain = weight * policyGain(world, party, impact) + (stake > 0 && !reachable(world, party.id, [billChange(action)]) ? model(world).power.voidedShare * stake : stake);
             if (gain <= 0) continue;
-            let motive = gain - p.billStake;
+            let motive = gain - p.billStake + (value === back ? reversalMotive(world) : 0);
             if (!governing && partner) {
               // A motion that splits the coalition: one of the player's wings would want it, the partner would not.
               const wedge = Math.max(0, ...playerWings.map(wing => weight * policyGain(world, wing, impact)));
