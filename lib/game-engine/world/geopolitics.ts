@@ -146,9 +146,12 @@ export function stepFront(world: World, get: Getter, state: { u: number; r: numb
   };
 }
 
-/** The crises of a war that is being fought: no offensive and no new talks while a truce holds or terms lie on the table (T5.3). */
+/** The crisis in which Russia attacks in Europe (T5.3, `attack.ts`). */
+const ATTACK = 'russia-attack';
+
+/** The crises of a war that is being fought: no second attack while one goes on, no offensive and no new talks while a truce holds or terms lie on the table (T5.3). */
 const barredBy = (world: World, id: string): boolean =>
-  !!world.war && ((world.war.phase === 'ceasefire' && (id === 'russia-offensive' || id === 'ceasefire')) || (!!world.war.table && id === 'ceasefire'));
+  (id === ATTACK && !!world.attack && !world.attack.ended) || !!world.war && ((world.war.phase === 'ceasefire' && (id === 'russia-offensive' || id === 'ceasefire')) || (!!world.war.table && id === 'ceasefire'));
 
 /** A crisis's chance this month (before the world's crisis rate). */
 export function hazardOf(template: CrisisTemplate, get: Getter): number {
@@ -213,10 +216,10 @@ export function geoVariables(world: World, setup: GeoSetup, family: (id: string,
 
 export const geopoliticsMechanic: MechanicDefinition = {
   id: 'geopolitics', label: 'Weltlage: USA, Russland, China, Ukraine', phase: 22,
-  reads: ['geo.*', 'reference.*', 'trade.usTariff', 'energy.price', 'shock.*', 'abroad.*'],
-  writes: ['geo.*', 'trade.usTariff', 'energy.price', 'shock.*'],
+  reads: ['geo.*', 'reference.*', 'trade.usTariff', 'energy.price', 'shock.*', 'abroad.*', 'attack.*'],
+  writes: ['geo.*', 'attack.occupied', 'trade.usTariff', 'energy.price', 'shock.*'],
   assumptions: ['countertariff_response', 'russia_escalation'],
-  capabilities: ['narratives', 'log', 'trace', 'suppliers', 'war'],
+  capabilities: ['narratives', 'log', 'trace', 'suppliers', 'war', 'attack'],
   run(ctx) {
     const world = ctx.world;
     if (world.variables['geo.ukraine'] === undefined) return;
@@ -313,6 +316,8 @@ export const geopoliticsMechanic: MechanicDefinition = {
       // Its lasting weight lies in the state it changed, so the jump itself is smaller than a shock at home.
       // Talks open with Washington's terms on the table; Kyiv and Moscow answer them in `abroad`, and Berlin can back others until then.
       if (template.id === 'ceasefire' && world.war) ctx.setWar({ ...world.war, table: { round, by: 'usa', terms: OPENING_TERMS } });
+      // The alliance fights back until Berlin backs another course.
+      if (template.id === ATTACK) ctx.setAttack({ since: round, course: 'defend' });
       // Talks are news, not a worse war: where Kyiv and Moscow answer them (T5.3), the opening weighs a quarter.
       const size = (template.id === 'ceasefire' && world.war ? 0.25 : 1) * 0.75 * magnitude * model(world).shockMax;
       if (world.issues[template.issue]) ctx.set(`shock.${template.issue}`, get(`shock.${template.issue}`) + size);
@@ -450,6 +455,8 @@ export function worldAffairs(world: World): WorldAffairs | null {
     ['ukraine_aid', 'bnPerYear', (value: number) => `${de(value, 0)} Mrd. € im Jahr`],
     ['ukraine_aid', 'longRange', (value: number) => (value >= 0.99 ? 'ja' : value <= 0.01 ? 'nein' : `zum Teil (${Math.round(value * 100)} %)`)],
     ['ukraine_civil_aid', 'bnPerYear', (value: number) => `${de(value, 0)} Mrd. € im Jahr`],
+    ['baltic_presence', 'bnPerYear', (value: number) => `${de(value)} Mrd. € im Jahr`],
+    ['civil_protection', 'bnPerYear', (value: number) => `${de(value)} Mrd. € im Jahr`],
     ['eu_countertariffs', 'pct', (value: number) => (value > 0 ? `${de(value, 0)} %` : 'keine')],
     ['eu_china_tariffs', 'pct', (value: number) => (value > 0 ? `${de(value, 0)} %` : 'keine zusätzlichen')],
     ['china_derisking', 'level', (value: number) => level(value, ['gering', 'begonnen', 'weit', 'umfassend'])],

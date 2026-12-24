@@ -32,6 +32,7 @@ import { coalitionPair } from './formation';
 import { withArticle } from './party-names';
 import { geoVariables } from './geopolitics';
 import { ABROAD_SINCE, CIVIL_AID, defineAbroad, termsText } from './abroad';
+import { ARMS_SPIRAL, ATTACK_SINCE, CIVIL_PROTECTION, COURSE_LABELS, defineAttack, PRESENCE } from './attack';
 import { CHINA_TARIFFS, CHINA_TRADE_SINCE, defineIndustry, INDUSTRY_CHANNEL } from './china-trade';
 import { addIssue } from './grown-issues';
 import { ALLIANCES_SINCE } from './alliances';
@@ -153,6 +154,12 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   }
   if ((start.model ?? 1) >= ALLIANCES_SINCE) world.alliances = [];
   if ((start.model ?? 1) >= VOTERS_SINCE) world.voters = { follow: 0, start: {}, now: {}, habituation: 0, courses: {} };
+  // Before Russia could attack in Europe, there was nothing to prepare for.
+  if ((start.model ?? 1) < ATTACK_SINCE) {
+    delete world.institutions[CIVIL_PROTECTION];
+    delete world.institutions[PRESENCE];
+    delete world.assumptions[ARMS_SPIRAL];
+  }
   // Before the war had people, states and talks, there was no civil aid to decide on.
   if ((start.model ?? 1) < ABROAD_SINCE) delete world.institutions[CIVIL_AID];
   // Before trade with China divided households and branches, there were no duties on its goods and no channel for industrial jobs.
@@ -412,6 +419,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     geoVariables(world, scenario.geo, (id, label, unit, min, max, kind, derivedBy) => family(world, id, label, unit, min, max, kind, derivedBy));
     if (scenario.geo.industry && (start.model ?? 1) >= CHINA_TRADE_SINCE) defineIndustry(world, scenario.geo.industry, (id, label, unit, min, max, kind, derivedBy) => family(world, id, label, unit, min, max, kind, derivedBy));
     if (scenario.geo.abroad && (start.model ?? 1) >= ABROAD_SINCE) defineAbroad(world, scenario.geo.abroad, (id, label, unit, min, max, kind, derivedBy) => family(world, id, label, unit, min, max, kind, derivedBy));
+    if (scenario.geo.attack && (start.model ?? 1) >= ATTACK_SINCE) defineAttack(world, scenario.geo.attack, (id, label, unit, min, max, kind, derivedBy) => family(world, id, label, unit, min, max, kind, derivedBy));
     if (scenario.geo.issue) addIssue(world, scenario.geo.issue, 'scenario');
   }
 
@@ -900,6 +908,11 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
       if (next.war?.table) {
         next.war = { ...next.war, table: { ...next.war.table, by: actor, terms: act.terms } };
         facts.push(`Berlin legt Bedingungen auf den Tisch: ${termsText(act.terms)}`);
+      }
+    } else if (act.kind === 'response') {
+      if (next.attack && !next.attack.ended) {
+        next.attack = { ...next.attack, course: act.course };
+        facts.push(`Berlins Kurs im Baltikum: ${COURSE_LABELS[act.course]}`);
       }
     } else if (act.kind === 'mobilise') {
       const id = `mobilisation.${actor}`;

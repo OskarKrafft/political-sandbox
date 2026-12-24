@@ -39,6 +39,7 @@ import { agendaMechanic } from './grown-issues';
 import { geopoliticsMechanic } from './geopolitics';
 import { industryMechanic } from './china-trade';
 import { abroadMechanic } from './abroad';
+import { attackMechanic } from './attack';
 import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
 import { coalitionPair } from './formation';
@@ -1249,5 +1250,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, abroadMechanic, industryMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, votersMechanic, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, abroadMechanic, attackMechanic, industryMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, votersMechanic, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

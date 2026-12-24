@@ -265,7 +265,11 @@ function asksOf(world: World, node: Node, blocker: Blocker, idea: WorldChange[],
       if (best) asks.push(best);
     }
   }
+  // A price that moves the same course by less, and for more, is no other way to win the party: it would only take a place in the search.
+  const courseOf = (ask: BargainAsk): string => Object.entries(changeImpact(world, [ask.change]).course).filter(([, by]) => Math.abs(by) > 1e-9).map(([issue]) => issue).sort().join('|');
+  const fields = asks.map(courseOf);
   return asks
+    .filter((ask, index) => !asks.some((other, at) => fields[at] === fields[index] && other.change.institution !== ask.change.institution && other.gain > ask.gain && other.efficiency > ask.efficiency))
     .sort((a, b) => b.efficiency - a.efficiency || keyOf(1, [a]).localeCompare(keyOf(1, [b])))
     .slice(0, model(world).bargains.pricesPerBlocker)
     .map(ask => ({ party: ask.party, at: ask.at, change: ask.change, label: ask.label, gain: ask.gain }));

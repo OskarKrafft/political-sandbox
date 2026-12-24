@@ -56,6 +56,14 @@ describe('the grand bargain: what it would take to carry an idea (vision pillar 
     }
   });
 
+  it('gives no place to a price that moves the same course by less and costs more: another security rule does not hide the way (December 24, 2026)', () => {
+    const world = governmentState(2, 4).world!;
+    const { baltic_presence, ...institutions } = world.institutions;
+    expect(baltic_presence).toBeDefined();
+    const packages = (at: typeof world) => findBargains(at, WEALTH_TAX).bargains.map(bargain => bargain.key);
+    expect(packages(world)).toEqual(packages({ ...world, institutions }));
+  });
+
   it('is deterministic and leaves the world untouched', () => {
     const world = governmentState(2, 4).world!;
     const before = JSON.stringify(world);

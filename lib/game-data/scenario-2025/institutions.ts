@@ -460,6 +460,21 @@ const SPECS: Spec[] = [
     problems: [{ issue: 'security_defence', parameter: 'pctGdp', perUnit: -0.002 }],
     costs: [{ parameter: 'pctGdp', bnPerUnit: 1, line: 'defence', perGdpPercent: true }],
   },
+  {
+    id: 'civil_protection', label: 'Zivilschutz', legalLevel: 'statute', issue: 'security_defence', lag: 3,
+    description: 'Geld des Bundes für Warnung, Schutzräume, Notfallkliniken und Evakuierung, hier und bei den Verbündeten. 2026 beschloss die Regierung 10 Mrd. € bis 2029. Der Betrag für 2025 ist geschätzt.',
+    parameters: { bnPerYear: p('Umfang', 'Mrd. €/Jahr', 0.6, 0, 10) },
+    positions: [{ issue: 'security_defence', parameter: 'bnPerYear', perUnit: 0.002 }],
+    costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'other' }],
+  },
+  {
+    id: 'baltic_presence', label: 'Bundeswehr im Baltikum', legalLevel: 'regulation', issue: 'security_defence', lag: 6,
+    description: 'Truppen, die Deutschland dauerhaft im Baltikum stationiert, zusätzlich zum übrigen Verteidigungshaushalt. Eine Brigade in Litauen ist im Aufbau; ihr Betrag ist geschätzt.',
+    parameters: { bnPerYear: p('Umfang', 'Mrd. €/Jahr', 1, 0, 12) },
+    // Per euro as far as the defence budget moves the course (0.12 per point of GDP, about 43 bn €).
+    positions: [{ issue: 'security_defence', parameter: 'bnPerYear', perUnit: 0.0025 }],
+    costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'defence' }],
+  },
   // Foreign and security policy as rules (December 14, 2026): what the `geopolitics` mechanic reads to compute what the United
   // States, Russia, China and Ukraine do. Magnitudes are game estimates.
   {

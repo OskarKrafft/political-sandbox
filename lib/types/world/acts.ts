@@ -5,7 +5,7 @@
 
 import type { ActorId, IssueId, MediaChannel, NarrativeFrame } from './core';
 import type { InteractionKind } from './actors';
-import type { PeaceTerms } from './foreign';
+import type { AttackCourse, PeaceTerms } from './foreign';
 import type { WorldChange } from './institutions';
 
 export type Intensity = 'low' | 'medium' | 'high';
@@ -73,7 +73,9 @@ export type ActorAct =
    * Backs terms in the talks between Kyiv and Moscow (T5.3). Germany can change what lies on the table; whether they sign, the
    * two governments decide. Without talks under way it changes nothing.
    */
-  | { kind: 'terms'; terms: PeaceTerms };
+  | { kind: 'terms'; terms: PeaceTerms }
+  /** Backs a course against a Russian attack in Europe (T5.3); without one it changes nothing. */
+  | { kind: 'response'; course: AttackCourse };
 
 /** A party's line on a bill: for, against, or a free vote of its members. */
 export type PartyLine = 'yes' | 'no' | 'free';

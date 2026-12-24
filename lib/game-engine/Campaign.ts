@@ -5,7 +5,7 @@ import { CAMPAIGN_DILEMMAS } from '../game-data/campaign-events';
 import { BUDGET_DRAFT, BUDGET_PARTNER, type BudgetParams } from '../game-data/budget-events';
 import { calendarMonth, calendarYear, monthsToNextBudgetYear, projectBudget } from './world/fiscal';
 import { evaluateGoal } from './goals';
-import { crisisDue, natoSummitDue } from '../game-data/crisis-events';
+import { attackCourseDue, crisisDue, natoSummitDue } from '../game-data/crisis-events';
 import { allianceMotion, bundesratLeverage, findFirewallWedge, findWedge, generalDebateDue, governmentCrisis, wedgeDue } from './opposition';
 
 /**
@@ -256,6 +256,10 @@ export function nextDilemma(state: GameState): PendingDilemma | null {
     const recent = round - lastDecisionRound(decisions, decision => decision.dilemmaId === dilemma.id) < trigger.cooldown;
     if (value <= trigger.threshold && !recent) return make(dilemma.id);
   }
+
+  // A war on an ally waits for nobody (T5.3).
+  const attack = attackCourseDue(world, decisions, round);
+  if (attack) return attack;
 
   // The partner's initiative waits for the SPD's answer in the coalition committee (M3, third slice: the partner chose it itself). It comes
   // before what can wait a month: the committee decides now, and an initiative nobody answered failed and cost the partner's goodwill

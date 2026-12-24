@@ -1,6 +1,7 @@
 import type { CampaignDecision, CampaignDilemma, DilemmaChoice, PendingDilemma } from '../types/campaign';
-import type { ActorAct, LogEntry, PeaceTerms, World, WorldChange } from '../types/world';
+import type { ActorAct, AttackCourse, LogEntry, PeaceTerms, World, WorldChange } from '../types/world';
 import { answerSentence, talksOutlook } from '../game-engine/world/abroad';
+import { ATTACK_CRISIS, attackAnswerSentence, attackOutlook, COURSE_LABELS, outlookText, underAttack } from '../game-engine/world/attack';
 import { calendarMonth } from '../game-engine/world/fiscal';
 import { model } from '../game-engine/world/settings';
 
@@ -23,6 +24,8 @@ import { model } from '../game-engine/world/settings';
 
 export const CRISIS_PREFIX = 'crisis:';
 export const NATO_SUMMIT = 'nato-summit:';
+/** Berlin's course asked again while the fighting in the Baltic goes on (T5.3). */
+export const ATTACK_COURSE = 'attack:';
 
 type Shock = Extract<LogEntry, { kind: 'shock' }>;
 
@@ -46,6 +49,17 @@ export function crisisDue(world: World, decisions: CampaignDecision[], round: nu
     && candidate.round >= round - 1 && candidate.round <= round && !answered.has(`${CRISIS_PREFIX}${candidate.crisis}:${candidate.round}`));
   if (!entry) return null;
   const dilemmaId = `${CRISIS_PREFIX}${entry.crisis}:${entry.round}`;
+  return { instanceId: `${dilemmaId}:${round}`, dilemmaId, round };
+}
+
+/** While Russia's attack goes on, a governing player sets Berlin's course: at once, and again every few months. */
+export function attackCourseDue(world: World, decisions: CampaignDecision[], round: number): PendingDilemma | null {
+  if (!underAttack(world) || !world.meta.governingParties.includes(world.meta.player)) return null;
+  const { since } = world.attack!;
+  const first = `${CRISIS_PREFIX}${ATTACK_CRISIS}:${since}`;
+  const last = Math.max(-1, ...decisions.filter(decision => decision.dilemmaId === first || (decision.dilemmaId.startsWith(ATTACK_COURSE) && decision.round >= since)).map(decision => decision.round));
+  if (last >= 0 && round - last < model(world).attack.askAgain) return null;
+  const dilemmaId = last < 0 ? first : `${ATTACK_COURSE}${round}`;
   return { instanceId: `${dilemmaId}:${round}`, dilemmaId, round };
 }
 
@@ -93,11 +107,38 @@ function talksChoices(world: World): DilemmaChoice[] {
   ];
 }
 
+/** A Russian attack in Europe: what Berlin backs in the alliance. Each answer says whom it costs what (T5.3). */
+function attackChoices(world: World): DilemmaChoice[] {
+  const course = (id: AttackCourse, title: string, description: string, ...acts: ActorAct[]): DilemmaChoice =>
+    ({ id, title, description: `${description} ${outlookText(world, id)}`, acts: [{ kind: 'response', course: id }, ...acts] });
+  return [
+    course('defend', 'Sofort zurückschlagen', 'Die Bundeswehr kämpft mit den Verbündeten um jeden Ort. Je schneller die Gebiete frei sind, desto kürzer die Besatzung. Gekämpft wird, wo noch Menschen leben.',
+      { kind: 'communicate', issues: ['security_defence'], stance: 0.85, frame: 'crisis', intensity: 'high', channel: 'tv' }),
+    course('evacuate', 'Erst die Menschen herausholen', 'Truppen sichern Straßen und Züge nach Westen, die Rückeroberung wartet. Weniger Menschen geraten ins Feuer, mehr verlieren ihr Zuhause, und die Besatzung dauert länger.',
+      { kind: 'communicate', issues: ['security_defence'], stance: 'policy', frame: 'unity', intensity: 'high', channel: 'tv' }),
+    course('negotiate', 'Ein Ende der Kämpfe verhandeln', 'Du drängst auf ein Ende der Kämpfe an der heutigen Linie. Beide Seiten müssen zustimmen, und wer dahinter wohnt, bleibt unter Besatzung.',
+      gesture('russia', 'consultation', 1, 'security_defence'), { kind: 'communicate', issues: ['security_defence'], stance: 0.4, frame: 'listening', intensity: 'high', channel: 'tv' }),
+  ];
+}
+
+/** Berlin's course asked again: how the fight stands, and the same three answers from here. */
+export function attackDilemma(world: World, pending: PendingDilemma): CampaignDilemma | null {
+  if (!underAttack(world)) return null;
+  const v = world.variables;
+  const { course } = world.attack!;
+  return {
+    id: pending.dilemmaId, title: 'Der Krieg im Baltikum: Wie geht es weiter?',
+    description: `${de(v['attack.occupied'], 0)} % des Grenzgebiets sind besetzt, seit dem Angriff wurden rund ${de(Math.round(v['attack.toll'] / 100) * 100, 0)} Zivilisten getötet oder verletzt. Berlins Kurs bisher: ${COURSE_LABELS[course]}.${course === 'negotiate' ? ` ${attackOutlook(world, 'negotiate').answers.map(attackAnswerSentence).join(' ')}` : ''}`,
+    trigger: { kind: 'issue', issue: 'security_defence' }, choices: attackChoices(world),
+  };
+}
+
 /** What the government can do about each crisis. */
 function governmentChoices(world: World, crisis: string): DilemmaChoice[] {
   const aid = value(world, 'ukraine_aid', 'bnPerYear');
   const defence = value(world, 'defence_budget', 'pctGdp');
   switch (crisis) {
+    case 'russia-attack': return underAttack(world) ? attackChoices(world) : [];
     case 'russia-offensive': return [
       {
         id: 'taurus', title: 'Taurus liefern und die Hilfe aufstocken',
@@ -252,7 +293,7 @@ export function crisisDilemma(world: World, pending: PendingDilemma): CampaignDi
   if (choices.length < 2) return null;
   // In talks the choices themselves say how Kyiv and Moscow answer (T5.3).
   const doing: Record<string, string> = { usa: 'die USA als Nächstes tun', russia: 'Russland als Nächstes tut', china: 'China als Nächstes tut', ukraine: 'die Ukraine als Nächstes tut' };
-  const next = world.war?.table && shock.crisis === 'ceasefire' || !doing[shock.power ?? ''] ? '' : ` Was ${doing[shock.power!]}, hängt auch davon ab, was Berlin jetzt tut.`;
+  const next = world.war?.table && shock.crisis === 'ceasefire' || shock.crisis === ATTACK_CRISIS || !doing[shock.power ?? ''] ? '' : ` Was ${doing[shock.power!]}, hängt auch davon ab, was Berlin jetzt tut.`;
   return {
     id: pending.dilemmaId, title: shock.title,
     description: `${shock.description}${next}`,
