@@ -1,5 +1,7 @@
 # Design System — Political Sandbox
 
+**December 24, 2026.** A failed proposal offers a read-only review of a possible alliance beside the retry action. Label counteroffers explicitly. Only the normal team dialog commits a person. Keep promise text wrapping on mobile. File import is also reachable in the landing footer, even on an empty device.
+
 **Current Version**: Palette v5 and the app shell (December 15, 2026); older sections below are history where they differ
 **Status**: Active Design System
 **Origin**: Ported from a Loveable.ai prototype in December 2025 (prototype source removed in October 2026; see git history).

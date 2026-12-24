@@ -50,3 +50,18 @@ export function ContinuePanel() {
     </div>
   );
 }
+
+
+/** Also reachable on a fresh phone, before there is a game to continue. */
+export function OpenSaves() {
+  const t = useTranslations('LandingPage');
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="mt-4 min-h-11 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2" onClick={() => setOpen(true)}>
+        {t('openSaves')}
+      </button>
+      {open && <SavesDialog open onOpenChange={setOpen} inGame={false} />}
+    </>
+  );
+}

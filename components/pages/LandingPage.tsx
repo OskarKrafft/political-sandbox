@@ -13,7 +13,7 @@ import { prepareExample } from '@/lib/idea-prepare';
 import { useIdleTask } from '@/hooks/use-idle-steps';
 import { useCountUp } from '@/lib/motion';
 import { cn } from '@/lib/utils';
-import { ContinuePanel } from '@/components/saves/ContinuePanel';
+import { ContinuePanel, OpenSaves } from '@/components/saves/ContinuePanel';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { AiSettingsButton } from '@/components/settings/AiSettings';
@@ -92,6 +92,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
         <footer className="mx-auto max-w-6xl px-5 pb-28 sm:px-8 sm:pb-16">
           <p className="max-w-4xl text-xl font-medium leading-snug sm:text-3xl">{t('model')}</p>
           <p className="mt-5 max-w-3xl text-sm leading-relaxed text-muted-foreground">{t('honest')} {t('footer')}</p>
+          <OpenSaves />
         </footer>
       </div>
     </div>

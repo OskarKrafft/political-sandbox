@@ -1,5 +1,7 @@
 # Architecture — Political Sandbox
 
+**December 24, 2026 · L10.** Party initiatives and legislative votes read `organisingStake` from `world/organisations.ts` (membership, funds, homes and participation assumptions). This is a read-only estimate shared with forecasts, distinct from current campaigns. Phases 6.5 and 8 gain no writes. On Vorhaben, `retryAlliances` → `AssignmentDialog` passes the specific promise to the normal assignment preview and submit path. Import on a fresh browser opens the same SavesDialog.
+
 **Status:** October 23, 2026 (the experience redesign with the cockpit and the idea mode, M4's rule smith at the data level, and the Game Master asked in the background and reading with the world's law, on one branch). Part A describes what runs today (Level 1 on the maturity ladder, Level 2 in progress, Level 3 begun). Part B describes the target architecture that the [product vision](../product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
 
 ---

@@ -63,6 +63,15 @@ describe('a bill that failed, tried again (L10, T4)', () => {
     expect(onWorkshop).toHaveBeenCalledWith({ title: 'Mietpreisregulierung', changes: [{ institution: 'rent_regulation', parameter: 'strictness', value: 1 }] });
   });
 
+  it('offers the defeated demand from the bill without promising any votes', () => {
+    const state = failed();
+    const onAlliance = vi.fn();
+    const start = state.world.proposals!.find(bill => bill.title === 'Mietpreisregulierung')!.id;
+    renderWithI18n(<PlansScreen state={state} start={start} onGameMaster={vi.fn()} onWorkshop={vi.fn()} onAlliance={onAlliance} />);
+    fireEvent.click(screen.getByRole('button', { name: /Bündnis.*Mieterbund/ }));
+    expect(onAlliance).toHaveBeenCalledWith({ kind: 'alliance', group: 'mieterbund', demand: { institution: 'rent_regulation', parameter: 'strictness', value: 1 } });
+  });
+
   it('asks on a tap how the vote would stand without a law passed since', async () => {
     const act = (title: string, institution: string, parameter: string, value: number) => ({ kind: 'propose' as const, title, changes: [{ kind: 'set_parameter' as const, institution, parameter, value }] });
     const state = governmentState(2, 4);

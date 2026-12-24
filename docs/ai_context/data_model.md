@@ -1,5 +1,7 @@
 # Data Model — Political Sandbox
 
+**December 24, 2026 · L10 follow-up.** From `WorldStart.model` 14, `Weighed.parts.organising` optionally records the party's interest in future influence. For each changed participation right, `joinsBySay` estimates additional annual recruits at today's stock and outreach. Aggregate by group, clamp membership to the eligible population and take the difference between the two membership factors used for campaigns, holding funding fixed. Multiply by the group's starting weight, the party's tie minus the mean tie over parties with seats, and `legislation.organisingWeight` (4, estimate, adjustable down to zero). The result contributes to a party's judgement, never directly to opinion, members or cash. Old games omit it. No change to assignment, log or save schema.
+
 **Status:** Canonical contract for engine, UI, AI and content. Last updated October 13, 2026 (eighth slice of M2: people).
 **Governing document:** [product_vision.md](../product_vision.md). Where this file and the vision disagree, the vision wins and this file is wrong.
 

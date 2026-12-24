@@ -13,6 +13,7 @@ import type { ActorId, Proposal, World } from '@/lib/types/world';
 import { PARTY_COLORS } from '@/lib/types/enums';
 import type { BillDraft } from '@/lib/game-engine/bills';
 import { attemptVerdict, retryDraft, whatChanged, type ChangedDecider } from '@/lib/game-engine/world/attempts';
+import { retryAlliances, type AllianceTask } from '@/lib/game-engine/world/alliances';
 import { lawsSince } from '@/lib/game-engine/without-law';
 import { withoutLawFor } from '@/lib/advisers-client';
 import { Figure } from '@/components/common/Figure';
@@ -23,10 +24,11 @@ const WORD = { yes: 'Ja', no: 'Nein', abstain: 'Enthaltung' } as const;
 /** Lines shown at once: the weightiest differences. */
 const SHOWN = 4;
 
-export function RetryPanel({ world, proposal, onRetry, blocked }: { world: World; proposal: Proposal; onRetry: (draft: BillDraft) => void; /** Why no bill can be written now. */ blocked?: string | null }) {
+export function RetryPanel({ world, proposal, onRetry, onAlliance, blocked }: { onAlliance?: (task: AllianceTask) => void; world: World; proposal: Proposal; onRetry: (draft: BillDraft) => void; /** Why no bill can be written now. */ blocked?: string | null }) {
   const change = useMemo(() => whatChanged(world, proposal), [world, proposal]);
   const draft = useMemo(() => retryDraft(world, proposal), [world, proposal]);
   if (!change || !draft) return null;
+  const offers = onAlliance ? retryAlliances(world, proposal) : [];
   const verdict = attemptVerdict(world, proposal, change);
   const { decider, votes } = change;
   return (
@@ -53,6 +55,18 @@ export function RetryPanel({ world, proposal, onRetry, blocked }: { world: World
         <Button size="sm" variant={verdict.passes ? 'default' : 'outline'} onClick={() => onRetry(draft)} disabled={!!blocked} className="gap-2"><RotateCcw className="h-4 w-4" aria-hidden="true" />Noch einmal versuchen</Button>
         {blocked && <span className="text-xs text-muted-foreground">{blocked}</span>}
       </div>
+      {onAlliance && offers.length > 0 && (
+        <div className="mt-4 space-y-2 border-t pt-3">
+          <h4 className="text-sm font-semibold">Wer würde sich mit dir verbünden?</h4>
+          <p className="text-sm">Du versprichst, den Vorschlag einzubringen. Der Verband wirbt dafür neue Mitglieder. Das kostet ihn Geld für Kampagnen und garantiert dir keine Stimme.</p>
+          {offers.map(({ task, label, counter }) => (
+            <Button key={JSON.stringify(task)} size="sm" variant="outline" className="h-auto min-h-11 w-full flex-col items-start gap-1 whitespace-normal text-left" onClick={() => onAlliance(task)}>
+              <span>Bündnis prüfen · {world.actors[task.group].displayName}</span>
+              <span className="font-normal">{counter ? 'Gegenforderung' : 'Dein Versprechen'} · {label}</span>
+            </Button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

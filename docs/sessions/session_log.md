@@ -340,3 +340,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/power-changes-hands` → PR, merge on green CI.
 *   **Current State**: T1–T6 built; no paid model call made.
 *   **Next Step**: see now.md, *Building majorities over time*.
+
+## Session 183: The price of organising after a defeat (December 24, 2026)
+**Status**: COMPLETED
+**Goal**: Check L10 against the playable game, assess local fiscal choices and prepare an observed test.
+### Work Log
+* Verified PR 159 in Vercel and corrected the production URL. Added model 14's forecast of organised influence, an assignment from the failed bill and first-visit import.
+* Added the common post-defeat comparison with actual completions and votes. Four synthetic save files imported in local mobile Chromium at 390 × 844, and the original demand reached the signed alliance on each. No paid calls.
+### Context Handoff
+* **Branch**: `feat/organised-power` from 6c40b89.
+* **Current State**: G60 remains open. See the [review](../reviews/20261224_review_majorities-and-municipalities.md) for what the three branches establish and the municipal gap.
+* **Next Step**: Observe human players on the same defeat and distinguish organised influence from fiscal necessity.
