@@ -1,5 +1,13 @@
 # Changelog
 
+## Branding for the bilingual cut (December 25, 2026)
+
+- **Entschieden (Lead).** Use the owner’s *Majorities* for the English trailer and *Mehrheiten* for the German one. Use Simile as a visual reference for the trailer and as an example of comparing responses under alternative decisions. Retain the chamber mark, original artwork and actual game captures. No change to model assumptions or public release.
+
+## Questions at the idea field (December 25, 2026)
+
+- **Entschieden (Lead).** Ask the player to name the intended change before interpreting a question, a negation or a bare wish for system change. Offer one editable reading of a simple German split verb only with explicit confirmation. Keep this check before the model and the keyword search. Reuse the normal typed path so there is no preset, new game rule, cost for clarification, save field or replay dependency. A wrong suggestion must be easy to discard. Test for lost negations, stale suggestions, keyboard submission and phone framing.
+
 ## Demo and trailer plan (December 25, 2026)
 
 - **Entschieden (Lead).** The owner wants one cut in German and English with the viewer’s own political idea first. Use „die da oben“ for the role reversal. Start with the editable idea field and make one proposal playable. Keep the response to a failed rent bill as a second case of changing control. Compare real saved branches separately from the player's current path. Test comprehension before capture and release. [Plan and sources](../ai_context/roadmap.md#playable-demo-and-gameplay-trailer). No product vision or runtime change.
