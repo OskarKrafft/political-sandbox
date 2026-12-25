@@ -16,6 +16,7 @@ import { dailyBest, preparedGovernment, startInWorker, takePreparedDaily, takePr
 import { judgementKey } from '../game-engine/world/gm-records';
 import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { chooseSeed } from './gameStore';
+import { clarifyIdea, type IdeaClarification } from '../idea-clarification';
 
 const loop = new GameLoop();
 
@@ -97,6 +98,8 @@ interface IdeaStore {
    * Not saved.
    */
   pending: string | null;
+  /** Unconfirmed words stay outside the run, its saved reading and its intent log. */
+  clarification: IdeaClarification | null;
   /** A message when the idea could not be turned into a bill. */
   problem: string | null;
   /**
@@ -174,7 +177,7 @@ function checking(due: PackageCrossings): string {
   return `${who} ${names.length === 1 ? verbFor(names[0], 'prüft', 'prüfen') : 'prüfen'} deinen Entwurf …`;
 }
 
-const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null, readingAhead: null, turned: 0 };
+const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, pending: null, clarification: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null, readingAhead: null, turned: 0 };
 
 /** The best package as the plan keeps it. */
 const bestOf = (board: Board): IdeaPlan['best'] => ({ score: board.score.total, share: board.share, offers: board.offers, chance: board.chance, talks: board.talks });
@@ -276,6 +279,11 @@ export const useIdeaStore = create<IdeaStore>()(
         // A new idea starts on the idea screen: an earlier run's debrief must not show while this one is read
         // (persona run 5: from the start page, an example opened the old „Abgebrochen“ debrief).
         const example = !!preset?.length;
+        const clarification = !example && clarifyIdea(words);
+        if (clarification) {
+          set({ ...INITIAL, open: true, clarification });
+          return;
+        }
         set({ ...INITIAL, open: true, pending: words, busy: example ? BUILDING : READING });
         // Let the busy state paint before the world is built.
         await new Promise(resolve => setTimeout(resolve, 20));

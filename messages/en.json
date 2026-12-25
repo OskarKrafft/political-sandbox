@@ -38,6 +38,20 @@
   "LanguageSwitcher": {
     "label": "Switch Language"
   },
+  "IdeaClarification": {
+    "proposal": "Is this the proposal you mean?",
+    "question": "What would you like to try?",
+    "direction": "What should change?",
+    "system": "Who should get to decide what?",
+    "proposalHelp": "Check this proposal or rephrase your question below.",
+    "questionHelp": "Name a rule and how you would change it. You can try an idea without endorsing it.",
+    "directionHelp": "What rule do you want in place? If you want things to stay as they are, you don’t need a new law.",
+    "systemHelp": "Choose a first step. Which rule would you change, and who would have more say?",
+    "original": "Your words",
+    "check": "Check this proposal",
+    "edit": "Edit idea",
+    "submit": "Read my idea"
+  },
   "LandingPage": {
     "name": "Mehrheiten",
     "sub": "Germany on the night of the 2025 federal election. You negotiate a government or go into opposition, decide month by month and face the voters in 2029.",

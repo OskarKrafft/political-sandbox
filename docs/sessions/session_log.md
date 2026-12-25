@@ -373,3 +373,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * **Branch**: `docs/demo-trailer` from PR 161.
 * **Current State**: One proposed 60-second cut with German and English copy. No public demo or trailer release. In the mobile offline test „Eine Vermögensteuer einführen“ worked while „Warum führen die nicht einfach eine Vermögensteuer ein?“ did not lead to a draft.
 * **Next Step**: Start with the player's own idea as requested. Keep the typed proposal and preset seat estimate separate. Test the bargaining loop. Use the rent case separately. Observe people from December 27.
+
+## Session 186: A question is still open (December 25, 2026)
+**Status**: COMPLETED
+**Goal**: Start with the player's words without silently choosing a political position.
+### Work Log
+* PR 162 merged. Check for clarification before the interpreter. An explicit choice starts a normal typed proposal. No engine changes, saved fields, model calls for clarification or changes to the vision.
+* 59 targeted tests, including old saves, replay and housing comparisons. Production browser checks at 320, 390 and 1440 pixels with model routes disabled. A phone regression covers the initial question.
+* The English trailer title is *Majorities*. The roadmap distinguishes Simile's visual influence from technical inspiration. Marketing materials remain private.
+### Context Handoff
+* **Branch**: `fix/clarify-idea` from PR 162.
+* **Current State**: Narrow German question pattern, broader requests for clarification. Direct wording still reaches the builder. No change to full-game interpretation.
+* **Next Step**: From December 27, observe whether people can correct a reading in their own words, and distinguish a proposal, a forecast and a decision. Keep G31 and G60 open.

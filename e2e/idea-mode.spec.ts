@@ -1,6 +1,22 @@
 import { expect, test } from '@playwright/test';
 import type { GameState } from '../lib/types/game-state';
 
+test('a question on a phone waits for confirmation before the usual majority builder', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.route('**/api/game-master', route => route.fulfill({ json: { available: false } }));
+  await page.goto('/de?seed=42');
+  const question = 'Warum führen die nicht einfach eine Vermögensteuer ein?';
+  await page.getByLabel('Deine Idee').fill(question);
+  await page.getByRole('button', { name: 'Durchspielen' }).click();
+  await expect(page.getByLabel('Deine Worte')).toHaveValue(question);
+  const check = page.getByRole('button', { name: 'Vorschlag prüfen' });
+  await expect(check).toHaveAccessibleDescription('Eine Vermögensteuer einführen');
+  await expect(check).toBeInViewport({ ratio: 1 });
+  await check.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eine Vermögensteuer einführen', { timeout: 30_000 });
+  await expect(page.getByRole('region', { name: 'Dein Paket' })).toBeVisible();
+});
+
 // The idea mode in the browser (vision Section 10): one idea through the full world, then the full game in that world.
 test('an idea is played through the world, debriefed, and the full game continues in its world', async ({ page }) => {
   test.setTimeout(180_000);

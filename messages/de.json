@@ -38,6 +38,20 @@
   "LanguageSwitcher": {
     "label": "Sprache wechseln"
   },
+  "IdeaClarification": {
+    "proposal": "Meinst du diesen Vorschlag?",
+    "question": "Was möchtest du ausprobieren?",
+    "direction": "Was soll sich ändern?",
+    "system": "Wer soll künftig worüber entscheiden?",
+    "proposalHelp": "Du kannst den Vorschlag prüfen oder deine Frage unten umformulieren.",
+    "questionHelp": "Schreib auf, welche Regel du ändern würdest und wie. Du kannst die Idee ausprobieren, ohne sie zu unterstützen.",
+    "directionHelp": "Was soll künftig gelten? Nenn die Regel und dein Ziel. Wenn alles bleiben soll, brauchst du kein neues Gesetz.",
+    "systemHelp": "Wähle einen ersten Schritt. Welche Regel möchtest du ändern und wer bekommt dadurch mehr Mitsprache?",
+    "original": "Deine Worte",
+    "check": "Vorschlag prüfen",
+    "edit": "Idee bearbeiten",
+    "submit": "Idee lesen lassen"
+  },
   "LandingPage": {
     "name": "Mehrheiten",
     "sub": "Deutschland am Abend der Bundestagswahl 2025. Du verhandelst eine Regierung oder gehst in die Opposition, entscheidest Monat für Monat und stellst dich 2029 den Wählerinnen und Wählern.",
