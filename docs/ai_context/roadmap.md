@@ -1,5 +1,7 @@
 # Roadmap — Political Sandbox
 
+**December 25, 2026 · [Playable demo and gameplay trailer](#playable-demo-and-gameplay-trailer).** A first-time player tries a response to a failed rent bill. One actual choice and its consequences carry the trailer. Plan only.
+
 **December 25, 2026 · [System change at home and abroad](#system-change-at-home-and-abroad).** Model 15 starts national elections in 26 EU partners, a first UN and Gaza case, three competing labs and public computing capacity. The Atlas leads to editable proposals. The budget compares borrowing costs and a shared tax can be redistributed. These are first cases. World coverage, regime change and durable shifts in control have distinct tests below.
 
 **December 24, 2026 · L10 after T6.** Parties anticipate organising around participation rights. Players can approach a group from the defeated bill. The three-path comparison now includes a common post-defeat fork and equal positive completions. [Review and next test](../reviews/20261224_review_majorities-and-municipalities.md). Still open in G60 are human comprehension and a pivotal change attributable to organised power. See G8 for local fiscal choices.
@@ -178,6 +180,43 @@ An observed playtest is now useful for **both** the interface and the model's pl
 - **Quality:** determinism, invariants and long-run tests grow with every milestone ([testing_strategy.md](testing_strategy.md)).
 - **Infrastructure:** cost limits and logging for model calls, privacy, deployment. *Saves (October 28):* the browser keeps a library of games (IndexedDB) with autosave, save points, files and a recap; playtest notes with voice and a save point of their moment, exported as one file that `npm run feedback:report` turns into a report. *Next, by the owner's decision (architecture B.7):* accounts and saves on a server — needed for playtests on several devices, co-op, versus and workshops (G44).
 - **Calibration:** replace authored platform, segment and competence estimates with survey and expert data; check opinion inertia against poll time series.
+
+## Playable demo and gameplay trailer
+
+**Owner request, December 25, 2026. Production proposal, subject to playtests.** Audience first: someone following politics who has never played a grand strategy game. Second audience: a strategy player curious whether power can change hands. The first promise to test is „Dein Mietgesetz ist gescheitert. Wen machst du bis zur nächsten Abstimmung stärker?“ The larger ambition is [system change](#system-change-at-home-and-abroad). Demonstrate one shift in the ability to organise, leaving its limits visible.
+
+### Playable web demo · target 6–8 minutes
+
+1. **Enter the conflict (first 30 seconds).** Prototype with the [existing common start and comparisons](../reviews/20261224_review_majorities-and-municipalities.md). Then make a one-action start from a validated, versioned scenario. Start on the failed bill under Vorhaben, with the player governing as SPD alongside CDU/CSU. Show what failed, who objected and their reason. No setup questionnaire. Give the run its own save slot. Never replace a campaign.
+2. **Make a decision (to minute 2).** Let the player inspect the partner's reasoning and decide how to respond. Keep a direct route to approach the tenants' association, an editable bill and a way to try something else. Show the real price, time and counterparty before committing. A draft can fail. The core path must work without a live model.
+3. **Observe and compare (to minute 5).** Resolve the player's actual move in the ordinary engine, show who responded and explain the first consequence. If change needs time, show remaining steps. Offer an optional, explicitly separate comparison of two recorded paths from the same defeat. B funds housing, C adds tenant councils. Label the dates, costs, delivered homes and membership. Never splice either recording into a live run or present it as the player's result.
+4. **Return to the same text (to minute 8).** Let the player inspect what the coalition partner weighs differently, retry or change course. Mark a projected vote as a forecast. Only show a recorded decision as an outcome. Preserve the live run on exit and offer „Weiterspielen“ and „Anderen Weg versuchen“. Check that these choices keep the two histories separate.
+
+**Evidence for capture.** In model 14, seed 4, September 2027, both B and C delivered about 16,700 extra homes. Roughly 1.250m versus 1.348m households belong to the tenants' association. CDU/CSU opposed the unchanged bill again in both. The paths differ by a law and its downstream effects. Do not claim recruitment alone caused a vote, or mix in the pension/VAT success as a payoff. Before production reproduce the comparison on the chosen build and use its actual figures. Keep the two saves, start, build SHA, seed, dates, proposals and shot log together.
+
+### First cut · 60 seconds, German, intelligible on mute
+
+| Seconds | Actual picture and action | Proposed on-screen copy or sound-off cue |
+|---|---|---|
+| 0–5 | Open on the failed vote. Hold the bill title and refusal long enough to read. | „Dein Mietgesetz ist gescheitert.“ |
+| 5–13 | Open the partner's reason, then frame the two choices on the actual interface. | „Die Union sagt Nein. Was jetzt?“ |
+| 13–25 | Open a housing proposal. Show funding and the choice to add tenant councils. Keep the relevant control and cost visible. | „Wer darf in den neuen Wohnungen mitreden?“ |
+| 25–39 | Label two recorded runs and the jump in time. Hold on equal deliveries, then on the different numbers of organised households. Use sequential crops on mobile. | „Gleich viele neue Wohnungen. Mehr organisierte Mieterhaushalte.“ |
+| 39–50 | Return to exactly the same rent proposal. Show the second refusal and a next move that the player can actually take. | „Noch immer keine Mehrheit.“ |
+| 50–56 | End on the player's open decision. Show an editable proposal or negotiation, with no fabricated output. | „Was wäre dein nächster Zug?“ |
+| 56–60 | Title and one action. Link to the tested starting point only when available. | „Mehrheiten · Demo spielen“ |
+
+**Production order.** First test the playable opening privately. Record clean game footage at 1080p or higher with notifications and private information hidden. Make a silent rough cut, with one readable action per shot and clear labels for time jumps, estimates and parallel runs. Then test captions, optional original audio and a separately framed 15-second phone cut. Check text size on a phone, pacing and keyboard navigation. Clearly mark the political events as fictional. No staged votes, paid AI calls or implied real endorsements. Keep Gaza out of promotional spectacle. Other topics merit their own explanations, for example one EU proposal before and after a national election or public compute under two access rules. The trailer cannot promise countries or regime changes still on the roadmap.
+
+**Validation from December 27.** Separate first impressions from the assisted walkthrough. Give some newcomers the demo cold. Show others the first ten seconds muted and ask what they think they can do. After the cut, ask which decision was theirs, who gained influence and what remains blocked. Record the first unaided move, forecast, explanation, point of confusion and voluntary choice to retry. Check whether anyone mistakes the comparison for their own run or a promise of victory. Revise unclear shots or navigation before wider release. Use [the observation protocol](../reviews/20261224_review_majorities-and-municipalities.md#observation-protocol) and vision §11.5. Preserve G60 until actual evidence exists. No public trailer, store launch or distribution commitment follows from this plan.
+
+**Reference shelf.** These are our design inferences. The running times and story are proposals for Mehrheiten.
+
+- Start with a player in office facing pressure from people with conflicting interests. [Torpor Games, Suzerain](https://www.torporgames.com/presskit).
+- Make the actors in a contested vote recognisable. [11 bit studios, Frostpunk 2](https://store.steampowered.com/app/1601580/Frostpunk_2/).
+- Show how material conditions change the strength of groups. [Paradox, Victoria 3](https://www.paradoxinteractive.com/games/victoria-3/about).
+- Introduce the core action before layering in complications. [Derek Lieu on sequencing](https://www.derek-lieu.com/blog/2023/7/16/how-to-decide-what-to-show-in-a-game-trailer-and-in-what-order-to-put-it).
+- Lead with the actual player view, check comprehension without sound and make the sample representative and self-contained. [Valve on trailers](https://partner.steamgames.com/doc/store/trailer) and [demos](https://partner.steamgames.com/doc/store/application/demos).
 
 ## System change at home and abroad
 

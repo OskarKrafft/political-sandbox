@@ -1,5 +1,9 @@
 # Changelog
 
+## Demo and trailer plan (December 25, 2026)
+
+- **Entschieden (Lead).** Prototype a response to a failed rent bill and plan a short gameplay trailer around the same decision. Compare real saved branches separately from the player's current path. Test comprehension before capture and release. [Plan and sources](../ai_context/roadmap.md#playable-demo-and-gameplay-trailer). No product vision or runtime change.
+
 ## Elections abroad and room in the budget (December 25, 2026)
 
 - Plan. Give the other EU governments staggered model elections. Keep national electorates separate from German polls. Let a new coalition vote from the next month, with its record in the calendar and Atlas. Show the difference between borrowing at market rates and servicing old debt, and let players redirect shared revenue between levels through a consent law.

@@ -362,3 +362,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * **Branch**: `feat/political-choices` from PR 160.
 * **Current State**: Subset of countries, simplified behaviour. See G8, G23, G51, G54, G60 and G62–65.
 * **Next Step**: Observe players starting December 27. Trace changes of control through another government and test investors' alternatives.
+
+## Session 185: From the failed bill to a demo (December 25, 2026)
+**Status**: COMPLETED
+**Goal**: Plan the playable introduction and the trailer with a common, reproducible case.
+### Work Log
+* PR 161 merged. Production mobile smoke test passed. All seven sample saves replayed with matching variables, including one further month. Twenty offline campaigns of 60 months passed.
+* Added the demo sequence, trailer shot list, evidence boundaries, references and first-viewer test to the roadmap.
+### Context Handoff
+* **Branch**: `docs/demo-trailer` from PR 161.
+* **Current State**: Plan only. No public demo or trailer release.
+* **Next Step**: Prototype the isolated post-defeat start and compare it with the existing manual playtest from December 27.

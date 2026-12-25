@@ -4,9 +4,11 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 ## Handoff · December 25, 2026 · Codex
 
-Based on merged PR 160 (`da150bf`). The local `main` checkout is in `political-sandbox-redesign`. Check GitHub and Vercel before sharing a new build. Use https://political-sandbox-virid.vercel.app/de.
+PR 161 merged (`1936498`). Vercel production passed an isolated mobile Chromium check at 390px, including the July 2026 test save, Atlas drafts, budget and month advance. The local `main` checkout is in `political-sandbox-redesign`. Check GitHub and Vercel before sharing a new build. Use https://political-sandbox-virid.vercel.app/de.
 
-**Model 15 · feat/political-choices.** Read [System change at home and abroad](../ai_context/roadmap.md#system-change-at-home-and-abroad) for the owner's full direction. EU national elections, a first Gaza case with a 2025 Security Council, the lab race, public compute ownership and access, shared receipts and a capital market comparison. The vector globe rotates. Test in a NEW game via Analyse → Atlas → Welt → Konflikte & UNO or KI & Konzerne. Inspect Wahlen under Europa and Kapitalmarkt in Haushalt. Earlier games deliberately keep their model. No paid calls.
+**Demo and trailer.** See the [production plan and shot list](../ai_context/roadmap.md#playable-demo-and-gameplay-trailer). Next prototype the post-defeat start with a safe separate save, a real playable response and a clearly labelled optional comparison. Keep the trailer private until the premise is understood. No trailer or dedicated public demo has shipped. The model 14 rent examples and model 15 world case are distinct.
+
+**Model 15 · PR 161.** Read [System change at home and abroad](../ai_context/roadmap.md#system-change-at-home-and-abroad) for the owner's full direction. EU national elections, a first Gaza case with a 2025 Security Council, the lab race, public compute ownership and access, shared receipts and a capital market comparison. The vector globe rotates. Test in a NEW game via Analyse → Atlas → Welt → Konflikte & UNO or KI & Konzerne. Inspect Wahlen under Europa and Kapitalmarkt in Haushalt. Earlier games deliberately keep their model. No paid calls.
 
 **Next.** Human observation from December 27 at the earliest. Use the existing [post-defeat protocol](../reviews/20261224_review_majorities-and-municipalities.md) on the model 14 test saves. Model 15 needs its own observation. Ask who controls installed capacity if funding stops and who can block a ceasefire. Keep G60 open. Then deepen domestic actors abroad, political regime change, capital mobility and control of the labs. Keep the Munich case separate from federal transfers. No change to product vision.
 
