@@ -55,6 +55,8 @@ export const FALLBACK_LINE = 'other';
 export interface ProgrammeBudget {
   /** Line → € bn per year that the rules add, measured from the start. */
   spending: Record<string, number>;
+  /** Pure transfer to other public budgets. Exclude it from household demand. */
+  transfer?: number;
   /** € bn per year of federal tax revenue the rules add. */
   federalRevenue: number;
   /** € bn per year of Länder and municipal tax revenue the rules add. */
@@ -65,6 +67,7 @@ export interface ProgrammeBudget {
 export function programmeBudget(world: World, values: (institution: Institution) => Record<string, number>, gdp: number, assumption: AssumptionReader): ProgrammeBudget {
   const lines = new Set(world.fiscal?.lines.map(line => line.id) ?? []);
   const spending: Record<string, number> = {};
+  let transfer = 0;
   let federalRevenue = 0;
   let laenderRevenue = 0;
   for (const institution of Object.values(world.institutions)) {
@@ -79,10 +82,11 @@ export function programmeBudget(world: World, values: (institution: Institution)
     for (const revenue of institution.revenues ?? []) {
       const amount = revenueAmount(institution, revenue, current, assumption);
       if (amount === 0) continue;
+      if (revenue.level === 'laender' && revenue.transfer) transfer += amount;
       if (revenue.level === 'federal') federalRevenue += amount; else laenderRevenue += amount;
     }
   }
-  return { spending, federalRevenue, laenderRevenue };
+  return { spending, federalRevenue, laenderRevenue, ...(transfer ? { transfer } : {}) };
 }
 
 /** A design factor of an effect: 1 at the start, moving linearly with another parameter (never negative). */
@@ -110,9 +114,9 @@ export function revenueAmount(institution: Institution, revenue: RevenueEffect, 
   return Math.abs(amount) < 1e-12 ? 0 : amount;
 }
 
-/** Net federal deficit the rules add (spending minus federal revenue), € bn per year. */
+/** Net demand impulse before the multiplier, excluding transfers to other public budgets. */
 export const programmeDeficit = (programmes: ProgrammeBudget): number =>
-  Object.values(programmes.spending).reduce((sum, value) => sum + value, 0) - programmes.federalRevenue;
+  Object.values(programmes.spending).reduce((sum, value) => sum + value, 0) - programmes.federalRevenue - (programmes.transfer ?? 0);
 
 /** A line's baseline at a round: the start value grown at its rate, or moved with nominal GDP. */
 export function lineBaseline(world: World, get: Getter, line: BudgetLineDefinition, round: number, gdp: number): number {
@@ -303,6 +307,8 @@ export function stepMacro(previous: MacroState, input: MacroInput, get: Getter, 
 }
 
 export interface BudgetProjection extends BudgetFigures {
+  bondYield: number;
+  effectiveRate: number;
   debtRatio: number;
   gdp: number;
 }
@@ -325,10 +331,13 @@ export function projectBudget(world: World, monthsAhead: number, get: Getter = d
   let figures: BudgetFigures | null = null;
   // The ministry assumes today's monetary conditions persist.
   const monetary = monetaryConditions(world, get);
+  // From model 15 the ministry holds a current EU procedure constant too.
+  const edpPremium = (world.meta.start?.model ?? 1) >= 15 && world.variables['eu.excessiveDeficit'] !== undefined
+    ? model(world).euFiscal.edpPremium * get('eu.excessiveDeficit') : 0;
   for (let month = 1; month <= Math.max(1, monthsAhead); month++) {
     const next = stepMacro(macro, {
       impulse: 0, shockEconomy: 0, shockEnergy: 0, multiplier: 0,
-      yieldSensitivity: assumption('debt_yield_sensitivity'), debtRatio: debt / gdp * 100, monetary,
+      yieldSensitivity: assumption('debt_yield_sensitivity'), debtRatio: debt / gdp * 100, monetary, edpPremium,
     }, get, model(world));
     macro = next;
     gdp = next.gdp;
@@ -341,8 +350,21 @@ export function projectBudget(world: World, monthsAhead: number, get: Getter = d
     borrowing = figures.borrowing;
     debt += borrowing / 12;
   }
-  return { ...figures!, debtRatio: debt / gdp * 100, gdp };
+  return { ...figures!, bondYield: macro.bondYield, effectiveRate: rate, debtRatio: debt / gdp * 100, gdp };
 }
+
+export function yieldScenarios(world: World) {
+  const assumption = world.assumptions.debt_yield_sensitivity;
+  if (!assumption || !world.fiscal) return [];
+  const current = worldAssumptions(world);
+  return assumption.options.map(option => {
+    const forecast = projectBudget(world, 12, directGetter(world), id => id === assumption.id ? option.value : current(id))!;
+    return { label: option.label, selected: option.id === assumption.current, sensitivity: option.value,
+      yield: forecast.bondYield, rate: forecast.effectiveRate, interest: forecast.lines.interest };
+  });
+}
+
+export const municipalPart = (world: World, revenue: number) => revenue * model(world).subnational.municipalShare;
 
 /** Months from now to the middle (July) of next calendar year: the year a budget drafted now is for. */
 export function monthsToNextBudgetYear(world: World): number {

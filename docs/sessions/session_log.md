@@ -351,3 +351,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * **Branch**: `feat/organised-power` from 6c40b89.
 * **Current State**: G60 remains open. See the [review](../reviews/20261224_review_majorities-and-municipalities.md) for what the three branches establish and the municipal gap.
 * **Next Step**: Observe human players on the same defeat and distinguish organised influence from fiscal necessity.
+
+## Session 184: International majorities and ownership (December 25, 2026)
+**Status**: COMPLETED
+**Goal**: Extend L10 abroad and document the broader system-change direction.
+### Work Log
+* Model 15, national EU elections, one UN conflict, competition and public compute, shared receipts and interest sensitivity. New Atlas views with draft links. No paid model calls.
+* The same infrastructure text wins after a French model ballot and loses after a Polish one with other inputs held fixed. This is a Council comparison only.
+### Context Handoff
+* **Branch**: `feat/political-choices` from PR 160.
+* **Current State**: Subset of countries, simplified behaviour. See G8, G23, G51, G54, G60 and G62–65.
+* **Next Step**: Observe players starting December 27. Trace changes of control through another government and test investors' alternatives.

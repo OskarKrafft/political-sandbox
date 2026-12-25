@@ -1130,7 +1130,19 @@ export const MODEL = {
     stressTolerance: 0.15,
   },
   /** The EU's legislation (owner October 26): when the Commission takes up an initiative, and how indifferent a vote may be. */
+  international: {
+    mediation: 0.35,
+    compliance: 0.22,
+    breakdown: 0.045,
+    access: 0.38,
+    race: 0.65,
+    finance: 0.09,
+    depreciation: 0.018,
+    substitution: 0.1,
+  },
   eu: {
+    electionEconomy: 0.45,
+    electionSwing: 0.35,
     /** The Commission proposes an initiative that brings it closer to its goals by more than this (decision units). */
     commissionThreshold: 0,
     /** Member states and groups abstain when a regulation moves them by less than this (decision units). */

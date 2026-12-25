@@ -120,3 +120,45 @@ export interface GeoSetup {
   /** A possible Russian attack in Europe (T5.3). */
   attack?: AttackSetup;
 }
+
+/** One UN text in the simulation. The roster is held at the scenario year. */
+export interface CouncilBallot {
+  name: string;
+  permanent: boolean;
+  vote: 'yes' | 'no' | 'abstain';
+}
+export interface GazaState {
+  next: number;
+  truce: boolean;
+  /** Fractions of the model's needs, full access and hostages still held at the start. */
+  supply: number;
+  access: number;
+  held: number;
+  last?: {
+    round: number;
+    votes: CouncilBallot[];
+    linked: number;
+    israel: boolean;
+    hamas: boolean;
+  };
+}
+
+export interface Lab {
+  name: string;
+  country: string;
+  /** Research index, own funding in billion €, monthly research spending, share of private adoption. */
+  capability: number;
+  cash: number;
+  investment: number;
+  share: number;
+  /** Exposure to credit costs, different for each firm. */
+  exposure: number;
+}
+
+export interface InternationalState {
+  gaza: GazaState;
+  labs: Lab[];
+  /** Installed public compute in €bn at construction cost, and share of uses on the open network. */
+  stock: number;
+  independent: number;
+}

@@ -81,14 +81,14 @@ export function flatProjector(box: Box, width: number, height: number, pad = 16,
 const sphericalRing = (ring: Ring): Ring[] => (geoArea({ type: 'Polygon', coordinates: [ring] }) > 2 * Math.PI ? [ring.slice().reverse()] : [ring]);
 
 /** The globe (Welt): orthographic around GLOBE_CENTER, clipped at the horizon by d3-geo. */
-export function globeProjector(width: number, height: number, top = 18): Projector {
+export function globeProjector(width: number, height: number, top = 18, center = GLOBE_CENTER): Projector {
   const r = Math.min(width, height - top + 18) / 2 - 18;
   const cx = width / 2, cy = top - 18 + (height - top + 18) / 2;
-  const projection: GeoProjection = geoOrthographic().rotate([-GLOBE_CENTER[0], -GLOBE_CENTER[1]]).scale(r).translate([cx, cy]).clipAngle(90).precision(0.5);
+  const projection: GeoProjection = geoOrthographic().rotate([-center[0], -center[1]]).scale(r).translate([cx, cy]).clipAngle(90).precision(0.5);
   const path = geoPath(projection);
   const visible = (lonlat: [number, number]) => {
     const rad = Math.PI / 180;
-    const [l0, p0] = GLOBE_CENTER;
+    const [l0, p0] = center;
     const cos = Math.sin(p0 * rad) * Math.sin(lonlat[1] * rad) + Math.cos(p0 * rad) * Math.cos(lonlat[1] * rad) * Math.cos((lonlat[0] - l0) * rad);
     return cos > 0.05;
   };
@@ -96,7 +96,7 @@ export function globeProjector(width: number, height: number, top = 18): Project
   return {
     point: lonlat => (visible(lonlat) ? (projection(lonlat) as [number, number]) : null),
     path: shape => path({ type: 'MultiPolygon', coordinates: shape.g.map(sphericalRing) }) ?? '',
-    image: { href: kind => `/atlas/globe-${kind}.jpg`, x: cx - size / 2, y: cy - size / 2, width: size, height: size },
+    image: center[0] !== GLOBE_CENTER[0] || center[1] !== GLOBE_CENTER[1] ? undefined : { href: kind => `/atlas/globe-${kind}.jpg`, x: cx - size / 2, y: cy - size / 2, width: size, height: size },
     graticule: path(geoGraticule10()) ?? '',
     sphere: { cx, cy, r },
   };

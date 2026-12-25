@@ -94,7 +94,7 @@ describe('the Atlas (Analyse › Atlas)', () => {
   it('shows the world outside: the powers from the geopolitics mechanic, partners and clubs as facts of 2024', () => {
     const world = fresh();
     const layer = atlasLayer(world, 'welt');
-    expect(layer.themes.map(theme => theme.id)).toEqual(['weltlage', 'handel', 'buendnisse']);
+    expect(layer.themes.map(theme => theme.id)).toEqual(['weltlage', 'konflikte', 'technik', 'handel', 'buendnisse']);
     expect(layer.markers.map(marker => marker.id).sort()).toEqual(['china', 'russia', 'ukraine', 'usa']);
     expect(layer.summary.rows?.map(row => row.label)).not.toContain('Zinsen der EZB');
     expect(layer.regions.RU.fill).toEqual({ kind: 'diverging', t: world.variables['geo.relation.russia'] });

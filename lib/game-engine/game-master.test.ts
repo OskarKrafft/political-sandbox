@@ -10,7 +10,7 @@ import {
   anchorSources, draftCrossings, dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, resolveMove, resolveReading, ruleFirmnessOf, stageCrossings, stems,
   toPartyChoices, toPersonChoices,
 } from './game-master';
-import { gmPersonsRequestSchema, gmVocabularySchema } from '../modules/game-master';
+import { gmInterpretUserPrompt, gmPersonsRequestSchema, gmVocabularySchema } from '../modules/game-master';
 import { changeImpact, coalitionStance, decideStage, draftProposal } from './world/legislation';
 import { directGetter } from './world/fiscal';
 import { gmGaps, intents, nextIntentId } from './world/gm-records';
@@ -63,6 +63,12 @@ describe('the Game Master\'s vocabulary', () => {
     expect(vocabulary.world).toContain('Bundesverfassungsgericht');
     // Ministry work is offered only where an implementation runs: none at the start.
     expect(vocabulary.persons.some(person => person.ministry)).toBe(false);
+    const prompt = gmInterpretUserPrompt('Test', vocabulary);
+    for (const rule of vocabulary.rules) {
+      const expected = state.world!.institutions[rule.ref.slice(5, rule.ref.lastIndexOf('.'))];
+      const procedure = state.world!.procedures![expected.amendment!].label;
+      expect(prompt.split('\n').find(line => line.startsWith(rule.ref + ' | '))?.endsWith(' | ' + procedure)).toBe(true);
+    }
     // 42,500 since December 24, 2026 (duties on goods from China, civil aid for Ukraine, civil protection, troops in the Baltic states): one rule more is about 100 tokens of a cached prefix.
     expect(JSON.stringify(vocabulary).length).toBeLessThan(42_500);
     // Anchors the world's law cites are told apart from those only the model names.

@@ -120,6 +120,16 @@ export interface Organisation {
   fund: number;
 }
 
+export interface MemberElection {
+  next: number;
+  term: number;
+  /** Party family → weight in the cabinet. */
+  cabinet: Record<string, number>;
+  /** Synthetic electoral shares, updated after each vote. */
+  shares: Record<string, number>;
+  last?: { round: number; before: string; seats: number; climate: number };
+}
+
 export interface Actor {
   id: ActorId;
   kind: ActorKind;
@@ -174,6 +184,7 @@ export interface Actor {
    * members' family, the Commission by its majority). An estimate that maps
    * the European party families onto the German ones.
    */
+  election?: MemberElection;
   analogue?: Partial<Record<Party, number>>;
   memory: MemoryEntry[];
 }

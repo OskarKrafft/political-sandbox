@@ -39,6 +39,8 @@ import { agendaMechanic } from './grown-issues';
 import { geopoliticsMechanic } from './geopolitics';
 import { industryMechanic } from './china-trade';
 import { abroadMechanic } from './abroad';
+import { memberElections } from './member-elections';
+import { internationalMechanic } from './international';
 import { attackMechanic } from './attack';
 import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
@@ -251,7 +253,7 @@ const monetaryPolicy: MechanicDefinition = {
  */
 const publicFinances: MechanicDefinition = {
   id: 'public_finances', label: 'Bundeshaushalt', phase: 27,
-  reads: ['macro.*', 'debt.*', 'budget.*', 'line.*', 'debtBrake.*', 'ecb.*', 'reference.*', 'calibration.*', 'pension.extraSubsidy'],
+  reads: ['macro.*', 'debt.*', 'budget.*', 'line.*', 'debtBrake.*', 'ecb.*', 'reference.*', 'calibration.*', 'pension.extraSubsidy', 'eu.excessiveDeficit'],
   writes: ['line.*', 'budget.*', 'debt.*', 'debtBrake.*'],
   assumptions: ['wealth_tax_yield', 'debt_yield_sensitivity', GROWN_ASSUMPTIONS],
   capabilities: ['log', 'narratives'],
@@ -1250,5 +1252,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, abroadMechanic, attackMechanic, industryMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, votersMechanic, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, abroadMechanic, attackMechanic, industryMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, votersMechanic, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic, memberElections, internationalMechanic,
 ].sort((a, b) => a.phase - b.phase);

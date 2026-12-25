@@ -78,13 +78,17 @@ export function gmSituation(state: GameState): string {
 /** Everything the GM may refer to, with the references it must use. */
 export function gmVocabulary(state: GameState): GmVocabulary {
   const world = state.world!;
+  // The law table already names each covered rule's procedure once. Avoid
+  // sending the same label for every parameter. The prompt resolves the link.
+  const law = gmLaw(world);
+  const covered = new Set(law.laws?.map(entry => entry.ref));
   const rules = world.procedures ? draftableInstitutions(world).flatMap(institution => draftableParameters(institution).map(parameter => {
     const definition = institution.parameterDefinitions[parameter];
     return {
       ref: `rule:${institution.id}.${parameter}`, label: `${institution.label}: ${definition.label}`, unit: definition.unit,
       min: definition.min, max: definition.max, current: institution.parameters[parameter],
       issue: world.issues[institution.issue]?.label ?? institution.issue,
-      procedure: world.procedures?.[institution.amendment ?? '']?.label ?? '',
+      ...(covered.has(`rule:${institution.id}`) ? {} : { procedure: world.procedures?.[institution.amendment ?? '']?.label ?? '' }),
     };
   })) : [];
   const menu = actionMenu(state);
@@ -125,7 +129,7 @@ export function gmVocabulary(state: GameState): GmVocabulary {
   const groups = people ? partyIds(world).filter(party => !groupBlockReason(world, party))
     .map(party => ({ ref: `actor:${party}`, label: `${world.actors[party]?.displayName ?? party}${party === junior ? ' (Juniorpartner der Regierung)' : ''}` })) : [];
   const allies = people ? alliablePartners(world).map(group => ({ ref: `actor:${group.id}`, label: group.displayName })) : [];
-  return { situation: gmSituation(state), rules, cards, persons, offices, bills, issues, bases, ...(groups.length ? { groups } : {}), ...(allies.length ? { allies } : {}), ...gmLaw(world) };
+  return { situation: gmSituation(state), rules, cards, persons, offices, bills, issues, bases, ...(groups.length ? { groups } : {}), ...(allies.length ? { allies } : {}), ...law };
 }
 
 /**
