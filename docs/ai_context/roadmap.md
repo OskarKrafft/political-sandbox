@@ -1,5 +1,7 @@
 # Roadmap — Political Sandbox
 
+**December 25, 2026 · [Playable demo and gameplay trailer](#playable-demo-and-gameplay-trailer).** Open with the player's own idea. Show a vote, a real choice, then how power itself might change. The idea mode is live. The revised demo and trailer are planned.
+
 **December 25, 2026 · [System change at home and abroad](#system-change-at-home-and-abroad).** Model 15 starts national elections in 26 EU partners, a first UN and Gaza case, three competing labs and public computing capacity. The Atlas leads to editable proposals. The budget compares borrowing costs and a shared tax can be redistributed. These are first cases. World coverage, regime change and durable shifts in control have distinct tests below.
 
 **December 24, 2026 · L10 after T6.** Parties anticipate organising around participation rights. Players can approach a group from the defeated bill. The three-path comparison now includes a common post-defeat fork and equal positive completions. [Review and next test](../reviews/20261224_review_majorities-and-municipalities.md). Still open in G60 are human comprehension and a pivotal change attributable to organised power. See G8 for local fiscal choices.
@@ -178,6 +180,49 @@ An observed playtest is now useful for **both** the interface and the model's pl
 - **Quality:** determinism, invariants and long-run tests grow with every milestone ([testing_strategy.md](testing_strategy.md)).
 - **Infrastructure:** cost limits and logging for model calls, privacy, deployment. *Saves (October 28):* the browser keeps a library of games (IndexedDB) with autosave, save points, files and a recap; playtest notes with voice and a save point of their moment, exported as one file that `npm run feedback:report` turns into a report. *Next, by the owner's decision (architecture B.7):* accounts and saves on a server — needed for playtests on several devices, co-op, versus and workshops (G44).
 - **Calibration:** replace authored platform, segment and competence estimates with survey and expert data; check opinion inertia against poll time series.
+
+## Playable demo and gameplay trailer
+
+**Owner direction, December 25, 2026.** Start with a thought someone has while reading the news. Invite them to act before explaining the obstacles. This is for people with a political idea, including a progressive reform or an ambition to change the system. Keep room for someone who disagrees. The audience supplies the objective. The game supplies actors who can surprise them.
+
+**One cut, two language tracks.** The owner wants the same story in German and English. Use the same footage, claims and timing, with a choice of captions or voice in each language. German uses „die da oben“ as the viewer’s own thought. Turn it back on the viewer with „Jetzt bist du da oben. Mach’s.“ English uses “the people in charge” and “Now you’re in charge. Do it.” Keep the title *Mehrheiten* in both languages. Translate essential screen cues in captions where gameplay is German. The English interface is incomplete.
+
+The invitation is to try. Start with a proposal that can be acted on now. Show a change in who controls a resource as the bridge to [system change](#system-change-at-home-and-abroad). Never suggest that a complete transition is implemented, that every sentence is understood or that any proposal is guaranteed to win.
+
+### Playable web demo · target 6–8 minutes
+
+1. **Finish the thought (first 30 seconds).** Use the live German start page and its editable „Deine Idee“ field. Let someone type, revise or choose an example. Introduce the sentence starter as a prompt outside the field. Keep a working no-model example and an honest way to change or clarify an unsupported idea. No setup questionnaire.
+2. **Get a first answer (to minute 2).** A typed idea uses „Durchspielen“ and leads to the majority builder once understood. In a seed 42 offline test, typing „Eine Vermögensteuer einführen“ exposed the Union’s red line and a possible deal retaining three quarters of the proposal. The unchanged preset takes a different path via „Abstimmen lassen“ and „Hol sie dir“. Only this preset showed a 46-vote shortfall on entry. Keep it as an alternate clip. Never cut that estimate into the typed run. Neither a suggested deal nor a seat estimate is a decision.
+3. **Choose a price (to minute 5).** Inspect an offer, change the proposal, accept a compromise or stand by the original. Ask what part of the player's idea survives. Run the choice through the ordinary world and show an actual decision, with a way to try again if blocked. No paid calls for tests or capture.
+4. **Change the conditions (to minute 8).** Let players compare the outcome with a world without their proposal or continue the same world into the campaign. Offer a separate optional illustration of institutional change. For example, how does giving tenants a say affect their ability to organise? Keep the player's save intact and label other runs visibly. Test the transition on mobile.
+
+**Second playable case and alternate cut.** Use the [common start after a rent defeat](../reviews/20261224_review_majorities-and-municipalities.md) to test whether players can change tomorrow's majority. In a separate save, approach the tenants' association or try an editable proposal. In model 14, seed 4, September 2027, both recorded paths added about 16,700 homes. B funded housing and C added tenant councils. Roughly 1.250m versus 1.348m households joined or remained in the association. CDU/CSU opposed the unchanged bill again in both. The paths differ by a law and its downstream effects. Do not claim recruitment alone caused a vote. Never present the rent case as the result of introducing a wealth tax.
+
+### First cut · 60 seconds · German and English
+
+| Seconds | Actual picture and action | Deutsch | English |
+|---|---|---|---|
+| 0–5 | Open on the idea field. Leave space for the viewer to finish the thought. | „Warum machen die da oben nicht einfach …?“ | “Why don’t the people in charge just…?” |
+| 5–12 | Type „Eine Vermögensteuer einführen“ and choose „Durchspielen“. | Große Vermögen besteuern? Jetzt bist du da oben. Mach’s. | Tax the wealthy? Now you’re in charge. Do it. |
+| 12–20 | Let the objection to the wealth tax register. This is the outlook before a vote. | Du brauchst deinen Koalitionspartner. Der sagt Nein. | You need your coalition partner. They say no. |
+| 20–33 | Show the offer. Let the player hesitate, then choose „Trotzdem einbringen“. | Das Angebot? Drei Viertel deiner Reform. Dafür sollst du bei Asyl und Verteidigung nachgeben. Würdest du? | The offer? You keep three quarters of your reform. In return, you compromise on asylum and defense. Would you? |
+| 33–42 | Show the actual defeat. Choose „Selbst ein Paket schnüren“. The revised outlook is close. | Du bleibst dabei. Dein Gesetz scheitert. Was änderst du beim zweiten Versuch? | You stand firm. Your bill fails. What will you change on the second try? |
+| 42–54 | Label a separate case. Show tenant councils and the two recorded memberships under equal investment. | Eine progressive Reform? Oder gleich das System verändern? Was, wenn Mieter über ihre Miete mitentscheiden? | A progressive reform? Or change the whole system? What if tenants had a say in setting their own rent? |
+| 54–60 | Return to the editable field. End on the title and one link. | Mehrheiten. Was würdest du ändern? Probier’s aus. | Mehrheiten. What would you change? Try it. |
+
+For the separate scenario insert use „Zweite Idee · Mieterräte“ / “Another idea · Tenant councils”. Distinguish „Vorschau“ / “Forecast” from „Abstimmung“ / “Vote”. Mark „Fiktiver Spielverlauf“ / “Simulated events”. Split long lines into short timed captions. The production plan describes one master edit. Any future mobile excerpt should come from this same cut.
+
+**Production order.** Test the playable opening privately. Record clean game footage at 1080p or higher with notifications and private information hidden. Keep the build SHA, seed, dates, proposals and shot log. Reproduce the figures on the chosen build. Make a silent rough cut, with one readable action per shot and clear labels for time jumps, estimates and parallel runs. Then test captions, optional original audio and phone framing of the same scenes. Check text size, pacing and keyboard navigation. Clearly mark the political events as fictional. No staged votes or implied real endorsements. Keep Gaza out of promotional spectacle. Other topics merit their own explanations, for example one EU proposal before and after a national election or public compute under two access rules.
+
+**Validation from December 27.** Give some newcomers the existing idea mode cold. Show others the first ten seconds muted. Ask which idea they would enter and what they expect the game to do. After the cut, ask which decision was theirs, what they conceded and who could still block them. Record the first unaided move, forecast, explanation, point of confusion and voluntary choice to retry. Check whether anyone mistakes the comparison for their own run or a promise of victory. Revise unclear shots or navigation before wider release. Use [the observation protocol](../reviews/20261224_review_majorities-and-municipalities.md#observation-protocol) and vision §11.5. Preserve G60 until actual evidence exists. No public trailer, store launch or distribution commitment follows from this plan.
+
+**Reference shelf.** These are our design inferences. The running times and story are proposals for Mehrheiten.
+
+- Start with a player in office facing pressure from people with conflicting interests. [Torpor Games, Suzerain](https://www.torporgames.com/presskit).
+- Make the actors in a contested vote recognisable. [11 bit studios, Frostpunk 2](https://store.steampowered.com/app/1601580/Frostpunk_2/).
+- Show how material conditions change the strength of groups. [Paradox, Victoria 3](https://www.paradoxinteractive.com/games/victoria-3/about).
+- Introduce the core action before layering in complications. [Derek Lieu on sequencing](https://www.derek-lieu.com/blog/2023/7/16/how-to-decide-what-to-show-in-a-game-trailer-and-in-what-order-to-put-it).
+- Lead with the actual player view, check comprehension without sound and make the sample representative and self-contained. [Valve on trailers](https://partner.steamgames.com/doc/store/trailer) and [demos](https://partner.steamgames.com/doc/store/application/demos).
 
 ## System change at home and abroad
 

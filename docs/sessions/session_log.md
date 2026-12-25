@@ -362,3 +362,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * **Branch**: `feat/political-choices` from PR 160.
 * **Current State**: Subset of countries, simplified behaviour. See G8, G23, G51, G54, G60 and G62–65.
 * **Next Step**: Observe players starting December 27. Trace changes of control through another government and test investors' alternatives.
+
+## Session 185: From the failed bill to a demo (December 25, 2026)
+**Status**: COMPLETED
+**Goal**: Plan the playable introduction and the trailer with a common, reproducible case.
+### Work Log
+* PR 161 merged. Production mobile smoke test passed. All seven sample saves replayed with matching variables, including one further month. Twenty offline campaigns of 60 months passed.
+* Added a demo sequence, shot list, evidence boundaries, references and first-viewer test. Verified the example through the majority builder in mobile Chromium, plus both rent retries from the saved games.
+### Context Handoff
+* **Branch**: `docs/demo-trailer` from PR 161.
+* **Current State**: One proposed 60-second cut with German and English copy. No public demo or trailer release. In the mobile offline test „Eine Vermögensteuer einführen“ worked while „Warum führen die nicht einfach eine Vermögensteuer ein?“ did not lead to a draft.
+* **Next Step**: Start with the player's own idea as requested. Keep the typed proposal and preset seat estimate separate. Test the bargaining loop. Use the rent case separately. Observe people from December 27.
