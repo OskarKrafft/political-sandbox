@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { World } from '@/lib/types/world';
 import { ATLAS_LEVELS, atlasLayer, type AtlasDetail, type AtlasFill, type AtlasLayer, type AtlasLevel, type AtlasRow, type AtlasSummary, type AtlasTone, type KreisInfo } from '@/lib/game-engine/atlas';
+import { atlasDrafts } from '@/lib/game-engine/international-atlas';
+import type { BillDraft } from '@/lib/game-engine/bills';
 import { AtlasMap, ATLAS, fillColor, type Imagery } from './AtlasMap';
 import { LAND_CAPITAL_KREIS, loadGermany } from './geo';
 import { cn } from '@/lib/utils';
@@ -70,7 +72,7 @@ function Swatch({ fill }: { fill: AtlasFill }) {
 
 function DetailView({ detail, pager, onClose, action }: { detail: AtlasDetail; pager?: { label: string; index: number; count: number; go: (step: number) => void }; onClose: () => void; action?: ReactNode }) {
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex min-h-full flex-col">
       <div className="flex items-center gap-2">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">{pager ? `${pager.label} · ${pager.index + 1} von ${pager.count}` : detail.eyebrow}</p>
         <span className="flex-1" />
@@ -128,9 +130,11 @@ const SEG = 'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:p
  * selected place (the Game Master's "Eigener Zug", a talk) when the shell
  * provides one.
  */
-export function AtlasScreen({ world, initialLevel = 'deutschland', action, className }: {
+export function AtlasScreen({ world, initialLevel = 'deutschland', action, onWorkshop, blocked, className }: {
   world: World;
   initialLevel?: AtlasLevel;
+  onWorkshop?: (draft: BillDraft) => void;
+  blocked?: string | null;
   action?: (selection: { level: AtlasLevel; id: string; detail: AtlasDetail }) => ReactNode;
   className?: string;
 }) {
@@ -181,7 +185,16 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, class
     ? <button type="button" onClick={() => { setKreis(null); setDownFrom(selected); setSelected(null); setLevel('kommune'); }} className="w-full rounded-xl border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted">Kreise und Städte ansehen ›</button>
     : null;
   const extra = detail && shownId && action ? action({ level, id: shownId, detail }) : null;
-  const panelAction = extra || kreisButton ? <div className="space-y-2">{kreisButton}{extra}</div> : undefined;
+  const drafts = shownId && onWorkshop ? atlasDrafts(world, level, layer.theme, shownId) : [];
+  const panelAction = extra || kreisButton || drafts.length > 0 ? <div className="space-y-2">
+    {kreisButton}
+    {drafts.length > 0 && <div className="space-y-2">
+      <p className="text-xs text-muted-foreground">{blocked || 'In der Werkstatt anpassen und die Mehrheit prüfen'}</p>
+      {drafts.map(({ label, draft }) => <button key={label} type="button" disabled={!!blocked} onClick={() => onWorkshop?.(draft)}
+        className="w-full rounded-xl border border-primary/40 bg-primary/10 px-3 py-2.5 text-sm font-semibold text-primary hover:bg-primary/20 disabled:opacity-50">{label} ›</button>)}
+    </div>}
+    {extra}
+  </div> : undefined;
 
   const panel = detail
     ? <DetailView detail={detail} pager={pager} onClose={() => (level === 'kommune' ? setLevel('deutschland') : setSelected(null))} action={panelAction} />
@@ -241,7 +254,15 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, class
             </div>
           )}
         </div>
-        <div role="region" aria-label={detail ? detail.title : 'Überblick'} aria-live="polite" data-testid="atlas-panel" className="rounded-2xl border border-border bg-card p-5 lg:min-h-[688px]">
+        <div role="region" aria-label={detail ? detail.title : 'Überblick'} aria-live="polite" data-testid="atlas-panel" className="rounded-2xl border border-border bg-card p-5 lg:h-[688px] lg:overflow-y-auto">
+          {level === 'welt' && (layer.theme === 'konflikte' || layer.theme === 'technik') && (
+            <div role="group" aria-label={layer.focus.label} className="mb-4 flex flex-wrap gap-1.5 border-b border-border pb-3">
+              {layer.focus.ids.map(id => <button type="button" key={id} aria-pressed={selected === id} onClick={() => setSelected(selected === id ? null : id)}
+                className={cn(SEG, 'min-h-10', selected === id ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-muted/70')}>
+                {layer.regions[id]?.detail.title ?? layer.markers.find(m => m.id === id)?.pill}
+              </button>)}
+            </div>
+          )}
           {panel}
         </div>
       </div>
@@ -250,7 +271,9 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, class
 }
 
 const HEADLINE: Record<AtlasLevel, (layer: AtlasLayer) => ReactNode> = {
-  welt: layer => layer.theme === 'handel' ? <>Mit wem wir <em className="text-primary">handeln</em></>
+  welt: layer => layer.theme === 'konflikte' ? <>Konflikte und <em className="text-primary">Vermittlung</em></>
+    : layer.theme === 'technik' ? <>Wer die <em className="text-primary">KI</em> betreibt</>
+    : layer.theme === 'handel' ? <>Mit wem wir <em className="text-primary">handeln</em></>
     : layer.theme === 'buendnisse' ? <>Mit wem wir <em className="text-primary">verbündet</em> sind</> : <>Was draußen <em className="text-primary">wirkt</em></>,
   europa: layer => layer.theme.startsWith('rat:') ? <>Wer im Rat <em className="text-primary">fehlt</em></> : <>Europa, <em className="text-primary">27 Regierungen</em></>,
   deutschland: layer => layer.theme.startsWith('bundesrat:') ? <>Wo fehlen die <em className="text-primary">Stimmen?</em></>

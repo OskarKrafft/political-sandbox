@@ -15,10 +15,12 @@
  */
 
 import type { ActorId, ActorVote, Proposal, StageRecord, World } from '../types/world';
+import { cabinetName } from './world/member-elections';
+import { internationalLayer } from './international-atlas';
 import { landsView, bundesratBlocs, type LandView } from './laender-view';
 import { previewEveryStage, qualifiedMajority } from './world/legislation';
 import { landElectionToday, upcomingLandElections } from './world/laender';
-import { monthLabel } from './world/fiscal';
+import { monthLabel, municipalPart } from './world/fiscal';
 import { worldAffairs } from './world/geopolitics';
 import { actorsOfKind } from './world/model';
 import { COUNTRY_NAMES, G20, G7, NATO, TRADE_2024 } from '../game-data/scenario-2025/world-reference';
@@ -305,6 +307,8 @@ function kommuneLayer(world: World, kreis: KreisInfo | undefined): AtlasLayer {
     { label: 'Sozialausgaben der Kommunen', value: `${de(world.variables['kommunen.social'] ?? 0)} Mrd. €`, note: 'bundesweit, im Jahr' },
     { label: 'Mietbelastung und Wohnungsmangel', value: `${de((world.variables['problem.housing'] ?? 0) * 100, 0)} von 100`, trend: history(world, 'problem.housing'), note: 'bundesweit' },
   ].filter(row => world.variables[row.label === 'Mietbelastung und Wohnungsmangel' ? 'problem.housing' : row.label.startsWith('Finanz') ? 'kommunen.balance' : 'kommunen.social'] !== undefined);
+  const transfer = world.institutions.shared_revenue?.effective.bnPerYear;
+  if (transfer !== undefined) nationwide.push({ label: 'Umverteilung der Umsatzsteuer', value: de(municipalPart(world, transfer)) + ' Mrd. €', note: 'Anteil aller Gemeinden pro Jahr gegenüber dem Start' });
   if (kreis && land) {
     regions[kreis.id] = {
       id: kreis.id, name: kreis.name, fill: { kind: 'yes' }, tone: 'yes', pill: kreis.name,
@@ -349,6 +353,14 @@ function europeLayer(world: World, requested?: string): AtlasLayer {
   const stateRows = (state: typeof states[number]): AtlasRow[] => [
     { label: 'Bevölkerung', value: `${de(state.weight)} Mio.`, note: `${pct(state.weight / total * 100, 1)} der EU` },
     { label: 'Euro', value: state.traits.euro ? 'ja' : 'nein' },
+    ...(state.election ? [
+      { label: 'Regierung im Spiel', value: cabinetName(state.election.cabinet) },
+      { label: 'Nächste Wahl', value: monthLabel(world, state.election.next), note: 'Modelltermin' },
+      ...(state.election.last ? [
+        { label: 'Letzte Wahl · ' + monthLabel(world, state.election.last.round), value: state.election.last.seats + ' von 100 Modellsitzen', note: 'Zuvor regierten ' + state.election.last.before },
+        { label: 'Wirtschaftslage bei der Wahl', value: Math.abs(state.election.last.climate) < 0.01 ? 'Kaum Einfluss' : state.election.last.climate < 0 ? 'Gegenwind für die Regierung' : 'Rückenwind für die Regierung' },
+      ] : []),
+    ] : []),
     ...(state.analogue ? [{ label: 'Regierung urteilt etwa wie', value: listWords(Object.entries(state.analogue).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0)).map(([party]) => partyName(world, party))) }] : []),
   ];
   let summary: AtlasSummary;
@@ -389,7 +401,7 @@ function europeLayer(world: World, requested?: string): AtlasLayer {
       regions[iso] = {
         id: iso, name: state.displayName, fill, tone: theme === 'euro' && state.traits.euro ? 'yes' : 'neutral',
         pill: theme === 'gewicht' ? `${iso} ${de(state.weight, 0)} Mio.` : undefined,
-        detail: { eyebrow: 'EU-Mitglied', title: state.displayName, sentence: state.identity, rows: stateRows(state) },
+        detail: { eyebrow: 'EU-Mitglied', title: state.displayName, sentence: state.election ? 'Die Regierung stimmt im Rat ab. Modellwahlen beruhen auf geschätzter Stimmenverteilung, Konjunktur und politischen Verschiebungen vor Ort.' : state.identity, rows: stateRows(state) },
       };
     }
     regions.DE = { ...germany, fill: theme === 'regierungen' ? { kind: 'party', party: world.meta.governingParties[0] as string } : theme === 'gewicht' ? { kind: 'scale', t: 1 } : { kind: 'yes' }, pill: theme === 'gewicht' ? 'DE 83 Mio.' : undefined };
@@ -399,6 +411,12 @@ function europeLayer(world: World, requested?: string): AtlasLayer {
         ? { eyebrow: 'Rat der EU', title: 'Wer wie viel Gewicht hat', sentence: 'Eine qualifizierte Mehrheit braucht 15 von 27 Staaten mit 65 % der Bevölkerung. Vier Staaten mit mehr als 35 % können blockieren.' }
         : { eyebrow: 'Europa', title: 'Wie die Regierungen ticken', sentence: 'Die Farbe zeigt die deutsche Partei, wie deren Regierung am ehesten urteilt – so entscheidet sie auch im Rat. Eigene EU-Vorhaben bringst du über den Rat ein.' };
     focus = { label: 'Größte Mitglieder', ids: states.slice().sort((a, b) => b.weight - a.weight).map(state => memberIso(state.id)) };
+    if (theme === 'regierungen' && states.some(state => state.election)) {
+      const next = states.filter(s => s.election).sort((a,b) => a.election!.next - b.election!.next);
+      summary = { ...summary, title: 'Wer stimmt künftig im Rat ab?', sentence: 'Die Farbe zeigt die nächste deutsche Entsprechung der Regierung. Wahltermine und Stimmenanteile sind Modellannahmen.',
+        rows: next.slice(0,3).map(s => ({ label: s.displayName + ' · ' + monthLabel(world, s.election!.next), value: cabinetName(s.election!.cabinet) })) };
+      focus = { label: 'Anstehende Wahlen', ids: next.map(s => memberIso(s.id)) };
+    }
     if (theme === 'regierungen') for (const party of [...new Set(states.map(state => lead(state.analogue)).filter(Boolean) as string[])]) legend.push({ fill: { kind: 'party', party }, label: `wie ${partyName(world, party)}` });
     else if (theme === 'gewicht') legend.push({ fill: { kind: 'scale', t: 0.2 }, label: 'klein' }, { fill: { kind: 'scale', t: 1 }, label: 'groß' });
     else legend.push({ fill: { kind: 'yes' }, label: 'Euro' }, { fill: { kind: 'none' }, label: 'eigene Währung' });
@@ -421,6 +439,8 @@ const TRADE_NOTE = 'Warenhandel 2024, Statistisches Bundesamt, gerundet. Das Spi
  * business and lives on the Europa level (theme "Euro").
  */
 function worldLayer(world: World, requested?: string): AtlasLayer {
+  const themes = world.international ? [WORLD_THEMES[0], { id: 'konflikte', label: 'Konflikte & UNO' }, { id: 'technik', label: 'KI & Konzerne' }, ...WORLD_THEMES.slice(1)] : WORLD_THEMES;
+  if (world.international && (requested === 'konflikte' || requested === 'technik')) return internationalLayer(world, requested, themes);
   const theme = WORLD_THEMES.some(entry => entry.id === requested) ? requested! : 'weltlage';
   const affairs = worldAffairs(world);
   const v = world.variables;
@@ -529,7 +549,7 @@ function worldLayer(world: World, requested?: string): AtlasLayer {
     if (affairs) legend.push({ fill: { kind: 'diverging', t: 0.8 }, label: 'eng' }, { fill: { kind: 'diverging', t: 0 }, label: 'abwartend' }, { fill: { kind: 'diverging', t: -0.8 }, label: 'feindselig' });
     legend.push({ fill: { kind: 'scale', t: 0.12 }, label: 'Verbündete in EU und NATO' });
   }
-  return { level: 'welt', theme, themes: WORLD_THEMES, regions, markers, summary, focus, legend };
+  return { level: 'welt', theme, themes, regions, markers, summary, focus, legend };
 }
 
 /** The Atlas at a level: regions, markers, the summary card and what to page through. */

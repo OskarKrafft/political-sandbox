@@ -1,5 +1,12 @@
 # Changelog
 
+## Elections abroad and room in the budget (December 25, 2026)
+
+- Plan. Give the other EU governments staggered model elections. Keep national electorates separate from German polls. Let a new coalition vote from the next month, with its record in the calendar and Atlas. Show the difference between borrowing at market rates and servicing old debt, and let players redirect shared revenue between levels through a consent law.
+- International extension. The owner asks how shifts in foreign governments, the UN, Gaza and technological competition shape what domestic majorities can do. Complete the current month's EU votes before replacing a cabinet. Separate a diplomatic initiative from a Security Council vote, compliance and aid access. Let fictional labs invest out of finite resources, with competitive pressure and refinancing costs. Use the existing map and workshop. Expose estimates. No real-time claims or generated news.
+- Risk review. Separate keyed draws leave the campaign RNG alone. A new model gates the election state and instrument. Preserve the opening cabinets and earlier replays. Use the existing family proxies, debt equations and budget books. A tax transfer must net to zero before behaviour and never charge households twice. No new model calls, no prescribed election outcomes. Recorded scenarios and human comprehension remain separate tests.
+- **Entschieden (Lead):** Model 15. Optional election state on member governments. Synthetic electorates and terms, with adjustable local variation and economic voting. No regime classification or automatic collapse of institutions. Optional `World.international` and four rules for humanitarian assistance, mediation, public compute with access rights and shared tax revenue. Earlier worlds keep their rules. Reuse the law's procedure label in the Game Master prompt to stay within the vocabulary budget, retaining support for older inline labels. [Coverage, limits and tests](../ai_context/roadmap.md#system-change-at-home-and-abroad).
+
 ## Who gains influence from a law? (L10, December 24, 2026)
 
 - Plan and risk. Reuse the law preview's recruitment estimate and the campaign formula in party judgements. Count future influence separately from lobbying. A second forecast of actual campaigns would double-count pressure and slow down the search. No new phase or model call.

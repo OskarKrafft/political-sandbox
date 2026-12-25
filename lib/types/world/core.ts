@@ -471,6 +471,7 @@ export interface World {
   war?: WarState;
   /** A Russian attack in Europe, once it has come (T5.3). */
   attack?: AttackState;
+  international?: import('./foreign').InternationalState;
   /**
    * The player's own model values (owner, October 2026: "everything adjustable
    * and clear"): overrides of the model's coefficients by path, e.g.

@@ -4,14 +4,14 @@
  * (data model, Section 2.6).
  */
 
-import type { ElectionRecord, HousingState, SupplierProject, WarState, AttackState, Alliance, VotersState, LandHead, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
+import type { InternationalState, MemberElection, ElectionRecord, HousingState, SupplierProject, WarState, AttackState, Alliance, VotersState, LandHead, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import { nextRandom } from './rng';
 import { definitionFor } from './model';
 import { applyChange } from './changes';
 import { addParty, type PartyFounding } from './founding';
 
-export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors' | 'housing' | 'alliances' | 'voters' | 'suppliers' | 'war' | 'attack';
+export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors' | 'housing' | 'alliances' | 'voters' | 'suppliers' | 'war' | 'attack' | 'international';
 
 export interface MechanicContext {
   readonly world: World;
@@ -58,6 +58,8 @@ export interface MechanicContext {
   setWar(war: WarState): void;
   /** Replaces the state of a Russian attack in Europe. */
   setAttack(attack: AttackState): void;
+  setInternational(state: InternationalState): void;
+  setMemberGovernment(id: string, election: MemberElection, analogue: Partial<Record<Party, number>>): void;
 }
 
 export interface MechanicDefinition {
@@ -152,6 +154,14 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
       if (earlyElection !== undefined && (world.meta.electionRound === undefined || earlyElection < world.meta.electionRound)) world.meta.electionRound = earlyElection;
     },
     foundParty(founding) { allowed('actors'); addParty(world, founding); },
+    setInternational(state) { allowed('international'); world.international = state; },
+    setMemberGovernment(id, election, analogue) {
+      allowed('actors');
+      const target = world.actors[id];
+      if (target?.kind !== 'member_state' || !target.election) throw new MechanicViolation(`unknown national electorate ${id}`);
+      target.election = election;
+      target.analogue = analogue;
+    },
     setLandGovernment(land, parties, head) {
       allowed('actors');
       const target = world.actors[land];

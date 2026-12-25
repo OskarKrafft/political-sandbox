@@ -738,6 +738,30 @@ const SPECS: Spec[] = [
     description: 'Parteistatut: Die Mitglieder stimmen über zentrale Richtungsentscheidungen der Regierungsbeteiligung ab.',
     parameters: { enabled: p('Eingeführt', '0/1', 0, 0, 1) },
   },
+  {
+    id: 'gaza_relief', label: 'Humanitäre Hilfe für Gaza', legalLevel: 'regulation', issue: 'security_defence', lag: 2,
+    description: 'Zusätzliche Mittel für Nahrung, Wasser und medizinische Hilfe. Der Zugang vor Ort begrenzt die Lieferungen. Alle Beträge und Bedarfsanteile sind Modellwerte.',
+    parameters: { bnPerYear: p('Zusätzliche Hilfe im Jahr', 'Mrd. €', 0, 0, 3) },
+    costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'other' }],
+  },
+  {
+    id: 'gaza_mediation', label: 'Vermittlung im Gazakrieg', legalLevel: 'regulation', issue: 'security_defence', lag: 1,
+    description: 'Berlin wirbt für eine Waffenruhe und die Freilassung der Geiseln. Bei 0 fordert es beide Schritte unabhängig voneinander, bei 1 macht es die Waffenruhe von der Freilassung abhängig. Andere Regierungen und die Konfliktparteien entscheiden selbst.',
+    parameters: { linked: p('Verknüpfung beider Forderungen', 'Index 0–1', 0.5, 0, 1) },
+  },
+  {
+    id: 'compute_access', label: 'Öffentliche KI-Rechenzentren', legalLevel: 'statute', issue: 'economy_industry', lag: 6,
+    description: 'Der Bund baut eigene Rechenleistung auf. Der offene Anteil ermöglicht Hochschulen, Genossenschaften und Unternehmen den Eigenbetrieb. Den Rest nutzen die Anbieter nach Marktanteil. Bestehende Anlagen bleiben nach einem Förderstopp und altern.',
+    parameters: { bnPerYear: p('Ausbau im Jahr', 'Mrd. €', 0, 0, 10), openPct: p('Offener Zugang', '%', 50, 0, 100) },
+    costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'other' }],
+    positions: [{ issue: 'economy_industry', parameter: 'bnPerYear', perUnit: 0.01 }, { issue: 'economy_industry', parameter: 'openPct', perUnit: 0.001 }],
+  },
+  {
+    id: 'shared_revenue', label: 'Umsatzsteuer zwischen Bund und Ländern aufteilen', legalLevel: 'statute', issue: 'budget_taxes', lag: 3,
+    description: 'Vom Bund an Länder und Gemeinden in Milliarden Euro pro Jahr. Negative Beträge verschieben Geld zum Bund. Der Steuersatz bleibt gleich. Die Gemeinden erhalten ihren Anteil nach dem Verteilungsschlüssel im Modell.',
+    parameters: { bnPerYear: p('Zusätzlich an Länder und Gemeinden', 'Mrd. €', 0, -20, 20) },
+    revenues: [{ parameter: 'bnPerYear', bnPerUnit: -1, level: 'federal', transfer: true }, { parameter: 'bnPerYear', bnPerUnit: 1, level: 'laender', transfer: true }],
+  },
 ];
 
 /** Whether a party's chair may also hold a government office or chair the parliamentary group, and the transition period. */

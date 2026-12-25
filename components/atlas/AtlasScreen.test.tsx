@@ -33,9 +33,33 @@ describe('Analyse › Atlas', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Welt' }));
     await waitFor(() => expect(container.querySelector('path[data-region="RU"]')).not.toBeNull(), { timeout: 10_000 });
     expect(screen.getByRole('region', { name: 'Überblick' })).toHaveTextContent('US-Zoll auf EU-Waren');
+    const path = () => container.querySelector('path[data-region="RU"]')?.getAttribute('d');
+    const before = path();
+    fireEvent.click(screen.getByRole('button', { name: 'Nach Osten drehen' }));
+    expect(path()).not.toBe(before);
+    fireEvent.click(screen.getByRole('button', { name: 'Zentrieren' }));
+    expect(path()).toBe(before);
     fireEvent.click(screen.getByRole('button', { name: 'Satellit' }));
     expect(container.querySelector('image')?.getAttribute('href')).toBe('/atlas/globe-day.jpg');
   }, 20_000);
+
+  it('offers an editable diplomatic position and an open compute rule on the map', async () => {
+    const drafts: unknown[] = [];
+    const { container } = renderWithI18n(<AtlasScreen initialLevel="welt" world={governmentState(2, 4).world!} onWorkshop={d => drafts.push(d)} />);
+    await waitFor(() => expect(container.querySelector('path[data-region="RU"]')).not.toBeNull(), { timeout: 10_000 });
+    const theme = screen.getByRole('combobox');
+    fireEvent.change(theme, { target: { value: 'konflikte' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gaza' }));
+    expect(screen.getByTestId('atlas-panel')).toHaveTextContent('kein Veto');
+    fireEvent.click(screen.getByRole('button', { name: /Getrennte Forderungen prüfen/ }));
+    fireEvent.change(theme, { target: { value: 'technik' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Isar Compute' }));
+    fireEvent.click(screen.getByRole('button', { name: /Offenen Zugang prüfen/ }));
+    expect(drafts).toEqual([
+      { changes: [{ institution: 'gaza_mediation', parameter: 'linked', value: 0 }] },
+      { changes: [{ institution: 'compute_access', parameter: 'openPct', value: 100 }] },
+    ]);
+  });
 
   it('goes down from a Land to its capital and on to a neighbouring Kreis', async () => {
     const { container } = renderWithI18n(<AtlasScreen world={governmentState(2, 42).world!} />);

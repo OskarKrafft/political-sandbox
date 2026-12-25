@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { World, WorldChange } from '@/lib/types/world';
 import { governmentState } from '../test-helpers';
 import { enactChanges, setAssumption, stepWorld } from './engine';
-import { assumptionValue, calendarYear, fiscalImpact, programmeBudget, projectBudget, worldAssumptions } from './fiscal';
+import { assumptionValue, calendarYear, fiscalImpact, programmeBudget, projectBudget, yieldScenarios, worldAssumptions } from './fiscal';
 import { changeImpact } from './legislation';
 
 const base = (round = 2): World => governmentState(round, 4).world!;
@@ -128,4 +128,25 @@ describe('public finances and the economy (vision Section 7)', () => {
     expect(consolidated.gap).toBe(0);
     expect(consolidated.room).toBeGreaterThan(0);
   });
+});
+
+it('a shared tax transfer moves public receipts without creating household revenue or demand', () => {
+  const world = base();
+  const change = set('shared_revenue','bnPerYear',10);
+  expect(fiscalImpact(world, changeImpact(world,[change]).parameters)).toMatchObject({ federalRevenue: -10, laenderRevenue: 10, borrowing: 10 });
+  const a = months(world,3), b = months(enact(world, change),3);
+  expect(v(b,'macro.outputGap')).toBeCloseTo(v(a,'macro.outputGap'),8);
+  expect(v(b,'kommunen.revenue')-v(a,'kommunen.revenue')).toBeCloseTo(2);
+  expect(v(b,'laender.revenue')-v(a,'laender.revenue')).toBeCloseTo(8);
+  expect(v(b,'budget.revenue')-v(a,'budget.revenue')).toBeCloseTo(-10);
+});
+
+it('prices the same budget under each investor assumption and leaves play alone', () => {
+  const w = months(base(), 12);
+  const scenarios = yieldScenarios(w);
+  expect(scenarios).toHaveLength(3);
+  expect(scenarios.find(s => s.selected)?.interest).toBe(projectBudget(w,12)!.lines.interest);
+  expect(scenarios[2].interest).toBeGreaterThan(scenarios[0].interest);
+  expect(scenarios[2].rate - scenarios[0].rate).toBeLessThan(scenarios[2].yield - scenarios[0].yield);
+  expect(w.assumptions.debt_yield_sensitivity.current).toBe('medium');
 });

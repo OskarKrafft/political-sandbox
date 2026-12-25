@@ -723,7 +723,7 @@ export const GameDashboard = () => {
                 {/* The Atlas (concept art board 5): world, Europe, Germany, Kommune, with the Game Master's own move for the place selected; the world outside below. */}
                 <TabsContent value="atlas" className="mt-5 space-y-6">
                   <InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für dich bedeuten" />
-                  <AtlasScreen world={world} action={({ detail }) => <GmMove compact title={`Eigener Zug für ${detail.title}`} context={`Im Atlas, zu ${detail.title}`} onSubmit={toGameMaster} />} />
+                  <AtlasScreen world={world} onWorkshop={openWorkshop} blocked={unavailable} action={({ detail }) => <GmMove compact title={`Eigener Zug für ${detail.title}`} context={`Im Atlas, zu ${detail.title}`} onSubmit={toGameMaster} />} />
                   {world.crises && <WorldAffairsPanel world={world} onAssumption={setAssumption} />}
                 </TabsContent>
                 <TabsContent value="lagebild" className="mt-5"><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>

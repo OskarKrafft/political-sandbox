@@ -78,6 +78,8 @@ export interface EffectFactor {
  * assumption scales the yield where research disagrees (avoidance, evasion).
  */
 export interface RevenueEffect {
+  /** Partner entry in an offsetting public revenue transfer. */
+  transfer?: boolean;
   parameter: string;
   bnPerUnit: number;
   level: 'federal' | 'laender';

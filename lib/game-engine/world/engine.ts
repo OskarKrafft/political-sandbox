@@ -10,6 +10,7 @@ import type {
   ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure, FiscalSetup, EmissionsSetup, HousingSetup,
   PersonDefinition, TalentPool, GeoSetup,
 } from '@/lib/types/world';
+import { initialInternational } from './international';
 import { MODEL } from './constants';
 import { climateTarget, projectedEmissions, sectorTrend } from './emissions';
 import { model, setModelValue } from './settings';
@@ -148,6 +149,15 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     proposals: [],
   };
   // A game begun before organisations had members and funds is rebuilt with the fixed weights it was played with.
+  if ((start.model ?? 1) < 15) {
+    for (const actor of Object.values(world.actors)) delete actor.election;
+    for (const id of ['gaza_relief','gaza_mediation','compute_access','shared_revenue']) delete world.institutions[id];
+  } else if (world.institutions.gaza_relief && world.institutions.compute_access) {
+    world.international = initialInternational(start.round);
+    for (const actor of Object.values(world.actors)) {
+      if (actor.election) while (actor.election.next <= start.round) actor.election.next += actor.election.term;
+    }
+  }
   if ((start.model ?? 1) < ORGANISATIONS_SINCE) {
     for (const group of actorsOfKind(world, 'interest_group')) delete group.organisation;
     delete world.assumptions.membership_power;

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { AtlasFill, AtlasLayer, AtlasLevel, AtlasTone } from '@/lib/game-engine/atlas';
 import {
-  boxOf, flatProjector, globeProjector, grow, labelPoint, loadEurope, loadGermany, loadWorld, LAND_LABEL,
+  boxOf, flatProjector, GLOBE_CENTER, globeProjector, grow, labelPoint, loadEurope, loadGermany, loadWorld, LAND_LABEL,
   type Box, type CountryShape, type GermanyGeo, type KreisShape, type Projector, type Shape,
 } from './geo';
 import { cn } from '@/lib/utils';
@@ -116,6 +116,13 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
     return { key: viewKey, t: typeof next === 'function' ? next(current) : next };
   }), [viewKey]);
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
+  // The day and night images have a fixed centre. Rotate the vector globe only.
+  const rotate = level === 'welt' && imagery === 'map';
+  const [center, setCenter] = useState(GLOBE_CENTER);
+  const dragStart = useRef(GLOBE_CENTER);
+  const turn = (from: [number, number], lon: number, lat: number) => {
+    setCenter([((from[0] + lon + 540) % 360 + 360) % 360 - 180, Math.max(-85, Math.min(85, from[1] + lat))]);
+  };
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ moved: boolean; start: Transform; origin: { x: number; y: number }; pinch?: { distance: number; mid: { x: number; y: number } } } | null>(null);
 
@@ -125,12 +132,12 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
   // Room at the top for the controls that float over the map (two rows on a phone).
   const top = width < 640 ? 96 : 60;
   const projector: Projector | null = useMemo(() => {
-    if (level === 'welt') return globeProjector(width, height, top);
+    if (level === 'welt') return globeProjector(width, height, top, rotate ? center : GLOBE_CENTER);
     if (level === 'europa') return flatProjector(VIEW.europa, width, height, 12, 'europe', top);
     if (level === 'deutschland') return flatProjector(VIEW.deutschland, width, height, 18, 'germany', top);
     if (!kreisShape) return null;
     return flatProjector(grow(boxOf([kreisShape]), 2.6), width, height, 24, 'germany', top);
-  }, [level, width, height, kreisShape, top]);
+  }, [level, width, height, kreisShape, top, rotate, center]);
 
   // Paths are computed once per level and frame; pan and zoom only move a transform.
   const drawn = useMemo(() => {
@@ -191,7 +198,10 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
     if (points.length === 2) {
       const [a, b] = points;
       gesture.current = { moved: true, start: view, origin: p, pinch: { distance: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } } };
-    } else gesture.current = { moved: false, start: view, origin: p };
+    } else {
+      dragStart.current = center;
+      gesture.current = { moved: false, start: view, origin: p };
+    }
   };
   const onPointerMove = (event: ReactPointerEvent) => {
     const p = local(event);
@@ -217,6 +227,11 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
     if (!g.moved) (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     g.moved = true;
     setHover(null);
+    if (rotate && g.start.k <= 1.01 && !g.pinch) {
+      const degrees = 180 / Math.max(100, Math.min(width, height));
+      turn(dragStart.current, -dx * degrees, dy * degrees);
+      return;
+    }
     setView(clamp({ k: g.start.k, x: g.start.x + dx, y: g.start.y + dy }));
   };
   const onPointerUp = (event: ReactPointerEvent) => {
@@ -233,7 +248,7 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
       const info = kreisById.get(id);
       if (info && id !== kreis) { onKreis?.(id, info); return; }
     }
-    onSelect(id && layer.regions[id] ? (id === selected ? null : id) : null);
+    onSelect(id && (layer.regions[id] || layer.markers.some(m => m.id === id)) ? (id === selected ? null : id) : null);
   };
 
   // ---- label pills, the most important first, none on top of another
@@ -249,7 +264,7 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
     }
     for (const marker of layer.markers) {
       const at = projector.point(marker.at);
-      if (at) candidates.push({ id: marker.id, text: marker.pill, x: at[0], y: at[1], tone: marker.tone, rank: -1, marker: true });
+      if (at) candidates.push({ id: marker.id, text: marker.pill, x: at[0], y: at[1], tone: marker.tone, rank: marker.id === selected ? -2 : -1, marker: true });
     }
     candidates.sort((a, b) => a.rank - b.rank);
     const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
@@ -258,13 +273,22 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
       const sx = pill.x * view.k + view.x, sy = pill.y * view.k + view.y;
       const w = pill.text.length * 6.4 + 26, h = 22;
       if (sx < 0 || sy < 0 || sx > width || sy > height) continue;
+      // Tiny, neighbouring conflict sites share a hemisphere. Anchor the
+      // place itself and offset its label, including when zoomed on a phone.
+      if (layer.theme === 'konflikte' && pill.marker) {
+        const sign = pill.id === 'kyiv' ? -1 : 1;
+        const x = Math.max(w / 2 + 6, Math.min(width - w / 2 - 6, sx + sign * (w / 2 + 22)));
+        const y = Math.max(top, Math.min(height - 74, sy + (pill.id === 'baltic' ? -30 : 14)));
+        shown.push({ ...pill, sx: x, sy: y });
+        continue;
+      }
       const boxed = { x0: sx - w / 2, y0: sy - h / 2, x1: sx + w / 2, y1: sy + h / 2 };
       if (placed.some(o => boxed.x0 < o.x1 && boxed.x1 > o.x0 && boxed.y0 < o.y1 && boxed.y1 > o.y0)) continue;
       placed.push(boxed);
       shown.push({ ...pill, sx, sy });
     }
     return shown;
-  }, [projector, drawn.regions, layer, level, kreisById, selected, kreis, view, width, height]);
+  }, [projector, drawn.regions, layer, level, kreisById, selected, kreis, view, width, height, top]);
 
   const loading = !projector || (level === 'welt' && !geo.world) || (level === 'europa' && !geo.europe) || ((level === 'deutschland' || level === 'kommune') && !geo.germany);
   const hoveredRegion = hover ? layer.regions[hover.id] : undefined;
@@ -331,6 +355,15 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
             return top ? <path d={top.d} fill="none" stroke={ATLAS.warn} strokeWidth={2.4} vectorEffect="non-scaling-stroke" pointerEvents="none" /> : null;
           })()}
         </g>
+        {layer.theme === 'konflikte' && pills.map(pill => {
+          const x = pill.x * view.k + view.x, y = pill.y * view.k + view.y;
+          const color = pill.id === selected ? '#DDAE66' : '#D9DEE2';
+          return <g key={pill.id} data-region={pill.id} stroke={color} fill={color}>
+            <line x1={x} y1={y} x2={pill.sx} y2={pill.sy} opacity={0.75} />
+            <circle cx={x} cy={y} r={8} fillOpacity={0.16} strokeOpacity={0.4} />
+            <circle cx={x} cy={y} r={2.5} />
+          </g>;
+        })}
       </svg>
 
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -339,7 +372,8 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
           return (
             <span
               key={pill.id}
-              className={cn('absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-4', isSel ? 'border-[#DDAE66]/80 bg-[rgba(221,174,102,.88)] text-[#1A1406]' : 'border-white/10 bg-[rgba(24,32,39,.82)] text-[#D9DEE2]')}
+              data-region={pill.id}
+              className={cn(pill.marker && 'pointer-events-auto cursor-pointer', 'absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-4', isSel ? 'border-[#DDAE66]/80 bg-[rgba(221,174,102,.88)] text-[#1A1406]' : 'border-white/10 bg-[rgba(24,32,39,.82)] text-[#D9DEE2]')}
               style={{ left: pill.sx, top: pill.sy }}
             >
               {!isSel && pill.tone && pill.tone !== 'neutral' && (
@@ -362,6 +396,12 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
       {loading && !geo.failed && <p className="absolute inset-0 grid place-items-center text-sm text-[#98A2AC]">Karte wird geladen …</p>}
       {geo.failed && <p className="absolute inset-0 grid place-items-center text-sm text-[#98A2AC]">Die Karte ließ sich nicht laden.</p>}
 
+      {rotate && <div role="group" aria-label="Globus drehen" className="absolute bottom-7 left-3 z-[3] flex overflow-hidden rounded-xl border border-white/10 bg-[rgba(24,32,39,.88)] text-[#D9DEE2]"
+        onPointerDown={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()}>
+        <button type="button" className="h-10 w-10 hover:bg-white/10" aria-label="Nach Westen drehen" onClick={() => turn(center, -45, 0)}>←</button>
+        <button type="button" className="h-10 px-2 text-xs hover:bg-white/10" onClick={() => { setCenter(GLOBE_CENTER); setView(IDENTITY); }}>Zentrieren</button>
+        <button type="button" className="h-10 w-10 hover:bg-white/10" aria-label="Nach Osten drehen" onClick={() => turn(center, 45, 0)}>→</button>
+      </div>}
       <div className="absolute bottom-7 right-3 z-[3] flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[rgba(24,32,39,.84)] text-[#D9DEE2] backdrop-blur" onPointerDown={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()}>
         <button type="button" aria-label="Hineinzoomen" className="grid h-9 w-9 place-items-center text-lg hover:bg-white/10" onClick={() => zoomAt(1.6, width / 2, height / 2)}>+</button>
         <button type="button" aria-label="Herauszoomen" className="grid h-9 w-9 place-items-center border-t border-white/10 text-lg hover:bg-white/10" onClick={() => zoomAt(1 / 1.6, width / 2, height / 2)}>−</button>

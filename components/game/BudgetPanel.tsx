@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import type { World } from '@/lib/types/world';
 import {
-  calendarYear, monthLabel, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions,
+  calendarYear, monthLabel, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions, yieldScenarios, municipalPart,
 } from '@/lib/game-engine/world/fiscal';
 import { formatRate, mandateInForce } from '@/lib/game-engine/world/monetary';
 import { HOME_OWNERS, OWNER_LABELS } from '@/lib/game-engine/world/housing';
@@ -87,6 +87,7 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
   const lines = world.fiscal?.lines ?? [];
   const programmes = useMemo(() => programmeBudget(world, institution => institution.effective, v['macro.gdp'], worldAssumptions(world)), [world, v]);
   const projection = useMemo(() => projectBudget(world, monthsToNextBudgetYear(world)), [world]);
+  const yields = useMemo(() => part && part !== 'budget' ? [] : yieldScenarios(world), [world, part]);
   const debtBrake = world.institutions.debt_brake;
   const inForce = !!debtBrake && debtBrake.effective.inForce >= 0.5;
   const enactedFor = world.institutions.budget_law?.parameters.enactedForYear ?? year;
@@ -135,6 +136,20 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
           </>}
         </div>
       )}
+
+      {yields.length > 0 && <details className="rounded-xl border border-border p-3 text-sm">
+        <summary className="cursor-pointer font-semibold">Kapitalmarkt · Was kosten neue Schulden?</summary>
+        <p className="mt-3 leading-relaxed">Der Bund zahlt auf bestehende Schulden im Schnitt {de(v['debt.effectiveRate'], 2)} %. Zehnjährige Anleihen bringen heute {de(v['macro.bondYield'], 2)} %. Der neue Zins greift erst bei Anschlussfinanzierung oder neuen Krediten.</p>
+        <h3 className="mt-4 font-semibold">In zwölf Monaten bei gleicher Politik</h3>
+        <p className="my-2 text-xs text-muted-foreground">Wie stark reagieren Anleger auf einen Prozentpunkt mehr Schuldenquote? Ein Basispunkt entspricht 0,01 Prozentpunkten.</p>
+        <dl className="divide-y divide-border">
+          {yields.map(row => <div key={row.label} className="flex flex-wrap justify-between gap-2 py-2">
+            <dt>{row.label} · {de(row.sensitivity * 100, 0)} Basispunkte{row.selected && <strong className="block text-xs text-primary">Deine Annahme</strong>}</dt>
+            <dd className="tabular-nums">{de(row.yield, 2)} % Rendite · {de(row.interest, 2)} Mrd. € Zinsen im Jahr</dd>
+          </div>)}
+        </dl>
+        <p className="mt-2 text-xs text-muted-foreground">Die Rechnung hält EZB-Zins, Inflationserwartungen und Glaubwürdigkeit konstant. Sie unterstellt vollständige Umsetzung und keine neuen Schocks.{world.international && procedure && ' Das laufende EU-Defizitverfahren verteuert Kredite zusätzlich.'}</p>
+      </details>}
 
       {show('budget') && <div role="region" aria-label="Schuldenbremse">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -262,6 +277,7 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
       {show('budget') && v['laender.balance'] !== undefined && (
         <div role="region" aria-label="Länder und Kommunen">
           <h3 className="text-sm font-semibold">Länder und Kommunen</h3>
+          {world.institutions.shared_revenue && <p className="mt-2 text-sm">Die Aufteilung der Umsatzsteuer lässt sich mit Zustimmung des Bundesrats ändern. Bei 10 Mrd. € mehr für Länder und Kommunen erhalten die Gemeinden zusammen {bn(municipalPart(world, 10))}. Dem Bund fehlen die vollen 10 Mrd. €.</p>}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mt-2">
             <Tile label="Saldo der Länder" value={signedBn(v['laender.balance'])} start={signedBn(v['reference.laender.revenue'] - v['reference.laender.spending'])} hint="Alle Länder mit Extrahaushalten, pro Jahr; Steuern folgen der Konjunktur und den Bundesgesetzen, die ihre Einnahmen ändern" />
             <Tile label="Saldo der Kommunen" value={signedBn(v['kommunen.balance'])} start={signedBn(v['reference.kommunen.revenue'] - v['reference.kommunen.spending'])} hint="Alle Gemeinden, pro Jahr; 2024 das größte Defizit seit 1990 (Destatis)" />

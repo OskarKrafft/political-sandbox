@@ -138,6 +138,12 @@ export function monthCalendar(state: GameState, round: number): MonthCalendar {
         if (due === round) place(at, { ...(at > proposal.stage ? { expected: true } : {}), ...(at === stages.length - 1 ? { final: true } : {}) });
       }
     }
+    for (const state of Object.values(world.actors)) {
+      if (state.election?.next !== round) continue;
+      entries.push({ date: null, round, title: 'Wahl in ' + state.displayName, note: 'Modelltermin · neue Regierung im EU-Rat möglich', kind: 'eu_land', approximate: true });
+    }
+    const gaza = world.international?.gaza;
+    if (gaza && !gaza.truce && gaza.next === round) entries.push({ date: null, round, title: 'Gaza · UN-Sicherheitsrat', note: 'Vermittlung und humanitärer Zugang', kind: 'eu_land', approximate: true });
     for (const land of upcomingLandElections(world)) {
       if (land.round !== round) continue;
       const known = (LAND_ELECTION_DAYS[landCode(land.land)] ?? []).find(date => Number(date.slice(0, 4)) === year && Number(date.slice(5, 7)) === month) ?? null;
@@ -147,6 +153,9 @@ export function monthCalendar(state: GameState, round: number): MonthCalendar {
     for (const event of world.log) {
       const [subject, land] = event.id.split(':');
       const title = event.kind === 'decision' ? event.title : '';
+      if (event.round === round && (subject === 'member-election' || subject === 'un-gaza' || subject === 'un-break') && event.kind === 'decision') {
+        entries.push({ date: null, round, title, note: event.description, kind: 'eu_land', result: 'done' });
+      }
       if (subject === 'landtag' && event.round === round) {
         const known = (LAND_ELECTION_DAYS[landCode(land)] ?? []).find(date => Number(date.slice(0, 4)) === year && Number(date.slice(5, 7)) === month) ?? null;
         entries.push({ date: known, round, title: title.split(': ')[0].replace('Landtagswahl in ', 'Landtagswahl '), note: title.split(': ')[1], kind: 'election', result: 'done', short: landCode(land) });

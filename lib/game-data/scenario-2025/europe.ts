@@ -47,7 +47,7 @@ const FAMILY: Record<Family, Partial<Record<Party, number>>> = {
   EPP: { CDU: 1 }, SD: { SPD: 1 }, RE: { FDP: 1 }, G: { GRUNE: 1 }, LEFT: { LINKE: 1 }, ECR: { CDU: 0.5, AFD: 0.5 }, PFE: { AFD: 1 }, ESN: { AFD: 1 },
 };
 
-function analogueOf(families: Partial<Record<Family, number>>): Partial<Record<Party, number>> {
+export function analogueOf(families: Partial<Record<Family, number>>): Partial<Record<Party, number>> {
   const analogue: Partial<Record<Party, number>> = {};
   for (const [family, share] of Object.entries(families) as [Family, number][]) {
     for (const [party, weight] of Object.entries(FAMILY[family]) as [Party, number][]) analogue[party] = (analogue[party] ?? 0) + share * weight;
@@ -99,11 +99,41 @@ const MEMBER_STATES: MemberStateSpec[] = [
   { id: 'ms_mt', name: 'Malta', population: 0.6, euro: true, ideal: 0.25, identity: 'Kleines Euro-Mitglied; folgt in Vertragsfragen meist der Mehrheit.' },
 ];
 
+// G23. Fictional first model ballot (month from Jan 2025), term and support
+// by family. Independent of Berlin's polls. Neither polls nor actual election dates.
+// Columns: left, green, social democrats, liberals, conservatives, national conservatives, radical right.
+const BALLOTS: Record<string, number[]> = {
+  ms_fr: [27, 48, 14, 8, 15, 20, 10, 4, 29], ms_it: [32, 48, 8, 4, 22, 8, 11, 32, 15],
+  ms_es: [29, 48, 9, 4, 32, 3, 35, 3, 14], ms_pl: [33, 48, 4, 2, 8, 9, 34, 32, 11],
+  ms_ro: [45, 48, 3, 3, 26, 13, 23, 16, 16], ms_nl: [9, 48, 6, 12, 12, 16, 21, 7, 26],
+  ms_be: [43, 48, 10, 8, 21, 19, 13, 16, 13], ms_cz: [10, 48, 6, 3, 8, 12, 17, 18, 36],
+  ms_se: [20, 48, 8, 6, 32, 10, 24, 16, 4], ms_pt: [5, 48, 8, 4, 29, 7, 32, 3, 17],
+  ms_gr: [28, 48, 19, 3, 20, 4, 37, 10, 7], ms_hu: [15, 48, 3, 3, 9, 7, 29, 3, 46],
+  ms_at: [44, 48, 4, 9, 22, 10, 26, 1, 28], ms_bg: [17, 48, 4, 4, 14, 21, 29, 8, 20],
+  ms_dk: [21, 48, 8, 12, 25, 27, 13, 8, 7], ms_fi: [26, 48, 9, 9, 23, 14, 22, 17, 6],
+  ms_sk: [31, 48, 5, 3, 31, 22, 12, 10, 17], ms_ie: [46, 48, 24, 6, 10, 28, 24, 6, 2],
+  ms_hr: [37, 48, 6, 9, 28, 6, 36, 10, 5], ms_lt: [42, 48, 3, 8, 28, 14, 22, 10, 15],
+  ms_si: [14, 48, 8, 7, 14, 29, 30, 8, 4], ms_lv: [22, 48, 4, 10, 11, 17, 23, 24, 11],
+  ms_ee: [25, 48, 3, 3, 13, 32, 24, 9, 16], ms_cy: [16, 48, 23, 5, 13, 12, 30, 10, 7],
+  ms_lu: [35, 48, 6, 10, 21, 21, 31, 8, 3], ms_mt: [24, 48, 2, 2, 49, 1, 43, 2, 1],
+};
+
+export const FAMILIES = ['LEFT', 'G', 'SD', 'RE', 'EPP', 'ECR', 'PFE'] as const;
+export const familyLabel: Record<string, string> = {
+  LEFT: 'Linke', G: 'Grüne', SD: 'Sozialdemokraten', RE: 'Liberale', EPP: 'Konservative',
+  ECR: 'Nationalkonservative', PFE: 'Radikale Rechte',
+};
+
 export function memberStateActors(): Actor[] {
   return MEMBER_STATES.map(spec => ({
     id: spec.id, kind: 'member_state', displayName: spec.name, identity: spec.identity, weight: spec.population,
     preferences: { ideal: { money: spec.ideal }, salience: { money: 1 } },
     traits: { euro: spec.euro ? 1 : 0, treatyAversion: spec.treatyAversion ?? 2, ratificationRisk: spec.ratificationRisk ?? 0.5 },
+    election: {
+      next: BALLOTS[spec.id][0], term: BALLOTS[spec.id][1],
+      cabinet: { ...GOVERNMENTS[spec.id] },
+      shares: Object.fromEntries(FAMILIES.map((f, i) => [f, BALLOTS[spec.id][i + 2]])),
+    },
     analogue: analogueOf(GOVERNMENTS[spec.id] ?? { EPP: 1 }),
     memory: [],
   }));
