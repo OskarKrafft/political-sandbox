@@ -368,8 +368,8 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 **Goal**: Plan the playable introduction and the trailer with a common, reproducible case.
 ### Work Log
 * PR 161 merged. Production mobile smoke test passed. All seven sample saves replayed with matching variables, including one further month. Twenty offline campaigns of 60 months passed.
-* Added the demo sequence, trailer shot list, evidence boundaries, references and first-viewer test to the roadmap.
+* Added a demo sequence, shot list, evidence boundaries, references and first-viewer test. Verified the example through the majority builder in mobile Chromium, plus both rent retries from the saved games.
 ### Context Handoff
 * **Branch**: `docs/demo-trailer` from PR 161.
 * **Current State**: Plan only. No public demo or trailer release.
-* **Next Step**: Prototype the isolated post-defeat start and compare it with the existing manual playtest from December 27.
+* **Next Step**: Start with the player's own idea as requested. Verify the input, seat estimate and bargaining loop. Use the rent case separately. Observe people from December 27.
