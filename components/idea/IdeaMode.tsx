@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import { ArrowLeft, Check, ChevronRight, Circle, CircleDot, FastForward, Hammer, Loader2, Pause, Play, Sparkles, X } from 'lucide-react';
 import type { GameState } from '@/lib/types/game-state';
 import type { WorldChange } from '@/lib/types/world';
@@ -58,7 +59,7 @@ export function IdeaMode({ onLeave, onContinue }: { onLeave: () => void; onConti
             <Logo />
             <span className="hidden rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground sm:inline">Eine Idee durchspielen</span>
           </div>
-          <ol aria-label="Ablauf" className="order-3 flex w-full items-center gap-4 text-sm sm:order-2 sm:w-auto">
+          <ol aria-label="Ablauf" className="order-3 flex w-full items-center gap-2 text-xs min-[380px]:gap-4 min-[380px]:text-sm sm:order-2 sm:w-auto">
             {STEPS.map(step => {
               const index = STEPS.findIndex(entry => entry.phase === phase);
               const own = STEPS.findIndex(entry => entry.phase === step.phase);
@@ -81,6 +82,13 @@ export function IdeaMode({ onLeave, onContinue }: { onLeave: () => void; onConti
 }
 
 function IdeaInput() {
+  const t = useTranslations('IdeaClarification');
+  const clarification = useIdeaStore(store => store.clarification);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (clarification) heading.current?.focus();
+  }, [clarification]);
   const submit = useIdeaStore(store => store.submitIdea);
   const busy = useIdeaStore(store => store.busy);
   const pending = useIdeaStore(store => store.pending);
@@ -91,7 +99,11 @@ function IdeaInput() {
   // The field shows the words being read (from the start page too) and holds still meanwhile; after a reading that
   // found no rule it keeps them, until the player writes their own (persona run, December 22, 2026).
   const [typed, setTyped] = useState<string | null>(null);
-  const text = pending ?? typed ?? reading?.text ?? '';
+  const text = pending ?? typed ?? clarification?.text ?? reading?.text ?? '';
+  const unchanged = clarification && text.trim() === clarification.text;
+  const prompt = clarification && (unchanged ? clarification.kind : 'question');
+  const suggestion = unchanged && clarification.kind === 'proposal' ? clarification.suggestion : null;
+  const edit = () => { field.current?.focus(); field.current?.select(); };
   const withModel = gameMasterAvailable();
   const examples = EXAMPLES.filter(example => withModel || !example.needsModel);
   useIdleTask(prepareQuickGovernment);
@@ -104,22 +116,32 @@ function IdeaInput() {
     <>
       <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-center gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-16 lg:px-12 lg:py-14">
         <section className="min-w-0 space-y-6">
-          <h1 className="font-display text-[clamp(2.6rem,6vw,4.6rem)] font-bold leading-[0.98] tracking-[-0.02em]">Was soll die SPD durchsetzen?</h1>
-          <p className="max-w-2xl text-lg leading-relaxed text-foreground/80 sm:text-xl">Bring eine Idee mit, die angeblich nicht geht. Das Spiel spielt sie in der ganzen Welt durch: mit Union, Bundestag, Bundesrat, Presse und Verbänden. Du entscheidest nur dort, wo es um deine Idee geht.</p>
-          <form id="idea-form" className="space-y-4" onSubmit={event => { event.preventDefault(); void submit(text, preset); }}>
-            <label htmlFor="idea-text" className="block text-sm font-semibold">Ich möchte …</label>
+          {prompt ? (
+            <div className="max-w-3xl space-y-3">
+              <h1 ref={heading} tabIndex={-1} className="font-display text-3xl font-bold leading-tight tracking-tight sm:text-5xl">{t(prompt)}</h1>
+              {suggestion && <p id="idea-proposal" className="rounded-2xl border border-primary/40 bg-card p-4 text-xl font-semibold [overflow-wrap:anywhere]">{suggestion}</p>}
+              <p id="idea-guidance" className="text-base leading-relaxed text-foreground/80">{t(`${prompt}Help`)}</p>
+            </div>
+          ) : <>
+            <h1 className="font-display text-[clamp(2.6rem,6vw,4.6rem)] font-bold leading-[0.98] tracking-[-0.02em]">Was soll die SPD durchsetzen?</h1>
+            <p className="max-w-2xl text-lg leading-relaxed text-foreground/80 sm:text-xl">Bring eine Idee mit, die angeblich nicht geht. Das Spiel spielt sie in der ganzen Welt durch: mit Union, Bundestag, Bundesrat, Presse und Verbänden. Du entscheidest nur dort, wo es um deine Idee geht.</p>
+          </>}
+          <form id="idea-form" className="space-y-4" onSubmit={event => { event.preventDefault(); if (unchanged) edit(); else void submit(text, preset); }}>
+            <label htmlFor="idea-text" className="block text-sm font-semibold">{clarification ? t('original') : 'Ich möchte …'}</label>
             <textarea
+              ref={field}
               id="idea-text"
+              aria-describedby={clarification ? 'idea-guidance' : undefined}
               value={text}
               rows={3}
               readOnly={!!busy}
               aria-busy={!!busy}
               onChange={event => setTyped(event.target.value)}
-              onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && text.trim()) { event.preventDefault(); void submit(text, preset); } }}
+              onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && text.trim()) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
               placeholder="zum Beispiel: eine Vermögensteuer einführen"
               className="w-full max-w-3xl resize-none rounded-2xl border-2 border-foreground/80 bg-card px-5 py-4 text-xl leading-snug text-foreground placeholder:text-muted-foreground read-only:border-border read-only:text-foreground/75 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-2xl"
             />
-            <div className="flex max-w-3xl flex-wrap gap-2" aria-label="Beispiele">
+            {!clarification && <div className="flex max-w-3xl flex-wrap gap-2" aria-label="Beispiele">
               {examples.map(example => (
                 <button key={example.label} type="button" disabled={!!busy} onClick={() => start(example)}
                   title={example.needsModel ? 'Diese Regel kennt die Welt noch nicht: Die KI entwirft sie.' : undefined}
@@ -127,7 +149,7 @@ function IdeaInput() {
                   {example.needsModel && <Hammer className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}{example.label}
                 </button>
               ))}
-            </div>
+            </div>}
           </form>
           {unruled && withModel && reading ? (
             <div className="max-w-3xl space-y-3">
@@ -158,11 +180,12 @@ function IdeaInput() {
       <footer className="sticky bottom-0 border-t border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8 lg:px-12">
           <span role="status" className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground">
-            {busy ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</> : <span className="hidden sm:inline">Strg/⌘ + Enter liest die Idee.</span>}
+            {busy ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</> : !unchanged && <span className="hidden sm:inline">Strg/⌘ + Enter liest die Idee.</span>}
           </span>
           {busy === READING && <ReadingProgress steps={READING_STEPS} label="Die Idee wird gelesen" pace={READING_PACE} />}
           {/* While the office works, the footer says what it does: no grey button that looks as if the game hung (persona quick check, December 23, 2026). */}
-          {!busy && <Button type="submit" form="idea-form" size="lg" className="group ml-auto h-11 gap-1 px-6" disabled={!text.trim()}>Idee lesen lassen<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>}
+          {suggestion ? <Button type="button" aria-describedby="idea-proposal" size="lg" className="ml-auto h-11" onClick={() => { setTyped(suggestion); void submit(suggestion); }}>{t('check')}</Button>
+            : !busy && <Button type="submit" form="idea-form" size="lg" className="group ml-auto h-11 gap-1 px-6" disabled={!text.trim()}>{unchanged ? t('edit') : clarification ? t('submit') : 'Idee lesen lassen'}<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>}
         </div>
       </footer>
     </>

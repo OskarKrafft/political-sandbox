@@ -19,11 +19,51 @@ describe('the idea mode on screen', () => {
     // No model is configured: the keyword search reads, the rules decide, and the example's own rule stands in.
     vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => (init?.method === 'GET' ? respond(200, { available: false }) : respond(503, { error: 'no_model' }))));
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
-    useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null, readingAhead: null, turned: 0 });
+    useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, pending: null, clarification: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null, readingAhead: null, turned: 0 });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
     window.history.replaceState(null, '', '/');
+  });
+
+  it('asks before reading a question and sends only the confirmed proposal down the normal typed path', async () => {
+    pinSeed(42);
+    const question = 'Warum führen die nicht einfach eine Vermögensteuer ein?';
+    const proposal = 'Eine Vermögensteuer einführen';
+    await useIdeaStore.getState().submitIdea(question);
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    const field = screen.getByRole('textbox');
+    expect(field).toHaveValue(question);
+    expect(screen.getByText(proposal)).toBeInTheDocument();
+    fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true });
+    expect(useIdeaStore.getState()).toMatchObject({ run: null, unruled: null, reading: null, busy: null });
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Check this proposal' }));
+    expect(await screen.findByRole('heading', { level: 1, name: proposal }, { timeout: 15_000 })).toBeVisible();
+    const run = useIdeaStore.getState().run!;
+    expect(run.changes).toContainEqual(expect.objectContaining({ institution: 'wealth_tax', parameter: 'ratePct' }));
+    expect(run.state.world!.log.filter(entry => entry.kind === 'intent').map(entry => entry.text)).toEqual([proposal]);
+  });
+
+  it('drops the suggestion when the player edits, including a negation, and accepts a different concrete idea', async () => {
+    pinSeed(42);
+    await useIdeaStore.getState().submitIdea('Warum führen die da oben nicht einfach eine Vermögensteuer ein?');
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    const field = screen.getByRole('textbox');
+    const edit = (value: string) => {
+      fireEvent.change(field, { target: { value } });
+      expect(screen.queryByRole('button', { name: 'Check this proposal' })).toBeNull();
+      fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true });
+    };
+    edit('Keine Vermögensteuer einführen');
+    expect(useIdeaStore.getState().clarification?.kind).toBe('direction');
+    edit('Das ganze System verändern');
+    expect(useIdeaStore.getState().clarification?.kind).toBe('system');
+    expect(fetch).not.toHaveBeenCalled();
+    const idea = 'Mieterräte in öffentlichen Wohnungen einführen';
+    edit(idea);
+    expect(await screen.findByRole('heading', { level: 1, name: idea }, { timeout: 15_000 })).toBeVisible();
+    expect(useIdeaStore.getState().run!.changes).toContainEqual(expect.objectContaining({ institution: 'tenant_councils' }));
   });
 
   it('turns an example into routes, plays the chosen one to a fork and shows the decision with its options', async () => {
