@@ -371,5 +371,5 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * Added a demo sequence, shot list, evidence boundaries, references and first-viewer test. Verified the example through the majority builder in mobile Chromium, plus both rent retries from the saved games.
 ### Context Handoff
 * **Branch**: `docs/demo-trailer` from PR 161.
-* **Current State**: Plan only. No public demo or trailer release.
+* **Current State**: One proposed 60-second cut with German and English copy. No public demo or trailer release. In the mobile offline test „Eine Vermögensteuer einführen“ worked while „Warum führen die nicht einfach eine Vermögensteuer ein?“ did not lead to a draft.
 * **Next Step**: Start with the player's own idea as requested. Keep the typed proposal and preset seat estimate separate. Test the bargaining loop. Use the rent case separately. Observe people from December 27.

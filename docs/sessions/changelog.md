@@ -2,7 +2,7 @@
 
 ## Demo and trailer plan (December 25, 2026)
 
-- **Entschieden (Lead).** The owner wants the viewer’s own political idea first. Start with the editable idea field and make one proposal playable. Keep the response to a failed rent bill as a second case of changing control. Compare real saved branches separately from the player's current path. Test comprehension before capture and release. [Plan and sources](../ai_context/roadmap.md#playable-demo-and-gameplay-trailer). No product vision or runtime change.
+- **Entschieden (Lead).** The owner wants one cut in German and English with the viewer’s own political idea first. Use „die da oben“ for the role reversal. Start with the editable idea field and make one proposal playable. Keep the response to a failed rent bill as a second case of changing control. Compare real saved branches separately from the player's current path. Test comprehension before capture and release. [Plan and sources](../ai_context/roadmap.md#playable-demo-and-gameplay-trailer). No product vision or runtime change.
 
 ## Elections abroad and room in the budget (December 25, 2026)
 

@@ -185,9 +185,7 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 **Owner direction, December 25, 2026.** Start with a thought someone has while reading the news. Invite them to act before explaining the obstacles. This is for people with a political idea, including a progressive reform or an ambition to change the system. Keep room for someone who disagrees. The audience supplies the objective. The game supplies actors who can surprise them.
 
-> **DE** „Warum machen die nicht einfach …?“ Schreib den Satz zu Ende. Eine progressive Reform? Das ganze System verändern? Dann mach’s.
->
-> **EN** “Ever wondered, ‘Why don’t they just…?’ Finish that sentence. A progressive reform? A whole new system? Go on. Do it.”
+**One cut, two language tracks.** The owner wants the same story in German and English. Use the same footage, claims and timing, with a choice of captions or voice in each language. German uses „die da oben“ as the viewer’s own thought. Turn it back on the viewer with „Jetzt bist du da oben. Mach’s.“ English uses “the people in charge” and “Now you’re in charge. Do it.” Keep the title *Mehrheiten* in both languages. Translate essential screen cues in captions where gameplay is German. The English interface is incomplete.
 
 The invitation is to try. Start with a proposal that can be acted on now. Show a change in who controls a resource as the bridge to [system change](#system-change-at-home-and-abroad). Never suggest that a complete transition is implemented, that every sentence is understood or that any proposal is guaranteed to win.
 
@@ -200,19 +198,21 @@ The invitation is to try. Start with a proposal that can be acted on now. Show a
 
 **Second playable case and alternate cut.** Use the [common start after a rent defeat](../reviews/20261224_review_majorities-and-municipalities.md) to test whether players can change tomorrow's majority. In a separate save, approach the tenants' association or try an editable proposal. In model 14, seed 4, September 2027, both recorded paths added about 16,700 homes. B funded housing and C added tenant councils. Roughly 1.250m versus 1.348m households joined or remained in the association. CDU/CSU opposed the unchanged bill again in both. The paths differ by a law and its downstream effects. Do not claim recruitment alone caused a vote. Never present the rent case as the result of introducing a wealth tax.
 
-### First cut · 60 seconds, German, intelligible on mute
+### First cut · 60 seconds · German and English
 
-| Seconds | Actual picture and action | Proposed on-screen copy or sound-off cue |
-|---|---|---|
-| 0–5 | Open on the idea field and the cursor. Let the audience complete the question in their head. | „Warum machen die nicht einfach …?“ |
-| 5–12 | Type „Eine Vermögensteuer einführen“ and choose „Durchspielen“. | „Eine progressive Reform? Dann mach’s.“ |
-| 12–20 | Hold on the real objection in the coalition committee and the partner blocking the bill. | „Dein Koalitionspartner sagt Nein.“ |
-| 20–33 | Show the offer to keep three quarters of the idea in return for concessions. Choose „Trotzdem einbringen“. | „Was gibst du dafür auf?“ |
-| 33–42 | Show the actual defeat. Choose „Selbst ein Paket schnüren“. The revised outlook is close. | „Was änderst du beim zweiten Versuch?“ |
-| 42–54 | Clearly label a second idea. Cut to the tenant council rule and the two recorded memberships under equal housing investment. | „Oder willst du das System verändern? Wer darf über die Miete mitentscheiden?“ |
-| 54–60 | Return to the editable field. Title, one invitation and a link to the real start. | „Mehrheiten. Was würdest du ändern?“ |
+| Seconds | Actual picture and action | Deutsch | English |
+|---|---|---|---|
+| 0–5 | Open on the idea field. Leave space for the viewer to finish the thought. | „Warum machen die da oben nicht einfach …?“ | “Why don’t the people in charge just…?” |
+| 5–12 | Type „Eine Vermögensteuer einführen“ and choose „Durchspielen“. | Große Vermögen besteuern? Jetzt bist du da oben. Mach’s. | Tax the wealthy? Now you’re in charge. Do it. |
+| 12–20 | Let the objection to the wealth tax register. This is the outlook before a vote. | Du brauchst deinen Koalitionspartner. Der sagt Nein. | You need your coalition partner. They say no. |
+| 20–33 | Show the offer. Let the player hesitate, then choose „Trotzdem einbringen“. | Das Angebot? Drei Viertel deiner Reform. Dafür sollst du bei Asyl und Verteidigung nachgeben. Würdest du? | The offer? You keep three quarters of your reform. In return, you compromise on asylum and defense. Would you? |
+| 33–42 | Show the actual defeat. Choose „Selbst ein Paket schnüren“. The revised outlook is close. | Du bleibst dabei. Dein Gesetz scheitert. Was änderst du beim zweiten Versuch? | You stand firm. Your bill fails. What will you change on the second try? |
+| 42–54 | Label a separate case. Show tenant councils and the two recorded memberships under equal investment. | Eine progressive Reform? Oder gleich das System verändern? Was, wenn Mieter über ihre Miete mitentscheiden? | A progressive reform? Or change the whole system? What if tenants had a say in setting their own rent? |
+| 54–60 | Return to the editable field. End on the title and one link. | Mehrheiten. Was würdest du ändern? Probier’s aus. | Mehrheiten. What would you change? Try it. |
 
-**Production order.** Test the playable opening privately. Record clean game footage at 1080p or higher with notifications and private information hidden. Keep the build SHA, seed, dates, proposals and shot log. Reproduce the figures on the chosen build. Make a silent rough cut, with one readable action per shot and clear labels for time jumps, estimates and parallel runs. Then test captions, optional original audio and a separately framed 15-second phone cut from question to typed idea to the veto player. Check text size, pacing and keyboard navigation. Clearly mark the political events as fictional. No staged votes or implied real endorsements. Keep Gaza out of promotional spectacle. Other topics merit their own explanations, for example one EU proposal before and after a national election or public compute under two access rules.
+For the separate scenario insert use „Zweite Idee · Mieterräte“ / “Another idea · Tenant councils”. Distinguish „Vorschau“ / “Forecast” from „Abstimmung“ / “Vote”. Mark „Fiktiver Spielverlauf“ / “Simulated events”. Split long lines into short timed captions. The production plan describes one master edit. Any future mobile excerpt should come from this same cut.
+
+**Production order.** Test the playable opening privately. Record clean game footage at 1080p or higher with notifications and private information hidden. Keep the build SHA, seed, dates, proposals and shot log. Reproduce the figures on the chosen build. Make a silent rough cut, with one readable action per shot and clear labels for time jumps, estimates and parallel runs. Then test captions, optional original audio and phone framing of the same scenes. Check text size, pacing and keyboard navigation. Clearly mark the political events as fictional. No staged votes or implied real endorsements. Keep Gaza out of promotional spectacle. Other topics merit their own explanations, for example one EU proposal before and after a national election or public compute under two access rules.
 
 **Validation from December 27.** Give some newcomers the existing idea mode cold. Show others the first ten seconds muted. Ask which idea they would enter and what they expect the game to do. After the cut, ask which decision was theirs, what they conceded and who could still block them. Record the first unaided move, forecast, explanation, point of confusion and voluntary choice to retry. Check whether anyone mistakes the comparison for their own run or a promise of victory. Revise unclear shots or navigation before wider release. Use [the observation protocol](../reviews/20261224_review_majorities-and-municipalities.md#observation-protocol) and vision §11.5. Preserve G60 until actual evidence exists. No public trailer, store launch or distribution commitment follows from this plan.
 
