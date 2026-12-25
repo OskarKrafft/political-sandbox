@@ -372,4 +372,4 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 ### Context Handoff
 * **Branch**: `docs/demo-trailer` from PR 161.
 * **Current State**: Plan only. No public demo or trailer release.
-* **Next Step**: Start with the player's own idea as requested. Verify the input, seat estimate and bargaining loop. Use the rent case separately. Observe people from December 27.
+* **Next Step**: Start with the player's own idea as requested. Keep the typed proposal and preset seat estimate separate. Test the bargaining loop. Use the rent case separately. Observe people from December 27.
