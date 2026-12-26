@@ -40,6 +40,8 @@ import { geopoliticsMechanic } from './geopolitics';
 import { industryMechanic } from './china-trade';
 import { abroadMechanic } from './abroad';
 import { memberElections } from './member-elections';
+import { freightMechanic } from './freight';
+import { rampValue } from './changes';
 import { internationalMechanic } from './international';
 import { attackMechanic } from './attack';
 import { generatedMechanics, portSum } from './generated';
@@ -112,8 +114,7 @@ const implementation: MechanicDefinition = {
           if (extra > 0 && institution.effective[parameter] !== ramp.to) { ctx.delayRamp(institution.id, parameter); continue; }
         }
         // A rule without implementation lag applies in the month it is enacted.
-        const progress = institution.implementationLag <= 0 ? 1 : Math.min(1, (round - ramp.startRound) / institution.implementationLag);
-        ctx.setEffective(institution.id, parameter, ramp.from + (ramp.to - ramp.from) * Math.max(0, progress));
+        ctx.setEffective(institution.id, parameter, rampValue(ramp, institution.implementationLag, round));
       }
     }
   },
@@ -1252,5 +1253,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, abroadMechanic, attackMechanic, industryMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, votersMechanic, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic, memberElections, internationalMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, housingMechanic, shocks, geopoliticsMechanic, abroadMechanic, attackMechanic, industryMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, freightMechanic, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, alliancesMechanic, experienceMechanic, organisationsMechanic, opinion, votersMechanic, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic, memberElections, internationalMechanic,
 ].sort((a, b) => a.phase - b.phase);

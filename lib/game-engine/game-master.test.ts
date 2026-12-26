@@ -67,7 +67,10 @@ describe('the Game Master\'s vocabulary', () => {
     for (const rule of vocabulary.rules) {
       const expected = state.world!.institutions[rule.ref.slice(5, rule.ref.lastIndexOf('.'))];
       const procedure = state.world!.procedures![expected.amendment!].label;
-      expect(prompt.split('\n').find(line => line.startsWith(rule.ref + ' | '))?.endsWith(' | ' + procedure)).toBe(true);
+      const parameter = rule.ref.slice(rule.ref.lastIndexOf('.') + 1);
+      const line = prompt.split('\n').find(line => line.startsWith(rule.ref + ' | '));
+      expect(line).toContain(' | ' + expected.label + ': ' + expected.parameterDefinitions[parameter].label + ' | ');
+      expect(line?.endsWith(' | ' + procedure)).toBe(true);
     }
     // 42,500 since December 24, 2026 (duties on goods from China, civil aid for Ukraine, civil protection, troops in the Baltic states): one rule more is about 100 tokens of a cached prefix.
     expect(JSON.stringify(vocabulary).length).toBeLessThan(42_500);

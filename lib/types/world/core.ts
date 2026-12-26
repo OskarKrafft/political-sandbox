@@ -472,6 +472,8 @@ export interface World {
   /** A Russian attack in Europe, once it has come (T5.3). */
   attack?: AttackState;
   international?: import('./foreign').InternationalState;
+  /** Uses of the extra fund, model 16. Absent in older campaigns. */
+  freight?: import('./freight').FreightLedger;
   /**
    * The player's own model values (owner, October 2026: "everything adjustable
    * and clear"): overrides of the model's coefficients by path, e.g.

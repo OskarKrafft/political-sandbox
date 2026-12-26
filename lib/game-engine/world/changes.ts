@@ -5,7 +5,7 @@
  */
 
 import { numbers } from '@/lib/text/model-numbers';
-import type { Institution, InstitutionChange, ParameterDefinition, World, WorldChange } from '@/lib/types/world';
+import type { ParameterRamp, Institution, InstitutionChange, ParameterDefinition, World, WorldChange } from '@/lib/types/world';
 import { clamp, deNumber } from './math';
 
 /** A parameter value as players read it: two decimals, years without a thousands separator. */
@@ -72,6 +72,12 @@ export function parameterChangeWords(label: string, unit: string, from: number, 
     words = `${share < 0.1 ? 'etwas' : share < 0.3 ? 'deutlich' : 'viel'} ${up ? 'höher' : 'niedriger'}`;
   }
   return `${label} ${words} ${detail}`;
+}
+
+/** Value this month when implementation is allowed to advance. */
+export function rampValue(ramp: ParameterRamp, lag: number, round: number) {
+  const progress = lag <= 0 ? 1 : Math.min(1, (round - ramp.startRound) / lag);
+  return ramp.from + (ramp.to - ramp.from) * Math.max(0, progress);
 }
 
 export function applyChange(world: World, change: WorldChange, logId: string): string[] {

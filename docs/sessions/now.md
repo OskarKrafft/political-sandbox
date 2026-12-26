@@ -2,11 +2,15 @@
 
 One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 26, 2026, Codex**.
 
-## Handoff · December 26, 2026 · Codex · Mobile alpha
+## Handoff · December 26, 2026 · Codex · Two visible projects
+
+**First try.** New campaign (model 16) → Analyse → Atlas → Ruhrgebiet · Duisburg. Set €12bn, compare six months with and without the bill, then change the public share to 40%. Switch to Leipzig, raise the grant and compare 24 months. “Heute” always reads the campaign. Send the offer to the workshop after resolving pending decisions. This is a conditional comparison under an approved budget and today's yield. The real vote, budget and future cost of capital can change delivery. A saved start before model 16 keeps PR 165's federal view.
+
+**Next for G66.** On or after December 27 watch someone predict who pays and why work might stop, then find the place again after a vote. Ask what changed in the campaign. The fictional sites reconcile public outflow and private capital. Local jobs, city finances and political reactions to the split are still open. Keep the rendering choice open. Test with `npx vitest run lib/game-engine/world/freight.test.ts components/atlas/AtlasScreen.test.tsx` and the offline case below.
 
 **Try the app.** In the production build, open [German](https://political-sandbox-virid.vercel.app/de) or [English](https://political-sandbox-virid.vercel.app/en) and tap the phone icon. Launch from the Home Screen online once and wait for offline readiness. Saves are local to that storage context. Transfer campaigns using the existing export/import. No cloud sync. Verify on physical iOS and Android devices, including a relaunch in airplane mode, import from a browser and an app update with a campaign in progress. Keep G60 open. Automated check with `npm run test:e2e -- mobile-app` (production Chromium, no model).
 
-**First regional comparison.** Analyse → Atlas → Ruhrgebiet · Duisburg. Set an additional annual federal amount, compare Leipzig and edit the same draft in the workshop after any pending decision. In seed 42 as the Greens, both Länder supported €12bn for different reasons. Check the objection threshold and the difference between authorisation and actual implementation under a provisional budget. No forecast of city funding or jobs. Next for G66, connect a local project, who pays and who can refuse to two reconciled regional accounts. No change to saves, replay or the renderer.
+**Device status.** Oskar reported a successful Home Screen launch after PR 165. Verify the next update and offline persistence on a real phone. Keep a backup of an existing local campaign before testing a new one.
 
 **Direction for the coming months.** Oskar approved [a playable world](../product_vision.md#72-a-playable-world) across five scales, desktop and an installable mobile app. [Proposed first case](../ai_context/roadmap.md#playable-world-priorities) is a regional investment decision with a local response and a later comparison. G66 is open. The renderer is undecided. Keep the human playtest below in scope.
 

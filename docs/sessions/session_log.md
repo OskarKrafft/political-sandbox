@@ -402,3 +402,12 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * Compared Duisburg and Leipzig via the existing Länder preview. Tested the provisional budget hold and subsequent implementation across months. No simulated city allocation, model calls, schema or vision changes.
 ### Context Handoff
 * **Branch** `feat/mobile-alpha` · **Current State** Production build and narrow-screen route verified locally. **Next Step** Test installation and save transfer on physical phones, then reconcile a local project with the federal accounts (G66).
+
+## Session 190: A place to revisit (December 26, 2026)
+**Status**: COMPLETED
+**Goal**: Let the player see how a federal investment changes two places and where a deal can fail.
+### Work Log
+* New campaigns keep a ledger for two fictional projects. Monthly delivery uses effective spending, the interest rate and operator terms. Existing starts keep their old Atlas.
+* Added two illustrated sites, editable terms, a comparison in the workshop and a screen-reader description. Checked the offline phone route, conditional delivery, replay and the GM vocabulary ceiling. No paid calls.
+### Context Handoff
+* **Branch** `feat/ruhr-projects` · **Current State** Model 16, local production build and mobile case passed. **Next Step** Observe the return to Today and a failed financing offer, then follow the local effects into firms and households (G66).

@@ -1,5 +1,12 @@
 # Changelog
 
+## From an investment vote to two visible sites (December 26, 2026)
+
+- Plan. Make two fictional rail yards compete for one portion of the extra federal infrastructure outflow. Carry the player's offer through legislation. Show actual construction alongside a conditional comparison from the same saved state.
+- Risk review. Record only the use of already booked money. Cap each site at its remaining cost, leave unused grants with the wider programme and distinguish operator capital. Isolate the new state by start version. Use the same monthly calculation for conditional projections and delivery. Keep votes, financing and delays independent. No extra random draws, AI costs, local jobs, poll bonuses or guaranteed openings.
+- The Game Master vocabulary exceeded its 42,500-character ceiling with the new statute. Reuse names already present in the law table and restore full labels in the prompt. Verify every rendered rule and procedure against the world. The ceiling stays in place.
+- **Entschieden (Lead):** Model 16 adds an optional project ledger and a grant rule using existing law and parameter types. The model sites, costs and commercial assumptions are illustrative. No vision change. Keep G66 open for complete regional budgets, further actors and observed play.
+
 ## A mobile alpha that can reopen offline (December 26, 2026)
 
 - Plan. Give both languages a Home Screen launch, prepare the game for a disconnected start, and test closing and reopening a campaign on a phone viewport.

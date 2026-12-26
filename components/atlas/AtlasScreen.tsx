@@ -5,6 +5,7 @@ import type { World } from '@/lib/types/world';
 import { ATLAS_LEVELS, atlasLayer, type AtlasDetail, type AtlasFill, type AtlasLayer, type AtlasLevel, type AtlasRow, type AtlasSummary, type AtlasTone, type KreisInfo } from '@/lib/game-engine/atlas';
 import { atlasDrafts } from '@/lib/game-engine/international-atlas';
 import type { BillDraft } from '@/lib/game-engine/bills';
+import { FreightWorkspace, SiteLinks } from './FreightWorkspace';
 import { InvestmentComparison } from './InvestmentComparison';
 import { AtlasMap, ATLAS, fillColor, type Imagery } from './AtlasMap';
 import { LAND_CAPITAL_KREIS, loadGermany } from './geo';
@@ -146,6 +147,7 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, onWor
   const [kreis, setKreis] = useState<KreisInfo | null>(null);
   // Resolve named destinations through the same geodata as a tap on the map.
   const [destination, setDestination] = useState('11000');
+  const [atSite, setAtSite] = useState(false);
   const visit = (id: string) => {
     setKreis(null);
     setDestination(id);
@@ -180,6 +182,10 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, onWor
     setSelected(null);
   };
   const pickKreis = (info: KreisInfo) => { setKreis(info); setSelected(null); };
+  const openSite = (id: string) => { setAtSite(true); visit(id); };
+  const district = kreis?.id ?? destination;
+  const site = district === '05112' ? 'duisburg' : district === '14713' ? 'leipzig' : null;
+  const localProjects = world.freight && world.institutions.freight_grants && world.institutions.infrastructure_fund && onWorkshop;
   const go = (step: number) => {
     const ids = layer.focus.ids;
     if (!ids.length) return;
@@ -191,6 +197,10 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, onWor
     ? <button type="button" onClick={() => visit(LAND_CAPITAL_KREIS[selected])} className="w-full rounded-xl border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted">Kreise und Städte ansehen ›</button>
     : null;
   const extra = detail && shownId && action ? action({ level, id: shownId, detail }) : null;
+  if (localProjects && atSite && level === 'kommune' && site) {
+    return <FreightWorkspace world={world} city={site} visit={openSite} back={() => setAtSite(false)}
+      onWorkshop={onWorkshop} blocked={blocked} extra={extra} />;
+  }
   const drafts = shownId && onWorkshop ? atlasDrafts(world, level, layer.theme, shownId) : [];
   const panelAction = extra || kreisButton || drafts.length > 0 ? <div className="space-y-2">
     {kreisButton}
@@ -221,6 +231,7 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, onWor
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Analyse › Atlas · {layer.summary.eyebrow}</p>
         <h2 className="mt-1 text-2xl leading-tight sm:text-3xl" style={{ fontFamily: 'var(--font-serif, var(--font-display))' }}>{HEADLINE[level](layer)}</h2>
       </header>
+      {localProjects && (level === 'deutschland' || level === 'kommune') && <SiteLinks visit={openSite} />}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="relative h-[62vh] min-h-[380px] overflow-hidden rounded-2xl border border-border lg:h-[688px]" style={{ background: ATLAS.bg }}>
           <AtlasMap layer={layer} kreis={kreis?.id} imagery={imagery} selected={level === 'kommune' ? (selected === kreis?.id ? null : selected) : selected}
@@ -269,7 +280,7 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, onWor
               </button>)}
             </div>
           )}
-          {onWorkshop && (level === 'kommune' || (level === 'deutschland' && !selected)) &&
+          {onWorkshop && !localProjects && (level === 'kommune' || (level === 'deutschland' && !selected)) &&
             <InvestmentComparison world={world} district={level === 'kommune' ? kreis?.id : undefined}
               visit={visit} onWorkshop={onWorkshop} blocked={blocked} />}
           {panel}

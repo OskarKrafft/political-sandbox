@@ -757,6 +757,15 @@ const SPECS: Spec[] = [
     positions: [{ issue: 'economy_industry', parameter: 'bnPerYear', perUnit: 0.01 }, { issue: 'economy_industry', parameter: 'openPct', perUnit: 0.001 }],
   },
   {
+    id: 'freight_grants', label: 'Förderung für Hafenbahn und Güterhof', legalLevel: 'statute', issue: 'infrastructure', lag: 0,
+    description: 'Zwei fiktive Standorte konkurrieren um einen Teil der zusätzlichen Bundesmittel aus dem Sondervermögen. Leipzig erhält den Rest des Projektanteils. Die Betreiber prüfen den Eigenanteil je Bauabschnitt. Nicht abgerufene Mittel bleiben im übrigen Programm.',
+    parameters: {
+      pilotPct: p('Anteil des zusätzlichen Abflusses für beide Standorte', '%', 2, 0, 100),
+      duisburgPct: p('Davon für Duisburg, Rest für Leipzig', '%', 50, 0, 100),
+      grantPct: p('Bundesanteil an den Baukosten', '%', 80, 0, 100),
+    },
+  },
+  {
     id: 'shared_revenue', label: 'Umsatzsteuer zwischen Bund und Ländern aufteilen', legalLevel: 'statute', issue: 'budget_taxes', lag: 3,
     description: 'Vom Bund an Länder und Gemeinden in Milliarden Euro pro Jahr. Negative Beträge verschieben Geld zum Bund. Der Steuersatz bleibt gleich. Die Gemeinden erhalten ihren Anteil nach dem Verteilungsschlüssel im Modell.',
     parameters: { bnPerYear: p('Zusätzlich an Länder und Gemeinden', 'Mrd. €', 0, -20, 20) },

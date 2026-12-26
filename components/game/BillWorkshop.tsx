@@ -7,6 +7,7 @@ import {
   billActs, billBlockReason, clashText, NO_CHANGE, draftableInstitutions, pendingClash, draftableParameters, monthLabel, parameterStep, pendingPhrase, previewBill, capacityRelief, cheapestDraft, type BillChange, type BillDraft,
 } from '@/lib/game-engine/bills';
 import { formatFactors } from '@/lib/game-engine/world/situation';
+import { FreightComparison } from '@/components/atlas/FreightComparison';
 import { internationalEffects } from '@/lib/game-engine/world/international';
 import { laenderCutsFor, municipalPart } from '@/lib/game-engine/world/fiscal';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
@@ -276,6 +277,8 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                     {preview.promises.map(label => <p key={label} className="text-warning">Bricht dein Versprechen „{label}“ – deine Wählerinnen und Wähler merken es sich, mit der Zeit verblasst es.</p>)}
                   </Section>
                 )}
+                {world.freight && preview?.changes.some(change => ['freight_grants', 'infrastructure_fund'].includes(change.institution)) &&
+                  <FreightComparison world={world} changes={preview.changes} months={12} />}
                 {effects.map(effect => <p key={effect} className="rounded-lg bg-primary/10 p-3 text-sm">{effect}</p>)}
                 {preview?.fiscal && (
                   <Section title="Haushalt (pro Jahr, voll wirksam)">

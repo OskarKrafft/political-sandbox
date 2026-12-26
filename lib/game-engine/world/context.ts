@@ -11,7 +11,7 @@ import { definitionFor } from './model';
 import { applyChange } from './changes';
 import { addParty, type PartyFounding } from './founding';
 
-export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors' | 'housing' | 'alliances' | 'voters' | 'suppliers' | 'war' | 'attack' | 'international';
+export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors' | 'housing' | 'alliances' | 'voters' | 'suppliers' | 'war' | 'attack' | 'international' | 'freight';
 
 export interface MechanicContext {
   readonly world: World;
@@ -59,6 +59,7 @@ export interface MechanicContext {
   /** Replaces the state of a Russian attack in Europe. */
   setAttack(attack: AttackState): void;
   setInternational(state: InternationalState): void;
+  setFreight(state: NonNullable<World['freight']>): void;
   setMemberGovernment(id: string, election: MemberElection, analogue: Partial<Record<Party, number>>): void;
 }
 
@@ -154,6 +155,7 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
       if (earlyElection !== undefined && (world.meta.electionRound === undefined || earlyElection < world.meta.electionRound)) world.meta.electionRound = earlyElection;
     },
     foundParty(founding) { allowed('actors'); addParty(world, founding); },
+    setFreight(state) { allowed('freight'); world.freight = state; },
     setInternational(state) { allowed('international'); world.international = state; },
     setMemberGovernment(id, election, analogue) {
       allowed('actors');
