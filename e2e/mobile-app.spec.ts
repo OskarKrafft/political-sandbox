@@ -72,6 +72,26 @@ test('installs a bilingual shell and reopens the same local campaign offline', a
   await expect(ruhr.getByRole('img')).toHaveAccessibleName(/Ohne Entwurf · Kein Bauauftrag · 0 %/);
   await ruhr.getByRole('combobox', { name: /Anteil an den Baukosten/ }).selectOption('40');
   await expect(ruhr.getByRole('img')).toHaveAccessibleName(/Mit Entwurf · Betreiber lehnt ab/);
+  // Both renderers read the same projected offer, even offline. CI may
+  // have no GPU, in which case the controls and 2D scene must survive.
+  const webgl = await resumed.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
+  await ruhr.getByRole('button', { name: '3D', exact: true }).click();
+  if (webgl) {
+    await expect(ruhr.getByText('3D-Ansicht wird geladen …')).toHaveCount(0);
+    await ruhr.getByRole('button', { name: 'Nach links drehen' }).click();
+    await expect(ruhr.locator('canvas')).toHaveAccessibleName(/Betreiber lehnt ab/);
+    await ruhr.locator('canvas').click();
+  } else {
+    await expect(ruhr.getByRole('status')).toContainText('3D ist gerade nicht verfügbar');
+  }
+  await ruhr.getByRole('button', { name: /Mindestförderung von 71 %/ }).click();
+  await expect(ruhr.getByRole('img')).toHaveAccessibleName(/Mit Entwurf · Im Bau/);
+  if (webgl) {
+    await ruhr.locator('canvas').dispatchEvent('webglcontextlost');
+    await expect(ruhr.getByText(/3D ist gerade nicht verfügbar/)).toBeVisible();
+  }
+  await expect(ruhr.locator('svg[role=img]')).toHaveAccessibleName(/Mit Entwurf · Im Bau/);
+  await expect(ruhr.getByRole('combobox', { name: /Anteil an den Baukosten/ })).toHaveValue('71');
   await ruhr.getByRole('combobox', { name: /Anteil an den Baukosten/ }).selectOption('85');
   await ruhr.getByRole('combobox', { name: /Verteilung der Projektmittel/ }).selectOption('25');
   await resumed.getByRole('button', { name: 'Leipzig', exact: true }).click();

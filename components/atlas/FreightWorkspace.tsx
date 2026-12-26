@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowLeft, TrainFront } from 'lucide-react';
 import type { FreightCity, World } from '@/lib/types/world';
@@ -6,7 +6,7 @@ import type { BillDraft } from '@/lib/game-engine/bills';
 import { investmentView } from '@/lib/game-engine/atlas-investment';
 import { freightOffer, freightProjection, freightSite } from '@/lib/game-engine/world/freight';
 import { cn } from '@/lib/utils';
-import { FreightScene } from './FreightScene';
+import { YardView } from './yard/YardView';
 import { FreightComparison } from './FreightComparison';
 import { InvestmentDecision } from './InvestmentComparison';
 
@@ -56,6 +56,11 @@ export function FreightWorkspace({ world, city, visit, back, onWorkshop, blocked
   const [duisburgPct, setSplit] = useState(grants.duisburgPct);
   const [grantPct, setGrant] = useState(grants.grantPct);
   const scene = useRef<HTMLDivElement>(null);
+  const operator = useRef<HTMLDivElement>(null);
+  const inspect = useCallback(() => {
+    operator.current?.focus({ preventScroll: true });
+    operator.current?.scrollIntoView?.({ block: 'center' });
+  }, []);
   const [months, setMonths] = useState(0);
   const [withDraft, setWithDraft] = useState(true);
   const view = useMemo(() => investmentView(world, amount, { duisburgPct, grantPct })!, [world, amount, duisburgPct, grantPct]);
@@ -82,11 +87,8 @@ export function FreightWorkspace({ world, city, visit, back, onWorkshop, blocked
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(310px,1fr)]">
         <div className="min-w-0 space-y-3">
           <div ref={scene} tabIndex={-1} className="scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-muted/40">
-            <div className="flex flex-wrap items-center justify-between gap-1 p-3">
-              <h3 className="text-lg font-semibold">{t(city)}</h3>
-              <p className="text-xs font-medium text-muted-foreground">{t('fiction')}</p>
-            </div>
-            <FreightScene city={city} building={site.status === 'building'} progress={site.progress} label={[t(city), phase, t(site.status), progress].join(' · ')} />
+            <YardView city={city} status={site.status} progress={site.progress} inspect={inspect}
+              label={[t(city), phase, t(site.status), progress].join(' · ')} />
             <div className="space-y-2 p-3" aria-live="polite">
               <p className={cn('text-xs font-semibold', months > 0 && 'text-primary')}>{phase}</p>
               <div className="flex items-center justify-between gap-1 font-semibold">
@@ -121,12 +123,21 @@ export function FreightWorkspace({ world, city, visit, back, onWorkshop, blocked
           </label>
           <Percent title={t('split', { pct: grants.pilotPct })} value={duisburgPct} set={update(setSplit)} options={[grants.duisburgPct]}
             format={n => t('shares', { a: n, b: 100 - n })} />
-          <Percent title={t('grant')} value={grantPct} set={update(setGrant)} options={[grants.grantPct, terms.minimum]}
-            format={n => t('parts', { a: n, b: 100 - n })} />
-          {world.freight?.[city].status !== 'open' && <div className="space-y-1 border-l-2 border-primary pl-3">
-            <p className="font-semibold">{t(!grantPct ? 'noGrant' : terms.accepts ? 'accepts' : 'refused')}</p>
-            <p className="text-xs leading-relaxed">{t('hurdle', { pct: terms.minimum, rate: +terms.rate.toFixed(2), margin: terms.margin })}</p>
-          </div>}
+          <div ref={operator} tabIndex={-1} className="space-y-3 rounded-xl focus-visible:outline-primary">
+            <Percent title={t('grant')} value={grantPct} set={update(setGrant)} options={[grants.grantPct, terms.minimum]}
+              format={n => t('parts', { a: n, b: 100 - n })} />
+            {world.freight?.[city].status !== 'open' && <div className="space-y-1 border-l-2 border-primary pl-3">
+              <p className="font-semibold">{t(!grantPct ? 'noGrant' : terms.accepts ? 'accepts' : 'refused')}</p>
+              <p className="text-xs leading-relaxed">{t('hurdle', { pct: terms.minimum, rate: +terms.rate.toFixed(2), margin: terms.margin })}</p>
+            </div>}
+            {world.freight?.[city].status !== 'open' && terms.minimum > 0 && grantPct !== terms.minimum &&
+              <button type="button" className="min-h-11 w-full rounded-xl border border-primary px-2 font-semibold text-primary"
+                onClick={() => {
+                  update(setGrant)(terms.minimum);
+                  scene.current?.focus({ preventScroll: true });
+                  scene.current?.scrollIntoView?.({ block: 'start' });
+                }}>{t('tryMinimum', { pct: terms.minimum })}</button>}
+          </div>
           {months > 0 && withDraft && <button type="button" className="min-h-11 w-full rounded-xl bg-muted p-2 text-sm font-medium lg:hidden"
             onClick={() => { scene.current?.focus({ preventScroll: true }); scene.current?.scrollIntoView({ block: 'start' }); }}>
             ↑ {t('see', { progress, months })}

@@ -1,5 +1,7 @@
 # Testing Strategy — Political Sandbox
 
+**Renderer trial, December 26.** `yard.test.ts` checks the ten-frame recording against the engine, immutability and finite vertex data. The offline mobile case checks a financing refusal, changing the draft and retaining it after graphics context loss. Run `npm run compare:yard` to build both standalone viewers. The [comparison protocol](../../scripts/yard/README.md) requires an actual Unity run before interpreting visual or speed differences.
+
 **Model 16, December 26.** `world/freight.test.ts` reconciles grants with federal outflow, compares enactment with the projection over an existing ramp, checks refusal, restart, capacity, serialisation and an earlier model. The offline mobile case changes the split and grant, tests refusal and opening, returns to Today and verifies that the workshop carries the comparison. The GM vocabulary test checks every rendered rule label and procedure under the original size limit.
 
 **Mobile alpha, December 26.** Only `e2e/mobile-app.spec.ts` enables service workers. Run `npm run test:e2e -- mobile-app` against production. Chromium checks manifest installability, a narrow header, both offline starts, the same campaign id after a cold page reopen, and the offline route between the two Atlas cities and the bill workshop. Other suites keep their network fixtures isolated. Separately test an installed app on real phones, including storage isolation and updates. `atlas-investment.test.ts` follows a conditional enactment through provisional and enacted budgets.

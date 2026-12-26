@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mehrheiten · Majorities</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10181e;color:#eef6f4;font:16px/1.45 system-ui,sans-serif}
+main{width:min(1170px,100%);margin:auto;padding:clamp(12px,3vw,34px)}
+header,nav,footer,.row{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+header,footer,.row{justify-content:space-between}
+header{margin-bottom:20px}
+header b{font-size:20px;letter-spacing:-.7px}
+small,p{color:#abbbbe;font-size:14px}
+h1{font:500 clamp(28px,4vw,47px)/1.1 Georgia,serif;margin:8px 0 16px}
+button{border:1px solid #39454c;background:#202d34;color:inherit;min-height:44px;min-width:44px;padding:8px 13px;font:inherit;font-size:14px;border-radius:11px;cursor:pointer}
+button:hover{border-color:#9dd6c9}
+button[aria-pressed=true]{color:#10262d;background:#94d4c6;border-color:transparent;font-weight:600}
+canvas{display:block;width:100%;aspect-ratio:1.84;touch-action:pan-y pinch-zoom;cursor:grab}
+canvas:active{cursor:grabbing}
+figure{margin:15px 0 10px;border-radius:19px;overflow:hidden;background:#1a262c}
+figcaption{padding:14px 18px;font-size:17px}
+#progress{height:5px;background:#97d8c8}
+#info{margin-top:5px;font-variant-numeric:tabular-nums}
+#caption{font-size:19px}
+#steps{margin:8px 0 18px}
+#steps button{flex:auto}
+@media(max-width:700px){canvas{aspect-ratio:1.42}button{padding:7px 10px}#steps button{font-size:13px}small,p{font-size:13px}}
+</style>
+</head>
+<body><main>
+<header><b id="brand">Mehrheiten</b><small>WEB 3D　/　SEED 42</small><button id="lang">English</button></header>
+<div class="row"><h1 id="title"></h1><nav><button id="port">Duisburg</button><button id="rail">Leipzig</button></nav></div>
+<nav id="steps"></nav>
+<figure><canvas role="img"></canvas><div id="progress"></div><figcaption aria-live="polite">
+<div class="row"><strong id="caption"></strong><strong id="percent"></strong></div><div id="info"></div>
+</figcaption></figure>
+<footer><nav id="controls"></nav><small id="gesture"></small></footer>
+<p id="note"></p>
+</main><!--PLAYER--></body></html>

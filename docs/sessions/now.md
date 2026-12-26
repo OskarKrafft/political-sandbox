@@ -2,7 +2,11 @@
 
 One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 26, 2026, Codex**.
 
-## Handoff · December 26, 2026 · Codex · Two visible projects
+## Handoff · December 26, 2026 · Codex · Web 3D and Unity comparison
+
+**New.** In model 16 open Analyse → Atlas → Duisburg or Leipzig. Select 3D, drag the yard, switch views, tap the yard to inspect the offer and try the minimum grant. The 2D view remains the default. Camera changes consume no turns and never change a save. Test offline with `npm run test:e2e -- mobile-app`.
+
+**Side by side.** Run `npm run compare:yard` then open `build/yard/Majorities.html`. Copy the generated `build/yard/Unity` folder before opening it in Unity 6.3 LTS. Use Majorities → Check recording and press Play. Both viewers use model 16, seed 42, two locations and five alternatives per location. See [test notes](../../scripts/yard/README.md). Local browser results verified. No installed Unity Editor was found on this Mac, so compilation, appearance, performance and a human comparison are open. No renderer decision. No paid calls.
 
 **First try.** New campaign (model 16) → Analyse → Atlas → Ruhrgebiet · Duisburg. Set €12bn, compare six months with and without the bill, then change the public share to 40%. Switch to Leipzig, raise the grant and compare 24 months. “Heute” always reads the campaign. Send the offer to the workshop after resolving pending decisions. This is a conditional comparison under an approved budget and today's yield. The real vote, budget and future cost of capital can change delivery. A saved start before model 16 keeps PR 165's federal view.
 

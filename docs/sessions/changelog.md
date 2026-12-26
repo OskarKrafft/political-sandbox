@@ -1,5 +1,11 @@
 # Changelog
 
+## A shared freight yard for two renderers (December 26, 2026)
+
+- Plan. Keep the 2D view for comparison and add an optional 3D camera in the Atlas. Move from the scene to the operator's financing threshold and back to the same draft. Give the web viewer and Unity one recorded set of alternatives from a single campaign.
+- Risks. A second simulation could drift, camera motion can disrupt touch or accessibility and rendering could make old phones unusable. Export only a visual snapshot, keep the old renderer available, render on demand, separate controls from game state and test the offline route. No new save fields, model calls or political effects.
+- **Entschieden (Lead):** Use Three.js for the web trial and a separate Unity viewer with shared geometry and camera choices. Keep an actual Unity run, human feedback and the renderer decision distinct.
+
 ## From an investment vote to two visible sites (December 26, 2026)
 
 - Plan. Make two fictional rail yards compete for one portion of the extra federal infrastructure outflow. Carry the player's offer through legislation. Show actual construction alongside a conditional comparison from the same saved state.

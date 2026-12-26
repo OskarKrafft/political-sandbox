@@ -411,3 +411,12 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * Added two illustrated sites, editable terms, a comparison in the workshop and a screen-reader description. Checked the offline phone route, conditional delivery, replay and the GM vocabulary ceiling. No paid calls.
 ### Context Handoff
 * **Branch** `feat/ruhr-projects` · **Current State** Model 16, local production build and mobile case passed. **Next Step** Observe the return to Today and a failed financing offer, then follow the local effects into firms and households (G66).
+
+## Session 191: One offer in two renderers (December 26, 2026)
+**Status**: COMPLETED
+**Goal**: Try a 3D place in the live Atlas and prepare an equivalent Unity test.
+### Work Log
+* Added an optional WebGL view, camera controls, a return to the operator and a one-tap threshold preview. Checked the offline switch including forced context loss. Saved campaigns and the engine are unchanged.
+* Exported a synthetic ten-frame recording to a self-contained bilingual HTML viewer and Unity project. Tested all browser frames. No Unity Editor was installed, so no Unity performance or rendering claim.
+### Context Handoff
+* **Branch** `feat/harbour-3d` · **Current State** Web trial and comparison kit ready. **Next Step** Validate import in Unity and run both against the same recorded inputs before deciding on a renderer (G66).
