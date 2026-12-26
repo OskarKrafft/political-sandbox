@@ -1129,6 +1129,9 @@ export const MODEL = {
     /** How much less revenue loss a Land tolerates in the Bundesrat per point of the Länder deficit ratio above the start (share). */
     stressTolerance: 0.15,
   },
+  // Fictional operators. Annual operating surplus as a percentage of build cost,
+  // and the return required on top of the Bund yield in percentage points.
+  freight: { duisburgMargin: 2, leipzigMargin: 1.6, premium: 4 },
   /** The EU's legislation (owner October 26): when the Commission takes up an initiative, and how indifferent a vote may be. */
   international: {
     mediation: 0.35,

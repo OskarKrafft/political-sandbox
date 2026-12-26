@@ -5,6 +5,34 @@ import type { BillDraft } from '@/lib/game-engine/bills';
 import { investmentView } from '@/lib/game-engine/atlas-investment';
 import { cn } from '@/lib/utils';
 
+type View = NonNullable<ReturnType<typeof investmentView>>;
+
+export function InvestmentDecision({ view, land, blocked, onWorkshop }: {
+  view: View;
+  land: View['lands'][number];
+  blocked?: string | null;
+  onWorkshop: (draft: BillDraft) => void;
+}) {
+  const t = useTranslations('InvestmentAtlas');
+  return (
+    <>
+      {land.vote && view.votes && <div className="space-y-1 rounded-xl bg-muted p-3">
+        <p className="text-xs">{t('today')}</p>
+        <p className="font-semibold">{land.name} · {land.votes} × {t(land.vote)}</p>
+        <p className="text-xs leading-relaxed">{land.landNames.join(' + ')} · {land.reason}</p>
+        <p className="pt-1 font-medium tabular-nums">{t(view.objection ? 'object' : 'support', {
+          count: view.objection ? view.votes.no : view.votes.yes, required: view.votes.required,
+        })}</p>
+      </div>}
+      <button type="button" disabled={!view.draft || !!blocked} onClick={() => view.draft && onWorkshop(view.draft)}
+        className="min-h-11 w-full rounded-xl bg-primary px-3 py-2 font-semibold text-primary-foreground disabled:opacity-60">
+        {view.draft ? t('edit') : t('unchanged')}
+      </button>
+      {blocked && <p className="text-xs text-muted-foreground">{blocked}</p>}
+    </>
+  );
+}
+
 export function InvestmentComparison({ world, district, visit, onWorkshop, blocked }: {
   world: World;
   district?: string;
@@ -46,19 +74,7 @@ export function InvestmentComparison({ world, district, visit, onWorkshop, block
             className="block h-9 w-full accent-primary" aria-valuetext={t('amount', { amount })}
             onChange={event => setAmount(event.currentTarget.valueAsNumber)} />
         </label>
-        {land.vote && view.votes && <div className="space-y-1 rounded-xl bg-muted p-3">
-          <p className="text-xs">{t('today')}</p>
-          <p className="font-semibold">{land.name} · {land.votes} × {t(land.vote)}</p>
-          <p className="text-xs leading-relaxed">{land.landNames.join(' + ')} · {land.reason}</p>
-          <p className="pt-1 font-medium tabular-nums">{t(view.objection ? 'object' : 'support', {
-            count: view.objection ? view.votes.no : view.votes.yes, required: view.votes.required,
-          })}</p>
-        </div>}
-        <button type="button" disabled={!view.draft || !!blocked} onClick={() => view.draft && onWorkshop(view.draft)}
-          className="min-h-11 w-full rounded-xl bg-primary px-3 py-2 font-semibold text-primary-foreground disabled:opacity-60">
-          {view.draft ? t('edit') : t('unchanged')}
-        </button>
-        {blocked && <p className="text-xs text-muted-foreground">{blocked}</p>}
+        <InvestmentDecision view={view} land={land} blocked={blocked} onWorkshop={onWorkshop} />
       </>}
     </section>
   );

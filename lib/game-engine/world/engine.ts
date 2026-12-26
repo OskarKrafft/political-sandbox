@@ -10,6 +10,7 @@ import type {
   ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure, FiscalSetup, EmissionsSetup, HousingSetup,
   PersonDefinition, TalentPool, GeoSetup,
 } from '@/lib/types/world';
+import { initialFreight } from './freight';
 import { initialInternational } from './international';
 import { MODEL } from './constants';
 import { climateTarget, projectedEmissions, sectorTrend } from './emissions';
@@ -148,7 +149,9 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     procedures: Object.fromEntries(scenario.procedures.map(procedure => [procedure.id, procedure])),
     proposals: [],
   };
-  // A game begun before organisations had members and funds is rebuilt with the fixed weights it was played with.
+  // Rebuild earlier campaigns with the institutions and mechanics present at their start.
+  if ((start.model ?? 1) < 16) delete world.institutions.freight_grants;
+  else if (scenario.fiscal && world.institutions.freight_grants && world.institutions.infrastructure_fund) world.freight = initialFreight();
   if ((start.model ?? 1) < 15) {
     for (const actor of Object.values(world.actors)) delete actor.election;
     for (const id of ['gaza_relief','gaza_mediation','compute_access','shared_revenue']) delete world.institutions[id];

@@ -18,7 +18,7 @@
 
 ## Was das Spiel kann
 
-- **Von der Stadt zum Gesetz.** Vergleiche unter Analyse → Atlas Duisburg und Leipzig. Stell für beide denselben zusätzlichen Betrag aus dem Sondervermögen Infrastruktur ein. Wie würden ihre Landesregierungen heute im Bundesrat stimmen? Öffne den Entwurf in der Gesetzeswerkstatt. Das Spiel trennt beschlossene und wirksame Mittel des Bundes. Welcher Anteil in einer Stadt ankommt, ist noch offen.
+- **Von der Stadt zum Gesetz.** Öffne in einer neuen Partie Analyse → Atlas → Duisburg oder Leipzig. Verteile Fördermittel auf zwei fiktive Bauprojekte, bestimme den Eigenanteil der Betreiber und vergleiche beide Orte mit und ohne Entwurf. Bring den Vorschlag in die Gesetzeswerkstatt und komm nach ein paar Monaten wieder. Unter „Heute“ siehst du, was tatsächlich gebaut wurde. Ältere Partien behalten den bisherigen Bundesvergleich.
 
 - **Jede Idee, in eigenen Worten.** Ein KI-Game-Master liest die Idee und entwirft den Gesetzentwurf. Kennt die Welt noch keine Regel dafür, entwirft er eine neue, die danach wie jede andere gespielt wird.
 - **Der Mehrheitsbaukasten.** Du wählst, wie viel von der Idee bleibt, welche Zugeständnisse du machst und mit wem du sprichst. Jede Station des Verfahrens wird beim Tippen grün, gelb („knapp“) oder rot – und eine knappe Abstimmung kann am Tag wirklich kippen.

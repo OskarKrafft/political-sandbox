@@ -78,14 +78,14 @@ export function gmSituation(state: GameState): string {
 /** Everything the GM may refer to, with the references it must use. */
 export function gmVocabulary(state: GameState): GmVocabulary {
   const world = state.world!;
-  // The law table already names each covered rule's procedure once. Avoid
-  // sending the same label for every parameter. The prompt resolves the link.
+  // The law table already names each covered rule and procedure once.
+  // The prompt restores both labels when expanding each parameter.
   const law = gmLaw(world);
   const covered = new Set(law.laws?.map(entry => entry.ref));
   const rules = world.procedures ? draftableInstitutions(world).flatMap(institution => draftableParameters(institution).map(parameter => {
     const definition = institution.parameterDefinitions[parameter];
     return {
-      ref: `rule:${institution.id}.${parameter}`, label: `${institution.label}: ${definition.label}`, unit: definition.unit,
+      ref: `rule:${institution.id}.${parameter}`, label: covered.has(`rule:${institution.id}`) ? definition.label : `${institution.label}: ${definition.label}`, unit: definition.unit,
       min: definition.min, max: definition.max, current: institution.parameters[parameter],
       issue: world.issues[institution.issue]?.label ?? institution.issue,
       ...(covered.has(`rule:${institution.id}`) ? {} : { procedure: world.procedures?.[institution.amendment ?? '']?.label ?? '' }),

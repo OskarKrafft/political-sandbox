@@ -402,11 +402,17 @@ const fmt = (value: number) => String(Math.round(value * 1000) / 1000);
  */
 export function gmInterpretUserPrompt(intent: string, vocabulary: GmVocabulary): string {
   const procedures = new Map(vocabulary.procedures?.map(p => [p.ref, p.label]));
-  const labels = new Map(vocabulary.laws?.map(law => [law.ref, procedures.get(law.procedure)]));
+  const laws = new Map(vocabulary.laws?.map(law => [law.ref, law]));
   const section = (title: string, lines: string[]) => (lines.length ? `${title}\n${lines.join('\n')}` : `${title}\n(keine)`);
   return [
     `Lage:\n${vocabulary.situation}`,
-    section('Regeln (ref | Bedeutung | Einheit | Bereich | aktuell | Thema | Verfahren):', vocabulary.rules.map(rule => `${rule.ref} | ${rule.label} | ${rule.unit} | ${fmt(rule.min)}–${fmt(rule.max)} | aktuell ${fmt(rule.current)} | ${rule.issue} | ${rule.procedure ?? labels.get(rule.ref.slice(0, rule.ref.lastIndexOf('.'))) ?? 'offen'}`)),
+    section('Regeln (ref | Bedeutung | Einheit | Bereich | aktuell | Thema | Verfahren):', vocabulary.rules.map(rule => {
+      const law = laws.get(rule.ref.slice(0, rule.ref.lastIndexOf('.')));
+      // Older clients already include the law name in each label.
+      const label = law && !rule.label.startsWith(law.label + ': ') ? law.label + ': ' + rule.label : rule.label;
+      const procedure = rule.procedure ?? (law && procedures.get(law.procedure)) ?? 'offen';
+      return `${rule.ref} | ${label} | ${rule.unit} | ${fmt(rule.min)}–${fmt(rule.max)} | aktuell ${fmt(rule.current)} | ${rule.issue} | ${procedure}`;
+    })),
     section('Aktionsmenü (ref | Name | Bereich | Beschreibung | Status):', vocabulary.cards.map(card => `${card.ref} | ${card.name} | ${card.deck} | ${card.description} | ${card.blocked ? `gesperrt: ${card.blocked}` : 'frei'}${card.press ? ' | braucht Text' : ''}`)),
     section('Personen (ref | Name | Amt | freie Aufträge | Stärken | Fachgebiete | Flügel):', vocabulary.persons.map(person => `${person.ref} | ${person.name} | ${person.office ? `${person.office} (${person.officeLabel ?? ''})` : 'ohne Amt'} | ${person.free}${person.ministry ? ', Ressortarbeit möglich' : ''}${person.inquiry ? ', Anfrage möglich' : ''} | ${person.skills} | ${person.fields} | ${person.wing ?? '–'}`)),
     section('Ämter (ref | Amt | Inhaber):', vocabulary.offices.map(office => `${office.ref} | ${office.label} | ${office.holder ?? 'unbesetzt'}`)),

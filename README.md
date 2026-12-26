@@ -18,7 +18,7 @@ Open [Majorities](https://political-sandbox-virid.vercel.app/en) and tap the pho
 
 ## Features
 
-- **From a city to a bill.** In Analyse → Atlas, compare Duisburg and Leipzig. Try the same federal infrastructure amount and see how their state governments would vote today. Open the draft in the workshop. The game tracks authorised and implemented spending at federal level. Local allocation is still open.
+- **From a city to a bill.** In a new game, open Analyse → Atlas → Duisburg or Leipzig. Split funding between a fictional port railway and a freight yard, choose the operator’s share and compare the two places with and without your bill. Send it to the workshop and return after a few months. “Today” shows what was actually built. Earlier campaigns keep the federal comparison.
 
 - **Any idea, in your own words.** An AI Game Master reads the idea and drafts the bill. If the world has no rule for it yet, it drafts a new one, which then plays like any other.
 - **The majority builder.** Choose how much of the idea to keep, which concessions to offer and whom to talk to. Every step of the procedure turns green, amber ("tight") or red as you tap, and a tight vote really can fail on the day.

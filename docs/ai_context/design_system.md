@@ -1,5 +1,7 @@
 # Design System — Political Sandbox
 
+**December 26, 2026.** In Analyse → Atlas a place keeps its viewing angle as time, funding and the comparison change. Today always uses saved stock. Mark conditional images, operator response and progress in text, including an accessible image label. Use the same controls for both cities. Keep the visual and offer side by side on desktop. On narrow screens link from the offer back to the scene and show projected progress on that link.
+
 **December 25, 2026.** In Analyse › Atlas › Welt the vector globe rotates by drag at base zoom and east/west buttons. Zoomed views pan. Day and night textures retain their original centre. The conflict and AI themes repeat map targets as keyboard-accessible buttons. The selected place offers editable proposals and the player's own move. The capital market comparison in Haushalt opens on demand. Distinguish model dates and projections from recorded votes.
 
 **December 24, 2026.** A failed proposal offers a read-only review of a possible alliance beside the retry action. Label counteroffers explicitly. Only the normal team dialog commits a person. Keep promise text wrapping on mobile. File import is also reachable in the landing footer, even on an empty device.
