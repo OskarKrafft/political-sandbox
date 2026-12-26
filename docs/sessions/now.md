@@ -1,10 +1,12 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 25, 2026, Codex**.
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 26, 2026, Codex**.
 
-## Handoff · December 25, 2026 · Codex
+## Handoff · December 26, 2026 · Codex
 
-PR 162 merged (`ed62f70`). The next change asks for clarification **before** sending ambiguous words to either interpreter. Try „Warum führen die nicht einfach eine Vermögensteuer ein?“ at `/de?seed=42`. Confirm or edit. „Keine Vermögensteuer einführen“ and „Das ganze System verändern“ should ask for detail without a bill. This is a narrow language aid (G31). Test with `npx vitest run lib/idea-clarification.test.ts components/idea/IdeaMode.test.tsx` and the phone case in `e2e/idea-mode.spec.ts`. The local `main` checkout is in `political-sandbox-redesign`. Check GitHub and Vercel before sharing a new build. Use https://political-sandbox-virid.vercel.app/de.
+**Direction for the coming months.** Oskar approved [a playable world](../product_vision.md#72-a-playable-world) across five scales, desktop and an installable mobile app. [Proposed first case](../ai_context/roadmap.md#playable-world-priorities) is a regional investment decision with a local response and a later comparison. G66 is open. The renderer is undecided. Keep the human playtest below in scope.
+
+PR 163 merged (`b44f1ae`). The game asks for clarification **before** sending ambiguous words to either interpreter. Try „Warum führen die nicht einfach eine Vermögensteuer ein?“ at `/de?seed=42`. Confirm or edit. „Keine Vermögensteuer einführen“ and „Das ganze System verändern“ should ask for detail without a bill. This is a narrow language aid (G31). Test with `npx vitest run lib/idea-clarification.test.ts components/idea/IdeaMode.test.tsx` and the phone case in `e2e/idea-mode.spec.ts`. The local `main` checkout is in `political-sandbox-redesign`. Check GitHub and Vercel before sharing a new build. Use https://political-sandbox-virid.vercel.app/de.
 
 **Demo and trailer.** See the [production plan and shot list](../ai_context/roadmap.md#playable-demo-and-gameplay-trailer). Latest owner direction: start with „Warum machen die da oben nicht einfach …?“ and the player’s own idea. Test and improve the live idea field and the real choice in the majority builder. Typed ideas go via „Durchspielen“. The optional preset seat estimate is a different route. Keep the rent case as a separate illustration of the ambition to change the system. Use one cut with German and English tracks, including „Jetzt bist du da oben. Mach’s.“ The English trailer title is *Majorities*. Simile is a visual reference and a source of ideas for comparing the same actors under different choices. Keep the trailer private until the premise is understood. No trailer or dedicated public demo has shipped. The model 14 rent examples and model 15 world case are distinct.
 
