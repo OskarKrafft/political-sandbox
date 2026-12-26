@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 // Archivo with its width and weight axes, self-hosted: no request to a font service, and it works offline (a desktop app).
@@ -8,12 +8,24 @@ import '@fontsource-variable/archivo/wdth-italic.css';
 import '@fontsource-variable/newsreader/opsz.css';
 import '@fontsource-variable/newsreader/opsz-italic.css';
 import "../globals.css";
+import { OfflineGame } from '@/components/common/OfflineGame';
 import { THEME_SCRIPT } from '@/lib/theme-script';
 
-export const metadata: Metadata = {
-  title: "Mehrheiten",
-  description: "Ein Politik-Sandkasten: Deutschland nach der Bundestagswahl 2025, durchgerechnet von einem Weltmodell mit offenen Annahmen.",
-};
+export const viewport: Viewport = { themeColor: '#F4B51E' };
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const title = locale === 'en' ? 'Majorities' : 'Mehrheiten';
+  return {
+    title,
+    description: locale === 'en'
+      ? 'A political sandbox set in Germany after the 2025 election. Try an idea and build a majority.'
+      : 'Ein Politik-Sandkasten: Deutschland nach der Bundestagswahl 2025, durchgerechnet von einem Weltmodell mit offenen Annahmen.',
+    manifest: '/manifest/' + locale,
+    icons: { apple: '/icons/chamber-180.png' },
+    appleWebApp: { capable: true, title, statusBarStyle: 'default' },
+  };
+}
 
 export default async function LocaleLayout({
   children,
@@ -37,7 +49,7 @@ export default async function LocaleLayout({
       </head>
       <body className="antialiased">
         <NextIntlClientProvider messages={messages}>
-          {children}
+          <OfflineGame>{children}</OfflineGame>
         </NextIntlClientProvider>
       </body>
     </html>

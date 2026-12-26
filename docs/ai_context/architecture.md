@@ -16,6 +16,8 @@
 - **next-intl** for German and English UI.
 - **Vitest** + Testing Library for unit, simulation and component tests, **Playwright** for browser tests. See [testing_strategy.md](testing_strategy.md).
 
+**Installed web app (December 26).** The production build renders `/sw.js` from the generated JS, CSS and font filenames, including the simulation worker. Recheck that list on a bundler upgrade. Both language manifests share the same app id. The service worker installs clean, unsigned-in launch documents for both locales and their files as one version. A failed install discards only its own cache. New versions wait for older tabs to close. Online navigation goes to the server first. Only the two game entry paths have offline fallback. Previously viewed local images can be reused. API requests, private query strings, saves and model output never enter the shell cache. The existing game store and save library own continuity within one storage context.
+
 ### A.2 Layers and files
 
 ```

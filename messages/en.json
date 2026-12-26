@@ -1,6 +1,37 @@
 {
+  "InvestmentAtlas": {
+    "title": "Infrastructure · Who backs the investment?",
+    "ruhr": "Ruhr · Duisburg",
+    "scope": "Federal amounts per year in additional spending from the infrastructure fund. The allocation to the city is unknown.",
+    "enacted": "Enacted",
+    "effective": "In effect",
+    "amount": "€{amount, number}bn",
+    "lag": "Normally phased in over {months} months.",
+    "provisional": "The provisional budget holds up new spending.",
+    "target": "Your proposal",
+    "today": "Bundesrat · if the bill reached it today",
+    "yes": "Yes",
+    "no": "No",
+    "abstain": "Abstain",
+    "object": "Objection · {count} votes, {required} needed",
+    "support": "Approval · {count} votes, {required} needed",
+    "edit": "Edit proposal",
+    "unchanged": "Already enacted"
+  },
+  "MobileApp": {
+    "install": "Install app",
+    "offline": "Play offline",
+    "summary": "Launch Majorities from your Home Screen.",
+    "apple": "Share → Add to Home Screen → Open as Web App → Add.",
+    "android": "Menu ⋮ → Add to Home screen → Install.",
+    "preparing": "Preparing offline play …",
+    "ready": "Ready offline",
+    "unavailable": "Offline play unavailable. Reopen the game when connected.",
+    "network": "First open the installed app online and wait here for “Ready offline”. AI and feedback need an internet connection.",
+    "saves": "Campaigns stay on this device. The app may have separate storage. Export your game in the browser. Choose “Load a saved game” at the bottom of the app’s start page."
+  },
   "GameDashboard": {
-    "title": "Mehrheiten",
+    "title": "Majorities",
     "sub": "SPD • Germany 2025–2029",
     "reset": "To the start page – the game stays under \"Saved games\"",
     "settings": "Settings",
@@ -53,7 +84,7 @@
     "submit": "Read my idea"
   },
   "LandingPage": {
-    "name": "Mehrheiten",
+    "name": "Majorities",
     "sub": "Germany on the night of the 2025 federal election. You negotiate a government or go into opposition, decide month by month and face the voters in 2029.",
     "reassure": "No account, nothing to install: your game stays in your browser.",
     "hemicycle": {
@@ -67,7 +98,7 @@
       "chamber": "seats in the Bundestag"
     },
     "honest": "A model with stated, mostly estimated assumptions, not a forecast. Where experts disagree, you choose which school it follows.",
-    "footer": "Mehrheiten – campaign alpha. Parties and institutions are real, as at the start of 2025; every person is invented, and what happens in the game is fiction.",
+    "footer": "Majorities – campaign alpha. Parties and institutions are real, as at the start of 2025; every person is invented, and what happens in the game is fiction.",
     "partyLabel": "Your party",
     "parties": {
       "SPD": {

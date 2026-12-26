@@ -61,6 +61,26 @@ describe('Analyse › Atlas', () => {
     ]);
   });
 
+  it('carries one federal draft between the Ruhr and Leipzig, then into the workshop', async () => {
+    const drafts: unknown[] = [];
+    const world = governmentState(2, 42).world!;
+    renderWithI18n(<AtlasScreen world={world} onWorkshop={draft => drafts.push(draft)} />);
+    fireEvent.click(screen.getByRole('button', { name: /Duisburg/ }));
+    const ruhr = await screen.findByRole('region', { name: 'Duisburg' }, { timeout: 10_000 });
+    expect(ruhr).toHaveTextContent('Nordrhein-Westfalen');
+    expect(ruhr).toHaveTextContent('Federal amounts');
+    fireEvent.change(within(ruhr).getByRole('slider'), { target: { value: '12' } });
+    expect(within(ruhr).getByRole('slider')).toHaveValue('12');
+    fireEvent.click(screen.getByRole('button', { name: 'Leipzig' }));
+    const saxony = await screen.findByRole('region', { name: 'Leipzig (Stadt)' });
+    expect(saxony).toHaveTextContent('Sachsen');
+    expect(within(saxony).getByRole('slider')).toHaveValue('12');
+    expect(drafts).toEqual([]);
+    fireEvent.click(within(saxony).getByRole('button', { name: 'Edit proposal' }));
+    expect(drafts).toEqual([{ changes: [{ institution: 'infrastructure_fund', parameter: 'bnPerYear', value: 12 }] }]);
+    expect(world.institutions.infrastructure_fund.parameters.bnPerYear).toBe(0);
+  }, 20_000);
+
   it('goes down from a Land to its capital and on to a neighbouring Kreis', async () => {
     const { container } = renderWithI18n(<AtlasScreen world={governmentState(2, 42).world!} />);
     await waitFor(() => expect(container.querySelector('path[data-region="by"]')).not.toBeNull(), { timeout: 10_000 });

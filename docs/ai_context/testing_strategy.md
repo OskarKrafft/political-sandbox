@@ -1,5 +1,7 @@
 # Testing Strategy — Political Sandbox
 
+**Mobile alpha, December 26.** Only `e2e/mobile-app.spec.ts` enables service workers. Run `npm run test:e2e -- mobile-app` against production. Chromium checks manifest installability, a narrow header, both offline starts, the same campaign id after a cold page reopen, and the offline route between the two Atlas cities and the bill workshop. Other suites keep their network fixtures isolated. Separately test an installed app on real phones, including storage isolation and updates. `atlas-investment.test.ts` follows a conditional enactment through provisional and enacted budgets.
+
 **December 25, 2026.** `world/international.test.ts` holds the infrastructure proposal and German party positions fixed across two changes of majority. It tests a Council veto, local refusal despite a UN majority, aid under a budget, competition under different financing costs, equal public stock under different access rules, a funding stop, replay and old starts. `world/fiscal.test.ts` checks the same tax receipts across three levels and a common 12-month projection at each rate response. `AtlasScreen.test.tsx` checks rotation, reset, map selection and editable drafts. The GM vocabulary ceiling remains 42,500 characters. Each rule's procedure must still reach the prompt.
 
 ### Model 15 comparisons, December 25

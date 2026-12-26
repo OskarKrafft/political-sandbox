@@ -5,6 +5,7 @@ import type { World } from '@/lib/types/world';
 import { ATLAS_LEVELS, atlasLayer, type AtlasDetail, type AtlasFill, type AtlasLayer, type AtlasLevel, type AtlasRow, type AtlasSummary, type AtlasTone, type KreisInfo } from '@/lib/game-engine/atlas';
 import { atlasDrafts } from '@/lib/game-engine/international-atlas';
 import type { BillDraft } from '@/lib/game-engine/bills';
+import { InvestmentComparison } from './InvestmentComparison';
 import { AtlasMap, ATLAS, fillColor, type Imagery } from './AtlasMap';
 import { LAND_CAPITAL_KREIS, loadGermany } from './geo';
 import { cn } from '@/lib/utils';
@@ -143,20 +144,25 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, onWor
   const [imagery, setImagery] = useState<Imagery>('map');
   const [selected, setSelected] = useState<string | null>(null);
   const [kreis, setKreis] = useState<KreisInfo | null>(null);
-  // The Land whose capital the Kommune level opens on (the Land selected when going down).
-  const [downFrom, setDownFrom] = useState<string | null>(null);
+  // Resolve named destinations through the same geodata as a tap on the map.
+  const [destination, setDestination] = useState('11000');
+  const visit = (id: string) => {
+    setKreis(null);
+    setDestination(id);
+    setSelected(null);
+    setLevel('kommune');
+  };
 
   // The Kommune level opens on a Kreis: the one picked, else the capital of the selected Land, else Berlin.
   useEffect(() => {
     if (level !== 'kommune' || kreis) return;
     let live = true;
     loadGermany().then(geo => {
-      const id = LAND_CAPITAL_KREIS[downFrom ?? ''] ?? '11000';
-      const found = geo.kreise.find(entry => entry.id === id);
+      const found = geo.kreise.find(entry => entry.id === destination);
       if (live && found) setKreis({ id: found.id, name: found.name, bez: found.bez, land: found.land });
     }, () => undefined);
     return () => { live = false; };
-  }, [level, kreis, downFrom]);
+  }, [level, kreis, destination]);
 
   const layer = useMemo(() => atlasLayer(world, level, themes[level], kreis ?? undefined), [world, level, themes, kreis]);
   // The Kommune level shows its Kreis unless a neighbour is picked.
@@ -169,7 +175,7 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, onWor
   const changeLevel = (next: AtlasLevel) => {
     if (next === level) return;
     // Going down from a Land opens its capital's Kreis; elsewhere the selection does not carry over.
-    if (next === 'kommune' && level === 'deutschland' && selected && LAND_CAPITAL_KREIS[selected] && kreis?.land !== selected) { setKreis(null); setDownFrom(selected); }
+    if (next === 'kommune' && level === 'deutschland' && selected && LAND_CAPITAL_KREIS[selected] && kreis?.land !== selected) return visit(LAND_CAPITAL_KREIS[selected]);
     setLevel(next);
     setSelected(null);
   };
@@ -182,7 +188,7 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, onWor
 
   const pager = index >= 0 ? { label: layer.focus.label, index, count: layer.focus.ids.length, go } : undefined;
   const kreisButton = level === 'deutschland' && selected && LAND_CAPITAL_KREIS[selected]
-    ? <button type="button" onClick={() => { setKreis(null); setDownFrom(selected); setSelected(null); setLevel('kommune'); }} className="w-full rounded-xl border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted">Kreise und Städte ansehen ›</button>
+    ? <button type="button" onClick={() => visit(LAND_CAPITAL_KREIS[selected])} className="w-full rounded-xl border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted">Kreise und Städte ansehen ›</button>
     : null;
   const extra = detail && shownId && action ? action({ level, id: shownId, detail }) : null;
   const drafts = shownId && onWorkshop ? atlasDrafts(world, level, layer.theme, shownId) : [];
@@ -263,6 +269,9 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, onWor
               </button>)}
             </div>
           )}
+          {onWorkshop && (level === 'kommune' || (level === 'deutschland' && !selected)) &&
+            <InvestmentComparison world={world} district={level === 'kommune' ? kreis?.id : undefined}
+              visit={visit} onWorkshop={onWorkshop} blocked={blocked} />}
           {panel}
         </div>
       </div>
