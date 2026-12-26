@@ -16,6 +16,16 @@ Milestones are steps up the maturity ladder. Each one names the litmus scenarios
 
 **Player-experience amendment, October 12:** the owner's new vision pillar 10 and Section 11.5 apply across the existing milestones. See the cross-cutting track below; implementation status and the agreed milestone sequence are unchanged.
 
+## Playable world priorities
+
+**December 26, 2026 · Direction for the coming months.** [Vision §7.2](../product_vision.md#72-a-playable-world) sets the destination. The sequence below is a proposed way to test it. The current Atlas, housing accounts and international actors are starting points. National housing and municipal totals cannot tell us what happened in a particular town (G8, G54, G66).
+
+1. **Make one region matter.** Start with a Ruhr investment decision and a comparison region. Locate relevant employers, projects, households and organisations. Trace who pays, who decides and where jobs, costs and gains accrue. Reconcile local changes with national accounts, including spillovers. Label assumptions and missing local data.
+2. **Close the political loop.** From the selected place, organise through a party branch, negotiate with another party or answer the press. Show delivery over time. Compare ownership and participation under alternative policies. Let an affected actor challenge the result at the next vote. Test refusal as well as success.
+3. **Prove the experience before extending coverage.** Compare two runs from a common save, including a ten-year look back. Observe players on desktop and phone using [§11.5](../product_vision.md#115-player-experience-acceptance-scenarios). Can they tell what they changed and how to act again? Then connect the local case to a European decision and a global dependency.
+
+**Technology choice remains open.** Keep the deterministic simulation authoritative. Compare a web-based 3D view and Unity with the same recorded states and actions. Assess legibility, interaction, load time, memory, frame pacing on phones, iteration cost and save compatibility. Replaying a campaign must preserve outcomes across clients. No migration or platform release is scheduled by this decision.
+
 ## Where we are
 
 **Level 1 (causal core), complete.** The coalition talks are bargaining between agents that judge packages with the same preferences they later govern with, ratified by an SPD member vote and calibrated to the 2025 outcome. After forming the government the player sets their own goals in free text; the model translates them into checkable conditions, and the term ends with a balance per goal instead of a fixed win condition. The game from there to cabinet and 56 monthly rounds runs on a world model: twelve issues with policy positions and problem stocks, eight voter segments, three SPD wings, five media outlets, the coalition partner with red lines and its own agenda, 26 institutions and seven contested assumptions. Cards and situations are acts; approval, polls, member approval and stability are derived and explained ("Warum?"); every option carries an adviser forecast. Details in [architecture.md](architecture.md), Part A.

@@ -2,7 +2,7 @@
 
 **Status:** North Star and benchmark. This document describes the target, not the current state. It is the one document to read and review; everything else in `docs/` is working material for the agents who build the game.
 **Owner:** Oskar
-**Last updated:** December 23, 2026. New campaign goal and benchmark for building and losing majorities (Sections 7.1 and 11.1, L10). December 16, 2026. A start that explains itself replaces the guided start (Section 9.4, owner's decision). December 15: The game on screen (Section 9.4), the third choice (Section 5), party structures (Section 4.1) and the ways in (Section 10) added from the December 2026 concept art the owner approved; **awaiting the owner's review**. Earlier: saves and continuity (9.1) and look and feel as part of done (9.2) on October 28, player-experience ambition on October 12. Replaces the December 2025 vision ("Progressive Politics Sandbox" / "Digital Decision Room").
+**Last updated:** December 26, 2026. Oskar approved a playable world across scales and a mobile app alongside desktop play (§§7.2, 9.4 and 11.5). December 23, 2026. New campaign goal and benchmark for building and losing majorities (Sections 7.1 and 11.1, L10). December 16, 2026. A start that explains itself replaces the guided start (Section 9.4, owner's decision). December 15: The game on screen (Section 9.4), the third choice (Section 5), party structures (Section 4.1) and the ways in (Section 10) added from the December 2026 concept art the owner approved; **awaiting the owner's review**. Earlier: saves and continuity (9.1) and look and feel as part of done (9.2) on October 28, player-experience ambition on October 12. Replaces the December 2025 vision ("Progressive Politics Sandbox" / "Digital Decision Room").
 
 > **To every AI agent working in this repository (Claude, Codex/ChatGPT, Gemini, others):**
 > This document is the bar your work is measured against. Do not lower it to match what is easy to build.
@@ -27,7 +27,9 @@
 3. **The rules are part of the world.** The debt brake, the electoral law or the ECB's independence can be changed in play, by you and by every other actor (Pillar 2).
 4. **Contested assumptions are settings.** Where experts disagree, you choose the school the model follows, and the game shows which assumption drove an outcome (Pillar 4).
 
-**How it looks** (Section 9.4 and the [concept art](concept-art/README.md)). A calm app of tabs instead of one crowded cockpit: **Lage** (what needs you this month), **Kalender**, **Vorhaben** (coalition agreement and party plans), **Analyse** (numbers only, with the **Atlas** from world to town), **Team** (offices, structures, wings, relations, the next generation), **Presse**, and **Einstellungen** behind the gear. Big moments, such as the TV interview, the party conference or a vote, open as their own full screens with photos and drama. The start explains itself, without a tutorial. Dark, calm base, one sage accent, serif headlines; the abstract Bundestag mark as logo.
+**The world you leave behind.** Zoom from the globe to a neighbourhood, meet the people who can change it and act through your party. Come back ten years later. Which buildings are still there? Who owns them, who decides what happens inside, and whose support do you need now? [The playable world](#72-a-playable-world) is central to the campaign.
+
+**How it looks** (Section 9.4 and the [concept art](concept-art/README.md)). A calm app of tabs instead of one crowded cockpit: **Lage** (what needs you this month), **Kalender**, **Vorhaben** (coalition agreement and party plans), **Analyse** (figures and comparisons), **Atlas** (the playable world, also reachable from a decision), **Team** (offices, structures, wings, relations, the next generation), **Presse**, and **Einstellungen** behind the gear. Big moments, such as the TV interview, the party conference or a vote, open as their own full screens with photos and drama. The start explains itself, without a tutorial. Dark, calm base, one sage accent, serif headlines; the abstract Bundestag mark as logo.
 
 **What is not negotiable.** The ten pillars (Section 3), the Game Master's prohibition on deciding outcomes (Section 5) and the forbidden shortcuts (Section 11.2).
 
@@ -193,6 +195,22 @@ Players may manage the existing order, redistribute within it, expand markets, b
 
 **Whose security and prosperity?** Track a government’s ability to act separately from the safety, freedom, income and time of affected people, including those abroad. Let them pursue their own aims. Ukraine can reject proposed terms. Military aid, civilian protection and diplomacy have distinct consequences. If Russia attacks, an earlier investment in defence may have failed to deter the attack yet still help protect people. Deterrence and reciprocal escalation can coexist. In trade with China, households may gain from cheaper goods while workers, firms and regions face different prospects for employment, production and access to critical inputs. Show the cost of inaction as well as action.
 
+### 7.2 A playable world
+
+**Owner decision, December 26, 2026.** A place is somewhere you can act, revisit and recognise. Follow a political question continuously across five scales in the same round-based campaign. Keep the selected issue, actors and history as you move.
+
+| Scale | What a player can investigate and change |
+|---|---|
+| Globe | Follow trade, capital, conflict, alliances and technological competition to a supplier or investor your strategy depends on. |
+| Europe | Find the governments behind a blocking minority and seek allies as elections change the negotiating table. |
+| Germany | Compare constituencies, industrial clusters, infrastructure and regional inequalities. Decide where to spend political capital. |
+| Cities and regions | Trace a municipal shortfall to housing, schools, hospitals or transport. Negotiate with the authorities who hold the money and the powers. |
+| People and organisations | Follow households, firms, unions, party branches and movements. They can cooperate, bargain, refuse or organise against you. |
+
+**A campaign in the Ruhr.** You win backing for an investment fund. A disused factory site might reopen. Workers may organise, rents may rise and your local branch may split over the next proposal. Return to that site after an election. Compare it with the same starting world without the intervention. A delayed project, a gain elsewhere at this region's expense or a rival taking credit are all possible stories.
+
+**Make system change visible.** Two streets can look identical while tenants on only one have a binding say over modernisation. Let players inspect who owns an asset, controls investment, receives income and can reverse a decision. Show how a new institution affects the next real choice, even when the original bill still fails (§7.1). Players judge progress against their own commitments.
+
 ## 8. Shape of a game
 
 - **Rounds:** one round ≈ one month. Each round: briefing → decisions (several actions, constrained by time, political capital, personnel and attention) → the world reacts → news.
@@ -237,8 +255,8 @@ The [concept art of December 2026](concept-art/README.md) (Round 5) is the targe
   - **Lage** — the day-to-day: the two or three things that need a decision this month, each with its stakes and its third choice; what runs in the background without needing you ("Das läuft gerade", with how much attention it draws); this week's dates; a proposal from your team; today's press. "Monat beenden" ends the round.
   - **Kalender** — the real rhythm of politics: sitting weeks of Bundestag and Bundesrat, cabinet, party events, TV dates, Land elections; what lies ahead and what it is for.
   - **Vorhaben** — long-term strategy: the coalition agreement as an expandable list, each project with its path through the gates (coalition committee, cabinet, Bundestag, Bundesrat, court); the party's own plans; long lines to the end of the term; and new ideas the GM has translated. From here the **majority builder** ("Mehrheit finden") opens: share of the idea, concessions, whom to send into talks, every gate answering live.
-  - **Analyse** — numbers only: polls, party base, coalition, government, the economy, the budget, who gains and loses by household group, each with its trend; the **Atlas** as a sub-view.
-  - **Atlas** — one map from the world to Europe, Germany and the town: Bundesrat majorities, polls, rents, households; calm, framed, with a muted satellite image and the decisive places highlighted.
+  - **Analyse** — numbers only: polls, party base, coalition, government, the economy, the budget, who gains and loses by household group, each with its trend and a link to the affected places.
+  - **Atlas** — enter from Lage, Analyse or a proposal. Keep the map calm, with a muted satellite layer and the decisive places highlighted. Select a place, inspect who can act and initiate a move through the usual political procedures. Return to the same place to see what happened. Provide an equivalent list for players navigating without the map.
   - **Team** — offices (who holds which post), structures (Section 4.1, as a matrix of government, group, party and youth organisation by level), wings, relationships (with the cause of a conflict and actions on it) and the next generation.
   - **Presse** — what the papers and channels say about you, in their own voices and tones, and what you can do about it.
   - **Einstellungen** (behind the gear) — the contested assumptions with their options, reasons and sources (Pillar 4); a picture of the game's dynamics (how parliament, laws, money, households, opinion, parties and media feed each other each month, and where an assumption acts); the Game Master's room for own moves, its log and its model; the seed; presentation.
@@ -246,7 +264,7 @@ The [concept art of December 2026](concept-art/README.md) (Round 5) is the targe
 - **Calm by default, flashy when it matters.** The everyday screens are quiet: a dark, soft-contrast base, one sage accent, warm amber for warnings, light paper cards only for what needs a decision, serif headlines with one italic word, plain UI type. Colour carries meaning, never decoration; party colours appear as small marks. The big moments — an event, a vote, a milestone, the era's end — are allowed to be loud: photos, motion, sound in future.
 - **A start that explains itself** (owner's decision, December 16, 2026, replacing the guided start of the concept art: *"es muss den Weg nicht aktiv zeigen sondern es sollte so gut sein das man es direkt versteht … Intuitiv design"*). No tutorial, coach marks, locked tabs or welcome dialog: every screen on the way from the start page to the first month and on to the end has one obvious next action, named by what it does, and says what is at stake in its own content. Explanations of the world (a shock, a fight over the rules) come when the world makes them matter; explanations of the interface are a design failure to fix, not a text to add.
 - **The third choice is always visible** as a dashed "Eigener Zug" next to the given options (Section 5).
-- **Phone first, desktop rich.** Every screen works on a phone with a bottom tab bar; the desktop uses its width for context beside the decision, never for more clutter.
+- **Desktop and mobile.** On PC and Mac, keep the world in view beside the decision. Follow the same issue through party development, alliances, press coverage and public opinion. Distinguish attention, support for a proposal and voting intention. On phones, aim for an installable iOS and Android app with bottom tabs, touch navigation, short sessions and the same political choices. Every screen must work on a phone. Keep a browser entry point. Players should be able to resume the same campaign across devices.
 - **Brand.** The logo is the abstract Bundestag mark (arcs and the majority line), black-red-gold in spirit, fitted to the calm palette.
 
 `docs/ai_context/design_system.md` turns this into tokens and components; where the two disagree, this section and the concept art lead until the design system is updated.
@@ -338,6 +356,8 @@ Use these alongside the simulation litmus scenarios. Observe actual players on t
 4. **A rewarding stretch of play:** across several rounds, players can identify decisions they cared about, moments of progress, tension or discovery, and reasons to continue or change strategy. Record boredom, overload and frustration as carefully as enthusiasm; winning alone is not evidence of enjoyment.
 5. **Return and access:** a returning player — after a break, or after loading a save — can recover their aims, pending commitments and next choices. The critical path remains usable with the supported input and accessibility settings, including keyboard navigation, zoom and reduced motion.
 6. **A different majority.** After a defeat, a player can choose between a compromise now and an attempt to change the conditions for a later vote. On retry they can identify who changed position or held firm, how an earlier choice contributed, and what a rival could do next.
+
+7. **A place worth revisiting.** After several rounds, players can find a place they acted on, show a material change or a change in decision rights, identify who gained or lost influence and choose a next move. Ask what surprised them and why they would return. Check on desktop and phone.
 
 Record the build, player context, expectations, unaided actions, points of confusion, assistance and the player's own account of the experience. Capture feedback where it arises: players and observers can write or speak a note inside the game, and the note keeps its moment — the game, the month, the screen and a save point of that state — so that every observation can be reloaded and examined in the world the player saw. Separate observation from interpretation and proposed fixes. Automated tests establish functional behaviour; observed play establishes whether people can understand and enjoy it. Use [testing_strategy.md](ai_context/testing_strategy.md) and the guides in `docs/playtesting/`; track unmet criteria in the gap register.
 

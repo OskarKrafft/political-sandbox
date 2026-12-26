@@ -1,5 +1,10 @@
 # Changelog
 
+## A playable world across scales (December 26, 2026)
+
+- Oskar approved a campaign where players can act in places and see material and institutional change over time, with desktop and mobile app experiences.
+- **Entschieden (Lead):** Track the gap as G66. Propose a regional comparison before choosing a renderer. No engine choice, contract changes or numerical estimates.
+
 ## Branding for the bilingual cut (December 25, 2026)
 
 - **Entschieden (Lead).** Use the owner’s *Majorities* for the English trailer and *Mehrheiten* for the German one. Use Simile as a visual reference for the trailer and as an example of comparing responses under alternative decisions. Retain the chamber mark, original artwork and actual game captures. No change to model assumptions or public release.

@@ -385,3 +385,11 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * **Branch**: `fix/clarify-idea` from PR 162.
 * **Current State**: Narrow German question pattern, broader requests for clarification. Direct wording still reaches the builder. No change to full-game interpretation.
 * **Next Step**: From December 27, observe whether people can correct a reading in their own words, and distinguish a proposal, a forecast and a decision. Keep G31 and G60 open.
+
+## Session 188: A playable world (December 26, 2026)
+**Status**: COMPLETED
+**Goal**: Preserve the owner's campaign direction for the coming months.
+### Work Log
+* Updated vision §§7.2, 9.4 and 11.5, the roadmap and G66. No runtime changes.
+### Context Handoff
+* **Branch** `docs/playable-world` · **Current State** Local documentation against PR 163. **Next Step** Define a regional comparison and observe whether players can identify a lasting change. Keep the renderer choice open.
