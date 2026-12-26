@@ -1,5 +1,7 @@
 # Design System — Political Sandbox
 
+**December 26, 2026 · Yard camera.** Keep 2D and 3D interchangeable at the same location and time. Retain the camera when adjusting terms or switching cities. Allow horizontal touch rotation and vertical page scrolling. Pair a tap on the yard with a keyboard-accessible financing action. The 2D image retains the same text description if WebGL fails.
+
 **December 26, 2026.** In Analyse → Atlas a place keeps its viewing angle as time, funding and the comparison change. Today always uses saved stock. Mark conditional images, operator response and progress in text, including an accessible image label. Use the same controls for both cities. Keep the visual and offer side by side on desktop. On narrow screens link from the offer back to the scene and show projected progress on that link.
 
 **December 25, 2026.** In Analyse › Atlas › Welt the vector globe rotates by drag at base zoom and east/west buttons. Zoomed views pan. Day and night textures retain their original centre. The conflict and AI themes repeat map targets as keyboard-accessible buttons. The selected place offers editable proposals and the player's own move. The capital market comparison in Haushalt opens on demand. Distinguish model dates and projections from recorded votes.

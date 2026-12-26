@@ -1,5 +1,14 @@
 {
   "Freight": {
+    "loading": "3D-Ansicht wird geladen …",
+    "left": "Nach links drehen",
+    "right": "Nach rechts drehen",
+    "closer": "Näher heran",
+    "further": "Weiter weg",
+    "reset": "Kamera zurücksetzen",
+    "fallback": "3D ist gerade nicht verfügbar. Dein Entwurf bleibt in der 2D-Ansicht erhalten.",
+    "inspect": "Zum Finanzierungsangebot",
+    "tryMinimum": "Mindestförderung von {pct} % ausprobieren",
     "see": "Vorschau ansehen · {progress} in {months} Monaten",
     "invitation": "Zwei Bauplätze, ein Fördertopf",
     "duisburg": "Hafenbahn Duisburg",

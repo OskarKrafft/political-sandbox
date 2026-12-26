@@ -26,7 +26,7 @@ Milestones are steps up the maturity ladder. Each one names the litmus scenarios
 2. **Close the political loop.** From the selected place, organise through a party branch, negotiate with another party or answer the press. Show delivery over time. Compare ownership and participation under alternative policies. Let an affected actor challenge the result at the next vote. Test refusal as well as success.
 3. **Prove the experience before extending coverage.** Compare two runs from a common save, including a ten-year look back. Observe players on desktop and phone using [§11.5](../product_vision.md#115-player-experience-acceptance-scenarios). Can they tell what they changed and how to act again? Then connect the local case to a European decision and a global dependency.
 
-**Technology choice remains open.** Keep the deterministic simulation authoritative. Compare a web-based 3D view and Unity with the same recorded states and actions. Assess legibility, interaction, load time, memory, frame pacing on phones, iteration cost and save compatibility. Replaying a campaign must preserve outcomes across clients. No migration or platform release is scheduled by this decision.
+**Technology choice remains open.** The Atlas now offers an optional Three.js camera. [The comparison kit](../../scripts/yard/README.md) exports geometry and a two-city recording for both renderers. Run the Unity project before drawing conclusions. Keep the deterministic simulation authoritative. Assess legibility, interaction, load time, memory, frame pacing on phones, iteration cost and save compatibility. Replaying a campaign must preserve outcomes across clients. No migration or platform release is scheduled by this decision.
 
 ## Where we are
 

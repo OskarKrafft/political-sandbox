@@ -1,5 +1,14 @@
 {
   "Freight": {
+    "loading": "Loading 3D view…",
+    "left": "Turn left",
+    "right": "Turn right",
+    "closer": "Zoom in",
+    "further": "Zoom out",
+    "reset": "Reset camera",
+    "fallback": "3D is unavailable. You can keep working on your draft in 2D.",
+    "inspect": "Inspect financing offer",
+    "tryMinimum": "Try the minimum grant of {pct}%",
     "see": "See preview · {progress} in {months} months",
     "invitation": "Two sites, one fund",
     "duisburg": "Duisburg port railway",
