@@ -1,5 +1,12 @@
 # Changelog
 
+## A mobile alpha that can reopen offline (December 26, 2026)
+
+- Plan. Give both languages a Home Screen launch, prepare the game for a disconnected start, and test closing and reopening a campaign on a phone viewport.
+- Risk review. A new release must not replace the running simulation. Keep complete per-build caches until the old tabs close. Only cache public game files and clean launch documents. Leave API traffic, saved games, replay and all decisions to their existing owners. No model calls are needed for installation.
+- Regional step (G66). Compare the same editable federal infrastructure proposal in Duisburg and Leipzig using the existing Bundesrat preview. Distinguish the enacted and implemented annual amounts and keep both national. Never infer a local project from a federal line.
+- **Entschieden (Lead).** Use the web app for the first installed experience. Keep storage local and explain file transfer between storage contexts. Physical-device checks remain part of the alpha.
+
 ## A playable world across scales (December 26, 2026)
 
 - Oskar approved a campaign where players can act in places and see material and institutional change over time, with desktop and mobile app experiences.

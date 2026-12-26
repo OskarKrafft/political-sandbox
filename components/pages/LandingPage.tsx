@@ -14,6 +14,7 @@ import { useIdleTask } from '@/hooks/use-idle-steps';
 import { useCountUp } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { ContinuePanel, OpenSaves } from '@/components/saves/ContinuePanel';
+import { InstallGame } from '@/components/common/OfflineGame';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { AiSettingsButton } from '@/components/settings/AiSettings';
@@ -65,14 +66,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
   return (
     <div className="start-gold min-h-screen overflow-x-clip bg-background text-foreground">
       <div className="flex min-h-svh flex-col">
-        <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-1 px-4 py-3 sm:gap-3 sm:px-8 sm:py-4">
-          <Logo name={t('name')} />
+        <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-1 px-4 py-3 max-[360px]:px-2 sm:gap-3 sm:px-8 sm:py-4">
+          <Logo name={t('name')} className="max-[414px]:text-base max-[414px]:[&>svg]:hidden" />
           <nav className="flex items-center sm:gap-3" aria-label={t('navLabel')}>
             <span className="hidden sm:inline-flex"><ThemeSwitch /></span>
+            <InstallGame />
             <AiSettingsButton />
             <LanguageSwitcher />
             <a href="#partei" aria-label={t('fullGameNav')} className="ml-1 inline-flex min-h-10 items-center border-b-[3px] border-foreground px-1 text-sm font-bold hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-foreground">
-              <span className="sm:hidden">{t('fullGameShort')}</span><span className="hidden sm:inline">{t('fullGameNav')}</span>
+              <span className="max-[360px]:text-xs sm:hidden">{t('fullGameShort')}</span><span className="hidden sm:inline">{t('fullGameNav')}</span>
             </a>
           </nav>
         </header>
@@ -139,15 +141,15 @@ function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: Worl
 
       <form className="mt-4 sm:mt-6 lg:mt-9" onSubmit={event => { event.preventDefault(); submit(); }}>
         <div className="flex items-stretch border-[3px] border-foreground bg-card has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-foreground">
-          <button type="button" onClick={() => turn(-1)} aria-label={t('vote.previous')} className="grid w-12 shrink-0 place-items-center text-card-foreground hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none"><ArrowLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" /></button>
+          <button type="button" onClick={() => turn(-1)} aria-label={t('vote.previous')} className="grid w-12 max-[360px]:w-10 shrink-0 place-items-center text-card-foreground hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none"><ArrowLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" /></button>
           <label htmlFor="idea-text" className="sr-only">{t('ideaLabel')}</label>
           {/* One field per suggestion (it slides in), kept while the visitor types: a new field after the first letter lost
               the focus a phone's keyboard holds (persona quick check after PR 112: the typed idea did not go in). */}
           <input id="idea-text" key={idea.id} value={own ?? idea.label} onChange={event => { setOwn(event.target.value); send(0); }}
             onFocus={event => { if (own === null) event.target.select(); }} onBlur={() => { if (own !== null && !own.trim()) setOwn(null); }}
             autoComplete="off" enterKeyHint="go" placeholder={t('ideaPlaceholder')}
-            className="start-slide h-13 min-w-0 flex-1 bg-transparent text-center text-base font-bold text-card-foreground max-[380px]:tracking-tight max-[380px]:text-sm outline-none placeholder:font-medium placeholder:text-muted-foreground sm:h-15 sm:text-xl" />
-          <button type="button" onClick={() => turn(1)} aria-label={t('vote.next')} className="grid w-12 shrink-0 place-items-center text-card-foreground hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none"><ArrowRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" /></button>
+            className="start-slide h-13 min-w-0 flex-1 bg-transparent text-center text-base font-bold text-card-foreground max-[380px]:tracking-tight max-[380px]:text-sm max-[340px]:[font-stretch:89%] outline-none placeholder:font-medium placeholder:text-muted-foreground sm:h-15 sm:text-xl" />
+          <button type="button" onClick={() => turn(1)} aria-label={t('vote.next')} className="grid w-12 max-[360px]:w-10 shrink-0 place-items-center text-card-foreground hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none"><ArrowRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" /></button>
         </div>
       </form>
 

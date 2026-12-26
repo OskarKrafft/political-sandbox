@@ -18,6 +18,8 @@ Milestones are steps up the maturity ladder. Each one names the litmus scenarios
 
 ## Playable world priorities
 
+**First comparison, December 26 (G66, partial).** The installable web alpha opens a single federal investment draft from Duisburg or Leipzig. The same amount travels with the player. Each city leads to its actual Land government in this campaign. The Bundesrat preview, the budget hold and the federal implementation path use the existing simulation. No money is attributed to either location yet. The local project and its counterfactual below remain open.
+
 **December 26, 2026 · Direction for the coming months.** [Vision §7.2](../product_vision.md#72-a-playable-world) sets the destination. The sequence below is a proposed way to test it. The current Atlas, housing accounts and international actors are starting points. National housing and municipal totals cannot tell us what happened in a particular town (G8, G54, G66).
 
 1. **Make one region matter.** Start with a Ruhr investment decision and a comparison region. Locate relevant employers, projects, households and organisations. Trace who pays, who decides and where jobs, costs and gains accrue. Reconcile local changes with national accounts, including spillovers. Label assumptions and missing local data.

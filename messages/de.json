@@ -1,4 +1,35 @@
 {
+  "InvestmentAtlas": {
+    "title": "Infrastruktur · Wer trägt den Ausbau mit?",
+    "ruhr": "Ruhrgebiet · Duisburg",
+    "scope": "Bundesweit zusätzliche Mittel pro Jahr aus dem Sondervermögen. Wie viel in der Stadt ankommt, ist offen.",
+    "enacted": "Beschlossen",
+    "effective": "Wirksam",
+    "amount": "{amount, number} Mrd. €",
+    "lag": "Der Ausbau braucht regulär {months} Monate.",
+    "provisional": "Der vorläufige Haushalt bremst neue Ausgaben.",
+    "target": "Dein Vorschlag",
+    "today": "Bundesrat · falls der Entwurf heute dort läge",
+    "yes": "Ja",
+    "no": "Nein",
+    "abstain": "Enthaltung",
+    "object": "Einspruch · {count} Stimmen, {required} nötig",
+    "support": "Zustimmung · {count} Stimmen, {required} nötig",
+    "edit": "Entwurf bearbeiten",
+    "unchanged": "Schon beschlossen"
+  },
+  "MobileApp": {
+    "install": "App installieren",
+    "offline": "Offline spielen",
+    "summary": "Spiele Mehrheiten direkt vom Startbildschirm.",
+    "apple": "Teilen → Zum Home-Bildschirm → Als Web-App öffnen → Hinzufügen.",
+    "android": "Menü ⋮ → Zum Startbildschirm hinzufügen → Installieren.",
+    "preparing": "Offline-Spiel wird vorbereitet …",
+    "ready": "Offline bereit",
+    "unavailable": "Offline-Spiel noch nicht verfügbar. Öffne das Spiel erneut mit Internetverbindung.",
+    "network": "Beim ersten App-Start online bleiben, bis hier „Offline bereit“ steht. KI und Feedback brauchen Internet.",
+    "saves": "Die App kann einen eigenen Speicher haben. Exportiere deine Partie im Browser unter „Spielstände“. In der App findest du „Spielstand laden“ unten auf der Startseite."
+  },
   "GameDashboard": {
     "title": "Mehrheiten",
     "sub": "SPD • Deutschland 2025–2029",

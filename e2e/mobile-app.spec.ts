@@ -1,0 +1,78 @@
+import { expect, test } from '@playwright/test';
+
+// The rest of the suite blocks service workers so its API fixtures stay isolated.
+test.use({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'allow', reducedMotion: 'reduce' });
+
+test('installs a bilingual shell and reopens the same local campaign offline', async ({ context, page, request }) => {
+  const errors: string[] = [];
+  context.on('weberror', error => errors.push(error.error().message));
+  await page.goto('/de?seed=42');
+  const manifest = page.locator('link[rel="manifest"]');
+  await expect(manifest).toHaveAttribute('href', '/manifest/de');
+  const cdp = await context.newCDPSession(page);
+  const detected = await cdp.send('Page.getAppManifest');
+  expect(detected.errors).toEqual([]);
+  expect(detected.url).toMatch(/\/manifest\/de$/);
+  const metadata = await (await request.get('/manifest/de')).json();
+  expect(metadata).toMatchObject({ name: 'Mehrheiten', start_url: '/de', scope: '/', display: 'standalone', lang: 'de' });
+  for (const size of ['192x192', '512x512']) {
+    const icon = metadata.icons.find((entry: { sizes: string }) => entry.sizes === size);
+    expect((await request.get(icon.src)).headers()['content-type']).toContain('image/png');
+  }
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(page.getByRole('banner').getByRole('link')).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'App installieren' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Safari');
+  await expect(dialog).toContainText('Android');
+  await expect(dialog.getByRole('status')).toContainText('Offline bereit', { timeout: 25_000 });
+  expect((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([]);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.close();
+
+  const english = await context.newPage();
+  await english.goto('/en');
+  await expect(english.getByRole('button', { name: 'Install app' })).toBeVisible();
+  await expect(english.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest/en');
+  await english.close();
+
+  const game = await context.newPage();
+  await game.goto('/de?seed=42');
+  await game.getByRole('radiogroup', { name: 'Deine Partei' }).getByRole('radio', { name: /Grüne/ }).click();
+  await game.getByRole('button', { name: 'Als Grüne beginnen' }).click();
+  await game.getByRole('button', { name: 'Überspringen', exact: true }).click();
+  await game.getByRole('button', { name: 'Wer regiert jetzt?' }).click();
+  await game.getByRole('button', { name: 'In die Opposition gehen' }).click();
+  await expect(game.getByRole('region', { name: 'Deine Ziele' })).toBeVisible();
+  const campaign = () => JSON.parse(localStorage.getItem('political-sandbox-v5')!).state.state.gameId;
+  const id = await game.evaluate(campaign);
+  expect(id).toBeTruthy();
+  await game.close();
+
+  const resumed = await context.newPage();
+  await resumed.goto(metadata.start_url);
+  await expect(resumed.getByRole('region', { name: 'Deine Ziele' })).toContainText('Die Grünen werden bei der Wahl 2029 deutlich stärker.');
+  await resumed.getByRole('button', { name: /beginnen$/ }).first().click();
+  await expect(resumed.getByRole('main')).toContainText('in der Opposition');
+  expect(await resumed.evaluate(campaign)).toEqual(id);
+  await resumed.getByRole('button', { name: 'Wählen: Ablehnen', exact: true }).click();
+  await resumed.getByRole('tab', { name: 'Analyse' }).click();
+  await resumed.getByRole('tab', { name: 'Atlas', exact: true }).click();
+  await resumed.getByRole('button', { name: /Ruhrgebiet · Duisburg/ }).click();
+  const ruhr = resumed.getByRole('region', { name: 'Duisburg', exact: true });
+  await expect(ruhr).toContainText('Nordrhein-Westfalen');
+  await ruhr.getByRole('slider').fill('12');
+  await resumed.getByRole('button', { name: 'Leipzig', exact: true }).click();
+  const leipzig = resumed.getByRole('region', { name: 'Leipzig (Stadt)' });
+  await expect(leipzig.getByRole('slider')).toHaveValue('12');
+  await leipzig.getByRole('button', { name: 'Entwurf bearbeiten' }).click();
+  await expect(resumed.getByRole('dialog', { name: 'Gesetzeswerkstatt' })).toContainText('Sondervermögen Infrastruktur');
+  expect(await resumed.evaluate(async () => {
+    const saved = await Promise.all((await caches.keys()).map(async key => (await caches.open(key)).keys()));
+    return saved.flat().map(entry => entry.url).filter(url => url.includes('/api/') || url.includes('seed='));
+  })).toEqual([]);
+  expect(errors).toEqual([]);
+});

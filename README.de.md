@@ -12,7 +12,13 @@
   <img src="docs/images/builder-odds.jpg" width="300" alt="Der Mehrheitsbaukasten: jede Station des Verfahrens wird grün, gelb oder rot">
 </p>
 
+## Auf dem Handy
+
+Öffne [Mehrheiten](https://political-sandbox-virid.vercel.app/de) und tippe auf das Handy-Symbol für die Installation. Starte die installierte Web-App zuerst online und warte auf „Offline bereit“. Wahlperiode und Atlas funktionieren danach offline. KI, Feedback und neue Fotos brauchen Internet. Spielstände bleiben lokal. Falls Browser und App getrennte Speicher haben, exportiere deine Partie im Browser und wähle in der App „Spielstand laden“.
+
 ## Was das Spiel kann
+
+- **Von der Stadt zum Gesetz.** Vergleiche unter Analyse → Atlas Duisburg und Leipzig. Stell für beide denselben zusätzlichen Betrag aus dem Sondervermögen Infrastruktur ein. Wie würden ihre Landesregierungen heute im Bundesrat stimmen? Öffne den Entwurf in der Gesetzeswerkstatt. Das Spiel trennt beschlossene und wirksame Mittel des Bundes. Welcher Anteil in einer Stadt ankommt, ist noch offen.
 
 - **Jede Idee, in eigenen Worten.** Ein KI-Game-Master liest die Idee und entwirft den Gesetzentwurf. Kennt die Welt noch keine Regel dafür, entwirft er eine neue, die danach wie jede andere gespielt wird.
 - **Der Mehrheitsbaukasten.** Du wählst, wie viel von der Idee bleibt, welche Zugeständnisse du machst und mit wem du sprichst. Jede Station des Verfahrens wird beim Tippen grün, gelb („knapp“) oder rot – und eine knappe Abstimmung kann am Tag wirklich kippen.

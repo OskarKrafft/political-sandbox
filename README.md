@@ -12,7 +12,13 @@
   <img src="docs/images/builder-odds.jpg" width="300" alt="The majority builder: each step of the legislative process turns green, amber or red">
 </p>
 
+## On your phone
+
+Open [Majorities](https://political-sandbox-virid.vercel.app/en) and tap the phone icon for installation instructions. Launch the installed web app online and wait for “Ready offline” before disconnecting. A campaign and the Atlas work offline. AI, feedback and unseen photos need a connection. Saves are local. If your browser and app use separate storage, export a campaign in the browser and choose “Load a saved game” in the app.
+
 ## Features
+
+- **From a city to a bill.** In Analyse → Atlas, compare Duisburg and Leipzig. Try the same federal infrastructure amount and see how their state governments would vote today. Open the draft in the workshop. The game tracks authorised and implemented spending at federal level. Local allocation is still open.
 
 - **Any idea, in your own words.** An AI Game Master reads the idea and drafts the bill. If the world has no rule for it yet, it drafts a new one, which then plays like any other.
 - **The majority builder.** Choose how much of the idea to keep, which concessions to offer and whom to talk to. Every step of the procedure turns green, amber ("tight") or red as you tap, and a tight vote really can fail on the day.

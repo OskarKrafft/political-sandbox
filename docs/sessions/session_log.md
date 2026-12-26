@@ -393,3 +393,12 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * Updated vision §§7.2, 9.4 and 11.5, the roadmap and G66. No runtime changes.
 ### Context Handoff
 * **Branch** `docs/playable-world` · **Current State** Local documentation against PR 163. **Next Step** Define a regional comparison and observe whether players can identify a lasting change. Keep the renderer choice open.
+
+## Session 189: From a phone to an investment bill (December 26, 2026)
+**Status**: COMPLETED
+**Goal**: Start and resume a local campaign from the Home Screen and compare a federal proposal from two places.
+### Work Log
+* Added bilingual manifests, icons, install help, a versioned offline shell, and a production Chromium test. Reopened the same campaign offline and reached the workshop. Physical-device checks remain open.
+* Compared Duisburg and Leipzig via the existing Länder preview. Tested the provisional budget hold and subsequent implementation across months. No simulated city allocation, model calls, schema or vision changes.
+### Context Handoff
+* **Branch** `feat/mobile-alpha` · **Current State** Production build and narrow-screen route verified locally. **Next Step** Test installation and save transfer on physical phones, then reconcile a local project with the federal accounts (G66).
