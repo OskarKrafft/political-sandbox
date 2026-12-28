@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { assignmentTitle, freeAssignments, teamOffices } from '@/lib/game-engine/team';
 import { ToneIcon } from '../ReportList';
 import { GlossaryText } from '../GlossaryText';
+import { partWords } from '@/lib/game-engine/reason-words';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { cn } from '@/lib/utils';
 
 /**
@@ -27,6 +29,7 @@ export function TeamMoves({ world, onOpen, onAmend, blocked, compact = false, fr
    */
   freeClassName?: string;
 }) {
+  const simple = useDetailLevel() === 'simple';
   const [open, setOpen] = useState(false);
   if (!world.people) return null;
   const free = teamOffices(world).filter(entry => entry.person && entry.free > 0);
@@ -74,7 +77,7 @@ export function TeamMoves({ world, onOpen, onAmend, blocked, compact = false, fr
                   <p className="text-xs text-muted-foreground mt-0.5"><GlossaryText text={entry.outcome} /></p>
                   {price !== null && entry.task.kind === 'talk' && (
                     <Button size="sm" variant="outline" className="mt-2" disabled={!!blocked} onClick={() => onAmend(proposal!.id, (entry.task as { actor: string }).actor, entry.person, price)}>
-                      Entwurf auf {Math.round(price * 100)} % abschwächen
+                      Entwurf auf {simple ? partWords(price) : `${Math.round(price * 100)} %`} abschwächen
                     </Button>
                   )}
                   {amended && <p className="text-xs text-success mt-1">Entwurf geändert.</p>}

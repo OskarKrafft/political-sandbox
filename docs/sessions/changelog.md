@@ -1,5 +1,16 @@
 # Changelog
 
+## Words before numbers: writing a bill and sending the team (December 28, 2026)
+
+- Why. The second half of the owner's playtest finding (issue #169, gap G67): governing at „Einfach“ still spoke in the model's terms („bindet 34“, „Stabilität −3,8“, „Das Gespräch wiegt 0,13 in ihrer Abwägung“, „Restriktivität 0,54 Index 0–1“).
+- Plan. The same projection (`plain-words.ts`) gains the words for a rule's setting, a draft's verdict, its strength and its budget; the workshop, the bargain search, the team's assignments and the Game Master's bill card use it at the simple level. Every figure stays from „Fortgeschritten“ on.
+- Risks. The simple text could promise more than the procedure's note: it is built from the same preview, and a bill that would fail says so twice, in the preview and beside the button. A rounded share could hide the real price of a compromise: the changed rule itself („12,82 → 14,32 €/h“) always stands with it.
+- **The workshop asks the player's questions at „Einfach“:** „Kommt das durch?“ with the way through the bodies, „Was kostet es im Jahr?“, „Wer gewinnt, wer verliert“, „Wer mischt sich ein?“, then the advisers' expectation in sentences. An index reads „hoch (deutlich höher als heute)“, a yes-or-no rule has two answers to tap instead of a slider from 0 to 1. The outcome also stands beside „Gesetzentwurf einbringen“: on a phone the preview lies below the fold, and a bill could be introduced without ever seeing that it fails.
+- **The team's assignments at „Einfach“** say who says No and why, how well the person negotiates, and what a compromise would leave („Damit bekämst du etwa zwei Drittel deines Vorhabens“). Abilities are bars with a word.
+- At every level: too little capacity, a reshuffle's consequences and a talk's answer give the reason in words, their figures behind „wie viel?“. The bargain search names the player's own party; it said „die SPD“ to everyone.
+- No change to the world, its numbers, votes or saves.
+- **Entschieden (Lead):** the thirds, quarters and halves a compromise is rounded to at „Einfach“ (`partWords`); yes-or-no rules as two buttons there; the outcome beside the introduce button. No change to the data contract, no new estimates.
+
 ## Words before numbers: the opposition's month as aims (December 28, 2026)
 
 - Why. The owner's playtest of December 27 (the Left, phone, „Einfach“, issue #169): „ich verstehe nicht, woher dieser Änderungsantrag kommt“, terms without meaning, no idea what a move does, „+3,2 Druck Koalition“ too mathematical. On this screen the game answered in the model's arithmetic; at „Einfach“ it now answers in politics.

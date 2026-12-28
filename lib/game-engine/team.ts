@@ -7,7 +7,7 @@
  * changes the world.
  */
 
-import { blockSentence } from './reason-words';
+import { blockSentence, partWords } from './reason-words';
 import type { AssignmentTask, Office, Person, PersonId, Proposal, Skill, World } from '../types/world';
 import { model } from './world/settings';
 import { fieldMatch, freeSlots, officeFit, officeOf, officesOf, officeSlots, officeTitle, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
@@ -381,7 +381,7 @@ export function suggestedTalk(world: World): SuggestedTalk | null {
       const risk = tips ? undefined
         : second ? `Ein Gespräch allein reicht noch nicht; nach einem zweiten mit ${second.name} ${verbFor(target.label, 'stimmt', 'stimmen')} ${withArticle(target.label, 'nominative')} mit dir`
         : preview.bound ? `Ein Gespräch allein wiegt die Koalitionsdisziplin ${withArticle(target.label, 'genitive')} wohl noch nicht auf`
-        : preview.price !== null ? `Danach ginge ${target.label} mit, wenn der Entwurf auf ${Math.round(preview.price * 100)} % abgeschwächt wird`
+        : preview.price !== null ? `Danach ginge ${target.label} mit, wenn der Entwurf auf ${partWords(preview.price)} abgeschwächt wird`
         : 'Auch nach dem Gespräch ist kein Kompromiss in Sicht';
       return { person: best.person!, office: best.office, proposal, actor: target.actor, actorName: target.label, reasons, risk };
     }

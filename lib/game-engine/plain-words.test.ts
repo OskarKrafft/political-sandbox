@@ -1,3 +1,5 @@
+import type { ParameterDefinition } from '@/lib/types/world';
+import { budgetWords, draftCapacityWords, settingName, settingWords } from './plain-words';
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from './GameState';
 import { GameLoop } from './GameLoop';
@@ -95,5 +97,39 @@ describe('the world in words, for „Einfach“ (owner\'s playtest, December 27,
     const next = loop.introduceBill(state, { title: '', changes: [{ institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 }] });
     const bill = next.world!.proposals!.at(-1)!;
     expect(billOrigin(next.world!, bill)).toMatch(/^Du hast den Entwurf im \S+ \d{4} selbst in der Werkstatt geschrieben\.$/);
+  });
+});
+
+describe('a rule\'s setting in words', () => {
+  const definition = (label: string, unit: string, min = 0, max = 1) => ({ label, unit, min, max }) as ParameterDefinition;
+  it('keeps quantities people know, and says an index, a share and a switch in words', () => {
+    expect(settingWords(definition('Mindestlohn', '€/h', 10, 20), 12.82, 15)).toEqual({ kind: 'quantity', value: '15 €/h', change: 'heute: 12,82' });
+    expect(settingWords(definition('Restriktivität', 'Index 0–1'), 0.5, 0.54)).toEqual({ kind: 'level', value: 'mittel', change: 'etwas höher als heute' });
+    expect(settingWords(definition('Restriktivität', 'Index 0–1'), 0.5, 0)).toMatchObject({ value: 'so gering wie möglich', change: 'viel niedriger als heute' });
+    expect(settingWords(definition('Verschonung', 'Anteil 0–1'), 0.5, 0.25)).toEqual({ kind: 'level', value: '25 %', change: 'heute: 50 %' });
+    expect(settingWords(definition('In Kraft', '0/1'), 1, 0)).toEqual({ kind: 'switch', value: 'nein', change: 'heute: ja' });
+  });
+  it('reads the ends a label explains, and leaves the coding out of its name', () => {
+    const valuation = definition('Bewertung (0 = alte Einheitswerte, 1 = Verkehrswerte)', 'Index 0–1');
+    expect(settingName(valuation.label)).toBe('Bewertung');
+    expect(settingWords(valuation, 1, 0).value).toBe('alte Einheitswerte');
+    const vote = definition('Volksentscheid (1 = eingeführt)', '0/1');
+    expect([settingWords(vote, 0, 1).value, settingWords(vote, 0, 0).value]).toEqual(['eingeführt', 'nicht eingeführt']);
+    expect(settingName('Wahl mit Zweidrittelmehrheit (1) statt einfacher Mehrheit (0)')).toBe('Wahl mit Zweidrittelmehrheit statt einfacher Mehrheit');
+  });
+});
+
+describe('a draft in words', () => {
+  it('names the strength it takes as a part, and says when it is too much', () => {
+    const available = { free: 60, total: { value: 100 } };
+    expect(draftCapacityWords(0, available)).toBeNull();
+    expect(draftCapacityWords(34, available)).toBe('Dieser Entwurf braucht etwa ein Drittel davon, bis er entschieden ist.');
+    expect(draftCapacityWords(70, available)).toBe('Für diesen Entwurf reicht die Kraft gerade nicht.');
+  });
+  it('says the budget as money and what follows from it', () => {
+    const fiscal = (counted: number, borrowing = counted, laenderRevenue = 0) => ({ counted, borrowing, laenderRevenue, allowance: 0 }) as Parameters<typeof budgetWords>[0];
+    expect(budgetWords(fiscal(5.2))).toEqual(['Den Bund kostet das 5,2 Mrd. €. Wegen der Schuldenbremse musst du das Geld an anderer Stelle einsparen oder einnehmen.']);
+    expect(budgetWords(fiscal(0, 0, -1.5))).toEqual(['Für den Bundeshaushalt ändert sich kaum etwas.', 'Länder und Gemeinden nehmen 1,5 Mrd. € weniger ein.']);
+    expect(budgetWords(fiscal(0, 10))).toEqual(['Der Bund macht 10 Mrd. € neue Schulden, die die Schuldenbremse erlaubt.']);
   });
 });

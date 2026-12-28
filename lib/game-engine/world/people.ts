@@ -10,6 +10,7 @@
  */
 
 import { numbers } from '../../text/model-numbers';
+import { blockSentence, reasonWords } from '../reason-words';
 import { groupDative, partyPronoun, subjectName, verbFor, withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
 import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Intensity, InterviewAnswer, NarrativeFrame, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
@@ -521,9 +522,9 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
       const found = talkPrice(snapshot, proposal, task.actor);
       if (found !== null) {
         price = found;
-        outcome = `${actorName} wäre dabei mit ${describeChanges(next, scaleChanges(next, proposal.changes, found))}. Heute: ${verdict?.reason ?? 'nein'}.`;
+        outcome = `${actorName} wäre dabei mit ${describeChanges(next, scaleChanges(next, proposal.changes, found))}. Zum ganzen Entwurf: ${blockSentence(actorName, verdict?.reason ?? '')}`;
       } else {
-        outcome = `${actorName} bleibt beim Nein: ${verdict?.reason ?? 'gegen ihre Linie'}.`;
+        outcome = `${actorName} bleibt beim Nein: ${reasonWords(verdict?.reason ?? 'gegen ihre Linie')}.`;
         tone = 'negative';
       }
     }
@@ -750,17 +751,17 @@ export function appointmentPreview(world: World, officeId: string, personId: Per
   const chair = people.offices.party_chair?.holder === personId;
   // The previous holder is the chair giving up a second office: they keep the chair.
   const chairGivesUp = !!previous && people.offices.party_chair?.holder === previous.id;
-  consequences.push(`${person.name}: Zufriedenheit +${p.appointment}${wing(person) ? `; das gefällt ${dativeWing(wing(person)!)}` : ''}.`);
+  consequences.push(`${person.name} freut sich über das Amt ${numbers(`Zufriedenheit +${p.appointment}`)}${wing(person) ? `; das gefällt ${dativeWing(wing(person)!)}` : ''}.`);
   const keeps = office.kind === 'party_chair' && !current && !!officeOf(people, personId);
   if (keeps) consequences.push(`${person.name} behält ${theOffice(officeOf(people, personId)!, true)}: Die Satzung erlaubt Vorsitz und dieses Amt zugleich – zwei Ämter, ein Kalender.`);
   if (chair && !current) {
-    consequences.push(`${person.name} bleibt Parteivorsitz: zwei Ämter, ein Kalender – je Amt ein Auftrag weniger${office.kind === 'minister' ? `, ${Math.round(p.doubleOfficeFocus * 100)} % der Fachkenntnis fürs Ressort, mehr Gewicht im Koalitionsausschuss; die Kompromisse der Regierung fallen auf den Vorsitz zurück` : ''}.`);
+    consequences.push(`${person.name} bleibt Parteivorsitz: zwei Ämter, ein Kalender – je Amt ein Auftrag weniger${office.kind === 'minister' ? `, weniger Fachkenntnis fürs Ressort ${numbers(`${Math.round(p.doubleOfficeFocus * 100)} %`)}, mehr Gewicht im Koalitionsausschuss; die Kompromisse der Regierung fallen auf den Vorsitz zurück` : ''}.`);
   }
   if (previous && chairGivesUp) consequences.push(`${previous.name} gibt ${theOffice(office, true)} ab und bleibt Parteivorsitz.`);
   else if (previous && current) consequences.push(`${previous.name} wechselt in ${theOffice(current, true)}.`);
-  if (previous && !current && !chairGivesUp) consequences.push(`${previous.name} verliert das Amt: Zufriedenheit −${p.dismissal}${wing(previous) ? `; Unmut bei ${dativeWing(wing(previous)!)}` : ''}${previous.popularity >= 25 ? '; die Presse berichtet' : ''}.`);
+  if (previous && !current && !chairGivesUp) consequences.push(`${previous.name} verliert das Amt und ist verärgert ${numbers(`Zufriedenheit −${p.dismissal}`)}${wing(previous) ? `; Unmut bei ${dativeWing(wing(previous)!)}` : ''}${previous.popularity >= 25 ? '; die Presse berichtet' : ''}.`);
   if (!previous && current) consequences.push(`Frei wird ${theOffice(current)}.`);
-  if (office.kind === 'minister') consequences.push(`Einarbeitung: ${p.settlingMonths} Monate mit ${Math.round(p.settlingFactor * 100)} % der Fachkenntnis${fieldMatch(person, office) ? '' : '; das Fachgebiet passt nicht'}.`);
+  if (office.kind === 'minister') consequences.push(`Einarbeitung: In den ersten ${p.settlingMonths} Monaten zählt die Fachkenntnis noch nicht voll ${numbers(`${Math.round(p.settlingFactor * 100)} %`)}${fieldMatch(person, office) ? '' : '; das Fachgebiet passt nicht'}.`);
   // People with history (October 27): grudges the reshuffle would leave, and rivals it would seat together.
   if (previous && !current && !chairGivesUp) consequences.push(`${previous.name} wird ${person.name} das nicht vergessen.`);
   const overlooked = passedOver(people, office, personId, previous?.id ?? null);

@@ -7,7 +7,8 @@ import { Portrait } from '@/components/people/Portrait';
 import { Button } from '@/components/ui/button';
 import { ContestCard } from '@/components/game/team/ContestCard';
 import { cn } from '@/lib/utils';
-import { SKILL_LABELS, SKILLS } from '@/lib/game-engine/world/people-core';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
+import { SKILL_LABELS, SKILLS, skillLevel } from '@/lib/game-engine/world/people-core';
 import { figureGroups } from '@/lib/game-engine/team';
 import { nextGeneration, reconcileHost, squadLinks } from '@/lib/game-engine/team-screen';
 import { Panel, PanelTitle, ScreenHeader, SubTabs } from '../parts';
@@ -79,6 +80,7 @@ const TALENTS = 8;
 
 /** "Nachwuchs": who comes next and what they are ready for; one tap tries them on that seat (`AemterView`). */
 function NextGenView({ world, onTry }: { world: World; onTry: (person: string, office: string | null) => void }) {
+  const simple = useDetailLevel() === 'simple';
   const talents = nextGeneration(world);
   const [all, setAll] = useState(false);
   return (
@@ -104,7 +106,7 @@ function NextGenView({ world, onTry }: { world: World; onTry: (person: string, o
                   <li key={skill} className="flex items-center gap-2"><span className="w-20 shrink-0 text-muted-foreground">{SKILL_LABELS[skill]}</span><span className="h-1 flex-1 rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${(person.skills[skill] / 20) * 100}%` }} /></span></li>
                 ))}
               </ul>
-              <p className="mt-1.5 text-muted-foreground">Potenzial {Math.round(person.potential)} von 20</p>
+              <p className="mt-1.5 text-muted-foreground">Potenzial {simple ? skillLevel(person.potential) : `${Math.round(person.potential)} von 20`}</p>
             </details>
           </li>
         ))}

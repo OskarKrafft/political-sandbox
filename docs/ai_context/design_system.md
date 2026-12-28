@@ -187,6 +187,8 @@ The owner after his playtest (issue #169): model values like „+3,2 Druck Koali
 - **A forecast is a sentence** (`ForecastView`): „Die Spannungen in der Regierung dürften spürbar zunehmen.“ with an arrow for gain or cost. Three steps (etwas, spürbar, deutlich); what is too small to matter is not said. In a decision the figures keep their places and a word stands where the number stood.
 - **An action is an aim, and it opens before it plays** (`OppositionMoves`, at every level). Closed: the aim and one line on why now. Open: „Was passiert“, „Was du gewinnen kannst“, „Was du nicht erwarten solltest“, what the advisers expect, then one button named by the act. One preview at a time. The third line is honest about what the move will not do.
 - **Terms of parliament come second.** „Die Regierung zur Rede stellen“ is the title, „eine Aktuelle Stunde: eine Debatte im Bundestag“ the explanation; the glossary holds the term.
+- **A preview answers the player's questions in their order** (the workshop): does it carry, what does it cost, who gains and who pays, who steps in, what follows. The answer to the first also stands beside the button that acts, because on a phone the preview lies below the fold.
+- **A setting reads as what it is** (`settingWords`): a quantity keeps its unit, an index is a word plus „deutlich höher als heute“, a yes-or-no rule is two answers to tap, never a slider from 0 to 1.
 - **A bill says where it comes from** before how far it is: one line on who introduced it, when and how, one line on what it would change (`billOrigin`, `billContent`).
 
 ### A start that explains itself (December 16, 2026)

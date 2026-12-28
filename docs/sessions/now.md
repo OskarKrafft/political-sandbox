@@ -8,9 +8,11 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 **New.** At „Einfach“ the model's own scales are words (`lib/game-engine/plain-words.ts`); polls, votes, seats, euros and rents stay numbers, and every number is back from „Fortgeschritten“ on. The opposition's month asks „Was möchtest du erreichen?“: each move is an aim that opens a preview (what happens, what it can win, what not to expect, what the advisers expect) and is played only by the button in it, at every level. Every bill says where it comes from and what it would change. Rule and patterns: `design_system.md`, *Words before numbers*. Also: the Left's colour moved to violet (#166), and a phone no longer zooms into text fields.
 
-**Try it.** New game as the Left, go into opposition, stay at „Einfach“. Tests: `npx vitest run lib/game-engine/plain-words.test.ts components/game/OppositionMoves.test.tsx components/cockpit/KpiStrip.test.tsx`.
+**Governing too (same day).** The bill workshop, the bargain search and the team's assignments speak in words at „Einfach“; the workshop says beside the button whether the bill would carry.
 
-**Next here.** (1) The owner's judgement on the opposition's month. (2) The same look at the government's month: the bill workshop, „Alle Aktionen“ and the team's assignments still name capacity and effects in the model's terms (G67). (3) His other wish from December 28: successes should be visible and rewarding.
+**Try it.** New game as the Left, go into opposition, stay at „Einfach“; or as the SPD, „Gesetzentwurf schreiben“ and „Aufträge vergeben“. Tests: `npx vitest run lib/game-engine/plain-words.test.ts components/game/OppositionMoves.test.tsx components/cockpit/KpiStrip.test.tsx components/game/BillWorkshop.test.tsx components/game/team`.
+
+**Next here.** (1) The owner's judgement on both months. (2) A governing player's actions are still cards by topic, not aims with a preview as in opposition (G67). (3) His other wish from December 28: successes should be visible and rewarding.
 
 ## Handoff · December 26, 2026 · Codex · Web 3D and Unity comparison
 

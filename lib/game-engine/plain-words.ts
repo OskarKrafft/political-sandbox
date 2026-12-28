@@ -5,13 +5,16 @@
  * become a sentence, and the numbers wait at „Fortgeschritten“. Projections only: nothing here sets or judges anything.
  */
 
-import type { Proposal, World } from '@/lib/types/world';
+import type { ParameterDefinition, Proposal, World } from '@/lib/types/world';
 import type { ForecastItem } from './world/forecast';
 import { breakChain, type BreakChain } from './opposition';
 import { describeChanges } from './world/people';
+import { blockSentence, partWords } from './reason-words';
 import { subjectName, verbFor, withArticle } from './world/party-names';
 import { monthLabel } from './world/fiscal';
-import { capacity } from './bills';
+import { formatParameter, levelWord, scaleRange } from './world/changes';
+import { asSentence } from './world/legislation';
+import { capacity, type BillPreview } from './bills';
 
 const nameOf = (world: World, party: string) => world.actors[party]?.displayName ?? party;
 const euros = (value: number) => `${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mrd. €`;
@@ -163,3 +166,88 @@ export const billContent = (world: World, proposal: Proposal): string | null =>
 
 /** An act's facts without how the model frames a message („Botschaft (Profilierung): …“): the act's own name says what was done. */
 export const plainFacts = (facts: string[]): string[] => facts.filter(fact => !fact.startsWith('Botschaft ('));
+
+/** What a draft takes of the strength the player's people have for bills, in words (Gestaltungskraft); null for an empty draft. */
+export function draftCapacityWords(cost: number, available: { free: number; total: { value: number } }): string | null {
+  if (cost <= 0) return null;
+  if (cost > available.free + 1e-9) return 'Für diesen Entwurf reicht die Kraft gerade nicht.';
+  const share = cost / Math.max(1, available.total.value);
+  return `Dieser Entwurf braucht ${share < 0.15 ? 'wenig' : partWords(share)} davon, bis er entschieden ist.`;
+}
+
+/** The two ends a label explains itself („Bewertung (0 = alte Einheitswerte, 1 = Verkehrswerte)“), by their value. */
+const poles = (label: string): Map<number, string> => new Map(
+  [...label.matchAll(/([01](?:,\d+)?) = ([^,;()]+)/g)].map(match => [Number(match[1].replace(',', '.')), match[2].trim()]));
+
+/** A setting's name without the model's coding of its ends. */
+export const settingName = (label: string): string => label.replace(/\s*\([^)]*[01](?:,\d+)? = [^)]*\)/g, '').replace(/\s*\([01]\)/g, '').trim();
+
+export interface SettingInWords {
+  /** A switch has two states; a level is an index or a share; anything else is a quantity people know and keeps its number. */
+  kind: 'switch' | 'level' | 'quantity';
+  value: string;
+  /** How the draft moves it against the rule in force; null while it stands as today. */
+  change: string | null;
+}
+
+/**
+ * One rule's setting as the simple level reads it. Euros, years, seats and percentages are quantities people know; an
+ * index from 0 to 1 is the model's own, and a switch is a yes or a no.
+ */
+export function settingWords(definition: ParameterDefinition, today: number, value: number): SettingInWords {
+  const changed = Math.abs(value - today) > 1e-9;
+  const ends = poles(definition.label);
+  if (definition.unit === '0/1') {
+    const say = (number: number) => {
+      const on = number >= 0.5;
+      return ends.get(on ? 1 : 0) ?? (ends.has(on ? 0 : 1) ? `nicht ${ends.get(on ? 0 : 1)}` : on ? 'ja' : 'nein');
+    };
+    return { kind: 'switch', value: say(value), change: changed ? `heute: ${say(today)}` : null };
+  }
+  if (/^Anteil/.test(definition.unit)) {
+    const percent = (number: number) => `${Math.round(number * 100)} %`;
+    return { kind: 'level', value: percent(value), change: changed ? `heute: ${percent(today)}` : null };
+  }
+  if (!scaleRange(definition.unit)) {
+    return { kind: 'quantity', value: `${formatParameter(value, definition.unit)} ${definition.unit}`.replace(/ Jahr$/, ''), change: changed ? `heute: ${formatParameter(today, definition.unit)}` : null };
+  }
+  const place = (value - definition.min) / ((definition.max - definition.min) || 1);
+  const pole = [...ends].find(([at]) => Math.abs(at - value) < 1e-9)?.[1];
+  const step = Math.abs(value - today) / ((definition.max - definition.min) || 1);
+  return {
+    kind: 'level',
+    value: pole ?? (place <= 1e-9 ? 'so gering wie möglich' : place >= 1 - 1e-9 ? 'so hoch wie möglich' : levelWord(place)),
+    change: changed ? `${step < 0.1 ? 'etwas' : step < 0.3 ? 'deutlich' : 'viel'} ${value > today ? 'höher' : 'niedriger'} als heute` : null,
+  };
+}
+
+/** Where a draft would fail, without the stage's rule in brackets: „im Bundesrat“, not „im Bundesrat (Zustimmung)“. */
+export const bodyPhrase = (procedure: NonNullable<BillPreview['procedure']>): string => (procedure.failsAtPhrase ?? '').replace(/ \(.*\)$/, '');
+
+/** Whether a draft would carry today, in one or two sentences, without the names of the procedures („Kommt das durch?“). */
+export function draftVerdict(preview: BillPreview): { passes: boolean; text: string } | null {
+  const { procedure } = preview;
+  if (!procedure) return null;
+  if (procedure.passes) return { passes: true, text: 'Nach heutigem Stand kommt der Entwurf durch.' };
+  const blocker = procedure.note?.match(/^(.+?) blockiert: (.+?)\.?$/);
+  if (blocker) return { passes: false, text: `Nach heutigem Stand scheitert der Entwurf ${bodyPhrase(procedure)}. ${blockSentence(blocker[1], blocker[2], '')}` };
+  return { passes: false, text: `Nach heutigem Stand scheitert der Entwurf ${bodyPhrase(procedure)}: ${asSentence(procedure.note ?? 'Dort fehlt die Mehrheit')}` };
+}
+
+/** The bodies a draft passes on its way, in their order („Koalitionsausschuss, Kabinett, Bundestag, Bundesrat“). */
+export function draftPath(world: World, preview: BillPreview): string | null {
+  const procedure = Object.values(world.procedures ?? {}).find(entry => entry.label === preview.procedure?.procedure);
+  const stages = [...new Set((procedure?.stages ?? []).map(stage => stage.label.replace(/ \(.*\)$/, '')))];
+  return stages.length ? stages.join(', ') : null;
+}
+
+/** What a draft costs or brings the federal budget a year and what follows from it, in sentences. */
+export function budgetWords(fiscal: NonNullable<BillPreview['fiscal']>): string[] {
+  const exempt = fiscal.borrowing - fiscal.counted;
+  return [
+    fiscal.counted > 0.05 ? `Den Bund kostet das ${euros(fiscal.counted)}. Wegen der Schuldenbremse musst du das Geld an anderer Stelle einsparen oder einnehmen.`
+      : fiscal.counted < -0.05 ? `Dem Bund bringt das ${euros(fiscal.counted)}.` : exempt > 0.5 ? '' : 'Für den Bundeshaushalt ändert sich kaum etwas.',
+    exempt > 0.5 ? `Der Bund macht ${euros(exempt)} neue Schulden, die die Schuldenbremse erlaubt.` : '',
+    Math.abs(fiscal.laenderRevenue) >= 0.05 ? `Länder und Gemeinden nehmen ${euros(fiscal.laenderRevenue)} ${fiscal.laenderRevenue > 0 ? 'mehr' : 'weniger'} ein.` : '',
+  ].filter(Boolean);
+}

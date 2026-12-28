@@ -7,7 +7,7 @@
 import { withoutNumbers } from '@/lib/text/model-numbers';
 
 /** Reasons that speak for a bill: they do not explain a no. */
-const FOR_REASONS = /^(inhaltlich vertretbar|gutes Koalitionsklima|frühere Zugeständnisse|hilft, die Schuldenbremse einzuhalten|stärkt die Schuldenbremse|Notlage anerkannt|im Koalitionsvertrag vereinbart|Rückenwind von .+|dafür: .+)$/;
+const FOR_REASONS = /^(inhaltlich vertretbar|gutes Koalitionsklima|frühere Zugeständnisse|hilft, die Schuldenbremse einzuhalten|stärkt die Schuldenbremse|Notlage anerkannt|im Koalitionsvertrag vereinbart|Rückenwind von .+|Gespräch mit .+|dafür: .+)$/;
 
 /**
  * A decider's reason list (`gegen ihre Linie, Druck von …, Stimmen aus den eigenen
@@ -92,4 +92,15 @@ export function blockSentence(name: string, reason: string, when = 'heute '): st
   if (line) return `${name} sagt ${when}Nein: „${line.replace(/\s*\(.*\)$/, '')}“ ist für sie eine rote Linie.`;
   const why = reasonWords(plain);
   return `${name} sagt ${when}Nein${why ? ` – ${why}` : ''}.`;
+}
+
+/** A part of a bill as people say it („etwa die Hälfte“), for the scale of a compromise (0–1). */
+export function partWords(share: number): string {
+  if (share < 0.15) return 'einen kleinen Rest';
+  if (share < 0.29) return 'etwa ein Viertel';
+  if (share < 0.42) return 'etwa ein Drittel';
+  if (share < 0.58) return 'etwa die Hälfte';
+  if (share < 0.71) return 'etwa zwei Drittel';
+  if (share < 0.85) return 'etwa drei Viertel';
+  return 'etwa neun Zehntel';
 }

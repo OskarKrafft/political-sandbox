@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { plainNumbers } from '@/lib/text/model-numbers';
 import { describe, expect, it } from 'vitest';
 import { GameLoop } from './GameLoop';
 import { governmentState } from './test-helpers';
@@ -116,7 +117,7 @@ describe('the bill workshop (maturity level 2: players set real instruments)', (
     // … a treaty change on top is not: it binds more than is free.
     const treaty: BillDraft = { changes: [{ institution: 'ecb_mandate', parameter: 'outputWeight', value: 1 }] };
     expect(billBlockReason(state, treaty)).toBeNull();
-    expect(billBlockReason(wage, treaty)).toMatch(/^Zu wenig Gestaltungskraft: Der Entwurf bindet \d+, frei sind \d+ von \d+ – 2 laufende Verfahren binden den Rest\.$/);
+    expect(plainNumbers(billBlockReason(wage, treaty)!)).toMatch(/^Dafür reicht die Gestaltungskraft gerade nicht \(der Entwurf bindet \d+, frei sind \d+ von \d+\): 2 laufende Verfahren binden sie, bis darüber entschieden ist\.$/);
     expect(loop.introduceBill(wage, treaty)).toBe(wage);
     // When it comes back: each pending bill's next decision, soonest first (the workshop's answer to a full agenda).
     const relief = capacityRelief(wage.world!);
