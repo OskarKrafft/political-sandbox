@@ -15,6 +15,7 @@
  * the player could not have decided by hand.
  */
 
+import { numbers } from '../text/model-numbers';
 import type { GameState } from '../types/game-state';
 import type { AssignmentTask } from '../types/world';
 import { GameLoop } from './GameLoop';
@@ -163,13 +164,13 @@ export function stopAfter(before: GameState, after: GameState, start: GameState 
   const stability = world.variables['coalition.stability'];
   const watched = governing || pressedCoalition(world) !== null;
   if (watched && stability !== undefined && stabilityBefore !== undefined && (stability < COALITION_DANGER && stabilityBefore >= COALITION_DANGER || stabilityBefore - stability >= COALITION_FALL)) {
-    return { reason: 'coalition', text: governing ? `Die Koalition wackelt: Stabilität ${Math.round(stability)} von 100.` : `Die Regierung wackelt: Zusammenhalt ${Math.round(stability)} von 100. Deine Chance – wie nutzt du sie?` };
+    return { reason: 'coalition', text: governing ? `Die Koalition wackelt ${numbers(`Stabilität ${Math.round(stability)} von 100`)}.` : `Die Regierung wackelt ${numbers(`Zusammenhalt ${Math.round(stability)} von 100`)}. Deine Chance – wie nutzt du sie?` };
   }
   const threshold = world.actors[player]?.traits.leadershipThreshold ?? 20;
   const members = world.variables[`members.${player}`];
   const membersBefore = was.variables[`members.${player}`];
   if (members !== undefined && membersBefore !== undefined && members <= threshold + MEMBERS_MARGIN && membersBefore > threshold + MEMBERS_MARGIN) {
-    return { reason: 'members', text: `Die Mitglieder verlieren die Geduld: Zustimmung ${Math.round(members)} von 100.` };
+    return { reason: 'members', text: `Die Mitglieder verlieren die Geduld ${numbers(`Zustimmung ${Math.round(members)} von 100`)}.` };
   }
   const months = monthsToElection(world);
   const monthsBefore = monthsToElection(was);

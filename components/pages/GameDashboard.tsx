@@ -82,6 +82,7 @@ import { AtlasScreen } from '@/components/atlas/AtlasScreen';
 import { MonthVoice } from '@/components/cockpit/MonthVoice';
 import { MonthTurn, canAnimate } from '@/components/cockpit/MonthTurn';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
+import { capacityWords } from '@/lib/game-engine/plain-words';
 import { cockpitKpis, deskCounts } from '@/lib/game-engine/cockpit';
 import { monthFacts, monthReport } from '@/lib/game-engine/briefing';
 import { narrationKey, useNarrationStore } from '@/lib/store/narrationStore';
@@ -511,6 +512,7 @@ export const GameDashboard = () => {
                     <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
                       {pendingDecision ? 'Oben wartet eine politische Entscheidung. Wähl einen Kurs; danach kannst du deinen Monatszug machen.'
                         : state.actionPlayed ? 'Deine Karte für diesen Monat ist gespielt. Du kannst noch Gesetzentwürfe einbringen und dann den Monat beenden.'
+                        : level === 'simple' && world && !playerGoverns(world) ? 'Ein Zug pro Monat. Tippe an, was du erreichen willst, und sieh dir an, was es bringt.'
                         : level === 'simple' ? 'Eine Karte pro Monat. Deine Beraterinnen und Berater schlagen drei vor; alle anderen öffnest du weiter unten.'
                         : 'Eine Karte pro Monat. Gesetzentwürfe aus der Werkstatt kosten keinen Monat, binden aber Gestaltungskraft, bis sie entschieden sind.'}
                     </p>
@@ -518,7 +520,8 @@ export const GameDashboard = () => {
                   {world?.procedures && (
                     <div className="flex flex-col items-end gap-1.5">
                       <Button variant="outline" onClick={() => openWorkshop()} disabled={!!unavailable} className="gap-2"><FilePen className="w-4 h-4" aria-hidden="true" />Gesetzentwurf schreiben</Button>
-                      {free && <span className="text-xs text-muted-foreground tabular-nums" aria-label="Freie Gestaltungskraft">Gestaltungskraft: {Math.round(free.free)} von {Math.round(free.total.value)} frei</span>}
+                      {free && world && (level === 'simple' ? <span className="text-xs text-muted-foreground">{capacityWords(world)}</span>
+                        : <span className="text-xs text-muted-foreground tabular-nums" aria-label="Freie Gestaltungskraft">Gestaltungskraft: {Math.round(free.free)} von {Math.round(free.total.value)} frei</span>)}
                       {unavailable && <span className="text-xs text-muted-foreground max-w-xs text-right">{unavailable}</span>}
                     </div>
                   )}

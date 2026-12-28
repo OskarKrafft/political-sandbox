@@ -40,4 +40,16 @@ describe('a decision to try before taking it', () => {
     render(<DecisionTable choices={[choice('Ja', 0, 0), choice('Nein', 0.05, 0)]} colorOf={() => 'red'} empty="Kaum messbar." />);
     expect(screen.getByText('Kaum messbar.')).toBeInTheDocument();
   });
+
+  // Owner's playtest, December 27, 2026: at „Einfach“ who reacts and how much, in words.
+  it('says who reacts and how much in words where it is told how', () => {
+    const { container } = render(<DecisionTable choices={[choice('Ja', 6.6, -1.2), choice('Nein', 0, 0)]} colorOf={() => 'red'} empty="Kaum."
+      plain={{ who: metric => (metric === 'members.SPD' ? null : 'Dein Koalitionspartner'), howMuch: (_, delta) => (delta ? 'deutlich' : null) }} />);
+    expect(row(container, 'coalition.stability')).toHaveTextContent('Dein Koalitionspartner');
+    expect(row(container, 'coalition.stability')).toHaveTextContent('deutlich');
+    expect(row(container, 'coalition.stability')!.textContent).not.toMatch(/\d/);
+    expect(row(container, 'members.SPD')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ansehen: Nein' }));
+    expect(row(container, 'coalition.stability')).toHaveTextContent('kaum');
+  });
 });

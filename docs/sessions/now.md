@@ -1,6 +1,16 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 26, 2026, Codex**.
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 28, 2026, Claude**.
+
+## Handoff · December 28, 2026 · Claude · Words before numbers
+
+**Why.** The owner played the Left in opposition on his phone at „Einfach“ (issue #169, December 27): he did not know where a bill in his list came from, what „Spaltantrag“ and „Aktuelle Stunde“ mean, what his actions do or what he should want; „+3,2 Druck Koalition“ read as arithmetic.
+
+**New.** At „Einfach“ the model's own scales are words (`lib/game-engine/plain-words.ts`); polls, votes, seats, euros and rents stay numbers, and every number is back from „Fortgeschritten“ on. The opposition's month asks „Was möchtest du erreichen?“: each move is an aim that opens a preview (what happens, what it can win, what not to expect, what the advisers expect) and is played only by the button in it, at every level. Every bill says where it comes from and what it would change. Rule and patterns: `design_system.md`, *Words before numbers*. Also: the Left's colour moved to violet (#166), and a phone no longer zooms into text fields.
+
+**Try it.** New game as the Left, go into opposition, stay at „Einfach“. Tests: `npx vitest run lib/game-engine/plain-words.test.ts components/game/OppositionMoves.test.tsx components/cockpit/KpiStrip.test.tsx`.
+
+**Next here.** (1) The owner's judgement on the opposition's month. (2) The same look at the government's month: the bill workshop, „Alle Aktionen“ and the team's assignments still name capacity and effects in the model's terms (G67). (3) His other wish from December 28: successes should be visible and rewarding.
 
 ## Handoff · December 26, 2026 · Codex · Web 3D and Unity comparison
 

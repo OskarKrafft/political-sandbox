@@ -20,6 +20,7 @@ import { isPlan } from '@/lib/game-engine/bill-course';
 import { stageRound } from '@/lib/game-engine/calendar';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { playerGoverns } from '@/lib/game-engine/Campaign';
+import { billContent, billOrigin } from '@/lib/game-engine/plain-words';
 import { billOutlook, billVerdict } from '@/lib/game-engine/bill-outlook';
 import { describeCondition, evaluateGoal } from '@/lib/game-engine/goals';
 import { GlossaryText, ModelText } from '@/components/game/GlossaryText';
@@ -91,6 +92,7 @@ function PlanRow({ world, proposal, open, onToggle, onGm, onRetry, onAlliance, r
   const status = proposal.status === 'pending'
     ? { text: billOutlook(world, proposal, failed).word, tone: failed ? 'text-warning' : 'text-primary' }
     : proposal.status === 'enacted' ? { text: fate === 'undone' ? 'zurückgenommen' : fate === 'changed' ? 'verändert' : 'in Kraft', tone: fate === 'undone' ? 'text-destructive' : fate === 'changed' ? 'text-foreground' : 'text-primary' } : { text: 'gescheitert', tone: 'text-destructive' };
+  const content = useMemo(() => (open ? billContent(world, proposal) : null), [open, world, proposal]);
   // Where it stands: the stage it is in, or where it ended (the status word beside it says how).
   const lastRecord = proposal.record.at(-1);
   const where = proposal.status === 'pending' ? stage?.label ?? ''
@@ -115,6 +117,9 @@ function PlanRow({ world, proposal, open, onToggle, onGm, onRetry, onAlliance, r
       </button>
       {open && (
         <div className="space-y-3 px-4 pb-4 sm:pl-12 sm:pr-5">
+          {/* Where it comes from and what it would change, before how far it is (owner's playtest, December 27, 2026: a bill
+              stood in his list and he did not know why). */}
+          <p className="text-sm">{billOrigin(world, proposal)}{content && <span className="block text-muted-foreground">Das würde sich ändern: {content}.</span>}</p>
           {proposal.status === 'failed' && proposal.author === world.meta.player && <RetryPanel world={world} proposal={proposal} onRetry={onRetry} onAlliance={onAlliance} blocked={retryBlocked} />}
           {proposal.status === 'enacted' && proposal.author === world.meta.player && fates.length > 0 && (
             <section aria-label="Was bleibt" className="space-y-3 rounded-xl bg-background/60 p-4">

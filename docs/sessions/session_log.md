@@ -420,3 +420,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * Exported a synthetic ten-frame recording to a self-contained bilingual HTML viewer and Unity project. Tested all browser frames. No Unity Editor was installed, so no Unity performance or rendering claim.
 ### Context Handoff
 * **Branch** `feat/harbour-3d` · **Current State** Web trial and comparison kit ready. **Next Step** Validate import in Unity and run both against the same recorded inputs before deciding on a renderer (G66).
+
+## Session 192: Words before numbers (December 28, 2026)
+**Status**: COMPLETED
+**Goal**: the owner's playtest of December 27 (the Left, phone, „Einfach“, issue #169): he did not understand what his actions do, where a bill came from or what he should want. Plus the Left's colour (#166) and the zoom on the note.
+### Work Log
+* Rebuilt his game as saves and read every screen of the first months at 390 px, before and after.
+* `plain-words.ts`: forecasts, the coalition's state, capacity and a bill's origin as sentences; used by the key numbers, the moves, the advisers, the action menu, decisions, the played note and the bills at „Einfach“.
+* `OppositionMoves`: aims with a preview; the act has its own button. `moveBrief` in `opposition-cards.ts`. New names for the three moves; ids and acts unchanged.
+* Month-report lines, the partner's answers, the hand-back and a talk's outcome fold their model numbers („wie viel?“).
+* Tests: `plain-words.test.ts`, `KpiStrip.test.tsx`, the moves at „Einfach“ (no model number in the text, nothing played by the first tap); changed expectations for names and texts elsewhere.
+### Context Handoff
+* **Branch** `claude/project-thread-vkj8xg` · **Current State** Texts and views only; no world field, no save change. **Next Step** The owner's judgement, then the same look at the government's month (G67).

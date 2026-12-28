@@ -1,5 +1,7 @@
 import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import type { ReportLine, Tone } from '@/lib/game-engine/briefing';
+import { plainFacts } from '@/lib/game-engine/plain-words';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { cn } from '@/lib/utils';
 import { GlossaryText } from './GlossaryText';
 
@@ -27,6 +29,7 @@ export function ReportList({ lines, numbered = false, empty, showDetail = true, 
   showDetail?: boolean;
   label?: string;
 }) {
+  const plain = useDetailLevel() === 'simple';
   if (!lines.length) return empty ? <p className="text-sm text-muted-foreground">{empty}</p> : null;
   const List = numbered ? 'ol' : 'ul';
   return (
@@ -39,7 +42,7 @@ export function ReportList({ lines, numbered = false, empty, showDetail = true, 
           <ToneIcon tone={line.tone} className="mt-0.5" />
           <div className="min-w-0">
             <p className="text-sm font-medium leading-snug"><GlossaryText text={line.text} /></p>
-            {showDetail && line.detail && <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed"><GlossaryText text={line.detail} /></p>}
+            {showDetail && line.detail && <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed"><GlossaryText text={plain ? plainFacts(line.detail.split(' · ')).join(' · ') : line.detail} /></p>}
           </div>
         </li>
       ))}

@@ -9,7 +9,8 @@
  * the ramp of a rule's implementation, and the persons' own state.
  */
 
-import { groupDative, partyPronoun, verbFor, withArticle } from './party-names';
+import { numbers } from '../../text/model-numbers';
+import { groupDative, partyPronoun, subjectName, verbFor, withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
 import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Intensity, InterviewAnswer, NarrativeFrame, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
@@ -639,6 +640,11 @@ function juniorPartner(world: World): string | null {
     .sort((a, b) => (world.variables[`seats.${b}`] ?? 0) - (world.variables[`seats.${a}`] ?? 0) || a.localeCompare(b))[0] ?? null;
 }
 
+/** How the junior partner feels about its coalition, as a sentence. */
+const coalitionMood = (satisfaction: number, party: string) => `${subjectName(party)} ${
+  satisfaction >= 65 ? `${verbFor(party, 'ist', 'sind')} mit der Koalition zufrieden` : satisfaction >= 50 ? `${verbFor(party, 'trägt', 'tragen')} die Koalition mit, aber ohne Begeisterung`
+    : satisfaction >= 35 ? `${verbFor(party, 'ist', 'sind')} in der Koalition verärgert` : `${verbFor(party, 'geht', 'gehen')} in der Koalition auf Konfrontation`}`;
+
 /** What a talk with another group means, in words: for the junior partner a way out of its coalition, for anyone else a remembered cooperation. */
 export function groupTalkOutcome(world: World, party: string, person: string, size: number): string {
   const name = world.actors[party]?.displayName ?? party;
@@ -648,7 +654,7 @@ export function groupTalkOutcome(world: World, party: string, person: string, si
     const stability = world.variables['coalition.stability'];
     const exit = exitLine(world, party).value;
     const state = satisfaction !== undefined && stability !== undefined
-      ? ` Heute: Zufriedenheit ${Math.round(satisfaction)} von 100, die Regierung hält mit ${Math.round(stability)} (unter ${Math.round(exit)} geht ${name}).`
+      ? ` ${coalitionMood(satisfaction, name)} ${numbers(`Zufriedenheit ${Math.round(satisfaction)} von 100, die Regierung hält mit ${Math.round(stability)}, unter ${Math.round(exit)} geht ${name}`)}.`
       : '';
     // How far the way out carries: by the majority behind it (December 22, 2026).
     const chancellor = world.meta.chancellorParty;

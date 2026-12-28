@@ -19,6 +19,8 @@ export type KpiTone = 'good' | 'ok' | 'warn' | 'bad';
 export interface Kpi {
   id: string;
   label: string;
+  /** The label where the status word stands in for the number (the simple level): „Regierung hält: hält“ says nothing. */
+  plainLabel?: string;
   value: number;
   unit: string;
   digits: number;
@@ -34,7 +36,7 @@ export interface Kpi {
    * The gauge: its scale, the line at which the world acts (the partner leaves the coalition, the members
    * remove the leadership — read from the actors' traits) and a reference (the last election).
    */
-  meter: { min: number; max: number; danger?: { at: number; text: string }; reference?: { at: number; label: string } };
+  meter: { min: number; max: number; danger?: { at: number; text: string; plain: string }; reference?: { at: number; label: string } };
   /** What moves the number, in one sentence. */
   drivers: string;
   /** A fall is good news for the player (in opposition: the government's numbers). The screen colours the change by it. */
@@ -73,7 +75,7 @@ export function cockpitKpis(state: GameState): Kpi[] {
   const partner = world?.meta.partner && !world.meta.coalitionEndedBy && world.meta.governingParties.includes(world.meta.player) ? world.meta.partner : null;
   const partnerName = partner ? world?.actors[partner]?.displayName ?? partner : null;
   const entry = (id: string, label: string, fallback: number | null, unit: string, digits: number, hint: string,
-    rest: (value: number) => Pick<Kpi, 'status' | 'meter' | 'drivers'>): Kpi | null => {
+    rest: (value: number) => Pick<Kpi, 'status' | 'meter' | 'drivers' | 'plainLabel'>): Kpi | null => {
     const value = world?.variables[id] ?? fallback;
     if (value === null || value === undefined) return null;
     const history = world?.history[id] ?? [];
@@ -146,7 +148,7 @@ export function cockpitKpis(state: GameState): Kpi[] {
     })),
     entry(`members.${player}`, 'Parteibasis', state.memberApproval, '', 0, 'Wie zufrieden die eigenen Mitglieder mit der Führung sind (0–100).', value => ({
       status: value <= revolt + 10 ? { word: 'Aufstand droht', tone: 'bad' } : band(value, [[65, 'geschlossen', 'good'], [50, 'zufrieden', 'good'], [38, 'unruhig', 'warn'], [-Infinity, 'rebellisch', 'bad']]),
-      meter: { min: 0, max: 100, danger: { at: revolt, text: `Bei ${revolt} oder weniger verlangt die Basis eine neue Führung – das Spiel endet.` } },
+      meter: { min: 0, max: 100, danger: { at: revolt, text: `Bei ${revolt} oder weniger verlangt die Basis eine neue Führung – das Spiel endet.`, plain: 'Sinkt die Zufriedenheit sehr tief, verlangt die Basis eine neue Führung. Dann endet das Spiel.' } },
       drivers: 'Steigt mit Erfolgen, die zur Partei passen; fällt mit Kompromissen gegen ihre Flügel, gebrochenen Versprechen und schlechten Umfragen.',
       moves: {
         up: { once: 'die Basis zieht mit', again: 'die Basis zieht weiter mit', strong: 'die Basis ist begeistert' },
@@ -156,7 +158,7 @@ export function cockpitKpis(state: GameState): Kpi[] {
     // The player's own coalition only (in opposition the government's stability is not the player's number).
     partner || !world ? entry('coalition.stability', 'Koalition', state.coalition?.stability ?? null, '', 0, 'Wie stabil die Koalition ist (0–100).', value => ({
       status: value < exit + 10 ? { word: 'vor dem Bruch', tone: 'bad' } : band(value, [[70, 'stabil', 'good'], [52, 'hält', 'ok'], [-Infinity, 'wackelt', 'warn']]),
-      meter: { min: 0, max: 100, danger: { at: exit, text: `Unter ${exit} verlässt ${partnerName ?? 'der Partner'} die Koalition; dann gibt es Neuwahlen.${partnerFear ? ` ${partnerFear}` : ''}` } },
+      meter: { min: 0, max: 100, danger: { at: exit, text: `Unter ${exit} verlässt ${partnerName ?? 'der Partner'} die Koalition; dann gibt es Neuwahlen.${partnerFear ? ` ${partnerFear}` : ''}`, plain: `Wird der Streit zu groß, verlässt ${partnerName ?? 'der Partner'} die Koalition. Dann wird neu gewählt.` } },
       drivers: 'Hängt an der Laune des Partners, an Streit über Entwürfe und rote Linien und am Rückhalt in beiden Parteien.',
       moves: {
         up: { once: 'die Koalition rückt zusammen', again: 'die Koalition rückt weiter zusammen', strong: 'die Koalition rückt eng zusammen' },
@@ -165,8 +167,9 @@ export function cockpitKpis(state: GameState): Kpi[] {
     })) : null,
     // In opposition: the government's cohesion — the opposition's lever (December 2026, vision 4.2).
     pressed && world ? entry('coalition.stability', 'Regierung hält', null, '', 0, `Wie fest die Koalition aus ${pressedNames} zusammensteht (0–100).`, value => ({
+      plainLabel: 'Regierung',
       status: value < pressedExit + 10 ? { word: 'vor dem Bruch', tone: 'good' } : band(value, [[70, 'fest', 'bad'], [52, 'hält', 'warn'], [-Infinity, 'wackelt', 'ok']]),
-      meter: { min: 0, max: 100, danger: { at: pressedExit, text: `Unter ${pressedExit} verlässt ${pressedJunior} die Regierung; dann wird neu gewählt.${pressedFear ? ` ${pressedFear}` : ''}` } },
+      meter: { min: 0, max: 100, danger: { at: pressedExit, text: `Unter ${pressedExit} verlässt ${pressedJunior} die Regierung; dann wird neu gewählt.${pressedFear ? ` ${pressedFear}` : ''}`, plain: `Wird der Streit zu groß, ${verbFor(pressedJunior, 'verlässt', 'verlassen')} ${withArticle(pressedJunior, 'nominative')} die Regierung. Dann wird neu gewählt.` } },
       drivers: `Hängt an der Laune ${pressedJuniorGenitive}: am Kurs der Regierung, an ihren Umfragen, an Koalitionszwang bei Oppositionsanträgen, an Streit und an Angeboten von außen.`,
       moves: {
         up: { once: 'die Regierung festigt sich', again: 'die Regierung festigt sich weiter', strong: 'die Regierung steht deutlich fester' },
@@ -176,6 +179,7 @@ export function cockpitKpis(state: GameState): Kpi[] {
     })) : null,
     // In opposition: the junior partner's mood, which decides whether it stays (persona run 10: coalition conflict visible).
     pressed && world && world.variables[`satisfaction.${pressed.junior}`] !== undefined ? entry(`satisfaction.${pressed.junior}`, `${pressedJunior} zufrieden`, null, '', 0, `Wie zufrieden ${withArticle(pressedJunior, 'nominative')} mit der eigenen Koalition ist (0–100).`, value => ({
+      plainLabel: `Stimmung bei ${withArticle(pressedJunior, 'dative')}`,
       status: band(value, [[65, 'zufrieden', 'bad'], [50, 'geht so', 'warn'], [35, 'verärgert', 'ok'], [-Infinity, 'auf Konfrontation', 'good']]),
       meter: { min: 0, max: 100 },
       drivers: `Fällt, wenn ${withArticle(pressedJunior, 'nominative')} gegen den eigenen Wunsch stimmen muss, wenn die Regierung von ihren Zielen abweicht und wenn draußen jemand Angebote macht; mit ihr sinkt die Stabilität der Koalition.`,
@@ -183,6 +187,7 @@ export function cockpitKpis(state: GameState): Kpi[] {
       inverse: true,
     })) : null,
     partner ? entry(`satisfaction.${partner}`, `${partnerName} zufrieden`, null, '', 0, 'Wie zufrieden der Koalitionspartner mit der Zusammenarbeit ist (0–100).', value => ({
+      plainLabel: `Stimmung bei ${withArticle(partnerName!, 'dative')}`,
       status: band(value, [[65, 'zufrieden', 'good'], [50, 'geht so', 'ok'], [35, 'verärgert', 'warn'], [-Infinity, 'auf Konfrontation', 'bad']]),
       meter: { min: 0, max: 100 },
       drivers: `Steigt, wenn der Kurs der Regierung ${partnerName ? `den Zielen der ${partnerName}` : 'seinen Zielen'} folgt und sie ihre roten Linien gewahrt sieht; fällt mit wechselnden Mehrheiten und Profilierung gegen sie.`,

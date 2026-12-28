@@ -31,6 +31,8 @@ describe('the month report', () => {
     if (base.getAttribute('aria-expanded') === 'false') fireEvent.click(base);
     expect(base).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(/verlangt die Basis eine neue Führung/)).toBeInTheDocument();
+    // The model's indices are words here; only the poll is counted (owner's playtest, December 27, 2026).
+    for (const row of within(screen.getByRole('list', { name: 'Der Monat in Zahlen' })).getAllByRole('button').slice(1)) expect(row.textContent).not.toMatch(/\d/);
     expect(screen.getByRole('region', { name: 'Gesetzgebung' })).toBeInTheDocument();
     expect(screen.getByText('Erster Befund.')).toBeInTheDocument();
     expect(screen.queryByText('Zweiter Befund.')).toBeNull();

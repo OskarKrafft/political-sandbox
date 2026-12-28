@@ -122,6 +122,14 @@ export const OUTCOME_WORDS: Record<WedgeOutcome, string> = {
   holds: 'Die Koalition steht',
 };
 
+/** The same outcome said as what happens in the chamber: for the full game, where nothing is scored and no term is known. */
+export function outcomeInPlain(outcome: WedgeOutcome, junior: string): string {
+  const party = withArticle(junior, 'nominative');
+  const votes = verbFor(junior, 'stimmt', 'stimmen');
+  return outcome === 'split' ? `${party.charAt(0).toUpperCase()}${party.slice(1)} ${votes} mit dir`
+    : outcome === 'bound' ? `${party.charAt(0).toUpperCase()}${party.slice(1)} ${votes} gegen den eigenen Wunsch` : 'Die Koalition hält zusammen';
+}
+
 /**
  * The rules worth a wedge today: by simple law, not in a procedure, wanted
  * by the player's party and the junior partner, rejected by the chancellor's
@@ -254,7 +262,7 @@ export function wedgeOutcomeOf(world: World, record: StageRecord, changes: World
 /** An opposition motion before its Bundestag vote, read as the wedge it is. */
 export interface MotionReading {
   outcome: WedgeOutcome;
-  /** The builder's word for it ("Koalitionszwang"). */
+  /** What happens, in a few words ("Die SPD stimmt gegen den eigenen Wunsch"). */
   word: string;
   /** What the vote does, in today's terms ("Nach heutigem Stand stimmt die SPD gegen den eigenen Wunsch …"). */
   line: string;
@@ -301,7 +309,7 @@ export function motionReading(world: World, proposal: Proposal, preview: StageRe
   const met = withReactions(world, proposal);
   const want = ranksGain(judged, pressed.junior, changeImpact(judged, met.changes), undefined, pressure(judged, met, pressed.junior), met);
   const rift = { want, breakRanks: model(world).parties.breakRanks, junior: pressed.junior, juniorName: junior, chancellor: pressed.chancellor, chancellorName: chancellor };
-  return { outcome, word: OUTCOME_WORDS[outcome], line, rift };
+  return { outcome, word: outcomeInPlain(outcome, junior), line, rift };
 }
 
 /**

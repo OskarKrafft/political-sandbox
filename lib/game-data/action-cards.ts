@@ -75,7 +75,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       id: 'party-conference-speech',
       name: 'Grundsatzrede auf dem Parteitag',
       category: 'coalition',
-      description: 'Die Parteiführung verspricht ein klareres sozialdemokratisches Profil in Arbeit, Rente und Wohnen.',
+      description: 'Die Parteiführung verspricht ein klareres Profil in Arbeit, Rente und Wohnen.',
       preview: ['Botschaft: Arbeit, Rente, Wohnen', 'Kanal: Parteitag'],
       execution: {
         kind: 'immediate',
@@ -89,7 +89,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       id: 'party-faction-mediation',
       name: 'Parteiflügel an einen Tisch bringen',
       category: 'coalition',
-      description: 'Ein vertrauliches Treffen soll Jusos, Seeheimer und Parlamentarische Linke zusammenführen.',
+      description: 'Ein vertrauliches Treffen soll die Flügel deiner Partei zusammenführen.',
       preview: ['Einbindung aller Parteiflügel'],
       execution: {
         kind: 'immediate',
@@ -167,8 +167,8 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       name: 'Öffentliches Investitionsversprechen',
       category: 'economic',
       policyField: 'finanzpolitik',
-      description: 'Du kündigst zusätzliche Zukunftsinvestitionen an, bevor die Finanzierung mit der Union geklärt ist.',
-      preview: ['Versprechen: Infrastruktur, Haushalt', 'Alleingang gegenüber der Union'],
+      description: 'Du kündigst zusätzliche Zukunftsinvestitionen an, bevor geklärt ist, woher das Geld kommt.',
+      preview: ['Versprechen: Infrastruktur, Haushalt', 'Ohne Absprache mit der Union'],
       execution: {
         kind: 'immediate',
         outcome: {
@@ -176,7 +176,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
             { kind: 'communicate', issues: ['infrastructure', 'budget_taxes'], stance: 0.85, frame: 'promise', intensity: 'medium', channel: 'press' },
             { kind: 'interact', target: 'CDU', interaction: 'unilateral', size: 1, issue: 'budget_taxes' },
           ],
-          event: { title: 'Zusätzliche Zukunftsinvestitionen versprochen', description: 'Die Ankündigung setzt den Koalitionspartner unter Zugzwang.', type: 'neutral', policyField: 'finanzpolitik' },
+          event: { title: 'Zusätzliche Zukunftsinvestitionen versprochen', description: 'Die Ankündigung weckt Erwartungen. Woher das Geld kommt, ist offen.', type: 'neutral', policyField: 'finanzpolitik' },
         },
       },
     },

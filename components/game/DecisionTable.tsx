@@ -33,8 +33,13 @@ const SMALLEST_SCALE = 2.5;
 const seen = (item: ForecastItem) => Math.abs(item.delta) >= (item.threshold ?? 0.1);
 const number = (value: number) => `${value > 0 ? '+' : '−'}${Math.abs(value).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
 
-export function DecisionTable({ choices, colorOf, empty }: {
+export function DecisionTable({ choices, colorOf, empty, plain }: {
   choices: DecisionChoice[];
+  /**
+   * The simple level: who stands behind a row (null leaves it out) and how far they move in a word, instead of the
+   * metric's name and its number (owner's playtest, December 27, 2026).
+   */
+  plain?: { who: (metric: string) => string | null; howMuch: (metric: string, delta: number) => string | null };
   /** The colour of the figure behind a forecast metric. */
   colorOf: (metric: string) => string;
   empty: string;
@@ -43,11 +48,13 @@ export function DecisionTable({ choices, colorOf, empty }: {
   const hand = useRef<HTMLDivElement>(null);
   const active = Math.min(front, choices.length - 1);
   // A row for everyone some choice moves; money is a fact and is said as one.
-  const rows = (choices[0]?.forecast ?? []).filter(item => !item.unit && choices.some(choice => choice.forecast.some(entry => entry.metric === item.metric && seen(entry))));
+  const rows = (choices[0]?.forecast ?? []).filter(item => !item.unit && choices.some(choice => choice.forecast.some(entry => entry.metric === item.metric && seen(entry))) && (!plain || plain.who(item.metric) !== null));
   const delta = (choice: DecisionChoice, metric: string) => choice.forecast.find(item => item.metric === metric)?.delta ?? 0;
   const scale = Math.max(SMALLEST_SCALE, ...rows.flatMap(row => choices.map(choice => Math.abs(delta(choice, row.metric)))));
   const place = (value: number) => `${50 + (value / scale) * 44}%`;
   const money = choices[active].forecast.filter(item => item.unit && seen(item));
+
+  const grid = plain ? 'grid-cols-[6.4rem_minmax(0,1fr)_3.4rem] sm:grid-cols-[11rem_minmax(0,1fr)_4rem]' : 'grid-cols-[6.4rem_minmax(0,1fr)_2.6rem] sm:grid-cols-[9rem_minmax(0,1fr)_3rem]';
 
   // On a phone the hand scrolls sideways: the card nearest the middle is in front.
   const follow = () => {
@@ -76,15 +83,15 @@ export function DecisionTable({ choices, colorOf, empty }: {
         </div>
         {rows.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">{empty}</p> : (
           <>
-            <div className="mt-2 grid grid-cols-[6.4rem_minmax(0,1fr)_2.6rem] items-end gap-x-2 text-[11px] text-muted-foreground sm:grid-cols-[9rem_minmax(0,1fr)_3rem]">
+            <div className={cn('mt-2 grid items-end gap-x-2 text-[11px] text-muted-foreground', grid)}>
               <span /><span className="flex justify-between"><span>rückt ab</span><span>rückt näher</span></span><span />
             </div>
             {rows.map(row => {
               const value = delta(choices[active], row.metric);
               const shown = Math.abs(value) >= 0.05;
               return (
-                <div key={row.metric} data-metric={row.metric} className="grid grid-cols-[6.4rem_minmax(0,1fr)_2.6rem] items-end gap-x-2 sm:grid-cols-[9rem_minmax(0,1fr)_3rem]">
-                  <span className="pb-1 text-[13px] font-semibold leading-tight">{row.label}</span>
+                <div key={row.metric} data-metric={row.metric} className={cn('grid items-end gap-x-2', grid)}>
+                  <span className="pb-1 text-[13px] font-semibold leading-tight">{plain?.who(row.metric) ?? row.label}</span>
                   <span className="relative block h-11 border-b border-input">
                     <span className="absolute bottom-0 left-1/2 h-3 w-px bg-input" />
                     <span className={cn('absolute bottom-0 h-[3px] transition-[left,width] duration-500 ease-out', value < 0 ? 'bg-destructive' : 'bg-success')}
@@ -96,7 +103,7 @@ export function DecisionTable({ choices, colorOf, empty }: {
                       <span key={active} className="figure-hop -ml-[11px] block"><Figure color={colorOf(row.metric)} className="h-9" /></span>
                     </span>
                   </span>
-                  <span className={cn('pb-1 text-right font-numeric text-sm font-semibold', !shown ? 'text-muted-foreground' : value < 0 ? 'text-destructive' : 'text-success')}>{shown ? number(value) : '0'}</span>
+                  <span className={cn('pb-1 text-right font-semibold', plain ? 'text-xs' : 'font-numeric text-sm', !shown || (plain && !plain.howMuch(row.metric, value)) ? 'text-muted-foreground' : value < 0 ? 'text-destructive' : 'text-success')}>{plain ? plain.howMuch(row.metric, value) ?? 'kaum' : shown ? number(value) : '0'}</span>
                 </div>
               );
             })}
@@ -114,7 +121,7 @@ export function DecisionTable({ choices, colorOf, empty }: {
             <h3 className="text-lg font-semibold leading-snug">{choice.title}</h3>
             <p className="mt-1.5 text-sm text-muted-foreground">{choice.description}</p>
             {choice.details}
-            <p className="sr-only">Beraterprognose für {FORECAST_ROUNDS} Monate (Schätzung): {choice.estimate.length ? choice.estimate.join(', ') : empty}</p>
+            <p className="sr-only">Beraterprognose für {FORECAST_ROUNDS} Monate (Schätzung): {choice.estimate.length ? choice.estimate.join(plain ? ' ' : ', ') : empty}</p>
             <button type="button" onClick={choice.onTake} aria-label={`Wählen: ${choice.title}`}
               className={cn('mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-[background-color,color,transform] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:mt-auto',
                 index === active ? 'border-primary bg-primary text-primary-foreground' : 'border-input')}>

@@ -4,10 +4,11 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, Check, Gavel, Landmark, MessagesSquare, Plus, Scale, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GlossaryText } from '@/components/game/GlossaryText';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { cn } from '@/lib/utils';
 import type { World } from '@/lib/types/world';
 import { MAX_TALKS } from '@/lib/game-engine/majority';
-import { buildWedge, edgePercent, partyColor, valueChip, wedgeMenu, wedgeTalks, OUTCOME_WORDS, type WedgeBoard, type WedgeOutcome, type WedgeRule, type WedgeTalk } from '@/lib/game-engine/wedge';
+import { buildWedge, edgePercent, partyColor, valueChip, wedgeMenu, wedgeTalks, outcomeInPlain, OUTCOME_WORDS, type WedgeBoard, type WedgeOutcome, type WedgeRule, type WedgeTalk } from '@/lib/game-engine/wedge';
 import { withArticle } from '@/lib/game-engine/world/party-names';
 import { SeatBar } from './MajorityBuilder';
 
@@ -24,7 +25,7 @@ export interface WedgeBuilderProps {
   world: World;
   /** The kicker and the heading ("Keil des Tages · Nr. 3", "Treib einen Keil in Schwarz-Rot"). */
   kicker: string;
-  title: string;
+  title: string | ((board: WedgeBoard) => string);
   /** The lead under the heading, with the board's parties. */
   intro: (board: WedgeBoard) => ReactNode;
   actionLabel: string;
@@ -35,6 +36,9 @@ export interface WedgeBuilderProps {
 }
 
 export function WedgeBuilder({ world, kicker, title, intro, actionLabel, onTable, busy = false, scored = true }: WedgeBuilderProps) {
+  // In the full game nothing is scored: the outcomes are said as what happens, and at „Einfach“ the want behind them as
+  // a word instead of per cents of a line the player has never heard of (owner's playtest, December 27, 2026).
+  const plain = useDetailLevel() === 'simple' && !scored;
   const menu = useMemo(() => wedgeMenu(world), [world]);
   const talks = useMemo(() => wedgeTalks(world), [world]);
   const [ruleId, setRuleId] = useState(menu[0]?.id ?? '');
@@ -51,9 +55,9 @@ export function WedgeBuilder({ world, kicker, title, intro, actionLabel, onTable
       const without = chosen.filter(entry => entry.id !== talk.id);
       const before = buildWedge(world, rule, value, without);
       const after = buildWedge(world, rule, value, [...without, talk].slice(-MAX_TALKS));
-      return [talk.id, before && after ? talkEffect(before, after) : null];
+      return [talk.id, before && after ? talkEffect(before, after, { scored, plain }) : null];
     }));
-  }, [world, rule, value, talks, chosen]);
+  }, [world, rule, value, talks, chosen, scored, plain]);
 
   if (!rule || !board) {
     return <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Heute findet die Opposition keinen Antrag, der die Koalition trennt: Was die SPD will, will die Union auch – oder du nicht.</p>;
@@ -66,13 +70,13 @@ export function WedgeBuilder({ world, kicker, title, intro, actionLabel, onTable
       <div className="space-y-6 lg:sticky lg:top-20 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto">
         <header className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{kicker}</p>
-          <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">{title}</h1>
+          <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">{typeof title === 'string' ? title : title(board)}</h1>
           <p className="text-sm text-muted-foreground">{intro(board)}</p>
         </header>
 
         <section aria-label="Die Koalition" className="rounded-[28px] border border-border bg-card p-4 sm:p-6">
-          <CoalitionRift board={board} player={world.meta.player} />
-          <EdgeMeter board={board} />
+          <CoalitionRift board={board} player={world.meta.player} said={scored ? undefined : outcomeInPlain(board.outcome, board.juniorName)} />
+          <EdgeMeter board={board} plain={plain} />
         </section>
       </div>
 
@@ -109,11 +113,11 @@ export function WedgeBuilder({ world, kicker, title, intro, actionLabel, onTable
               <h2 id="wedge-talks-title" className="flex items-center gap-2 font-display text-lg font-bold"><MessagesSquare className="h-5 w-5 text-primary" aria-hidden="true" />Wen schickst du zur {board.juniorName}?</h2>
               <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosenTalks.length} von {MAX_TALKS}</span>
             </div>
-            <p className="text-sm text-muted-foreground">Vor der Abstimmung redet dein Team mit Abgeordneten {withArticle(board.juniorName, 'genitive')}. Ein gutes Gespräch bringt sie näher an die Bruchkante – es kostet aber Zeit und Vertrauen.</p>
+            <p className="text-sm text-muted-foreground">Vor der Abstimmung redet dein Team mit Abgeordneten {withArticle(board.juniorName, 'genitive')}. {scored ? 'Ein gutes Gespräch bringt sie näher an die Bruchkante – es kostet aber Zeit und Vertrauen.' : 'Ein gutes Gespräch kann sie überzeugen.'}</p>
             <ul className="space-y-2.5">
               {talks.map(talk => (
                 <li key={talk.id}>
-                  <TalkButton talk={talk} junior={board.juniorName} color={partyColor(board.junior)} effect={talkEffects[talk.id] ?? null} selected={chosenTalks.includes(talk.id)} full={chosenTalks.length >= MAX_TALKS}
+                  <TalkButton talk={talk} junior={board.juniorName} color={partyColor(board.junior)} scored={scored} effect={talkEffects[talk.id] ?? null} selected={chosenTalks.includes(talk.id)} full={chosenTalks.length >= MAX_TALKS}
                     onToggle={() => setChosenTalks(current => (current.includes(talk.id) ? current.filter(id => id !== talk.id) : current.length >= MAX_TALKS ? current : [...current, talk.id]))} />
                 </li>
               ))}
@@ -144,7 +148,7 @@ export function WedgeBuilder({ world, kicker, title, intro, actionLabel, onTable
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(8_15_28/0.45)] backdrop-blur-lg sm:px-6">
         <div className="mx-auto flex w-full max-w-[860px] items-center gap-3 lg:max-w-[1152px]">
           <div className="min-w-0 flex-1" aria-live="polite">
-            <OutcomeLine outcome={board.outcome} />
+            <OutcomeLine outcome={board.outcome} junior={scored ? undefined : board.juniorName} />
             {scored
               ? <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.score.total)}</span> Punkte nach heutigem Stand</p>
               : <p className="line-clamp-1 text-sm text-muted-foreground">{board.motion}</p>}
@@ -167,11 +171,12 @@ const OUTCOME_STYLE: Record<WedgeOutcome, { tone: string; Icon: typeof Zap }> = 
   holds: { tone: 'text-muted-foreground', Icon: Check },
 };
 
-export function OutcomeLine({ outcome }: { outcome: WedgeOutcome }) {
+/** The outcome as the daily's word for it, or, with the junior partner's name, as what happens. */
+export function OutcomeLine({ outcome, junior }: { outcome: WedgeOutcome; junior?: string }) {
   const { tone, Icon } = OUTCOME_STYLE[outcome];
   return (
     <p className={cn('flex items-center gap-1.5 text-sm font-bold leading-tight', tone)}>
-      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{OUTCOME_WORDS[outcome]}
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{junior ? outcomeInPlain(outcome, junior) : OUTCOME_WORDS[outcome]}
     </p>
   );
 }
@@ -184,7 +189,7 @@ export function OutcomeLine({ outcome }: { outcome: WedgeOutcome }) {
  * light in the dark theme and dark in the light one (white was unreadable on
  * the CDU/CSU's light grey).
  */
-export function CoalitionRift({ board, player }: { board: Pick<WedgeBoard, 'outcome' | 'want' | 'breakRanks' | 'chancellor' | 'chancellorName' | 'junior' | 'juniorName'>; player: string }) {
+export function CoalitionRift({ board, player, said }: { /** The outcome in the full game's words (default: the daily's word). */ said?: string; board: Pick<WedgeBoard, 'outcome' | 'want' | 'breakRanks' | 'chancellor' | 'chancellorName' | 'junior' | 'juniorName'>; player: string }) {
   const edge = Math.min(115, edgePercent(board));
   const split = board.outcome === 'split';
   const bound = board.outcome === 'bound';
@@ -192,7 +197,7 @@ export function CoalitionRift({ board, player }: { board: Pick<WedgeBoard, 'outc
   const swing = split ? 13 : 0;
   const move = 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1)';
   const bridge = split ? 'var(--color-success)' : bound ? 'var(--color-warning)' : 'var(--color-foreground)';
-  const label = `${board.chancellorName} und ${board.juniorName}: ${OUTCOME_WORDS[board.outcome]}`;
+  const label = `${board.chancellorName} und ${board.juniorName}: ${said ?? OUTCOME_WORDS[board.outcome]}`;
   return (
     <svg viewBox="0 0 320 112" role="img" aria-label={label} className="mx-auto block h-auto w-full max-w-[420px]">
       <g style={{ transform: `translateY(${depth}px)`, transition: move }}>
@@ -221,38 +226,41 @@ export function CoalitionRift({ board, player }: { board: Pick<WedgeBoard, 'outc
  * The junior partner's want against the line where it breaks ranks (100 %), in its colour: the builder's meter, and the
  * motion's on Lage, where every talk moves it.
  */
-export function EdgeBar({ board, className }: { board: Pick<WedgeBoard, 'want' | 'breakRanks' | 'junior' | 'juniorName'>; className?: string }) {
+export function EdgeBar({ board, className, plain = false }: { board: Pick<WedgeBoard, 'want' | 'breakRanks' | 'junior' | 'juniorName'>; className?: string; /** The line by what happens there, not by its name in the daily. */ plain?: boolean }) {
   const edge = edgePercent(board);
   const scale = 125;
   const fill = Math.min(100, (edge / scale) * 100);
   const mark = (100 / scale) * 100;
   return (
     <div className={cn('relative pb-5', className)}>
-      <div className="h-3 w-full overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={scale} aria-valuenow={edge} aria-label={`${board.juniorName}: ${edge} % der Bruchkante`}>
+      <div className="h-3 w-full overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={scale} aria-valuenow={edge} aria-label={plain ? `${board.juniorName}: will das ${wish(edge)}` : `${board.juniorName}: ${edge} % der Bruchkante`}>
         <span className="block h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${fill}%`, background: partyColor(board.junior) }} />
       </div>
       <span aria-hidden="true" className="absolute -top-1 h-5 w-0.5 rounded-full bg-foreground" style={{ left: `calc(${mark}% - 1px)` }} />
-      <span aria-hidden="true" className="absolute top-5 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-muted-foreground" style={{ left: `${mark}%` }}>Bruchkante</span>
+      <span aria-hidden="true" className="absolute top-5 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-muted-foreground" style={{ left: `${mark}%` }}>{plain ? 'stimmt mit dir' : 'Bruchkante'}</span>
     </div>
   );
 }
 
+/** How much the junior partner wants the motion, as a word: its want against the line where it breaks ranks. */
+const wish = (edge: number) => (edge >= 100 ? 'unbedingt' : edge >= 70 ? 'sehr' : edge >= 35 ? 'schon' : 'kaum');
+
 /** How close the junior partner is to voting with the opposition: 100 % is the edge where it breaks ranks. */
-function EdgeMeter({ board }: { board: WedgeBoard }) {
+function EdgeMeter({ board, plain }: { board: WedgeBoard; plain: boolean }) {
   const edge = edgePercent(board);
   const junior = board.juniorName;
   const sentence = board.outcome === 'split'
     ? `${cap(withArticle(junior, 'nominative'))} stimmt mit dir – gegen ${withArticle(board.chancellorName, 'accusative')}. Die Koalition bricht bei dieser Abstimmung auseinander.`
     : board.outcome === 'bound'
-      ? `${cap(withArticle(junior, 'nominative'))} will das, stimmt aber mit ${withArticle(board.chancellorName, 'dative')} dagegen: Koalitionszwang. Noch ${Math.max(1, 100 - edge)} % bis zur Bruchkante.`
+      ? `${cap(withArticle(junior, 'nominative'))} will das, stimmt aber mit ${withArticle(board.chancellorName, 'dative')} dagegen${plain ? ', um die Koalition nicht zu gefährden' : `: Koalitionszwang. Noch ${Math.max(1, 100 - edge)} % bis zur Bruchkante`}.`
       : `${cap(withArticle(junior, 'dative'))} ist das nicht wichtig genug: Die Koalition stimmt geschlossen dagegen.`;
   return (
     <div className="mt-4 space-y-2">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-sm font-semibold">Wie sehr will {withArticle(junior, 'nominative')} deinen Antrag?</p>
-        <p className="shrink-0 font-numeric text-sm font-bold" style={{ color: partyColor(board.junior) }}>{edge} %</p>
+        <p className="shrink-0 font-numeric text-sm font-bold" style={{ color: partyColor(board.junior) }}>{plain ? wish(edge) : `${edge} %`}</p>
       </div>
-      <EdgeBar board={board} />
+      <EdgeBar board={board} plain={plain} />
       <p className={cn('text-sm', OUTCOME_STYLE[board.outcome].tone === 'text-muted-foreground' ? 'text-muted-foreground' : `font-medium ${OUTCOME_STYLE[board.outcome].tone}`)}>{sentence}</p>
     </div>
   );
@@ -275,14 +283,16 @@ function RuleCard({ rule, selected, onSelect, today }: { rule: WedgeRule; select
 }
 
 /** What a talk changes, in one line: the outcome when it tips, otherwise how much closer to the edge. */
-function talkEffect(before: WedgeBoard, after: WedgeBoard): string {
+function talkEffect(before: WedgeBoard, after: WedgeBoard, { scored, plain }: { scored: boolean; plain: boolean }): string {
+  if (before.outcome !== after.outcome && !scored) return `Dann: ${outcomeInPlain(after.outcome, after.juniorName)}`;
   if (before.outcome !== after.outcome) return `${OUTCOME_WORDS[before.outcome]} → ${OUTCOME_WORDS[after.outcome]}`;
   const from = edgePercent(before);
   const to = edgePercent(after);
+  if (plain && to !== from) return to > from ? `Bringt ${withArticle(after.juniorName, 'accusative')} näher zu dir` : `Entfernt ${withArticle(after.juniorName, 'accusative')} von dir`;
   return to !== from ? `Bruchkante ${from} % → ${to} %` : 'Ändert heute nichts';
 }
 
-function TalkButton({ talk, junior, color, effect, selected, full, onToggle }: { talk: WedgeTalk; junior: string; color: string; effect: string | null; selected: boolean; full: boolean; onToggle: () => void }) {
+function TalkButton({ talk, junior, color, effect, scored, selected, full, onToggle }: { talk: WedgeTalk; scored: boolean; junior: string; color: string; effect: string | null; selected: boolean; full: boolean; onToggle: () => void }) {
   const idle = !effect || effect.startsWith('Ändert');
   return (
     <button type="button" aria-pressed={selected} onClick={onToggle} disabled={!selected && full}
@@ -294,7 +304,7 @@ function TalkButton({ talk, junior, color, effect, selected, full, onToggle }: {
         <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Gespräch mit der {junior}-Fraktion</span>
         <span className="mt-0.5 block text-sm font-semibold leading-snug">{talk.personName} <span className="font-normal text-muted-foreground">· {talk.office}</span></span>
         {effect && <span className={cn('mt-1 block text-xs font-semibold', idle ? 'text-muted-foreground' : 'text-success')}>{effect}</span>}
-        <span className="mt-0.5 block text-xs text-muted-foreground"><span className="font-numeric font-bold text-destructive">−{talk.cost} Punkte</span></span>
+        {scored && <span className="mt-0.5 block text-xs text-muted-foreground"><span className="font-numeric font-bold text-destructive">−{talk.cost} Punkte</span></span>}
       </span>
       <span aria-hidden="true" className={cn('flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full border-2 transition-all', selected ? 'border-transparent text-white' : 'border-border text-muted-foreground group-hover:border-foreground/40')}
         style={selected ? { background: color } : undefined}>

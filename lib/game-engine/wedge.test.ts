@@ -217,18 +217,18 @@ describe('a motion in opposition read as the wedge it is (December 23, 2026)', (
 
   it('binds the SPD against its own wish: the opposition\'s win, though the motion fails', () => {
     expect(read()).toMatchObject({
-      outcome: 'bound', word: 'Koalitionszwang',
+      outcome: 'bound', word: 'Die SPD stimmt gegen den eigenen Wunsch',
       line: 'Nach heutigem Stand stimmt die SPD gegen den eigenen Wunsch: In ihrer Fraktion würden viele zustimmen, die CDU/CSU will es nicht. Das bleibt hängen, auch wenn der Antrag scheitert (150 Ja, 480 Nein).',
     });
   });
 
   it('splits the coalition where the SPD wants it more than its discipline, and holds where it does not want it enough', () => {
     expect(read({ 'parties.breakRanks': 0.5 })).toMatchObject({
-      outcome: 'split', word: 'Wechselnde Mehrheit',
+      outcome: 'split', word: 'Die SPD stimmt mit dir',
       line: 'Nach heutigem Stand stimmt die SPD mit dir, gegen die CDU/CSU: Im Koalitionsausschuss wird es laut. Eine Mehrheit hat dein Antrag trotzdem nicht (270 Ja, 360 Nein).',
     });
     expect(read({ 'parties.disciplineStake': 5 })).toMatchObject({
-      outcome: 'holds', word: 'Die Koalition steht',
+      outcome: 'holds', word: 'Die Koalition hält zusammen',
       line: 'Nach heutigem Stand stimmt die SPD mit der CDU/CSU dagegen: Dein Antrag spaltet die Koalition nicht und scheitert (150 Ja, 480 Nein).',
     });
   });

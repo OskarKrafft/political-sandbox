@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { plainNumbers } from '../text/model-numbers';
 import type { GameState } from '../types/game-state';
 import type { World } from '../types/world';
 import { createInitialState } from './GameState';
@@ -622,8 +623,8 @@ describe('the opposition\'s own moves from the first month (persona run 10)', ()
     const menu = actionMenu(state).government;
     expect(menu.slice(0, 3).map(entry => entry.card.id)).toEqual(['opposition-wedge', 'opposition-debate', 'opposition-offer']);
     for (const entry of menu.slice(0, 3)) expect(entry.blocked).toBeNull();
-    expect(menu[0].card.name).toBe(`Spaltantrag: ${state.world!.institutions[findWedge(state.world!)!.institution].label}`);
-    expect(menu[2].card.name).toBe('Gesprächsangebot an die SPD');
+    expect(menu[0].card.name).toBe(`Die SPD unter Druck setzen: ${state.world!.institutions[findWedge(state.world!)!.institution].label}`);
+    expect(menu[2].card.name).toBe('Mit der SPD ins Gespräch kommen');
   });
 
   it('the wedge motion splits the coalition over the months that follow, and the month report shows the quarrel', () => {
@@ -642,7 +643,7 @@ describe('the opposition\'s own moves from the first month (persona run 10)', ()
     expect(state.world!.variables['coalition.stability']).toBeLessThan(base.world!.variables['coalition.stability'] - 1);
     expect(state.world!.variables['satisfaction.SPD']).toBeLessThan(base.world!.variables['satisfaction.SPD'] - 1);
     expect(quarrels.some(text => text.startsWith('Koalitionszwang: Die SPD stimmt gegen den eigenen Wunsch'))).toBe(true);
-    expect(quarrels.some(text => /^Die Koalition bröckelt: Stabilität −/.test(text))).toBe(true);
+    expect(quarrels.some(text => /^Die Koalition bröckelt \(Stabilität −/.test(plainNumbers(text)))).toBe(true);
   });
 
   it('sends the team to the group that wants the motion, never to the player\'s own party (quick check, December 23)', () => {
@@ -711,12 +712,12 @@ describe('the opposition\'s own moves from the first month (persona run 10)', ()
     expect(topics[0].card).toEqual(findCard('opposition-debate', world));
     const other = topics[1];
     expect(other.card.id).toBe('opposition-debate');
-    expect(other.card.name).toBe(`Aktuelle Stunde: ${world.issues[other.issue].label}`);
+    expect(other.card.name).toBe(`Die Regierung zur Rede stellen: ${world.issues[other.issue].label}`);
     expect(other.card.description).toContain(`Bei ${world.issues[other.issue].label} liegt ihr Kurs weit von deinem entfernt`);
 
     const held = loop.holdDebate(state, other.issue);
     expect(held.actionPlayed).toBe(true);
-    expect(held.events.at(-1)).toMatchObject({ title: `Aktuelle Stunde: ${world.issues[other.issue].label}`, sourceActionId: 'opposition-debate' });
+    expect(held.events.at(-1)).toMatchObject({ title: `Debatte im Bundestag: ${world.issues[other.issue].label}`, sourceActionId: 'opposition-debate' });
     const story = held.world!.narratives.find(narrative => narrative.frame === 'accountability' && narrative.subject === 'government' && narrative.round === world.meta.round);
     expect(story?.issue).toBe(other.issue);
     // One card, one cooldown, whichever topic it took.
@@ -748,7 +749,7 @@ describe('the opposition\'s own moves from the first month (persona run 10)', ()
     const state = loop.formOpposition(openingState(createInitialState(), 'AFD', 42));
     expect(ids(state).slice(0, 2)).toEqual(['opposition-wedge', 'opposition-debate']);
     expect(ids(state)).not.toContain('opposition-offer');
-    expect(actionMenu(state).government[0].card.name).toMatch(/^Beim Wort nehmen: /);
+    expect(actionMenu(state).government[0].card.name).toMatch(/^Die CDU\/CSU beim Wort nehmen: /);
   });
 
   it('a government has none of them, and the cards need the world they are computed from', () => {

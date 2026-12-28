@@ -1,5 +1,9 @@
+import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
+import type { World } from '@/lib/types/world';
 import { cn } from '@/lib/utils';
-import { FORECAST_ROUNDS } from '@/lib/game-engine/world/forecast';
+import { FORECAST_ROUNDS, formatForecast, type ForecastItem } from '@/lib/game-engine/world/forecast';
+import { forecastWords } from '@/lib/game-engine/plain-words';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 
 /**
  * Adviser forecast from the world model: the difference between acting and
@@ -29,6 +33,40 @@ export function ForecastChips({ items, className, tradeoff = false, empty = 'Kau
         : <div className="flex flex-wrap gap-1.5">{shown.map(item => (
           <span key={item} className={cn('rounded-full px-2 py-1 text-xs', item.endsWith('Mrd. €') ? 'bg-muted text-muted-foreground' : item.includes('−') ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success')}>{item}</span>
         ))}</div>}
+    </div>
+  );
+}
+
+const TONE = {
+  positive: { Icon: ArrowUp, tone: 'text-success', word: 'Gewinn' },
+  negative: { Icon: ArrowDown, tone: 'text-destructive', word: 'Preis' },
+  neutral: { Icon: Minus, tone: 'text-muted-foreground', word: 'Geld' },
+} as const;
+
+/**
+ * The same forecast at the player's detail level: sentences at „Einfach“ („Die Spannungen in der Regierung dürften
+ * spürbar zunehmen.“), the model's numbers as chips from „Fortgeschritten“ on (owner's playtest, December 27, 2026:
+ * „+3,2 Druck Koalition“ told him nothing about what would happen).
+ */
+export function ForecastView({ items, world, tradeoff = false, className, empty }: {
+  items: ForecastItem[];
+  world: World;
+  tradeoff?: boolean;
+  className?: string;
+  empty?: string;
+}) {
+  const level = useDetailLevel();
+  if (level !== 'simple') return <ForecastChips items={formatForecast(items)} tradeoff={tradeoff} className={className} empty={empty} />;
+  const lines = forecastWords(world, items, tradeoff);
+  return (
+    <div className={cn('space-y-1.5', className)}>
+      <p className="text-xs font-semibold text-muted-foreground">Was deine Berater für das nächste halbe Jahr erwarten</p>
+      {lines.length === 0
+        ? <p className="text-sm text-muted-foreground">{empty ?? 'Für sich genommen wenig. Wirkung entsteht hier erst, wenn mehrere Züge zusammenkommen.'}</p>
+        : <ul className="space-y-1 text-sm">{lines.map(line => {
+          const { Icon, tone, word } = TONE[line.tone];
+          return <li key={line.metric} className="flex items-start gap-1.5"><Icon className={cn('mt-0.5 h-4 w-4 shrink-0', tone)} role="img" aria-label={word} /><span>{line.text}</span></li>;
+        })}</ul>}
     </div>
   );
 }
