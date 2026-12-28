@@ -7,7 +7,9 @@ import { Portrait } from '@/components/people/Portrait';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { SKILL_LABELS, SKILLS, officeFit, officeOf, officeTitle } from '@/lib/game-engine/world/people-core';
+import { SKILL_LABELS, SKILLS, officeFit, officeOf, officeTitle, skillLevel } from '@/lib/game-engine/world/people-core';
+import { GlossaryText } from '@/components/game/GlossaryText';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { appointmentBlockReason, appointmentPreview } from '@/lib/game-engine/world/people';
 import { beliefs, beliefSource, fitVerdict, teamWarnings } from '@/lib/game-engine/team';
 import { dativeWing } from '@/lib/game-engine/world/conference';
@@ -135,7 +137,7 @@ export function FillDialog({ world, officeId, actions, onClose }: { world: World
             ))}
           </ul>
         ) : <p className="text-sm text-muted-foreground">Gerade kann niemand aus deiner Partei das Amt übernehmen.</p>}
-        {preview && <ul className="space-y-1 text-xs text-muted-foreground" aria-label="Folgen">{preview.consequences.map(line => <li key={line}>· {line}</li>)}</ul>}
+        {preview && <ul className="space-y-1 text-xs text-muted-foreground" aria-label="Folgen">{preview.consequences.map(line => <li key={line}>· <GlossaryText text={line} /></li>)}</ul>}
         {actions.blocked && <p className="text-xs text-warning">{actions.blocked}</p>}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>Abbrechen</Button>
@@ -151,6 +153,7 @@ function PersonDetail({ world, person, links, actions, onRole, onSelect }: {
   world: World; person: Person; links: PersonLink[]; actions: TeamActions; onRole: (id: string) => void; onSelect: (id: string) => void;
 }) {
   const people = world.people!;
+  const simple = useDetailLevel() === 'simple';
   const office = officeOf(people, person.id);
   const last = person.history.at(-1);
   const wing = wingName(world, person.wing);
@@ -185,14 +188,14 @@ function PersonDetail({ world, person, links, actions, onRole, onSelect }: {
         <PanelTitle>Fähigkeiten</PanelTitle>
         <ul className="space-y-1.5">
           {SKILLS.map(skill => (
-            <li key={skill} className="grid grid-cols-[110px_minmax(0,1fr)_28px] items-center gap-3 text-sm">
+            <li key={skill} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-3 text-sm">
               <span>{SKILL_LABELS[skill]}</span>
               <span className="h-1.5 rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${(person.skills[skill] / 20) * 100}%` }} /></span>
-              <span className="text-right tabular-nums">{Math.round(person.skills[skill])}</span>
+              <span className={cn('text-right', simple ? 'w-24 text-muted-foreground' : 'w-7 tabular-nums')}>{simple ? skillLevel(person.skills[skill]) : Math.round(person.skills[skill])}</span>
             </li>
           ))}
         </ul>
-        <p className="mt-1.5 text-[11px] text-muted-foreground">1–20, Schätzungen des Spiels{person.real ? ', keine Urteile über reale Personen' : ''}.</p>
+        <p className="mt-1.5 text-[11px] text-muted-foreground">{simple ? '' : '1–20, '}Schätzungen des Spiels{person.real ? ', keine Urteile über reale Personen' : ''}.</p>
       </div>
       <div>
         <PanelTitle>Beziehungen</PanelTitle>

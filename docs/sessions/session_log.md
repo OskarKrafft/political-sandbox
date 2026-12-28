@@ -432,3 +432,13 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * Tests: `plain-words.test.ts`, `KpiStrip.test.tsx`, the moves at „Einfach“ (no model number in the text, nothing played by the first tap); changed expectations for names and texts elsewhere.
 ### Context Handoff
 * **Branch** `claude/project-thread-vkj8xg` · **Current State** Texts and views only; no world field, no save change. **Next Step** The owner's judgement, then the same look at the government's month (G67).
+
+## Session 193: Writing a bill in words (December 28, 2026)
+**Status**: COMPLETED
+**Goal**: the same comprehensibility for governing (G67): the bill workshop and the team's assignments at „Einfach“ without model values.
+### Work Log
+* Walked an SPD government's first month at 390 px: workshop with one and three rules, bargain search, every assignment, a talk's answer, the Team screen.
+* `plain-words.ts`: `settingWords`, `draftVerdict`, `draftPath`, `draftCapacityWords`, `budgetWords`; `partWords` in `reason-words.ts`. Used by `BillWorkshop`, `BargainFinder`, `AssignmentDialog`, `TeamMoves`, `GameMasterPanel`, `AemterView`.
+* Capacity, reshuffles and a talk's answer fold their figures at every level. The bargain search named the SPD to every party.
+### Context Handoff
+* **Branch** `claude/project-thread-vkj8xg` · **Current State** Texts and views only; no world field, no save change. Self-play suite not run. **Next Step** The owner's judgement; then a governing player's actions as aims (G67). A talk's preview is slightly too pessimistic (technical debt).

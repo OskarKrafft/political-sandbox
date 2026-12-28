@@ -8,6 +8,7 @@ import { applyActs, stepWorld } from '@/lib/game-engine/world/engine';
 import { amend, appoint, assign } from '@/lib/game-engine/world/people';
 import { TeamScreen } from '@/components/screens/team/TeamScreen';
 import { TeamMoves } from './TeamMoves';
+import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { AssignmentDialog } from './AssignmentDialog';
 import { ContestCard } from './ContestCard';
 import { backContest } from '@/lib/game-engine/world/people';
@@ -166,6 +167,23 @@ describe('the team on screen (data model 2.10)', () => {
     expect(done).toHaveTextContent('Stefan Lorenz: Gespräch mit CDU/CSU');
     fireEvent.click(within(done).getByRole('button', { name: /^Entwurf auf \d+ % abschwächen$/ }));
     expect(onAmend).toHaveBeenCalledWith(world.proposals!.at(-1)!.id, 'CDU', leader, expect.any(Number));
+  });
+
+  it('says a talk\'s answer and its price without the model\'s values at the simple level (December 28)', () => {
+    useUiPreferences.setState({ detailLevel: 'simple' });
+    const world = withRailBill();
+    const leader = world.people!.offices.group_leader.holder!;
+    renderWithI18n(<Harness initial={{ person: leader, task: { kind: 'talk', proposal: world.proposals!.at(-1)!.id, actor: 'CDU' } }} />);
+    const preview = screen.getByRole('region', { name: 'Vorschau des Auftrags' });
+    expect(preview).toHaveTextContent('CDU/CSU sagt heute Nein');
+    expect(preview).toHaveTextContent('Stefan Lorenz verhandelt stark.');
+    expect(preview).toHaveTextContent(/außer du kommst ihr entgegen: Schieneninvestitionen.*Damit bekämst du .+ deines Vorhabens\./);
+    expect(preview).not.toHaveTextContent(/wiegt|%/);
+    fireEvent.click(screen.getByRole('button', { name: 'Auftrag erteilen' }));
+    const result = screen.getByRole('region', { name: 'Ergebnis des Auftrags' });
+    expect(result).toHaveTextContent('CDU/CSU wäre dabei mit');
+    expect(result).toHaveTextContent(/Den Entwurf auf etwa .+ abschwächen und so die Zustimmung bekommen\?/);
+    expect(result).not.toHaveTextContent('%');
   });
 
   it('forms the team at the start: a suggestion fills every office, and the choice reaches the government', () => {

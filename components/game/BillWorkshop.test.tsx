@@ -6,6 +6,7 @@ import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { createInitialState } from '@/lib/game-engine/GameState';
 import { openingState } from '@/lib/game-engine/government';
 import { findCard } from '@/lib/game-engine/action-availability';
+import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { BillWorkshop } from './BillWorkshop';
 
 describe('the bill workshop', () => {
@@ -101,7 +102,8 @@ describe('the bill workshop', () => {
     fireEvent.change(screen.getByRole('slider', { name: /^Mandat und Unabhängigkeit der EZB: Gewicht von Wachstum/ }), { target: { value: '1' } });
     expect(status).toHaveTextContent(/dieser Entwurf bindet \d+/);
     expect(screen.getByRole('button', { name: 'Gesetzentwurf einbringen' })).toBeDisabled();
-    expect(screen.getByText(/^Zu wenig Gestaltungskraft: Der Entwurf bindet \d+, frei sind \d+ von \d+ – 2 laufende Verfahren binden den Rest\.$/)).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toHaveTextContent(/Dafür reicht die Gestaltungskraft gerade nicht.*: 2 laufende Verfahren binden sie, bis darüber entschieden ist\./);
+    fireEvent.click(screen.getByRole('button', { name: /^Zahlen zeigen: der Entwurf bindet \d+, frei sind \d+ von \d+$/ }));
   });
 
   it('resets a parameter, removes a rule and discards the draft', () => {
@@ -143,5 +145,49 @@ describe('the bill workshop', () => {
     fireEvent.click(within(rule).getByRole('button', { name: 'Regel herausnehmen' }));
     expect(screen.queryByRole('group', { name: `Regel: ${label}` })).toBeNull();
   });
-});
 
+  describe('at the simple level (words before numbers, December 28, 2026)', () => {
+    const open = (rule: string) => {
+      useUiPreferences.setState({ detailLevel: 'simple' });
+      renderWithI18n(<BillWorkshop state={governmentState(4)} open onOpenChange={vi.fn()} onIntroduce={vi.fn()} />);
+      fireEvent.change(screen.getByLabelText('Regel hinzufügen'), { target: { value: rule } });
+      fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+      return screen.getByRole('group', { name: /^Regel: / });
+    };
+
+    it('says whether the bill carries, what it costs and what follows, without the model\'s own values', () => {
+      const rule = open('wealth_tax');
+      fireEvent.change(within(rule).getByRole('slider', { name: 'Vermögensteuer: Steuersatz' }), { target: { value: '1' } });
+      expect(rule).toHaveTextContent('1 % (heute: 0)');
+      const preview = screen.getByRole('region', { name: 'Vorschau des Entwurfs' });
+      expect(preview).toHaveTextContent('Kommt das durch?');
+      expect(preview).toHaveTextContent('Nach heutigem Stand scheitert der Entwurf im Koalitionsausschuss. CDU/CSU sagt Nein: „Keine Wiedereinführung der Vermögensteuer“ ist für sie eine rote Linie.');
+      expect(preview).toHaveTextContent('Sein Weg: Koalitionsausschuss, Kabinett, Bundestag, Bundesrat.');
+      expect(preview).toHaveTextContent(/Länder und Gemeinden nehmen [\d,]+ Mrd\. € mehr ein\./);
+      expect(preview).toHaveTextContent('Was deine Berater für das nächste halbe Jahr erwarten');
+      expect(preview).not.toHaveTextContent(/Stabilität [+−]|Parteibasis [+−]|Zustimmungsgesetz|Art\. \d+/);
+      // The outcome stands beside the button too: on a phone the preview lies below the fold.
+      expect(screen.getByText(/^Heute würde der Entwurf im Koalitionsausschuss scheitern\./)).toBeInTheDocument();
+      const strength = screen.getByRole('status', { name: 'Gestaltungskraft' });
+      expect(strength).toHaveTextContent('davon, bis er entschieden ist.');
+      expect(strength).not.toHaveTextContent(/\d/);
+    });
+
+    it('sets an index in words and a switch with two answers', () => {
+      const rule = open('migration_policy');
+      fireEvent.change(within(rule).getByRole('slider'), { target: { value: '0.75' } });
+      expect(rule).toHaveTextContent('hoch (deutlich höher als heute)');
+      expect(within(rule).queryByRole('spinbutton')).toBeNull();
+      expect(rule).not.toHaveTextContent('Index');
+    });
+
+    it('asks a yes-or-no rule as a question with two answers', () => {
+      const rule = open('constitutional_court');
+      const asked = within(rule).getByRole('group', { name: /Wahl mit Zweidrittelmehrheit statt einfacher Mehrheit$/ });
+      expect(within(asked).getByRole('button', { name: 'ja (gilt heute)' })).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(within(asked).getByRole('button', { name: 'nein' }));
+      expect(within(asked).getByRole('button', { name: 'nein' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('region', { name: 'Vorschau des Entwurfs' })).toHaveTextContent('Kommt das durch?');
+    });
+  });
+});

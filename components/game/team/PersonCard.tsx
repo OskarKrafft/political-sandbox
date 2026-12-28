@@ -33,7 +33,7 @@ export function SkillMeter({ skill, value, initial }: { skill: Skill; value: num
       </span>
       <span className="font-medium">{skillLevel(value)}</span>
       {level === 'expert' && <span className="tabular-nums text-muted-foreground">{formatSkill(value)}</span>}
-      {delta >= 0.5 && <span className="tabular-nums text-success" aria-label={`seit Spielbeginn um ${formatSkill(delta)} gewachsen`}>+{formatSkill(delta)}</span>}
+      {delta >= 0.5 && level !== 'simple' && <span className="tabular-nums text-success" aria-label={`seit Spielbeginn um ${formatSkill(delta)} gewachsen`}>+{formatSkill(delta)}</span>}
     </div>
   );
 }

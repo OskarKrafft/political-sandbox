@@ -21,6 +21,7 @@
 import { climateImpact, type ClimateImpact } from './world/emissions';
 import type { ActorAct, Institution, ParameterDefinition, Proposal, RedLineJudgement, World, WorldChange } from '../types/world';
 import type { GameState } from '../types/game-state';
+import { numbers } from '../text/model-numbers';
 import { forming } from './Campaign';
 import { changeImpact, courseMessage, expectedCampaigns, governmentOnlyReason, previewActs, procedureFor, procedureParts, stagePhrase, type ProcedurePreview } from './world/legislation';
 import { fiscalImpact, type FiscalImpact } from './world/fiscal';
@@ -249,7 +250,9 @@ export function billBlockReason(state: GameState, draft: BillDraft): string | nu
   const available = capacity(world);
   const cost = draftCost(world, changes);
   if (cost > available.free + 1e-9) {
-    return `Zu wenig Gestaltungskraft: Der Entwurf bindet ${whole(cost)}, frei sind ${whole(available.free)} von ${whole(available.total.value)} – ${pendingPhrase(available.pending.length)} den Rest.`;
+    // The reason in words, the figures behind „wie viel?“ (words before numbers, December 28, 2026).
+    const why = available.pending.length ? `${pendingPhrase(available.pending.length)} sie, bis darüber entschieden ist` : 'So viel auf einmal schaffen deine Leute derzeit nicht';
+    return `Dafür reicht die Gestaltungskraft gerade nicht ${numbers(`der Entwurf bindet ${whole(cost)}, frei sind ${whole(available.free)} von ${whole(available.total.value)}`)}: ${why}.`;
   }
   return null;
 }

@@ -12,6 +12,8 @@ import { model } from '@/lib/game-engine/world/settings';
 import { assignmentTitle, talkOptions, teamOnDuty } from '@/lib/game-engine/team';
 import { partyIds, wingsOf } from '@/lib/game-engine/world/model';
 import { pressedCoalition, sorestIssue } from '@/lib/game-engine/opposition';
+import { blockSentence, partWords } from '@/lib/game-engine/reason-words';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { TV_SHOW } from '@/lib/game-engine/press-screen';
 import { cn } from '@/lib/utils';
 import { ToneIcon } from '../ReportList';
@@ -62,6 +64,7 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
   decision?: string | null;
   onGoToDecision?: () => void;
 }) {
+  const simple = useDetailLevel() === 'simple';
   const holders = useMemo(() => teamOnDuty(world), [world]);
   const firstFree = holders.find(entry => entry.free > 0)?.person?.id ?? holders[0]?.person?.id ?? '';
   const talks = useMemo(() => talkOptions(world), [world]);
@@ -133,13 +136,15 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
         // A governing group on an opposition motion votes with its coalition (December 23, 2026): said as such, not as its own wish.
         talk.bound && talk.before?.vote !== 'yes'
           ? { tone: 'negative', text: `Heute: ${name} stimmt mit der Koalition dagegen (Koalitionsdisziplin).` }
-          : { tone: talk.before?.vote === 'yes' ? 'positive' : 'negative', text: `Heute: ${name} ${talk.before?.vote === 'yes' ? 'stimmt zu' : 'lehnt ab'} (${talk.before?.reason ?? '–'}).` },
-        { tone: 'neutral', text: `${person.name} verhandelt ${skillLevel(person.skills.negotiation)}: Das Gespräch wiegt ${talk.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })} in ihrer Abwägung.` },
+          : simple && talk.before && talk.before.vote !== 'yes' ? { tone: 'negative', text: blockSentence(name, talk.before.reason) }
+          : { tone: talk.before?.vote === 'yes' ? 'positive' : 'negative', text: `Heute: ${name} ${talk.before?.vote === 'yes' ? 'stimmt zu' : 'lehnt ab'}${simple ? '' : ` (${talk.before?.reason ?? '–'})`}.` },
+        { tone: 'neutral', text: simple ? `${person.name} verhandelt ${skillLevel(person.skills.negotiation)}.` : `${person.name} verhandelt ${skillLevel(person.skills.negotiation)}: Das Gespräch wiegt ${talk.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })} in ihrer Abwägung.` },
       ];
       if (talk.after?.vote === 'yes' && talk.before?.vote !== 'yes') lines.push({ tone: 'positive', text: talk.bound ? 'Danach würde sie voraussichtlich mit dir stimmen, gegen die eigene Koalition.' : 'Danach würde sie voraussichtlich zustimmen.' });
       else if (talk.after?.vote !== 'yes' && talk.bound) lines.push({ tone: 'warning', text: 'Danach wohl weiter dagegen: Ein Gespräch allein wiegt die Koalitionsdisziplin nicht auf.' });
       else if (talk.after?.vote !== 'yes') lines.push(talk.price !== null
-        ? { tone: 'warning', text: `Danach wohl weiter nein; ihr Preis: ${describeChanges(world, scaleChanges(world, proposal.changes, talk.price))} (${Math.round(talk.price * 100)} % des Vorhabens).` }
+        ? simple ? { tone: 'warning', text: `Danach wohl weiter Nein, außer du kommst ihr entgegen: ${describeChanges(world, scaleChanges(world, proposal.changes, talk.price))}. Damit bekämst du ${partWords(talk.price)} deines Vorhabens.` }
+        : { tone: 'warning', text: `Danach wohl weiter nein; ihr Preis: ${describeChanges(world, scaleChanges(world, proposal.changes, talk.price))} (${Math.round(talk.price * 100)} % des Vorhabens).` }
         : { tone: 'negative', text: 'Auch danach ist kein Kompromiss in Sicht.' });
       return lines;
     }
@@ -150,17 +155,19 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
     }
     if (task.kind === 'base') {
       const organisation = person.skills.organisation;
+      if (task.target === 'members' && simple) return [{ tone: 'neutral' as const, text: `${person.name} organisiert ${skillLevel(organisation)}: ${organisation >= p.baseLarge ? 'Viele' : organisation >= p.baseMedium ? 'Spürbar mehr' : 'Nur wenige'} Mitglieder dürften mitziehen.` }];
       if (task.target === 'members') return [{ tone: 'neutral' as const, text: `Mobilisierung ${organisation >= p.baseLarge ? 'stark' : organisation >= p.baseMedium ? 'spürbar' : 'gering'} (Organisation ${skillLevel(organisation)}).` }];
       const close = person.wing === task.target;
+      if (simple) return [{ tone: 'neutral' as const, text: close ? `${person.name} gehört selbst dazu: Der Flügel dürfte sich gut vertreten fühlen.` : 'Der Flügel dürfte merken, dass ihr ihn ernst nehmt.' }];
       return [{ tone: 'neutral' as const, text: `Ein Gespräch, das der Flügel ${close ? 'als Gespräch unter Vertrauten' : 'als Zeichen der Einbindung'} wahrnimmt (Organisation ${skillLevel(organisation)}).` }];
     }
     if (task.kind === 'group') {
       const size = person.skills.negotiation >= p.baseMedium ? 2 : 1;
-      return [{ tone: 'neutral' as const, text: `${groupTalkOutcome(world, task.party, person.name, size)} (Verhandlung ${skillLevel(person.skills.negotiation)})` }];
+      return [{ tone: 'neutral' as const, text: `${groupTalkOutcome(world, task.party, person.name, size)}${simple ? '' : ` (Verhandlung ${skillLevel(person.skills.negotiation)})`}` }];
     }
     if (task.kind === 'inquiry') {
       const expertise = person.skills.expertise;
-      return [{ tone: 'neutral' as const, text: `${inquiryOutcome(world, task.issue, expertise >= p.appearanceHigh ? 'high' : expertise >= p.appearanceMedium ? 'medium' : 'low')} (Fachwissen ${skillLevel(expertise)})` }];
+      return [{ tone: 'neutral' as const, text: `${inquiryOutcome(world, task.issue, expertise >= p.appearanceHigh ? 'high' : expertise >= p.appearanceMedium ? 'medium' : 'low')}${simple ? '' : ` (Fachwissen ${skillLevel(expertise)})`}` }];
     }
     if (task.kind === 'alliance') {
       const { text, tone } = allianceOutcome(world, world.meta.player, task.group, task.demand);
@@ -173,7 +180,7 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
     const office = entry?.offices.find(held => held.kind === 'minister');
     const running = office ? implementationsInProgress(world, office) : [];
     return [{ tone: 'neutral' as const, text: `Je ein Monat früher: ${running.map(item => item.label).join(', ')}.` }];
-  }, [world, person, task, reason, entry, p, wish]);
+  }, [world, person, task, reason, entry, p, wish, simple]);
 
   const submit = () => {
     if (!task || reason) return;
@@ -215,7 +222,7 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
             </div>
             {price !== null && !amended && result.task.kind === 'talk' && (
               <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-2">
-                <p className="text-sm">Den Entwurf auf {Math.round(price * 100)} % abschwächen und so den Preis zahlen? Er bleibt in seinem Verfahren; die nächste Entscheidung fällt mit der geänderten Fassung.</p>
+                <p className="text-sm">Den Entwurf auf {simple ? partWords(price) : `${Math.round(price * 100)} %`} abschwächen und so {simple ? 'die Zustimmung bekommen' : 'den Preis zahlen'}? Er bleibt in seinem Verfahren; die nächste Entscheidung fällt mit der geänderten Fassung.</p>
                 <Button size="sm" onClick={() => onAmend((result.task as { proposal: string }).proposal, (result.task as { actor: string }).actor, result.person, price)}>Entwurf so ändern</Button>
               </div>
             )}

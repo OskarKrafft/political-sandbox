@@ -14,6 +14,9 @@ import { AiSettingsButton } from '@/components/settings/AiSettings';
 import { askGameMaster, checkGameMaster, gameMasterAvailable, judgeLines, lastModelFailure, testModelConnection, type GmAnswer, type Judged } from '@/lib/game-master-client';
 import type { ModelCheck } from '@/lib/modules/model-status';
 import { anchorSources, draftCrossings, judgesAll, resolveMove, type ResolvedMove } from '@/lib/game-engine/game-master';
+import { capacityWords, draftCapacityWords } from '@/lib/game-engine/plain-words';
+import { partWords } from '@/lib/game-engine/reason-words';
+import { firmnessWords } from '@/lib/text/model-numbers';
 import { draftChanges, monthLabel, previewBill, type BillDraft } from '@/lib/game-engine/bills';
 import { findCard } from '@/lib/game-engine/action-availability';
 import { asSentence, draftProposal, formatPreview } from '@/lib/game-engine/world/legislation';
@@ -409,7 +412,7 @@ function BillMove({ state, draft, block, level, done, intent, handlers, onTaken 
       {preview?.procedure && !preview.procedure.passes && (
         <BargainFinder key={JSON.stringify(changes)} world={world} changes={changes} judgements={judgements} onAdopt={package_ => handlers.onOpenWorkshop(package_)} adoptLabel="In der Werkstatt öffnen" />
       )}
-      {preview && preview.timing && <p className="text-muted-foreground">Bindet {Math.round(preview.cost)} Gestaltungskraft (frei {Math.round(preview.capacity.free)}) · Beschluss frühestens im {monthLabel(world, preview.timing.decidedRound - 1)}</p>}
+      {preview && preview.timing && <p className="text-muted-foreground">{level === 'simple' ? `${capacityWords(world)} ${draftCapacityWords(preview.cost, preview.capacity) ?? ''}` : `Bindet ${Math.round(preview.cost)} Gestaltungskraft (frei ${Math.round(preview.capacity.free)}) ·`} Beschluss frühestens im {monthLabel(world, preview.timing.decidedRound - 1)}</p>}
       {crossings.length > 0 && (
         <div className="rounded-lg bg-muted/40 p-2 space-y-1" aria-label="Rote Linien">
           {/* The lines that can decide come first; the rest in one line, so the choice stays readable (on phones too). */}
@@ -419,7 +422,7 @@ function BillMove({ state, draft, block, level, done, intent, handlers, onTaken 
               <p key={`${crossing.actor}:${crossing.line}`} className="flex items-start gap-1.5">
                 <Scale className="w-3.5 h-3.5 mt-px shrink-0 text-warning" aria-hidden="true" />
                 <span>
-                  <GlossaryText text={`${crossing.name}: rote Linie „${crossing.line}“ · Festigkeit ${crossing.ruleFirmness.toLocaleString('de-DE', { maximumFractionDigits: 2 })} nach Regel${level === 'expert' && crossing.factors ? ` (${crossing.factors})` : ''}`} />
+                  <GlossaryText text={`${crossing.name}: rote Linie „${crossing.line}“ · ${level === 'simple' ? firmnessWords(crossing.ruleFirmness) : `Festigkeit ${crossing.ruleFirmness.toLocaleString('de-DE', { maximumFractionDigits: 2 })} nach Regel`}${level === 'expert' && crossing.factors ? ` (${crossing.factors})` : ''}`} />
                   {own && <span className="block text-foreground">Game Master: ×{own.factor.toLocaleString('de-DE')} – {own.reason}</span>}
                 </span>
               </p>
@@ -478,12 +481,12 @@ function AssignmentMove({ state, move, block, done, handlers, onTaken }: {
   }, [world, task, person, block]);
   if (done) {
     const result = [...(world.people?.assignments ?? [])].reverse().find(entry => entry.round === world.meta.round && entry.person === move.person && entry.task.kind === task.kind);
-    return result ? <p className="mt-3 flex items-start gap-1.5 text-sm" role="status"><ToneIcon tone={result.tone} className="mt-0.5" /><span>{result.outcome}</span></p> : <Done text="Beauftragt." />;
+    return result ? <p className="mt-3 flex items-start gap-1.5 text-sm" role="status"><ToneIcon tone={result.tone} className="mt-0.5" /><span><GlossaryText text={result.outcome} /></span></p> : <Done text="Beauftragt." />;
   }
   const VOTES = { yes: 'Ja', no: 'Nein', abstain: 'Enthaltung' } as const;
   return (
     <div className="mt-2 space-y-2 text-xs">
-      {talk && <p className="text-muted-foreground">Heute: {talk.before ? VOTES[talk.before.vote] : '–'} · nach dem Gespräch voraussichtlich: {talk.after ? VOTES[talk.after.vote] : '–'}{talk.price !== null && talk.price < 1 ? ` · Preis: ${Math.round(talk.price * 100)} % des Vorhabens` : ''}</p>}
+      {talk && <p className="text-muted-foreground">Heute: {talk.before ? VOTES[talk.before.vote] : '–'} · nach dem Gespräch voraussichtlich: {talk.after ? VOTES[talk.after.vote] : '–'}{talk.price !== null && talk.price < 1 ? ` · Preis: der Entwurf auf ${partWords(talk.price)} abgeschwächt` : ''}</p>}
       <p className="text-muted-foreground">Ein Auftrag an dein Team; kostet keinen Monat.</p>
       {block && <Blocked text={block} />}
       <Button size="sm" variant="outline" disabled={!!block} className="gap-1.5" onClick={() => { handlers.onAssign(move.person, task); onTaken(); }}>
@@ -502,7 +505,7 @@ function AppointmentMove({ state, move, block, done, handlers, onTaken }: {
   if (done) return <Done text="Umbesetzt – die Folgen stehen unter Team." />;
   return (
     <div className="mt-2 space-y-2 text-xs">
-      {preview && <ul className="list-disc pl-5 text-muted-foreground space-y-0.5">{preview.consequences.map(line => <li key={line}>{line}</li>)}</ul>}
+      {preview && <ul className="list-disc pl-5 text-muted-foreground space-y-0.5">{preview.consequences.map(line => <li key={line}><GlossaryText text={line} /></li>)}</ul>}
       {block && <Blocked text={block} />}
       {!confirming
         ? <Button size="sm" variant="outline" disabled={!!block} onClick={() => setConfirming(true)}>Umbesetzen …</Button>

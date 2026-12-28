@@ -7,6 +7,7 @@ import type { Person, World } from '@/lib/types/world';
 import { Portrait } from '@/components/people/Portrait';
 import { Button } from '@/components/ui/button';
 import { officeFit, officeTitle } from '@/lib/game-engine/world/people-core';
+import { GlossaryText } from '@/components/game/GlossaryText';
 import { appointmentBlockReason, appointmentPreview } from '@/lib/game-engine/world/people';
 import { fitVerdict } from '@/lib/game-engine/team';
 import { cn } from '@/lib/utils';
@@ -48,7 +49,7 @@ export function TrialPanel({ world, person, target, blocked, onSeat, onTake, onC
           })}
         </ul>
       )}
-      {office && !barred && <ul className="mt-3 max-h-[20vh] space-y-1 overflow-y-auto text-xs leading-relaxed text-muted-foreground xl:max-h-none" aria-label="Folgen">{appointmentPreview(world, office.id, person.id).consequences.map(line => <li key={line}>{line}</li>)}</ul>}
+      {office && !barred && <ul className="mt-3 max-h-[20vh] space-y-1 overflow-y-auto text-xs leading-relaxed text-muted-foreground xl:max-h-none" aria-label="Folgen">{appointmentPreview(world, office.id, person.id).consequences.map(line => <li key={line}><GlossaryText text={line} /></li>)}</ul>}
       {office && (barred ?? blocked) && <p className="mt-2 text-xs text-warning">{barred ?? blocked}</p>}
       {office && (
         <div className="mt-3 grid grid-cols-2 gap-2">
