@@ -2,9 +2,11 @@
 
 import type { GameEvent } from '@/lib/types/game-state';
 import type { Proposal, World } from '@/lib/types/world';
+import { plainFacts } from '@/lib/game-engine/plain-words';
 import { billVerdict } from '@/lib/game-engine/bill-outlook';
 import { ToneIcon } from '@/components/game/ReportList';
 import { GlossaryText } from '@/components/game/GlossaryText';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { cn } from '@/lib/utils';
 
 /**
@@ -24,7 +26,9 @@ export function PlayedNote({ event, bills, world, onShowBill }: {
   const verdicts = world ? bills.map(bill => ({ bill, ...billVerdict(world, bill) })) : [];
   const failing = verdicts.some(entry => !entry.passes);
   // What the card contains; with the bill's verdict above, its parameters need no „Vorschlag (Zustimmungsgesetz):“ each.
-  const contents = (event.facts ?? []).map(fact => (verdicts.length ? fact.replace(/^Vorschlag \([^)]*\): /, '') : fact));
+  // At „Einfach“ how a message is framed and measured is the model's bookkeeping.
+  const level = useDetailLevel();
+  const contents = (level === 'simple' ? plainFacts(event.facts ?? []) : event.facts ?? []).map(fact => (verdicts.length ? fact.replace(/^Vorschlag \([^)]*\): /, '') : fact));
   const facts = contents.length ? `${contents.join(' · ')}.` : '';
   return (
     <div className={cn('flex items-start gap-2.5 rounded-lg border p-3', failing ? 'border-warning/40 bg-warning/5' : 'border-success/40 bg-success/5')} role="status" aria-label="Gespielt">

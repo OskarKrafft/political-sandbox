@@ -5,20 +5,22 @@ import type { World } from '@/lib/types/world';
 import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { nextElectionRound, roundDate } from '@/lib/game-engine/Campaign';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
-import { describeActs, forecastAlternatives, formatForecast, strongestPressure } from '@/lib/game-engine/world/forecast';
+import { describeActs, forecastAlternatives, formatForecast, strongestPressure, type ForecastItem } from '@/lib/game-engine/world/forecast';
 import { formatPreview, previewActs, proceduresToday } from '@/lib/game-engine/world/legislation';
 import { lineOutlook } from '@/lib/game-engine/motions';
 import { formatParameter } from '@/lib/game-engine/world/changes';
 import { formatDistribution } from '@/lib/game-engine/world/distribution';
 import { PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
+import { coalitionWords, forecastWords, howMuch, plainFacts, whoReacts } from '@/lib/game-engine/plain-words';
 import { breakChain } from '@/lib/game-engine/opposition';
 import { withArticle } from '@/lib/game-engine/world/party-names';
 
 const NAMES = new Map(PEOPLE_2025.map(person => [person.id, person.name]));
 /** In opposition, why a single vote rarely shows in the forecast (quick check 15). */
-const SINGLE_VOTE = 'Kaum messbare Wirkung in diesen Monaten: Eine einzelne Abstimmung bewegt die Koalition wenig. Spürbar wird Druck, wenn er sich summiert (Spaltantrag, Gesprächsangebote, Koalitionszwang).';
+const SINGLE_VOTE = 'Kaum messbare Wirkung in diesen Monaten: Eine einzelne Entscheidung bewegt die Koalition wenig. Spürbar wird der Druck, wenn du dranbleibst: mit eigenen Anträgen, Debatten und Gesprächen.';
 import { GlossaryText } from './GlossaryText';
-import { ForecastChips } from './ForecastChips';
+import { ForecastChips, ForecastView } from './ForecastChips';
 import { DecisionTable } from './DecisionTable';
 import { PARTY_COLORS } from '@/lib/types/enums';
 
@@ -62,6 +64,8 @@ export interface DecidedView {
   outlook: string[];
   /** The advisers' forecast chips, with pressure on the government in opposition. */
   estimate: string[];
+  /** The same forecast as items, for the words of the simple level. */
+  effects?: ForecastItem[];
   /** In opposition: this choice pressed the coalition most among the alternatives. */
   strongest?: boolean;
 }
@@ -74,6 +78,7 @@ export interface DecidedView {
 export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: (instanceId: string, choiceId: string, decided?: DecidedView) => void }) {
   const pending = state.campaign.pendingDilemma;
   const world = state.world;
+  const simple = useDetailLevel() === 'simple';
   const dilemma = useMemo(() => pending ? dilemmaFor(pending, world) : null, [pending, world]);
   const choiceViews = useMemo(() => {
     if (!world || !dilemma) return null;
@@ -100,6 +105,7 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
     const party = metric === 'coalition.stability' || metric.startsWith('opposition.unrest.') ? (metric.split('.')[2] ?? world?.meta.partner) : /^(poll|members)\./.test(metric) ? metric.split('.')[1] : null;
     return (party && (PARTY_COLORS as Record<string, string>)[party]) || 'var(--color-foreground)';
   };
+  const metrics = (choiceViews?.[0]?.forecast ?? []).map(item => item.metric);
   // The month's lead (design: one decision in focus with its stakes, as in the design canvas).
   return <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-7" aria-labelledby="dilemma-title">
     <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-warning/70" />
@@ -115,22 +121,23 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
         <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">{dilemma.description}</p>
       </div>
     </div>
-    <DecisionTable colorOf={colorOf} empty={inOpposition ? SINGLE_VOTE : 'Kaum messbare Wirkung erwartet.'} choices={dilemma.choices.map((choice, index) => {
+    <DecisionTable colorOf={colorOf} empty={inOpposition ? SINGLE_VOTE : 'Kaum messbare Wirkung erwartet.'}
+      plain={simple && world ? { who: metric => whoReacts(world, metric, metrics), howMuch } : undefined} choices={dilemma.choices.map((choice, index) => {
       const view = choiceViews?.[index];
       return {
-        id: choice.id, title: choice.title, description: choice.description, forecast: view?.forecast ?? [], estimate: view?.estimate ?? [],
+        id: choice.id, title: choice.title, description: choice.description, forecast: view?.forecast ?? [], estimate: simple && world && view ? forecastWords(world, view.forecast).map(line => line.text) : view?.estimate ?? [],
         onTake: () => onChoose(pending.instanceId, choice.id, view ? {
           round: state.round.number, title: dilemma.title, choiceTitle: choice.title,
-          outlook: [...view.votes, ...view.procedure.map(preview => formatPreview(preview))], estimate: view.estimate, strongest: view.strongest,
+          outlook: [...view.votes, ...view.procedure.map(preview => formatPreview(preview))], estimate: view.estimate, effects: view.forecast, strongest: view.strongest,
         } : undefined),
         details: view && <div className="mb-4 w-full">
-          <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{view.facts.map(fact => <li key={fact}><GlossaryText text={fact} /></li>)}</ul>
+          <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{(simple ? plainFacts(view.facts) : view.facts).map(fact => <li key={fact}><GlossaryText text={fact} /></li>)}</ul>
           {view.votes.map(vote => <p key={vote} className="mt-2 text-xs text-muted-foreground">{vote}</p>)}
           {view.procedure.map((preview, line) => <div key={line} className="mt-2 text-xs">
             <p className={preview.passes && !preview.risks.length ? 'text-muted-foreground' : 'text-warning'}><GlossaryText text={formatPreview(preview)} /></p>
             {formatDistribution(preview.distribution) && <p className="text-muted-foreground mt-0.5">{formatDistribution(preview.distribution)}</p>}
           </div>)}
-          {view.strongest && <p className="mt-3 rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">Im Vergleich der meiste Druck auf die Koalition</p>}
+          {view.strongest && <p className="mt-3 rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">{simple ? 'Setzt die Regierung am stärksten unter Druck' : 'Im Vergleich der meiste Druck auf die Koalition'}</p>}
         </div>,
       };
     })} />
@@ -210,6 +217,7 @@ export function DecidedCard({ decided, world, onToMove }: {
   onToMove?: () => void;
 }) {
   const chain = world ? breakChain(world) : null;
+  const words = useDetailLevel() === 'simple' && world ? coalitionWords(world, chain) : null;
   // It takes the place of the panel it answers: keep it in view when the taller panel is gone.
   const card = useRef<HTMLElement>(null);
   useEffect(() => { card.current?.scrollIntoView?.({ block: 'center' }); }, []);
@@ -221,11 +229,12 @@ export function DecidedCard({ decided, world, onToMove }: {
     <h3 className="mt-3 text-sm font-semibold">Was das auslöst</h3>
     {decided.outlook.length > 0 && <ul className="mt-1 space-y-1 text-sm text-muted-foreground">{decided.outlook.map(line => <li key={line}>{line}</li>)}</ul>}
     {decided.strongest && <p className="mt-3 text-xs font-semibold text-primary">Von den Möglichkeiten setzt diese die Koalition am stärksten unter Druck.</p>}
-    <ForecastChips items={decided.estimate} empty={chain ? SINGLE_VOTE : undefined} className="mt-3" />
+    {decided.effects && world ? <ForecastView items={decided.effects} world={world} empty={chain ? SINGLE_VOTE : undefined} className="mt-3" />
+      : <ForecastChips items={decided.estimate} empty={chain ? SINGLE_VOTE : undefined} className="mt-3" />}
     <p className="mt-3 text-xs text-muted-foreground">Was wirklich geschieht, entscheiden die Akteure im Lauf des Monats; die Monatsbilanz zeigt es.</p>
     {chain && <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm" aria-label="Die Koalition jetzt">
-      <p><span className="font-semibold">Die Koalition jetzt:</span> Sie hält mit {Math.round(chain.stability)} von 100{chain.closed ? '' : `, unter ${Math.round(chain.exit)} steigt ${withArticle(name(chain.junior), 'nominative')} aus`}. {name(chain.junior)} zufrieden: {Math.round(chain.satisfaction)} von 100.</p>
-      {onToMove && <button type="button" onClick={onToMove} className="mt-2 text-sm font-semibold text-primary underline-offset-4 hover:underline">Jetzt Druck machen: dein Zug ist noch offen ↓</button>}
+      {words ? <p><span className="font-semibold">{words.standing}</span> {words.partner}</p> : <p><span className="font-semibold">Die Koalition jetzt:</span> Sie hält mit {Math.round(chain.stability)} von 100{chain.closed ? '' : `, unter ${Math.round(chain.exit)} steigt ${withArticle(name(chain.junior), 'nominative')} aus`}. {name(chain.junior)} zufrieden: {Math.round(chain.satisfaction)} von 100.</p>}
+      {onToMove && <button type="button" onClick={onToMove} className="mt-2 text-sm font-semibold text-primary underline-offset-4 hover:underline">Dein Zug ist noch offen: Was möchtest du erreichen? ↓</button>}
     </div>}
   </section>;
 }

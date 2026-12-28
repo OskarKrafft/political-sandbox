@@ -18,6 +18,7 @@
  * the SPD's line (owner: "Sie, als Entscheidung").
  */
 
+import { numbers } from '../../text/model-numbers';
 import { groupDative, subjectName, verbFor, withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
 import type {
@@ -498,7 +499,7 @@ function respond(ctx: MechanicContext, world: World, party: string, action: Extr
       title: action.move === 'motion'
         ? `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'zeigt', 'zeigen')} Sympathie für deinen Antrag`
         : `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'lässt', 'lassen')} die Tür offen für ${partyAccusative(world, player)}`,
-      description: `${action.move === 'motion' ? `Zu deinem Antrag „${action.motion}“ sagt ${withArticle(junior, 'nominative')} öffentlich: Das Anliegen ist richtig` : `Auf das Gesprächsangebot${topic ? ` (${topic})` : ''} antwortet ${withArticle(junior, 'nominative')} nicht mit Nein`} (Zufriedenheit mit der Koalition ${satisfaction} von 100). ${capitalise(withArticle(senior, 'nominative'))} ${verbFor(senior, 'nimmt', 'nehmen')} das übel: Das belastet die Koalition.${why}` });
+      description: `${action.move === 'motion' ? `Zu deinem Antrag „${action.motion}“ sagt ${withArticle(junior, 'nominative')} öffentlich: Das Anliegen ist richtig` : `Auf das Gesprächsangebot${topic ? ` (${topic})` : ''} antwortet ${withArticle(junior, 'nominative')} nicht mit Nein`} ${numbers(`Zufriedenheit mit der Koalition ${satisfaction} von 100`)}. ${capitalise(withArticle(senior, 'nominative'))} ${verbFor(senior, 'nimmt', 'nehmen')} das übel: Das belastet die Koalition.${why}` });
     narratives.push(story(world, { id, round, title: `${junior} flirtet mit ${withArticle(name(player), 'dative')}`, issue: action.issue ?? null, subject: party as Party, frame: 'conflict', stance: null, channel: 'press', intensity: model(world).parties.campaignIntensity }));
   } else if (action.answer === 'rebuff') {
     ctx.appendLog({ id, round, kind: 'decision', actor: party, tone: 'negative',
@@ -507,14 +508,14 @@ function respond(ctx: MechanicContext, world: World, party: string, action: Extr
         : `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'weist', 'weisen')} dein Gesprächsangebot zurück`,
       description: refusesCooperation(world, party, player)
         ? `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'schließt', 'schließen')} jede Zusammenarbeit mit ${partyDative(world, player)} aus und ${verbFor(junior, 'steht', 'stehen')} zur Koalition.${why}`
-        : `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'steht', 'stehen')} zur Koalition (Zufriedenheit ${satisfaction} von 100). Unter ${Math.round(model(world).parties.respondOpenBelow)} wäre ${withArticle(junior, 'nominative')} offener.${why}` });
+        : `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'steht', 'stehen')} zur Koalition ${numbers(`Zufriedenheit ${satisfaction} von 100, offener unter ${Math.round(model(world).parties.respondOpenBelow)}`)}. Mit mehr Ärger in der Koalition wäre ${withArticle(junior, 'nominative')} offener.${why}` });
   } else {
     const silent = satisfaction < model(world).parties.respondOpenBelow;
     if (silent) grudge(party === pair.counterpart ? pair.partner : party, pair.counterpart, `${capitalise(withArticle(name(pair.partner), 'nominative'))} ${verbFor(name(pair.partner), 'springt', 'springen')} nicht bei`);
     ctx.appendLog({ id, round, kind: 'decision', actor: party, tone: 'negative',
       title: `${capitalise(withArticle(senior, 'nominative'))} ${verbFor(senior, 'schlägt', 'schlagen')} zurück${topic ? `: ${topic}` : ''}`,
       description: `${capitalise(withArticle(senior, 'nominative'))} ${verbFor(senior, 'greift', 'greifen')} ${partyAccusative(world, player)} öffentlich an. ${silent
-        ? `${capitalise(withArticle(name(pair.partner), 'nominative'))} ${verbFor(name(pair.partner), 'springt', 'springen')} nicht bei (Zufriedenheit ${satisfaction} von 100), und ${withArticle(senior, 'nominative')} ${verbFor(senior, 'merkt', 'merken')} sich das.`
+        ? `${capitalise(withArticle(name(pair.partner), 'nominative'))} ${verbFor(name(pair.partner), 'springt', 'springen')} nicht bei ${numbers(`Zufriedenheit ${satisfaction} von 100`)}, und ${withArticle(senior, 'nominative')} ${verbFor(senior, 'merkt', 'merken')} sich das.`
         : `${capitalise(withArticle(name(pair.partner), 'nominative'))} ${verbFor(name(pair.partner), 'stellt', 'stellen')} sich dahinter.`}${why}` });
     narratives.push(story(world, { id, round, title: `${senior} gegen ${withArticle(name(player), 'accusative')}`, issue: action.issue ?? null, subject: party as Party, frame: 'conflict', stance: action.issue ? world.actors[party]?.preferences.ideal[action.issue] ?? null : null, channel: 'press', intensity: model(world).parties.campaignIntensity }));
   }

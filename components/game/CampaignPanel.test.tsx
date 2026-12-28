@@ -125,14 +125,14 @@ describe('campaign decisions and review', () => {
     const opening = loop.formOpposition(openingState(createInitialState(), 'GRUNE', 42));
     const wedged = loop.resolveAction(opening, findCard('opposition-wedge', opening.world)!);
     renderWithI18n(<ActionMenu state={wedged} onPlay={vi.fn()} />);
-    const wedge = screen.getAllByRole('listitem').find(item => /^Aktion: Spaltantrag: /.test(item.getAttribute('aria-label') ?? ''))!;
+    const wedge = screen.getAllByRole('listitem').find(item => /^Aktion: Die SPD unter Druck setzen: /.test(item.getAttribute('aria-label') ?? ''))!;
     const button = within(wedge).getByRole('button', { name: /: gesperrt$/ });
     expect(button).toBeDisabled();
     expect(button).toHaveTextContent('Gesperrt');
     expect(button).not.toHaveTextContent('Spielen');
     // Name, then why and when, then what the card does.
     const reason = within(wedge).getByText(/liegt noch im Bundestag; abgestimmt wird Ende März 2025\.$/);
-    expect(reason.previousElementSibling).toHaveTextContent(/^Spaltantrag: /);
+    expect(reason.previousElementSibling).toHaveTextContent(/^Die SPD unter Druck setzen: /);
     expect(reason).toHaveTextContent(/^„Antrag der Grünen: /);
   });
 

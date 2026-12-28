@@ -18,6 +18,7 @@
  * "reward reflects the world").
  */
 
+import { numbers } from '../text/model-numbers';
 import { demandWords } from './world/alliances';
 import { groupDative, partyPronoun, subjectName, verbFor, withArticle } from './world/party-names';
 import { pressedCoalition } from './opposition';
@@ -243,7 +244,7 @@ function numberLines(world: World, round: number): ReportLine[] {
   if (partner && satisfaction && satisfaction.length >= 2) {
     const delta = satisfaction.at(-1)! - satisfaction.at(-2)!;
     if (Math.abs(delta) >= 1) {
-      lines.push({ tone: delta > 0 ? 'positive' : 'negative', metric: `satisfaction.${partner}`, text: `Zufriedenheit ${world.actors[partner]?.displayName ?? partner} ${signed(delta, 0)}`, detail: `Jetzt ${Math.round(satisfaction.at(-1)!)} von 100.` });
+      lines.push({ tone: delta > 0 ? 'positive' : 'negative', metric: `satisfaction.${partner}`, text: `${capitalised(withArticle(world.actors[partner]?.displayName ?? partner, 'nominative'))} ${verbFor(world.actors[partner]?.displayName ?? partner, 'ist', 'sind')} ${delta > 0 ? 'zufriedener' : 'unzufriedener'} mit der Koalition ${numbers(`${signed(delta, 0)}, jetzt ${Math.round(satisfaction.at(-1)!)} von 100`)}` });
     }
   }
   return lines;
@@ -268,8 +269,8 @@ function coalitionLines(world: World, round: number): ReportLine[] {
     lines.push({
       tone: delta < 0 ? 'positive' : 'negative',
       metric: 'coalition.stability',
-      text: `${delta < 0 ? 'Die Koalition bröckelt' : 'Die Koalition rückt zusammen'}: Stabilität ${signed(delta)}`,
-      detail: `Jetzt ${Math.round(explanation.after)} von 100${drivers.length ? `. Vor allem: ${drivers.map(driver => `${driver.label} (${signed(driver.value)})`).join(', ')}` : ''}.`,
+      text: `${delta < 0 ? 'Die Koalition bröckelt' : 'Die Koalition rückt zusammen'} ${numbers(`Stabilität ${signed(delta)}, jetzt ${Math.round(explanation.after)} von 100`)}`,
+      detail: drivers.length ? `Vor allem: ${drivers.map(driver => `${driver.label} ${numbers(signed(driver.value))}`).join(', ')}.` : undefined,
     });
   }
   const junior = world.actors[pressed.junior]?.displayName ?? pressed.junior;
@@ -280,8 +281,8 @@ function coalitionLines(world: World, round: number): ReportLine[] {
     lines.push({
       tone: delta < 0 ? 'positive' : 'negative',
       metric: `satisfaction.${pressed.junior}`,
-      text: `${capitalised(withArticle(junior, 'nominative'))} ${delta < 0 ? 'wird unzufriedener' : 'ist zufriedener'}: ${signed(delta, 0)}`,
-      detail: `Jetzt ${Math.round(mood.at(-1)!)} von 100; fällt die Stabilität der Koalition unter ${Math.round(exit)}, steigt ${withArticle(junior, 'nominative')} aus.`,
+      text: `${capitalised(withArticle(junior, 'nominative'))} ${delta < 0 ? 'wird unzufriedener' : 'ist zufriedener'} ${numbers(`${signed(delta, 0)}, jetzt ${Math.round(mood.at(-1)!)} von 100`)}`,
+      detail: `Wird der Streit in der Koalition zu groß ${numbers(`Stabilität unter ${Math.round(exit)}`)}, steigt ${withArticle(junior, 'nominative')} aus.`,
     });
   }
   for (const entry of world.log) {
@@ -759,7 +760,7 @@ export function briefing(state: GameState): Briefing | null {
   const members = world.variables[`members.${player}`];
   const leadership = world.actors[player]?.traits.leadershipThreshold ?? 20;
   if (members !== undefined && members < leadership + 15) {
-    watch.push({ tone: 'warning', text: 'Die eigene Partei murrt', detail: `Parteibasis ${Math.round(members)} von 100; bei ${leadership} verlangen die Mitglieder eine neue Führung – dann endet das Spiel.` });
+    watch.push({ tone: 'warning', text: 'Die eigene Partei murrt', detail: `Sinkt die Zufriedenheit der Basis weiter ${numbers(`heute ${Math.round(members)} von 100, Grenze ${leadership}`)}, verlangen die Mitglieder eine neue Führung. Dann endet das Spiel.` });
   }
   if (world.people) {
     const free = freeAssignments(world);

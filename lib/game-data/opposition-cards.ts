@@ -8,7 +8,9 @@ import { lineOutlook } from '../game-engine/motions';
 import { capacity, draftCost } from '../game-engine/bills';
 import { responseOptions } from '../game-engine/world/parties';
 import { model } from '../game-engine/world/settings';
-import { alternativeFor, alternativeWords } from '../game-engine/world/coalition-mood';
+import { numbers } from '../text/model-numbers';
+import { describeChanges } from '../game-engine/world/people';
+import { alternativeFor, alternativeWords, type Alternative } from '../game-engine/world/coalition-mood';
 import { voicesAhead, type VoiceAhead } from '../game-engine/world/persons';
 import { forecastAlternatives, type ForecastItem } from '../game-engine/world/forecast';
 
@@ -47,6 +49,7 @@ function bindsLine(world: World, acts: ActorAct[]): string[] {
   return cost > 0 ? [`Bindet ${cost} von ${total} Gestaltungskraft, bis abgestimmt ist`] : [];
 }
 
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const name = (world: World, party: string) => world.actors[party]?.displayName ?? party;
 
 const makeCard = (id: (typeof OPPOSITION_CARD_IDS)[number], cardName: string, description: string, preview: string[], acts: ActorAct[], event: { title: string; description: string }, category: ActionCard['category']): ActionCard => ({
@@ -70,7 +73,7 @@ export function motionCard(world: World, motion: { institution: string; paramete
   const label = world.institutions[motion.institution]?.label ?? motion.institution;
   const junior = name(world, pressed.junior);
   const chancellor = name(world, pressed.chancellor);
-  return makeCard('opposition-wedge', kind === 'wedge' ? `Spaltantrag: ${label}` : `Beim Wort nehmen: ${label}`, dilemma.description, [
+  return makeCard('opposition-wedge', kind === 'wedge' ? `${capitalise(withArticle(junior, 'accusative'))} unter Druck setzen: ${label}` : `${capitalise(withArticle(chancellor, 'accusative'))} beim Wort nehmen: ${label}`, dilemma.description, [
     kind === 'wedge' ? `${subjectName(junior)} ${verbFor(junior, 'will', 'wollen')} das, ${withArticle(chancellor, 'nominative')} nicht` : `${subjectName(chancellor)} ${verbFor(chancellor, 'fordert', 'fordern')} das selbst`,
     'Antrag im Bundestag',
     // What the motion binds of the faction's capacity until it is decided (quick check 14: it blocked her own bill afterwards).
@@ -92,12 +95,12 @@ export function debateCard(world: World, issue: string): ActionCard | null {
   const label = world.issues[issue]?.label ?? issue;
   const chancellor = name(world, pressed.chancellor);
   const sorest = sorestIssue(world) === issue;
-  return makeCard('opposition-debate', `Aktuelle Stunde: ${label}`, `Du setzt eine Debatte im Bundestag an und stellst die Regierung zur Rede: Bei ${label} liegt ihr Kurs ${sorest ? 'am weitesten' : 'weit'} von deinem entfernt. Das bringt Schlagzeilen und Streit mit ${withArticle(chancellor, 'dative')}.`, [
+  return makeCard('opposition-debate', `Die Regierung zur Rede stellen: ${label}`, `Du beantragst eine Aktuelle Stunde, eine Debatte im Bundestag, in der sich die Regierung erklären muss. Bei ${label} liegt ihr Kurs ${sorest ? 'am weitesten' : 'weit'} von deinem entfernt. Das bringt Schlagzeilen und Streit mit ${withArticle(chancellor, 'dative')}.`, [
     `Thema: ${label}`, `Streit mit ${withArticle(chancellor, 'dative')}`, LEVER['opposition-debate'],
   ], [
     { kind: 'communicate', issues: [issue], stance: 'platform', frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' },
     { kind: 'interact', target: pressed.chancellor, interaction: 'public_conflict', size: 1, issue },
-  ], { title: `Aktuelle Stunde: ${label}`, description: 'Die Opposition stellt die Regierung im Bundestag zur Rede.' }, 'media');
+  ], { title: `Debatte im Bundestag: ${label}`, description: 'Die Opposition stellt die Regierung im Bundestag zur Rede.' }, 'media');
 }
 
 /**
@@ -156,7 +159,7 @@ export function oppositionCards(world: World | null | undefined): ActionCard[] {
     const chancellor = name(world, pressed.chancellor);
     const issue = ownIssues(world, pressed.junior, 1)[0];
     const label = issue ? world.issues[issue]?.label ?? issue : null;
-    cards.push(card('opposition-offer', `Gesprächsangebot an ${withArticle(junior, 'accusative')}`, `Vertrauliche Gespräche${label ? ` über ${label}` : ''}: ${subjectName(junior)} ${verbFor(junior, 'sieht', 'sehen')}, dass es auch ohne ${withArticle(chancellor, 'accusative')} ginge. ${subjectName(chancellor)} ${verbFor(chancellor, 'wird', 'werden')} das bemerken – und deine Basis auch.`, [
+    cards.push(card('opposition-offer', `Mit ${withArticle(junior, 'dative')} ins Gespräch kommen`, `Vertrauliche Gespräche${label ? ` über ${label}` : ''}: ${subjectName(junior)} ${verbFor(junior, 'sieht', 'sehen')}, dass es auch ohne ${withArticle(chancellor, 'accusative')} ginge. ${subjectName(chancellor)} ${verbFor(chancellor, 'wird', 'werden')} das bemerken – und deine Basis auch.`, [
       `Partner: ${junior}`, ...(label ? [`Thema: ${label}`] : []), alternativeFact(world, pressed.junior, pressed.chancellor), LEVER['opposition-offer'],
     ], [
       { kind: 'interact', target: pressed.junior, interaction: 'cooperation', size: 1, ...(issue ? { issue } : {}) },
@@ -218,6 +221,87 @@ export function moveConsequences(world: World, cardId: string, withAnswer = true
   ];
 }
 
+/**
+ * A move as a political aim, for the player who has to choose (owner's playtest, December 27, 2026: he did not know what
+ * „Spaltantrag“ or „Aktuelle Stunde“ would do for him): what he wants to achieve, how it works, what he can win, and
+ * what it will not do. The numbers behind it (levers, capacity, forecast) are the card's own `preview` and the advisers'.
+ */
+export interface MoveBrief {
+  /** One line under the aim: why this is on offer now. */
+  reason: string;
+  /** What happens if the player does it. */
+  what: string;
+  /** What it can win. */
+  hope: string;
+  /** What it will not do, or what it costs. */
+  limit: string;
+  /** The button: the act by its name. */
+  act: string;
+}
+
+export function moveBrief(world: World, card: ActionCard): MoveBrief | null {
+  const pressed = pressedCoalition(world);
+  if (!pressed) return null;
+  const junior = name(world, pressed.junior);
+  const chancellor = name(world, pressed.chancellor);
+  const acts = card.execution.kind === 'immediate' ? card.execution.outcome.acts ?? [] : [];
+  if (card.id === 'opposition-wedge') {
+    const changes = acts.flatMap(act => (act.kind === 'propose' ? act.changes : []));
+    const what = `Deine Fraktion beantragt im Bundestag: ${describeChanges(world, changes)}. Dann müssen alle abstimmen.`;
+    const limit = 'Gesetz wird das wohl nicht: Die Regierung hat die Mehrheit. Bis zur Abstimmung ist deine Fraktion mit dem Antrag beschäftigt.';
+    // Behind every firewall the motion takes the chancellor's party at its word instead (`findFirewallWedge`).
+    if (refusesCooperation(world, pressed.junior, world.meta.player)) return {
+      reason: `${subjectName(chancellor)} ${verbFor(chancellor, 'fordert', 'fordern')} das selbst.`, what, limit, act: 'Antrag stellen',
+      hope: `Mit dir stimmen ${verbFor(chancellor, 'will', 'wollen')} ${withArticle(chancellor, 'nominative')} nicht: Dann ${verbFor(chancellor, 'lehnt', 'lehnen')} ${withArticle(chancellor, 'nominative')} die eigene Forderung ab, und alle sehen es.`,
+    };
+    return {
+      reason: `${subjectName(junior)} ${verbFor(junior, 'will', 'wollen')} das auch, ${withArticle(chancellor, 'nominative')} nicht.`, what, limit, act: 'Antrag stellen',
+      hope: `${subjectName(junior)} ${verbFor(junior, 'muss', 'müssen')} sich entscheiden: für die eigene Überzeugung oder für den Koalitionspartner. Beides gibt Ärger in der Regierung.`,
+    };
+  }
+  if (card.id === 'opposition-debate') {
+    const issue = acts.flatMap(act => (act.kind === 'communicate' ? act.issues : []))[0];
+    const label = issue ? world.issues[issue]?.label ?? issue : 'diesem Thema';
+    return {
+      reason: `Bei ${label} liegt die Regierung ${sorestIssue(world) === issue ? 'am weitesten' : 'weit'} von deinem Programm entfernt.`,
+      what: 'Du beantragst eine Aktuelle Stunde: eine Debatte im Bundestag, in der sich die Regierung erklären muss.',
+      hope: 'Schlagzeilen für dein Thema und Aufmerksamkeit für deine Partei.',
+      limit: `An den Gesetzen ändert eine Debatte nichts. ${subjectName(chancellor)} ${verbFor(chancellor, 'wird', 'werden')} dich dafür angreifen.`,
+      act: 'Debatte beantragen',
+    };
+  }
+  if (card.id === 'opposition-offer') {
+    const alternative = alternativeFor(world, pressed.junior, world.meta.player, pressed.chancellor);
+    const issue = acts.flatMap(act => (act.kind === 'interact' && act.issue ? [act.issue] : []))[0];
+    const about = issue ? ` über ${world.issues[issue]?.label ?? issue}` : '';
+    return {
+      reason: alternative.when === 'now' ? `Gemeinsam ${withPartners(world, alternative)} hättet ihr schon heute eine Mehrheit.`
+        : alternative.when === 'polls' ? `Nach heutigen Umfragen hättet ihr ${withPartners(world, alternative)} nach einer Neuwahl eine Mehrheit.`
+          : `Ohne ${withArticle(junior, 'accusative')} hat die Regierung keine Mehrheit. Such nach Gemeinsamkeiten.`,
+      what: `Du suchst ein vertrauliches Gespräch${about}.`,
+      hope: alternative.when === null
+        ? `Ein Draht für später. Und ${withArticle(junior, 'nominative')} ${verbFor(junior, 'merkt', 'merken')}, dass es Partner außerhalb der Koalition gibt.`
+        : `${subjectName(junior)} ${verbFor(junior, 'sieht', 'sehen')} einen Ausweg aus der Koalition und ${verbFor(junior, 'hängt', 'hängen')} weniger an ihr.`,
+      limit: `${alternative.when === null ? `Eine gemeinsame Regierung ist noch weit weg: Euch fehlen Stimmen (${alternative.seats} von ${alternative.majority} nötigen Sitzen). ` : ''}${subjectName(chancellor)} ${verbFor(chancellor, 'wird', 'werden')} das Gespräch bemerken, und deine Basis auch.`,
+      act: 'Gespräch anbieten',
+    };
+  }
+  return null;
+}
+
+/** Whether the wedge card presses the junior partner (the builder's kind of motion), rather than taking the chancellor's party at its word. */
+export const pressesPartner = (world: World, card: ActionCard): boolean => {
+  const pressed = pressedCoalition(world);
+  return card.id === 'opposition-wedge' && !!pressed && !refusesCooperation(world, pressed.junior, world.meta.player);
+};
+
+/** "mit den Grünen und dem SSW": who else the majority behind an offer needs, besides the two who talk; empty where nobody. */
+function withPartners(world: World, alternative: Pick<Alternative, 'parties'>): string {
+  const pressed = pressedCoalition(world);
+  const others = alternative.parties.filter(party => party !== world.meta.player && party !== pressed?.junior).map(party => withArticle(name(world, party), 'dative'));
+  return others.length ? `mit ${others.join(', ').replace(/, ([^,]+)$/, ' und $1')}` : 'zu zweit';
+}
+
 /** The motion the player tabled this month, still pending. */
 function tabledMotion(world: World): Proposal | undefined {
   return [...(world.proposals ?? [])].reverse().find(proposal => proposal.author === world.meta.player && proposal.status === 'pending' && proposal.createdRound === world.meta.round);
@@ -266,13 +350,13 @@ function expectedAnswer(world: World, party: string): string | null {
   const satisfaction = Math.round(world.variables[`satisfaction.${pressedCoalition(world)?.junior ?? ''}`] ?? 50);
   const open = Math.round(model(world).parties.respondOpenBelow);
   const text = best.action.answer === 'open' && best.action.move === 'motion'
-    ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} sich nächsten Monat äußern, nach heutigem Stand mit Sympathie für den Antrag (zufrieden ${satisfaction} von 100, unter ${open}). Das nimmt der Koalitionspartner übel.`
+    ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} sich nächsten Monat äußern, nach heutigem Stand mit Sympathie für den Antrag ${numbers(`zufrieden ${satisfaction} von 100, offen unter ${open}`)}. Das nimmt der Koalitionspartner übel.`
     : best.action.answer === 'open'
-    ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, nach heutigem Stand mit offener Tür (zufrieden ${satisfaction} von 100, unter ${open}). Das nimmt der Koalitionspartner übel.`
+    ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, nach heutigem Stand mit offener Tür ${numbers(`zufrieden ${satisfaction} von 100, offen unter ${open}`)}. Das nimmt der Koalitionspartner übel.`
     : best.action.answer === 'rebuff' && refusesCooperation(world, party, world.meta.player)
       ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, mit einem Nein: ${withArticle(who, 'nominative')} ${verbFor(who, 'schließt', 'schließen')} jede Zusammenarbeit mit dir aus.`
     : best.action.answer === 'rebuff'
-      ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, nach heutigem Stand mit einem Nein (zufrieden ${satisfaction} von 100; offen erst unter ${open}).`
-      : `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat zurückschlagen. ${satisfaction < open ? `Der Koalitionspartner ist unzufrieden (${satisfaction} von 100) und springt wohl nicht bei; das merkt sich ${withArticle(who, 'nominative')}.` : `Der Koalitionspartner (zufrieden ${satisfaction} von 100) stellt sich wohl dahinter.`}`;
+      ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, nach heutigem Stand mit einem Nein ${numbers(`zufrieden ${satisfaction} von 100, offen erst unter ${open}`)}.`
+      : `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat zurückschlagen. ${satisfaction < open ? `Der Koalitionspartner ist unzufrieden ${numbers(`${satisfaction} von 100`)} und springt wohl nicht bei; das merkt sich ${withArticle(who, 'nominative')}.` : `Der Koalitionspartner stellt sich wohl dahinter ${numbers(`zufrieden ${satisfaction} von 100`)}.`}`;
   return text;
 }

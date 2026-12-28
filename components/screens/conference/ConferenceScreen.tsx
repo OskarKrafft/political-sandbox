@@ -191,7 +191,7 @@ export function MotionCard({ world, onOpen }: { world: World; onOpen: () => void
   return (
     <section aria-label="Antrag für den Parteitag" className="flex flex-wrap items-center gap-4 rounded-2xl border border-warning/50 bg-warning/5 p-4">
       <Gavel className="h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-56">
         <p className="font-semibold">{view.motion.title}</p>
         <p className="text-sm text-muted-foreground">
           Der Parteitag stimmt ab, wenn der Monat endet. Heute: {view.forecast.yes} dafür, {view.forecast.no} dagegen, {view.forecast.open} offen ({view.forecast.needed} nötig).

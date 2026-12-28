@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import { ChevronRight, Megaphone, Handshake, Split } from 'lucide-react';
+import { ChevronDown, Megaphone, Handshake, Split } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
-import { debateTopics, moveAnswer, moveConsequences, moveVoices, oppositionCards, LEVER, OPPOSITION_CARD_IDS as OPPOSITION_IDS, type MoveAnswer, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
+import { debateTopics, moveAnswer, moveBrief, moveConsequences, moveVoices, oppositionCards, pressesPartner, LEVER, OPPOSITION_CARD_IDS as OPPOSITION_IDS, type MoveAnswer, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
 import { getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { breakChain, pushTenths, pushWords, type BreakChain } from '@/lib/game-engine/opposition';
-import { formatForecast, type ForecastItem } from '@/lib/game-engine/world/forecast';
+import type { ForecastItem } from '@/lib/game-engine/world/forecast';
+import { coalitionWords, forecastWords } from '@/lib/game-engine/plain-words';
 import { wedgeMenu } from '@/lib/game-engine/wedge';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { verbFor, withArticle } from '@/lib/game-engine/world/party-names';
 import { alternativeNames, exitFearWords } from '@/lib/game-engine/world/coalition-mood';
 import { cn } from '@/lib/utils';
@@ -19,7 +21,9 @@ import type { World } from '@/lib/types/world';
 import { moveCoverage, type PressReading } from '@/lib/game-engine/press-screen';
 import { Portrait } from '@/components/people/Portrait';
 import { MASTHEAD } from '@/components/screens/press/FrontPages';
-import { ForecastChips } from './ForecastChips';
+import { Button } from '@/components/ui/button';
+import { ForecastView } from './ForecastChips';
+import { GlossaryText } from './GlossaryText';
 
 type MoveId = (typeof OPPOSITION_CARD_IDS)[number];
 const ICON: Record<MoveId, typeof Split> = { 'opposition-wedge': Split, 'opposition-debate': Megaphone, 'opposition-offer': Handshake };
@@ -27,13 +31,13 @@ const LEVERS = new Set<string>(Object.values(LEVER));
 
 
 /**
- * The opposition's own moves as big buttons at the top of the month's move
- * (persona run 12: "konkrete Oppositionszüge als große Buttons", "Koalitionsbruch
- * als mögliche Kette deutlicher vorbereiten"), with the chain they press on:
- * what weighs on the junior partner → its satisfaction → the coalition's
- * stability → below the partner's threshold the coalition breaks. Everything
- * here is a projection (opposition-cards.ts, `breakChain`); playing a move is
- * the same `onPlay` as anywhere else.
+ * The opposition's month as a question: „Was möchtest du erreichen?“ (owner's playtest, December 27, 2026: he did not
+ * know what „Spaltantrag“ or „Aktuelle Stunde“ would do, and a tap played them at once). First where the government
+ * stands, then each move as a political aim. A tap opens it: what happens, what it can win, what it will not do and
+ * what the advisers expect; only the button in there plays it. At „Einfach“ all of it is words; the gauges of the way
+ * to a break (persona run 12), the levers and the capacity a motion binds come from „Fortgeschritten“ on. Everything
+ * here is a projection (opposition-cards.ts, plain-words.ts, `breakChain`); playing a move is the same `onPlay` as
+ * anywhere else.
  */
 export function OppositionMoves({ state, onPlay, onWedge, onDebate }: {
   state: GameState; onPlay: (card: ActionCard) => void; onWedge?: () => void;
@@ -41,6 +45,9 @@ export function OppositionMoves({ state, onPlay, onWedge, onDebate }: {
   onDebate?: (issue: string) => void;
 }) {
   const world = state.world;
+  const plain = useDetailLevel() === 'simple';
+  // The move whose preview is open, one at a time.
+  const [opened, setOpened] = useState<string | null>(null);
   const cards = oppositionCards(world);
   // The wedge card opens the wedge builder (December 14): the player picks the motion, how far and the talks.
   const builder = useMemo(() => !!onWedge && !!world && wedgeMenu(world).length > 0, [onWedge, world]);
@@ -66,21 +73,16 @@ export function OppositionMoves({ state, onPlay, onWedge, onDebate }: {
   // Union oder Medien reagieren“); a few milliseconds, like the consequences.
   const voices = world && played ? moveVoices(world, played) : [];
   // The advisers' forecast for these moves (the same computation, cached per state, as their panel): stakes before the
-  // move, and the expectation after it (December 7: numbers on what a move sets off).
-  const [forecast, setForecast] = useState<{ round: number; byId: Record<string, string[]>; effects: Record<string, ForecastItem[]> }>({ round: -1, byId: {}, effects: {} });
+  // move, and the expectation after it (December 7: what a move sets off). `advised`: the moves they would make.
+  const [forecast, setForecast] = useState<{ round: number; effects: Record<string, ForecastItem[]>; advised: string[] }>({ round: -1, effects: {}, advised: [] });
   const opposition = cards.length > 0;
   useEffect(() => {
     if (!opposition || state.actionPlayed || state.campaign.pendingDilemma) return;
     let alive = true;
     void adviceFor(state).then(advice => {
       const moves = advice.filter(entry => entry.kind === 'card' && entry.forecast.length && (OPPOSITION_IDS as readonly string[]).includes(entry.id));
-      const byId = Object.fromEntries(moves.map(entry => [entry.id, entry.forecast]));
       const effects = Object.fromEntries(moves.filter(entry => entry.effects).map(entry => [entry.id, entry.effects!]));
-      if (alive) {
-        setForecast(current => (current.round === state.round.number
-          ? { round: current.round, byId: { ...current.byId, ...byId }, effects: { ...current.effects, ...effects } }
-          : { round: state.round.number, byId, effects }));
-      }
+      if (alive) setForecast(current => ({ round: state.round.number, effects: current.round === state.round.number ? { ...current.effects, ...effects } : effects, advised: moves.map(entry => entry.id) }));
     });
     return () => { alive = false; };
   }, [state, opposition]);
@@ -93,25 +95,26 @@ export function OppositionMoves({ state, onPlay, onWedge, onDebate }: {
     });
     return () => { alive = false; };
   }, [state, choice]);
-  const expected = (id: string) => (forecast.round === state.round.number ? forecast.byId[id] : undefined);
+  const expected = (id: string) => (forecast.round === state.round.number ? forecast.effects[id] : undefined);
   // The debate held this month, if it took another topic than the advisers' card: its own forecast, never the card's.
   const heldEvent = played === 'opposition-debate' ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId === played) : undefined;
-  const held = heldEvent ? topics.find(entry => entry.card.execution.kind === 'immediate' && entry.card.execution.outcome.event.title === heldEvent.title)?.issue : undefined;
+  const held = heldEvent ? topics.find(entry => heldEvent.title.endsWith(`: ${entry.label}`))?.issue : undefined;
   const otherTopic = !!held && held !== topics[0]?.issue;
   // After the move, where it pushes the coalition's gauges by the same forecast (Jonas's quick check, December 23: „ob
   // die SPD daran wirklich zerschellt oder nur kurz murrt“); the chips keep only what the gauges do not show.
-  const effects = otherTopic ? topicForecast(held) : played && forecast.round === state.round.number ? forecast.effects[played] : undefined;
+  const effects = otherTopic ? topicForecast(held) : played ? expected(played) : undefined;
   const onGauges = chain ? new Set(['opposition.pressure', `opposition.unrest.${chain.junior}`]) : new Set<string>();
   const shift = (metric: string) => { const item = effects?.find(entry => entry.metric === metric); return item ? -item.delta : undefined; };
   const push = chain && effects ? { satisfaction: shift(`opposition.unrest.${chain.junior}`), stability: shift('opposition.pressure') } : undefined;
-  const playedForecast = effects ? formatForecast(effects.filter(item => !onGauges.has(item.metric))) : played && !otherTopic ? expected(played) : undefined;
+  // In words there are no gauges: the sentences carry all of it.
+  const playedForecast = effects?.filter(item => plain || !onGauges.has(item.metric));
   if (!world || (!cards.length && !chain)) return null;
   return (
     <section aria-labelledby="opposition-moves-title" className="space-y-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
       <div>
-        <h3 id="opposition-moves-title" className="font-display text-base font-semibold">Druck auf die Koalition</h3>
-        {/* Before the move the chain leads; after it, what the move sets off comes first (quick check 14: it lay below the fold). */}
-        {chain && !state.actionPlayed && <ChainView world={world} chain={chain} />}
+        <h3 id="opposition-moves-title" className="font-display text-base font-semibold">{state.actionPlayed || !cards.length ? 'Du und die Regierung' : 'Was möchtest du erreichen?'}</h3>
+        {/* Before the move the government leads; after it, what the move sets off comes first (quick check 14: it lay below the fold). */}
+        {chain && !state.actionPlayed && (plain ? <CoalitionInWords world={world} chain={chain} /> : <ChainView world={world} chain={chain} />)}
       </div>
       {state.actionPlayed && (cards.length > 0 || consequences.length > 0) && (
         <div className="space-y-2">
@@ -119,9 +122,9 @@ export function OppositionMoves({ state, onPlay, onWedge, onDebate }: {
             <div className="rounded-lg border border-primary/30 bg-card p-3">
               <p className="text-sm font-semibold">Was dein Zug auslöst</p>
               <ul className="mt-1.5 space-y-1.5 text-sm" aria-label="Was dein Zug auslöst">
-                {consequences.map(line => <li key={line}>{line}</li>)}
+                {consequences.map(line => <li key={line}><GlossaryText text={line} /></li>)}
               </ul>
-              {playedForecast && playedForecast.length > 0 && <ForecastChips items={playedForecast} className="mt-2" />}
+              {playedForecast && (plain ? forecastWords(world, playedForecast).length > 0 : playedForecast.length > 0) && <ForecastView items={playedForecast} world={world} className="mt-3" />}
               {coverage && <Papers readings={coverage.readings} />}
               {voices.length > 0 && (
                 <div className="mt-3 border-t border-border pt-2.5">
@@ -134,11 +137,11 @@ export function OppositionMoves({ state, onPlay, onWedge, onDebate }: {
               {answer && <AnswerRow world={world} answer={answer} />}
             </div>
           )}
-          <p className="text-sm text-muted-foreground">Dein Zug für diesen Monat ist gespielt. Was er bewirkt, zeigt die Monatsbilanz unter „Streit in der Koalition“; im nächsten Monat stehen dir diese Züge wieder offen.</p>
+          <p className="text-sm text-muted-foreground">Dein Zug für diesen Monat ist gespielt. Was er bewirkt hat, zeigt die Monatsbilanz unter „Streit in der Koalition“. Im nächsten Monat bist du wieder am Zug.</p>
         </div>
       )}
       {/* After an offer its forecast already names the majority behind it: said once. */}
-      {chain && state.actionPlayed && <ChainView world={world} chain={chain} majority={played !== 'opposition-offer'} push={push} />}
+      {chain && state.actionPlayed && (plain ? <CoalitionInWords world={world} chain={chain} /> : <ChainView world={world} chain={chain} majority={played !== 'opposition-offer'} push={push} />)}
       {cards.length > 0 && !state.actionPlayed && pending && <p className="text-sm text-muted-foreground">Erst die Entscheidung oben, dann dein Zug.</p>}
       {cards.length > 0 && !state.actionPlayed && (
         <ul className="grid gap-2.5" aria-label="Deine Oppositionszüge">
@@ -146,51 +149,109 @@ export function OppositionMoves({ state, onPlay, onWedge, onDebate }: {
             // The debate shows the topic picked (its name, facts and forecast); it is the same card (one cooldown).
             const topical = own.id === 'opposition-debate' && topics.length > 1;
             const card = topical ? topics.find(entry => entry.issue === topic)?.card ?? own : own;
-            const chips = topical ? (topicForecast(topic) ? formatForecast(topicForecast(topic)!) : topic === topics[0]?.issue ? expected(card.id) : undefined) : expected(card.id);
+            // The motion that presses the partner is chosen in the builder; the one that takes the chancellor's party at its word is fixed.
+            const build = builder && !!chain && card.id === 'opposition-wedge' && pressesPartner(world, card);
+            const effects = topical && topicForecast(topic) ? topicForecast(topic) : topical && topic !== topics[0]?.issue ? undefined : expected(card.id);
             // A decision that waits closes every card for the same reason: said once above, not on each.
             const reason = pending ? null : getCardBlockReason(state, card);
-            const closed = pending || !!reason;
-            const Icon = ICON[card.id as MoveId] ?? Split;
-            const lever = card.preview.find(line => LEVERS.has(line));
-            const build = builder && card.id === 'opposition-wedge' && card.name.startsWith('Spaltantrag');
-            // A debate whose topic is picked below names it in its title once, not again among its facts.
-            const facts = build ? ['Im Baukasten: welcher Antrag, wie weit, wen du zur Fraktion schickst'] : card.preview.filter(line => !LEVERS.has(line) && !(topical && line.startsWith('Thema: ')));
-            return (
-              <li key={card.id}>
-                {/* A closed move says why right under its name, at full strength, as in „Alle Aktionen“ (persona quick check,
-                    December 23, 2026: a dimmed reason at a card's foot was missed); the rest of it recedes. */}
-                <button type="button" onClick={() => (build ? onWedge!() : topical && topic ? onDebate!(topic) : onPlay(card))} disabled={closed} aria-label={build ? 'Spaltantrag bauen' : `Spielen: ${card.name}`}
-                  className={cn('flex w-full items-center gap-3 rounded-xl border-2 p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary',
-                    closed ? 'cursor-not-allowed border-border bg-muted/30' : 'border-primary/40 bg-card hover:border-primary')}>
-                  <Icon className={cn('h-6 w-6 shrink-0', closed ? 'text-muted-foreground' : 'text-primary')} aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className={cn('block font-semibold leading-snug', closed && 'text-muted-foreground')}>{build ? 'Spaltantrag bauen' : card.name}</span>
-                    {reason && <span className="mt-0.5 block text-xs font-medium text-warning">{reason}</span>}
-                    {facts.length > 0 && <span className={cn('mt-0.5 block text-xs text-muted-foreground', closed && 'opacity-70')}>{facts.join(' · ')}</span>}
-                    {lever && <span className={cn('mt-1 block text-xs font-medium', closed ? 'text-muted-foreground opacity-70' : 'text-primary')}>{lever}</span>}
-                  </span>
-                  {!closed && <ChevronRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />}
-                </button>
-                {topical && !closed && (
-                  <div role="radiogroup" aria-label="Thema der Aktuellen Stunde" className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
-                    <span className="text-[11px] text-muted-foreground">Thema</span>
-                    {topics.map(entry => (
-                      <button key={entry.issue} type="button" role="radio" aria-checked={entry.issue === topic} onClick={() => setPicked({ round: state.round.number, issue: entry.issue })}
-                        className={cn('min-h-8 rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-primary',
-                          entry.issue === topic ? 'border-primary bg-primary/15 font-medium text-foreground' : 'border-border text-muted-foreground hover:border-primary/60')}>
-                        {entry.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {!closed && chips && <ForecastChips items={chips} tradeoff className="mt-1.5 px-1" />}
-                {!closed && topical && !chips && <p className="mt-1.5 px-1 text-[11px] text-muted-foreground" role="status">Die Berater rechnen das Thema durch …</p>}
-              </li>
-            );
+            return <MoveOption key={card.id} world={world} card={card} build={build} plain={plain} reason={reason} closed={pending || !!reason}
+              open={opened === card.id} onToggle={() => setOpened(opened === card.id ? null : card.id)}
+              topics={topical ? topics : []} topic={topic} onTopic={issue => setPicked({ round: state.round.number, issue })}
+              effects={effects} counting={topical && !effects} advised={forecast.round === state.round.number && forecast.advised.includes(card.id)}
+              onAct={() => (build ? onWedge!() : topical && topic ? onDebate!(topic) : onPlay(card))} />;
           })}
         </ul>
       )}
     </section>
+  );
+}
+
+/** One aim: closed a line with why it is on offer now, open the whole move before the player commits to it. */
+function MoveOption({ world, card, build, plain, reason, closed, open, onToggle, topics, topic, onTopic, effects, counting, advised, onAct }: {
+  world: World; card: ActionCard;
+  /** The act opens the wedge builder, where the player picks the motion. */
+  build: boolean;
+  plain: boolean;
+  /** Why the move is closed this month. */
+  reason: string | null;
+  closed: boolean;
+  open: boolean; onToggle: () => void;
+  topics: { issue: string; label: string }[]; topic?: string; onTopic: (issue: string) => void;
+  effects?: ForecastItem[];
+  /** The advisers still work on the picked topic. */
+  counting: boolean;
+  advised: boolean;
+  onAct: () => void;
+}) {
+  const brief = moveBrief(world, card);
+  const Icon = ICON[card.id as MoveId] ?? Split;
+  // The builder picks the rule and the debate its topic: the aim stands without them.
+  const aim = build || topics.length ? card.name.replace(/: .*$/, '') : card.name;
+  const lever = card.preview.find(line => LEVERS.has(line));
+  // A debate whose topic is picked below names it there, not again among its facts.
+  const facts = build ? [] : card.preview.filter(line => !LEVERS.has(line) && !(topics.length && line.startsWith('Thema: ')));
+  const why = build ? 'Beantrage im Bundestag, was sie will und ihr Koalitionspartner nicht.' : brief?.reason;
+  const shown = open && !closed;
+  const id = `move-${card.id}`;
+  return (
+    <li className={cn('rounded-xl border-2 transition-colors', closed ? 'border-border bg-muted/30' : shown ? 'border-primary bg-card' : 'border-primary/40 bg-card hover:border-primary')}>
+      {/* A closed move says why right under its name, at full strength, as in „Alle Aktionen“ (persona quick check,
+          December 23, 2026: a dimmed reason at a card's foot was missed). */}
+      <button type="button" onClick={onToggle} disabled={closed} aria-expanded={shown} aria-controls={id}
+        className="flex w-full items-center gap-3 rounded-xl p-3.5 text-left focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed">
+        <Icon className={cn('h-6 w-6 shrink-0', closed ? 'text-muted-foreground' : 'text-primary')} aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className={cn('block font-semibold leading-snug', closed && 'text-muted-foreground')}>{aim}</span>
+          {reason ? <span className="mt-0.5 block text-xs font-medium text-warning">{reason}</span>
+            : why && <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{why}</span>}
+          {advised && !closed && <span className="mt-1 block text-xs font-medium text-primary">Deine Berater raten dazu</span>}
+        </span>
+        {!closed && <ChevronDown className={cn('h-5 w-5 shrink-0 text-primary transition-transform', shown && 'rotate-180')} aria-hidden="true" />}
+      </button>
+      {shown && brief && (
+        <div id={id} className="space-y-3.5 px-3.5 pb-3.5">
+          {topics.length > 0 && (
+            <div role="radiogroup" aria-label="Thema der Debatte" className="flex flex-wrap items-center gap-1.5">
+              {topics.map(entry => (
+                <button key={entry.issue} type="button" role="radio" aria-checked={entry.issue === topic} onClick={() => onTopic(entry.issue)}
+                  className={cn('min-h-9 rounded-full border px-3 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary',
+                    entry.issue === topic ? 'border-primary bg-primary/15 font-medium text-foreground' : 'border-border text-muted-foreground hover:border-primary/60')}>
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <dl className="space-y-2 text-sm leading-snug">
+            {([
+              ['Was passiert', build ? 'Du wählst aus, was deine Fraktion beantragt und wie weit sie geht. Dann müssen im Bundestag alle abstimmen.' : brief.what],
+              ['Was du gewinnen kannst', brief.hope],
+              ['Was du nicht erwarten solltest', brief.limit],
+            ] as const).map(([term, text]) => (
+              <div key={term}><dt className="text-xs font-semibold text-muted-foreground">{term}</dt><dd className="mt-0.5"><GlossaryText text={text} /></dd></div>
+            ))}
+          </dl>
+          {/* The builder reads its own motion; a forecast for another one would only confuse. */}
+          {!build && effects && <ForecastView items={effects} world={world} tradeoff />}
+          {counting && <p className="text-xs text-muted-foreground" role="status">Deine Berater schätzen das Thema ein …</p>}
+          {!plain && (facts.length > 0 || lever) && (
+            <p className="text-xs text-muted-foreground">{facts.join(' · ')}{lever && <span className="mt-1 block font-medium text-primary">{lever}</span>}</p>
+          )}
+          <Button className="h-auto min-h-11 w-full whitespace-normal" onClick={onAct}>{build ? 'Antrag auswählen' : brief.act}</Button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Where the government stands, in three sentences: the simple level's reading of `ChainView`. */
+function CoalitionInWords({ world, chain }: { world: World; chain: BreakChain }) {
+  const words = coalitionWords(world, chain);
+  if (!words) return null;
+  return (
+    <div className="mt-1.5 space-y-1 text-sm" role="group" aria-label="Wie die Regierung dasteht">
+      <p className="font-medium">{words.standing}</p>
+      <p className="text-muted-foreground">{words.partner} {words.outlook}</p>
+    </div>
   );
 }
 
@@ -228,7 +289,7 @@ function AnswerRow({ world, answer }: { world: World; answer: MoveAnswer }) {
         <span className="min-w-0 flex-1 text-sm leading-snug">
           {person && <span className="block"><span className="font-medium">{person.name}</span><span className="text-muted-foreground"> · {party}</span></span>}
           {role && <span className="block text-xs text-muted-foreground">{role}</span>}
-          <span className="mt-0.5 block">{answer.text}</span>
+          <span className="mt-0.5 block"><GlossaryText text={answer.text} /></span>
         </span>
       </div>
     </div>

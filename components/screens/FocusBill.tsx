@@ -25,11 +25,13 @@ import type { Proposal, World } from '@/lib/types/world';
 import { previewProcedure } from '@/lib/game-engine/world/legislation';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { billOutlook, billVerdict } from '@/lib/game-engine/bill-outlook';
+import { billContent, billOrigin } from '@/lib/game-engine/plain-words';
 import { motionReading } from '@/lib/game-engine/wedge';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { GmMove } from '@/components/shell/primitives';
 import { BillRooms } from '@/components/screens/BillRooms';
 import { Button } from '@/components/ui/button';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { cn } from '@/lib/utils';
 import { ScenePhoto, proposalScene } from '@/components/common/ScenePhoto';
 import { CoalitionRift, EdgeBar } from '@/components/idea/WedgeBuilder';
@@ -45,6 +47,7 @@ export function focusBill(world: World): { proposal: Proposal; preview: ReturnTy
 }
 
 export function FocusBill({ world, onOpen, onGm, className }: { world: World; onOpen: () => void; onGm: (text: string) => void; className?: string }) {
+  const level = useDetailLevel();
   const focus = useMemo(() => focusBill(world), [world]);
   // A motion in opposition reads as the wedge it is: what its vote does to the coalition, not the votes it lacks.
   const reading = useMemo(() => (focus ? motionReading(world, focus.proposal, focus.preview) : null), [world, focus]);
@@ -52,6 +55,7 @@ export function FocusBill({ world, onOpen, onGm, className }: { world: World; on
   const { proposal, preview } = focus;
   const procedure = world.procedures![proposal.procedure];
   const stage = procedure.stages[proposal.stage];
+  const content = billContent(world, proposal);
   const failed = preview.find(entry => !entry.passed);
   const scene = proposalScene(world, proposal);
   const motion = !(world.meta.governingParties as string[]).includes(proposal.author);
@@ -64,8 +68,9 @@ export function FocusBill({ world, onOpen, onGm, className }: { world: World; on
       {rift ? (
         // A motion: the coalition it presses instead of the issue's photo, so that a talk shows where it moved the partner.
         <div className="flex flex-col justify-center gap-2 bg-muted/30 px-6 pt-4 md:px-5">
-          <CoalitionRift board={rift} player={world.meta.player} />
-          <EdgeBar board={rift} />
+          <CoalitionRift board={rift} player={world.meta.player} said={word} />
+          {/* The edge in points of the model's want: the picture above says it in one look at „Einfach“. */}
+          {level !== 'simple' && <EdgeBar board={rift} />}
         </div>
       ) : (
         // The bill's scene (concept art board 2): what the law is about, as a picture.
@@ -78,6 +83,8 @@ export function FocusBill({ world, onOpen, onGm, className }: { world: World; on
           <span className={cn('ml-auto text-sm font-semibold', warn ? 'text-warning' : 'text-primary')}>{word}</span>
         </div>
         <h2 id="focus-bill-title" className="mt-2 font-serif text-[1.6rem] leading-tight">{proposal.title}</h2>
+        {/* Where it comes from and what it would change (owner's playtest, December 27, 2026). */}
+        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed">{billOrigin(world, proposal)}{content && <span className="block text-muted-foreground">Das würde sich ändern: {content}.</span>}</p>
         <p className={cn('mt-2 max-w-2xl text-sm leading-relaxed', warn ? 'text-foreground/85' : 'text-muted-foreground')}><GlossaryText text={line} /></p>
         <div className="mt-4"><BillRooms key={proposal.id} world={world} proposal={proposal} preview={preview} /></div>
         <div className="mt-4 flex flex-wrap items-start gap-2">

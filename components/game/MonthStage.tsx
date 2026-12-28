@@ -17,6 +17,7 @@ import { PARTY_COLORS } from '@/lib/types/enums';
 import { Figure } from '@/components/common/Figure';
 import { MonthHandle } from '@/components/common/MonthHandle';
 import { prefersReducedMotion } from '@/lib/motion';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { cn } from '@/lib/utils';
 import { GlossaryText } from './GlossaryText';
 
@@ -72,6 +73,9 @@ function Row({ kpi, course, ago, stepped, reason, color, open, onToggle }: {
   kpi: Kpi; course: MonthCourse; ago: number; stepped: boolean; reason?: ReportLine; color: string; open: boolean; onToggle: () => void;
 }) {
   const panel = useId();
+  // At „Einfach“ an index of the model is its place on the track, its word and which way it went (`KpiStrip` says it the same way).
+  const plain = useDetailLevel() === 'simple' && !kpi.unit;
+  const label = plain ? kpi.plainLabel ?? kpi.label : kpi.label;
   const { at, from, to } = course.rows[kpi.id];
   const now = ago === 0;
   const value = now ? kpi.value : at(ago);
@@ -86,10 +90,10 @@ function Row({ kpi, course, ago, stepped, reason, color, open, onToggle }: {
   return (
     <li>
       <button type="button" onClick={onToggle} aria-expanded={open && now} aria-controls={open && now ? panel : undefined}
-        aria-label={`${kpi.label}: ${value === null ? 'keine Angabe' : `${fmt(value, kpi.digits)}${kpi.unit}`}${delta !== null ? `, ${delta > 0 ? 'plus' : 'minus'} ${fmt(Math.abs(delta), kpi.digits)}` : value === null ? '' : ', unverändert'}${now ? `, ${kpi.status.word}` : ''}`}
+        aria-label={plain ? `${label}: ${now ? `${kpi.status.word}, ` : ''}${delta === null ? 'unverändert' : delta > 0 ? 'gestiegen' : 'gesunken'}` : `${label}: ${value === null ? 'keine Angabe' : `${fmt(value, kpi.digits)}${kpi.unit}`}${delta !== null ? `, ${delta > 0 ? 'plus' : 'minus'} ${fmt(Math.abs(delta), kpi.digits)}` : value === null ? '' : ', unverändert'}${now ? `, ${kpi.status.word}` : ''}`}
         className="grid w-full grid-cols-[6.6rem_minmax(0,1fr)_3.3rem_1rem] items-end gap-x-1.5 rounded-md pt-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary sm:grid-cols-[11rem_minmax(0,1fr)_4rem_1rem] sm:gap-x-3">
         <span className="min-w-0 pb-0.5">
-          <span className="block text-[13px] font-semibold leading-tight">{kpi.label}</span>
+          <span className="block text-[13px] font-semibold leading-tight">{label}</span>
           <span className={cn('block text-[11px] font-medium leading-tight', TONE[kpi.status.tone])}>{now ? kpi.status.word : <>&nbsp;</>}</span>
         </span>
         <span className="relative block h-10 border-b border-input" aria-hidden="true">
@@ -103,10 +107,11 @@ function Row({ kpi, course, ago, stepped, reason, color, open, onToggle }: {
           )}
         </span>
         <span className="pb-0.5 text-right">
+          {plain ? <span className={cn('block pb-1 text-base leading-none', delta === null ? 'text-muted-foreground' : goodChange(kpi, delta) ? 'text-success' : 'text-destructive')}>{value === null ? '–' : delta === null ? '=' : delta > 0 ? '▲' : '▼'}</span> : <>
           <span className="block font-numeric text-lg font-semibold leading-none">{value === null ? '–' : `${fmt(value, kpi.digits)}${kpi.unit}`}</span>
           <span className={cn('mt-0.5 block font-numeric text-[11px] font-semibold leading-none', delta === null ? 'text-muted-foreground' : goodChange(kpi, delta) ? 'text-success' : 'text-destructive')}>
             {value === null ? '' : delta === null ? '±0' : `${delta > 0 ? '▲' : '▼'}${fmt(Math.abs(delta), kpi.digits)}`}
-          </span>
+          </span></>}
         </span>
         <ChevronDown aria-hidden className={cn('mb-2.5 size-4 text-muted-foreground transition-transform', open && now && 'rotate-180')} />
       </button>
@@ -114,7 +119,7 @@ function Row({ kpi, course, ago, stepped, reason, color, open, onToggle }: {
         // This month's reason is not a past month's: it steps out of sight there, and keeps its room, so that the handle stays under the finger.
         <div id={panel} className={cn('space-y-1 pb-2 pt-1.5 text-[13px] leading-relaxed text-muted-foreground', !now && 'invisible')}>
           <p className="text-foreground"><GlossaryText text={reason?.detail ?? (delta === null ? 'Diesen Monat hat sich hier kaum etwas bewegt.' : kpi.drivers)} /></p>
-          {kpi.meter.danger && <p><GlossaryText text={kpi.meter.danger.text} /></p>}
+          {kpi.meter.danger && <p><GlossaryText text={plain ? kpi.meter.danger.plain : kpi.meter.danger.text} /></p>}
           {election && <p>{election.label}.</p>}
         </div>
       )}

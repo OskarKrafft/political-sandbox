@@ -176,6 +176,7 @@ lib/
                                others rule out (and the pairs ruled out, the nearest miss), the evening's lines, the
                                scenes' sentences (nightStory, landStory); the 2025 opening, each world election
                                (`termNight`: the world's record against the one before) and the end of the game
+    plain-words.ts             the simple level's words for forecasts, the coalition, capacity and a bill's origin (projection)
     cockpit.ts                 the cockpit's key numbers (change, trend only with history) and what waits on the desk
     insights.ts                the situation assessment ("Lagebeurteilung", October 28): findings read from the world —
                                goals against the pace they need, the lines at which actors act, own bills that fail today,

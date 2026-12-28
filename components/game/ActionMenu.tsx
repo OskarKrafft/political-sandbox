@@ -6,14 +6,14 @@ import { useTranslations } from 'next-intl';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
 import type { ActionDeckId } from '@/lib/game-data/action-cards';
 import { actionMenu, type MenuEntry } from '@/lib/game-engine/action-availability';
-import { forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
+import { forecastAlternatives, type ForecastItem } from '@/lib/game-engine/world/forecast';
 import { asSentence, formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
 import { formatDistribution } from '@/lib/game-engine/world/distribution';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { cn } from '@/lib/utils';
-import { ForecastChips } from './ForecastChips';
+import { ForecastView } from './ForecastChips';
 import { GlossaryText } from './GlossaryText';
 
 const DECKS: { id: ActionDeckId; icon: typeof FileText }[] = [
@@ -77,7 +77,9 @@ function ActionRow({ entry, state, onPlay }: { entry: MenuEntry; state: GameStat
   const { card, blocked, reform } = entry;
   const acts = useMemo(() => (card.execution.kind === 'immediate' ? card.execution.outcome.acts : []), [card]);
   const procedures = useMemo(() => (world && !blocked ? previewActs(world, world.meta.player, acts) : []), [world, blocked, acts]);
-  const [forecast, setForecast] = useState<string[] | null>(null);
+  const [forecast, setForecast] = useState<ForecastItem[] | null>(null);
+  // What a move binds of the player's capacity and which lever it pulls is the model's own bookkeeping.
+  const facts = level === 'simple' ? card.preview.filter(fact => !/^Hebel: |Gestaltungskraft/.test(fact)) : card.preview;
   const done = reform === 'enacted' || reform === 'pending';
   // Why it is closed, right under its name (persona quick check, December 23, 2026: the reason stood below the card's facts,
   // off a phone's screen, and the player tapped the grey button twice); a bill in its procedure says where and when it is
@@ -92,8 +94,8 @@ function ActionRow({ entry, state, onPlay }: { entry: MenuEntry; state: GameStat
         </div>
         {why && <p className={cn('text-xs font-medium mt-0.5', done ? 'text-muted-foreground' : 'text-warning')}>{why}</p>}
         <p className="text-sm text-muted-foreground mt-0.5">{card.description}</p>
-        {card.preview.length > 0 && !done && (
-          <div className="mt-2 flex flex-wrap gap-1.5">{card.preview.map(fact => <span key={fact} className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{fact}</span>)}</div>
+        {facts.length > 0 && !done && (
+          <div className="mt-2 flex flex-wrap gap-1.5">{facts.map(fact => <span key={fact} className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{fact}</span>)}</div>
         )}
         {procedures.map(preview => {
           const distribution = level !== 'simple' ? formatDistribution(preview.distribution) : '';
@@ -104,7 +106,7 @@ function ActionRow({ entry, state, onPlay }: { entry: MenuEntry; state: GameStat
             </p>
           );
         })}
-        {forecast && <ForecastChips items={forecast} className="mt-3" />}
+        {forecast && world && <ForecastView items={forecast} world={world} className="mt-3" />}
       </div>
       {!done && (
         <div className="flex shrink-0 gap-2 sm:flex-col sm:items-stretch">
@@ -116,8 +118,8 @@ function ActionRow({ entry, state, onPlay }: { entry: MenuEntry; state: GameStat
             {entry.waiting ? 'Nächsten Monat' : blocked ? <><Lock className="w-3.5 h-3.5" aria-hidden="true" />Gesperrt</> : <><Play className="w-3.5 h-3.5" aria-hidden="true" />Spielen</>}
           </Button>
           {!blocked && !forecast && card.execution.kind === 'immediate' && world && (
-            <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setForecast(formatForecast(forecastAlternatives(world, world.meta.player, [acts])[0]))} aria-label={`Prognose für ${card.name}`}>
-              <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />Prognose
+            <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setForecast(forecastAlternatives(world, world.meta.player, [acts])[0])} aria-label={`Prognose für ${card.name}`}>
+              <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />{level === 'simple' ? 'Was bringt das?' : 'Prognose'}
             </Button>
           )}
         </div>

@@ -30,14 +30,17 @@ describe('„Dein Gesetz“ on the Lage tab (concept art round 5)', () => {
     const world = loop.resolveAction({ ...base, campaign: { ...base.campaign, pendingDilemma: null } }, findCard('opposition-wedge', base.world)!).world!;
     renderWithI18n(<FocusBill world={world} onOpen={vi.fn()} onGm={vi.fn()} />);
     expect(screen.getByText('Dein Antrag')).toBeDefined();
-    const word = screen.getByText('Koalitionszwang');
+    const word = screen.getByText('Die SPD stimmt gegen den eigenen Wunsch');
     expect(word.className).toContain('text-primary');
     expect(screen.getByText(/^Nach heutigem Stand stimmt die SPD gegen den eigenen Wunsch/)).toBeDefined();
     expect(screen.queryByText('keine Mehrheit')).toBeNull();
     // Its picture is the coalition it presses, as the builder drew it, with the SPD's edge, in place of the issue's photo.
-    expect(screen.getByRole('img', { name: 'CDU/CSU und SPD: Koalitionszwang' })).toBeDefined();
+    expect(screen.getByRole('img', { name: 'CDU/CSU und SPD: Die SPD stimmt gegen den eigenen Wunsch' })).toBeDefined();
     expect(screen.getByRole('meter', { name: 'SPD: 52 % der Bruchkante' })).toBeDefined();
     expect(document.querySelector('section img')).toBeNull();
+    // Where it comes from and what it would change stand under its name (owner's playtest, December 27, 2026).
+    expect(screen.getByText(/^Dein Monatszug im Februar 2025: ein Antrag, der die Regierung zur Abstimmung zwingt\./)).toBeDefined();
+    expect(screen.getByText(/^Das würde sich ändern: /)).toBeDefined();
     // The votes a motion lacks are a fact in its room, not a warning.
     expect(screen.getByText(/^Es fehlen \d+ Stimmen\.$/).className).not.toContain('text-warning');
   });

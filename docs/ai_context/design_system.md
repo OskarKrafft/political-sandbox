@@ -176,8 +176,18 @@ The owner's *"kreativere und interaktivere darstellungen … mit effekten"*, in 
 - **What works already** (`EffectLines`, December 23, 2026): while a law phases in, every line on Lage carries a thin bar under its label, in the line's colour on a muted track, one length for all lines so they compare at a glance; under the full amount „jetzt 23 Mrd. €“ in small muted text. A problem has no amount: its bar alone says how far it works. Before the first rule moves and once the law works in full there are no bars. The month report names the law in „Dein Gesetz wirkt“ with today's money against the full amount.
 - **A move's reaction at once** (`components/game/OppositionMoves.tsx`, December 23, 2026): after an opposition move, „Was dein Zug auslöst“ shows what already happened before what will: „So berichten die Zeitungen“ as slips of the front pages (paper background, each outlet's name in the game's own type from `FrontPages`, the headline in its voice; no tone word, the verdict is in the headline), the persons who speak up this month, then „Wer antwortet“ next month with the face, name, party and role of the answering party's leader. A line said with a face is not repeated in the text above.
 - **A move gets faces at once** (`OppositionMoves.tsx`, December 23, 2026): right after a wedge, „Wer sich nach heutigem Stand meldet“ lists the persons who will speak on the motion this month (`moveVoices`, by the persons' own rule; a forecast, said as one): portrait, name · party, role below in small muted text, then what they do („wirbt für deinen Antrag“). Whoever crosses their own party's line carries it in `text-warning` („– gegen die Linie der SPD“): the crack the move is for. At most four.
-- **A move's topic as a choice** (`OppositionMoves.tsx`, December 23, 2026): the Aktuelle Stunde shows today's three sorest points as a radio group of pills right under its card („Thema“, the sorest checked); a pick renames the card and puts that topic's own „Gewinn und Preis“ under it (computed in the engine worker; „Die Berater rechnen das Thema durch …“ until it comes), and the card plays the picked topic. The card itself stays one big button: options never go inside it.
+- **A move's topic as a choice** (`OppositionMoves.tsx`, December 23, 2026): the debate shows today's three sorest points as a radio group of pills (since December 28 inside its opened preview; „Thema“, the sorest checked); a pick renames the card and puts that topic's own „Gewinn und Preis“ under it (computed in the engine worker; „Die Berater rechnen das Thema durch …“ until it comes), and the card plays the picked topic. The card itself stays one big button: options never go inside it.
 - **Motion shows the change, the text says it:** numbers and names stand beside every picture; reduced motion shows the end state; the figures are hidden from assistive technology, which reads the forecast in words on each choice.
+
+### Words before numbers (December 28, 2026)
+
+The owner after his playtest (issue #169): model values like „+3,2 Druck Koalition“ are too mathematical; they belong in the settings. The rules at the simple level:
+
+- **What people count in real life stays a number:** polls in per cent, votes, seats, euros, rents, dates. **What only the model counts becomes a word:** satisfaction, stability, approval, pressure, capacity, levers. From „Fortgeschritten“ on every number is there. The words come from `lib/game-engine/plain-words.ts` and use the key numbers' bands; a component never invents its own.
+- **A forecast is a sentence** (`ForecastView`): „Die Spannungen in der Regierung dürften spürbar zunehmen.“ with an arrow for gain or cost. Three steps (etwas, spürbar, deutlich); what is too small to matter is not said. In a decision the figures keep their places and a word stands where the number stood.
+- **An action is an aim, and it opens before it plays** (`OppositionMoves`, at every level). Closed: the aim and one line on why now. Open: „Was passiert“, „Was du gewinnen kannst“, „Was du nicht erwarten solltest“, what the advisers expect, then one button named by the act. One preview at a time. The third line is honest about what the move will not do.
+- **Terms of parliament come second.** „Die Regierung zur Rede stellen“ is the title, „eine Aktuelle Stunde: eine Debatte im Bundestag“ the explanation; the glossary holds the term.
+- **A bill says where it comes from** before how far it is: one line on who introduced it, when and how, one line on what it would change (`billOrigin`, `billContent`).
 
 ### A start that explains itself (December 16, 2026)
 
@@ -383,7 +393,7 @@ Text contrast is at least 4.5:1 in both themes for ink, secondary text, primary,
 | CDU/CSU | `--color-party-cdu` | `#23272E` | `#C9CFD8` |
 | SPD | `--color-party-spd` | `#E3000F` | `#FF3341` |
 | Grüne | `--color-party-greens` | `#3E9B2F` | `#5CC24A` |
-| Die Linke | `--color-party-linke` | `#C8326E` | `#EC5C9C` |
+| Die Linke | `--color-party-linke` | `#9B2F94` | `#CC72CC` |
 | AfD | `--color-party-afd` | `#0E9FDB` | `#27B2EC` |
 | BSW | `--color-party-bsw` | `#7D2A57` | `#B65488` |
 | FDP | `--color-party-fdp` | `#D9B800` | `#F2D53C` |

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { numbers } from '../text/model-numbers';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '../types/game-state';
 import { SCENARIO_2025 } from '../game-data/scenario-2025';
@@ -115,7 +116,7 @@ describe('delegation: the advisers play the routine, the player keeps the judgem
   it('hands back when the coalition falls into danger', () => {
     const state = governmentState(4, 4);
     const shaken = { ...state, world: { ...state.world!, variables: { ...state.world!.variables, 'coalition.stability': 30 } } };
-    expect(stopAfter(state, shaken)).toMatchObject({ reason: 'coalition', text: 'Die Koalition wackelt: Stabilität 30 von 100.' });
+    expect(stopAfter(state, shaken)).toMatchObject({ reason: 'coalition', text: `Die Koalition wackelt ${numbers('Stabilität 30 von 100')}.` });
     expect(stopAfter(state, state)).toBeNull();
     expect(digest(state, shaken, [], { reason: 'limit', text: '' }).numbers.find(entry => entry.label === 'Koalition')).toMatchObject({ after: 30 });
   });

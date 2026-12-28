@@ -8,9 +8,12 @@ import type { Recommendation } from '@/lib/game-engine/briefing';
 import { adviceFor } from '@/lib/advisers-client';
 import { Button } from '@/components/ui/button';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
-import { ForecastChips } from './ForecastChips';
+import { OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
+import { ForecastChips, ForecastView } from './ForecastChips';
 import { ToneIcon } from './ReportList';
 import { GlossaryText } from './GlossaryText';
+
+const isOppositionMove = (entry: Recommendation) => entry.kind === 'card' && (OPPOSITION_CARD_IDS as readonly string[]).includes(entry.id);
 
 /**
  * What the advisers would do this month (vision 9.1: meaningful agency, with
@@ -36,7 +39,10 @@ export function AdviserPanel({ state, onPlay, onDraft, onTalk, without = [] }: {
     void adviceFor(state).then(advice => { if (current) setAnswer({ state, advice }); });
     return () => { current = false; };
   }, [state]);
-  const advice: Recommendation[] | null = answer?.state === state ? answer.advice.filter(entry => !without.includes(entry.kind)) : null;
+  const advice: Recommendation[] | null = answer?.state === state ? answer.advice.filter(entry => !without.includes(entry.kind) && !(level === 'simple' && isOppositionMove(entry))) : null;
+  // At „Einfach“ the opposition's own moves stand above with the same forecast (`OppositionMoves` marks the advised ones):
+  // once is enough, and with nothing else to say the panel stays away.
+  if (level === 'simple' && answer?.state === state && advice?.length === 0 && answer.advice.some(isOppositionMove)) return null;
 
   return (
     <section aria-label="Empfehlungen der Berater" className="space-y-3">
@@ -51,13 +57,16 @@ export function AdviserPanel({ state, onPlay, onDraft, onTalk, without = [] }: {
             <li key={entry.id} className="lift flex flex-col rounded-xl border border-border bg-background p-4" aria-label={`Empfehlung: ${entry.title}`}>
               <p className="text-xs font-medium text-muted-foreground">{entry.kind === 'draft' ? 'Gesetzentwurf · kostet keinen Monatszug' : entry.kind === 'talk' ? 'Gespräch · ein Auftrag an dein Team' : 'Dein Monatszug'}</p>
               <h4 className="font-semibold leading-snug mt-1">{entry.title}</h4>
+              {level === 'simple' && entry.card && <p className="mt-1.5 text-sm leading-snug text-muted-foreground">{entry.card.description}</p>}
               <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                 {/* The chips below say what the forecast expects; a bare "hilft laut Prognose" would only repeat it vaguely. */}
                 {entry.reasons.filter(reason => !(entry.forecast.length && /laut Prognose$/.test(reason))).slice(0, level === 'simple' ? 2 : 4).map(reason => <li key={reason} className="flex gap-1.5"><ToneIcon tone="positive" className="h-3.5 w-3.5 mt-px" /><span><GlossaryText text={reason} /></span></li>)}
                 {entry.risk && <li className="flex gap-1.5 text-warning"><ToneIcon tone="warning" className="h-3.5 w-3.5 mt-px" /><span><GlossaryText text={entry.risk} /></span></li>}
               </ul>
               {/* Stakes before commitment at every level (vision 9.1): the simple level shows the trade-off, the others every forecast. */}
-              {entry.kind === 'card' && <ForecastChips items={entry.forecast} tradeoff={level === 'simple'} className="mt-3" />}
+              {entry.kind === 'card' && (entry.effects && state.world
+                ? <ForecastView items={entry.effects} world={state.world} tradeoff={level === 'simple'} className="mt-3" />
+                : <ForecastChips items={entry.forecast} tradeoff={level === 'simple'} className="mt-3" />)}
               <div className="mt-auto pt-3">
                 {entry.kind === 'card' && entry.card
                   ? <Button size="sm" className="gap-1.5 w-full" onClick={() => onPlay(entry.card!)}><Play className="w-3.5 h-3.5" aria-hidden="true" />Spielen</Button>

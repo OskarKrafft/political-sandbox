@@ -1,5 +1,18 @@
 # Changelog
 
+## Words before numbers: the opposition's month as aims (December 28, 2026)
+
+- Why. The owner's playtest of December 27 (the Left, phone, „Einfach“, issue #169): „ich verstehe nicht, woher dieser Änderungsantrag kommt“, terms without meaning, no idea what a move does, „+3,2 Druck Koalition“ too mathematical. On this screen the game answered in the model's arithmetic; at „Einfach“ it now answers in politics.
+- Plan. One projection turns forecasts, the coalition's state, capacity and a bill's origin into sentences (`plain-words.ts`), and every screen of the month uses it at the simple level. What people count in real life (polls, votes, seats, euros, rents) stays a number.
+- Risks. Two readings of one value could drift apart: the words use the bands of the key numbers. Words could hide that an effect is small: they come in three steps, and what is too small to matter is left out or „kaum“. A renamed card could break saves and replay: card ids and acts are unchanged; a debate held before the update is still recognised by its topic.
+- **The opposition's moves are aims.** „Die SPD unter Druck setzen“ (was „Spaltantrag“), „Die Regierung zur Rede stellen“ (was „Aktuelle Stunde“), „Mit der SPD ins Gespräch kommen“ (was „Gesprächsangebot“). A tap opens what happens, what it can win, what not to expect and the advisers' expectation; only the button in there plays it. Before, the debate and the offer were played by the first tap. The builder in the full game speaks the same way; the daily „Keil des Tages“ keeps its terms and points.
+- **Lage at „Einfach“** shows the model's indices as their word (key numbers, the coalition, the decision's figures, the decided card, capacity). The advisers' panel no longer repeats the opposition's moves; it says what a card does.
+- **Every bill says where it comes from and what it would change**, on Lage and in Vorhaben (`billOrigin`, `billContent`), from the log entry that introduced it.
+- Further. Model numbers in the month's reports are behind „wie viel?“ where they stood open. Four card texts written for the SPD in government now fit any party. The conference card no longer squeezes its text on a phone.
+- The Left's colour is violet instead of a red pink (issue #166): its distance to the SPD's red roughly doubles in the light theme (OKLab 9 → 18) and grows by half in the dark one (13 → 20) and on the gold start page (14 → 22), also for red-green colour blindness; the distance to the BSW stays. Phones no longer zoom into text fields (16 px on touch screens), which had cut off the note's edge.
+- No change to the world, its numbers, votes or saves.
+- **Entschieden (Lead):** at „Einfach“ no index of the model is shown as a number; the opposition's moves need a second tap at every level; new names for the three moves; the Left's colours `#9B2F94` (light), `#CC72CC` (dark), `#96249C` (gold). No change to the data contract, no new estimates.
+
 ## A shared freight yard for two renderers (December 26, 2026)
 
 - Plan. Keep the 2D view for comparison and add an optional 3D camera in the Atlas. Move from the scene to the operator's financing threshold and back to the same draft. Give the web viewer and Unity one recorded set of alternatives from a single campaign.

@@ -8,6 +8,7 @@ import { model } from '../game-engine/world/settings';
 import { wingsOf } from '../game-engine/world/model';
 import { calendarYear } from '../game-engine/world/fiscal';
 import { bundesratPrices, landsOf, ownIssues, pressedCoalition, sorestIssue } from '../game-engine/opposition';
+import { numbers } from '../text/model-numbers';
 import { exitLine } from '../game-engine/world/coalition-mood';
 import type { Party } from '../types/enums';
 
@@ -93,7 +94,7 @@ export function wedgeDilemma(world: World, pending: PendingDilemma): CampaignDil
     ] },
   ];
   return {
-    id: pending.dilemmaId, title: `Ein Keil in die Koalition: ${institution.label}`,
+    id: pending.dilemmaId, title: `Uneinig in der Regierung: ${institution.label}`,
     description: `${what}. ${subjectName(junior)} ${verbFor(junior, 'will', 'wollen')} das auch, ${withArticle(chancellor, 'nominative')} nicht. Ein Antrag zwingt die Koalition zur Abstimmung.${wingsAgainst(world, changes)}`,
     trigger: issue ? { kind: 'issue', issue } : { kind: 'initiative', actor: pressed.junior as 'CDU', item: `${institutionId}.${parameter}` }, choices,
   };
@@ -257,7 +258,7 @@ export function governmentCrisisDilemma(world: World, pending: PendingDilemma): 
   ];
   return {
     id: pending.dilemmaId, title: `Die Regierung wackelt: ${subjectName(junior)} ${verbFor(junior, 'hadert', 'hadern')} mit ${withArticle(chancellor, 'dative')}`,
-    description: `Zusammenhalt der Koalition: ${stability} von 100. Fällt er unter ${exit}, ${verbFor(junior, 'verlässt', 'verlassen')} ${withArticle(junior, 'nominative')} die Regierung – dann wird neu gewählt. Wie nutzt du den Moment?`,
+    description: `Die Koalition hält kaum noch zusammen ${numbers(`Zusammenhalt ${stability} von 100, Bruch unter ${exit}`)}. ${verbFor(junior, 'Verlässt', 'Verlassen')} ${withArticle(junior, 'nominative')} die Regierung, wird neu gewählt. Wie nutzt du den Moment?`,
     trigger: { kind: 'initiative', actor: pressed.junior as 'CDU', item: pending.instanceId }, choices,
   };
 }

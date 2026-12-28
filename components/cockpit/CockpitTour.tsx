@@ -42,13 +42,13 @@ const STEPS: TourStep[] = [
  * In opposition, two steps (persona run 8: six steps before the first
  * political move were too many for a player who came to press the
  * government; run 12: still too long a way in). The move now carries the
- * coalition's gauges itself („Druck auf die Koalition“), so the tour shows the
+ * coalition's state itself („Was möchtest du erreichen?“), so the tour shows the
  * move and the month's end.
  */
 const OPPOSITION_STEPS: TourStep[] = [
   {
     target: 'move', title: 'Dein Zug',
-    text: 'Die Regierung hat die Mehrheit; du suchst die Risse. Unter „Druck auf die Koalition“ liegen deine Züge: ein Antrag, der die Koalition spaltet, eine Debatte, ein Angebot an den Juniorpartner. Darüber siehst du, wie nah die Koalition am Bruch ist.',
+    text: 'Die Regierung hat die Mehrheit; du suchst die Risse. Unter „Was möchtest du erreichen?“ liegen deine Züge: einen Regierungspartner unter Druck setzen, die Regierung zur Rede stellen, mit dem Juniorpartner reden. Darüber steht, wie fest die Koalition ist. Tippe einen Zug an, um zu sehen, was er bringt; gespielt wird er erst danach.',
   },
   {
     target: 'end', title: 'Monat beenden',

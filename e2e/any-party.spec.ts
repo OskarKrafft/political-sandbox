@@ -40,13 +40,16 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   // The first situation waits first (another party's motion: not the coalition partner's initiative).
   await expect(page.getByText(/^Jetzt entscheiden · Antrag einer anderen Partei$/)).toBeVisible();
   await page.getByRole('button', { name: 'Wählen: Ablehnen', exact: true }).click();
-  // Then the moves wait as big buttons under „Druck auf die Koalition“, with the chain to a break (persona run 12).
-  const pressure = page.getByRole('region', { name: 'Druck auf die Koalition' });
-  await expect(pressure.getByRole('list', { name: 'Der Weg zum Koalitionsbruch' })).toContainText('steigt die SPD aus');
+  // Then the moves wait as aims under „Was möchtest du erreichen?“, with the government's state in words (a new player
+  // starts at „Einfach“; owner's playtest, December 27, 2026).
+  const pressure = page.getByRole('region', { name: 'Was möchtest du erreichen?' });
+  await expect(pressure.getByRole('group', { name: 'Wie die Regierung dasteht' })).toContainText('Steigt die SPD aus, wird neu gewählt.');
   // The wedge card opens the wedge builder (December 14): two talks with the SPD's group, then the motion goes in.
-  await pressure.getByRole('button', { name: 'Spaltantrag bauen' }).click();
-  const builder = page.getByRole('dialog', { name: 'Spaltantrag bauen' });
-  await expect(builder.getByRole('heading', { level: 1 })).toHaveText('Treib einen Keil in die Koalition');
+  await pressure.getByRole('button', { name: /^Die SPD unter Druck setzen/ }).click();
+  await expect(pressure).toContainText('Was du gewinnen kannst');
+  await pressure.getByRole('button', { name: 'Antrag auswählen' }).click();
+  const builder = page.getByRole('dialog', { name: 'Antrag auswählen' });
+  await expect(builder.getByRole('heading', { level: 1 })).toHaveText('Die SPD unter Druck setzen');
   const talks = builder.getByRole('button', { name: /Gespräch mit der SPD-Fraktion/ });
   await talks.nth(0).click();
   await talks.nth(1).click();
@@ -54,7 +57,7 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   await expect(builder).toBeHidden();
   await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('Antrag gestellt:');
   // Right after the move: what it sets off in the coalition (quick checks 9–13).
-  await expect(pressure.getByRole('list', { name: 'Was dein Zug auslöst' })).toContainText('Koalitionszwang');
+  await expect(page.getByRole('list', { name: 'Was dein Zug auslöst' })).toContainText('Koalitionszwang');
 });
 
 test.describe('on a phone', () => {

@@ -4,6 +4,7 @@
  * member approval, coalition stability) are written only here.
  */
 
+import { numbers } from '../../text/model-numbers';
 import { partyPronoun, subjectName, verbFor, withArticle } from './party-names';
 import type { Driver, Narrative, ProcedureStage, Proposal, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
@@ -990,7 +991,7 @@ const coalition: MechanicDefinition = {
         ctx.appendLog({
           id, round: world.meta.round, kind: 'decision', actor: counterpart,
           title: `Koalitionsausschuss: ${subjectName(senior.displayName)} ${verbFor(senior.displayName, 'kommt', 'kommen')} ${withArticle(actor.displayName, 'dative')} entgegen`,
-          description: `Die Unzufriedenheit ${withArticle(actor.displayName, 'genitive')} wächst (${Math.round(satisfaction)} von 100). Die Kanzlerpartei sucht den Ausgleich, um die Koalition zu halten.`,
+          description: `Die Unzufriedenheit ${withArticle(actor.displayName, 'genitive')} wächst ${numbers(`${Math.round(satisfaction)} von 100`)}. Die Kanzlerpartei sucht den Ausgleich, um die Koalition zu halten.`,
           tone: 'negative',
         });
       }

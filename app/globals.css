@@ -49,7 +49,7 @@
   --color-party-spd: #C8362D;
   --color-party-cdu: #2A2F36;
   --color-party-greens: #3E8A30;
-  --color-party-linke: #B83568;
+  --color-party-linke: #9B2F94;
   --color-party-afd: #167FB0;
   --color-party-bsw: #7D2A57;
   --color-party-ssw: #1F4FA0;
@@ -137,7 +137,7 @@
     --color-party-spd: #D9443A;
     --color-party-cdu: #BFC6CE;
     --color-party-greens: #6BB35E;
-    --color-party-linke: #D9709F;
+    --color-party-linke: #CC72CC;
     --color-party-afd: #4BA9D6;
     --color-party-bsw: #A8628A;
     --color-party-ssw: #6A8FCF;
@@ -208,7 +208,7 @@
     --party-spd: 3 63% 48%;
     --party-cdu: 215 12% 19%;
     --party-greens: 111 48% 36%;
-    --party-linke: 337 55% 46%;
+    --party-linke: 304 53% 40%;
     --party-afd: 199 78% 39%;
     --party-bsw: 327 50% 33%;
     --party-ssw: 218 68% 37%;
@@ -285,7 +285,7 @@
     --party-spd: 4 68% 54%;
     --party-cdu: 212 13% 78%;
     --party-greens: 111 36% 54%;
-    --party-linke: 333 58% 65%;
+    --party-linke: 300 47% 62%;
     --party-afd: 199 63% 57%;
     --party-bsw: 326 29% 52%;
     --party-ssw: 218 51% 61%;
@@ -716,7 +716,7 @@
   --color-party-spd: #D3221B;
   --color-party-cdu: #1C1A17;
   --color-party-greens: #2C7D32;
-  --color-party-linke: #B3267A;
+  --color-party-linke: #96249C;
   --color-party-afd: #1488C6;
   --color-party-ssw: #1D3F94;
 }
@@ -792,6 +792,12 @@
 .room-fill { animation: roomFill 900ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: 150ms; }
 .decision-hand { scrollbar-width: none; }
 .decision-hand::-webkit-scrollbar { display: none; }
+
+/* Phones zoom into a field whose text is smaller than 16 px and stay zoomed, so the screen's edge looks cut off
+   (owner's playtest, December 27, 2026, on the note). Unlayered, so that it wins over a field's own `text-sm`. */
+@media (pointer: coarse) {
+  textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], .text-xl) { font-size: 16px; }
+}
 
 /* Motion is decoration, never information: honour the player's system setting. */
 @media (prefers-reduced-motion: reduce) {

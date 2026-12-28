@@ -3,6 +3,7 @@
 import { AlertTriangle, ArrowRight, CheckCircle2, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import type { Insight, InsightAction, InsightTone, InsightVisual } from '@/lib/game-engine/insights';
 import { Button } from '@/components/ui/button';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { cn } from '@/lib/utils';
 import { ModelText } from '@/components/game/GlossaryText';
 import { withoutNumbers } from '@/lib/text/model-numbers';
@@ -116,6 +117,8 @@ export function InsightCard({ insight, onAction, index = 0, here, level = 4 }: {
   const Title = `h${level}` as const;
   const tone = TONE[insight.tone];
   const Icon = tone.icon;
+  // The forecast behind a move is said in words where the move is chosen.
+  const simple = useDetailLevel() === 'simple';
   // A link to the screen the player is already on leads nowhere.
   const actions = insight.actions.filter(action => !(action.kind === 'area' && action.view === here));
   return (
@@ -131,7 +134,7 @@ export function InsightCard({ insight, onAction, index = 0, here, level = 4 }: {
             <Button key={`${action.kind}:${action.label}`} size="sm" variant={position === 0 && action.kind !== 'area' ? 'default' : action.kind === 'area' ? 'ghost' : 'outline'}
               // A link to a dossier reads as a link: no padding, so it lines up whether it sits beside a button or below.
               className={cn('h-auto min-h-8 gap-1.5 whitespace-normal py-1.5 text-left', action.kind === 'area' && 'px-0 hover:bg-transparent hover:underline')} onClick={() => onAction(action)}>
-              <span>{action.label}{action.kind === 'card' && action.expected ? <span className="font-normal opacity-80"> · {action.expected}</span> : null}</span>
+              <span>{action.label}{action.kind === 'card' && action.expected && !simple ? <span className="font-normal opacity-80"> · {action.expected}</span> : null}</span>
               {action.kind === 'area' && <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             </Button>
           ))}

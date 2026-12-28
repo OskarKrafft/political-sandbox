@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import type { GameState } from '@/lib/types/game-state';
@@ -23,7 +24,7 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     const state = opposition();
     const onPlay = vi.fn();
     renderWithI18n(<OppositionMoves state={state} onPlay={onPlay} />);
-    const panel = screen.getByRole('region', { name: 'Druck auf die Koalition' });
+    const panel = screen.getByRole('region', { name: 'Was möchtest du erreichen?' });
     const chain = within(panel).getByRole('list', { name: 'Der Weg zum Koalitionsbruch' });
     expect(chain).toHaveTextContent('SPD zufrieden');
     expect(chain).toHaveTextContent('Unter 45 kommt die CDU/CSU der SPD im Koalitionsausschuss entgegen.');
@@ -32,10 +33,15 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     expect(chain).toHaveTextContent('Andere Mehrheit: keine (SPD, Grüne, Linke und SSW: 270 von 316 nötigen Sitzen). Angebote verunsichern die SPD deshalb nur wenig; stärker wirken Anträge, gegen die sie stimmen muss.');
     const moves = within(panel).getByRole('list', { name: 'Deine Oppositionszüge' });
     expect(within(moves).getAllByRole('button')).toHaveLength(3);
-    const offer = within(moves).getByRole('button', { name: 'Spielen: Gesprächsangebot an die SPD' });
-    expect(offer).toHaveTextContent('Hebel: Angebote der Opposition');
-    expect(offer).toHaveTextContent('Andere Mehrheit: keine (270 von 316 Sitzen)');
+    const offer = within(moves).getByRole('button', { name: /^Mit der SPD ins Gespräch kommen/ });
     fireEvent.click(offer);
+    // A tap opens the move; nothing is played until its own button is pressed (owner's playtest, December 27, 2026).
+    expect(offer).toHaveAttribute('aria-expanded', 'true');
+    expect(onPlay).not.toHaveBeenCalled();
+    const move = offer.closest('li')!;
+    expect(move).toHaveTextContent('Hebel: Angebote der Opposition');
+    expect(move).toHaveTextContent('Andere Mehrheit: keine (270 von 316 Sitzen)');
+    fireEvent.click(within(move).getByRole('button', { name: 'Gespräch anbieten' }));
     expect(onPlay).toHaveBeenCalledWith(expect.objectContaining({ id: 'opposition-offer' }));
   });
 
@@ -44,9 +50,9 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     const onPlay = vi.fn();
     const onWedge = vi.fn();
     renderWithI18n(<OppositionMoves state={state} onPlay={onPlay} onWedge={onWedge} />);
-    const build = screen.getByRole('button', { name: 'Spaltantrag bauen' });
-    expect(build).toHaveTextContent('Im Baukasten: welcher Antrag, wie weit, wen du zur Fraktion schickst');
-    fireEvent.click(build);
+    fireEvent.click(screen.getByRole('button', { name: /^Die SPD unter Druck setzen/ }));
+    expect(onWedge).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Antrag auswählen' }));
     expect(onWedge).toHaveBeenCalled();
     expect(onPlay).not.toHaveBeenCalled();
   });
@@ -56,12 +62,13 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     const onTable = vi.fn();
     const onClose = vi.fn();
     renderWithI18n(<WedgeOverlay state={state} onTable={onTable} onClose={onClose} />);
-    expect(screen.getByRole('dialog', { name: 'Spaltantrag bauen' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Antrag auswählen' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Die SPD unter Druck setzen');
     expect(screen.queryByText('So zählen die Punkte')).not.toBeInTheDocument();
     const talks = screen.getAllByRole('button', { name: /Gespräch mit der SPD-Fraktion/ });
     fireEvent.click(talks[0]);
     fireEvent.click(talks[1]);
-    expect(screen.getAllByText('Wechselnde Mehrheit').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Die SPD stimmt mit dir').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Antrag stellen' }));
     expect(onTable).toHaveBeenCalledWith({ institution: 'minimum_wage', parameter: 'hourlyEur', value: 18.8 }, expect.arrayContaining([expect.any(String)]));
     expect(onTable.mock.calls[0][1]).toHaveLength(2);
@@ -75,7 +82,7 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled();
     rerender(<OppositionMoves state={{ ...state, actionPlayed: true }} onPlay={vi.fn()} />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
-    expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).toHaveTextContent('Dein Zug für diesen Monat ist gespielt.');
+    expect(screen.getByRole('region', { name: 'Du und die Regierung' })).toHaveTextContent('Dein Zug für diesen Monat ist gespielt.');
   });
 
   // Persona quick check, December 23: a closed move's reason stood dimmed at the card's foot and named no month.
@@ -86,13 +93,13 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     const next = loop.advanceRound(wedged);
     renderWithI18n(<OppositionMoves state={{ ...next, campaign: { ...next.campaign, pendingDilemma: null } }} onPlay={vi.fn()} />);
     const moves = screen.getByRole('list', { name: 'Deine Oppositionszüge' });
-    const wedge = within(moves).getAllByRole('button').find(button => /^Spielen: Spaltantrag: /.test(button.getAttribute('aria-label') ?? ''))!;
+    const wedge = within(moves).getAllByRole('button').find(button => /^Die SPD unter Druck setzen: /.test(button.textContent ?? ''))!;
     expect(wedge).toBeDisabled();
     const reason = within(wedge).getByText(/liegt noch im Bundestag; abgestimmt wird zum Monatsende\.$/);
-    expect(reason.previousElementSibling).toHaveTextContent(/^Spaltantrag: /);
+    expect(reason.previousElementSibling).toHaveTextContent(/^Die SPD unter Druck setzen: /);
     expect(reason).toHaveClass('text-warning');
     // The open moves stay open.
-    expect(within(moves).getByRole('button', { name: 'Spielen: Gesprächsangebot an die SPD' })).toBeEnabled();
+    expect(within(moves).getByRole('button', { name: /^Mit der SPD ins Gespräch kommen/ })).toBeEnabled();
   });
 
   it('says right after a move what it sets off in the coalition: the vote today and the Koalitionszwang (quick checks 9–13)', () => {
@@ -102,8 +109,8 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     const list = screen.getByRole('list', { name: 'Was dein Zug auslöst' });
     expect(list).toHaveTextContent(/Abstimmung Ende (dieses Monats|\S+ \d{4}): heute abgelehnt/);
     expect(list).toHaveTextContent('Die SPD will den Antrag. Stimmt die SPD trotzdem mit der CDU/CSU dagegen (Koalitionszwang), merkt sie sich das');
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
-    expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).toHaveTextContent('Andere Mehrheit: keine');
+    expect(screen.queryByRole('list', { name: 'Deine Oppositionszüge' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Du und die Regierung' })).toHaveTextContent('Andere Mehrheit: keine');
   });
 
   // Persona quick check, December 23: „Wenn ich einen Antrag stelle, will ich direkt sehen, wie SPD, Union oder Medien
@@ -172,15 +179,16 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     const list = screen.getByRole('list', { name: 'Was dein Zug auslöst' });
     expect(list).toHaveTextContent('Die SPD sieht kaum einen Ausweg. Eine andere Mehrheit gibt es nicht: SPD, Grüne, Linke und SSW kämen auf 270 von 316 nötigen Sitzen, auch nach heutigen Umfragen reicht es nicht. Das Angebot verunsichert die SPD deshalb nur wenig.');
     // The break chain below does not repeat it.
-    expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).not.toHaveTextContent('Andere Mehrheit: keine');
+    expect(screen.getByRole('region', { name: 'Du und die Regierung' })).not.toHaveTextContent('Andere Mehrheit: keine');
   });
 
   it('puts the advisers\' forecast on the moves before they are played (December 7), and after a move on the gauges (December 23)', async () => {
     const base = opposition();
     // Plain render: the i18n wrapper's rerender would mount the panel anew and lose the forecast it holds.
     const { rerender } = render(<OppositionMoves state={base} onPlay={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Die SPD unter Druck setzen/ }));
     expect((await screen.findAllByText(/^Gewinn und Preis für \d+ Monate/, {}, { timeout: 15_000 })).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).toHaveTextContent(/Druck auf die Koalition \+/);
+    expect(screen.getByRole('region', { name: 'Was möchtest du erreichen?' })).toHaveTextContent(/Druck auf die Koalition \+/);
     expect(screen.queryByTestId('gauge-push')).not.toBeInTheDocument();
     // Jonas's quick check: „ob die SPD daran wirklich zerschellt oder nur kurz murrt“. After the wedge the gauges show
     // how far it pushes the SPD and the coalition by the same forecast; the chips keep only the rest.
@@ -204,31 +212,83 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     const forecasts = debateForecasts(base.world!);
     const onDebate = vi.fn();
     const { rerender } = render(<OppositionMoves state={base} onPlay={vi.fn()} onDebate={onDebate} />);
-    const radios = () => within(screen.getByRole('radiogroup', { name: 'Thema der Aktuellen Stunde' })).getAllByRole('radio');
+    fireEvent.click(screen.getByRole('button', { name: /^Die Regierung zur Rede stellen/ }));
+    const radios = () => within(screen.getByRole('radiogroup', { name: 'Thema der Debatte' })).getAllByRole('radio');
     expect(radios().map(radio => radio.textContent)).toEqual(topics.map(topic => topic.label));
     expect(radios()[0]).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(radios()[1]);
     expect(radios()[1]).toHaveAttribute('aria-checked', 'true');
-    const card = screen.getByRole('button', { name: `Spielen: Aktuelle Stunde: ${topics[1].label}` });
+    const card = radios()[1].closest('li')!;
+    expect(card).toHaveTextContent(`Bei ${topics[1].label} liegt die Regierung weit von deinem Programm entfernt.`);
     expect(card).toHaveTextContent('Streit mit der CDU/CSU');
     expect(card).not.toHaveTextContent('Thema:');
     // The topic's own forecast, not the card's: its gain and its price.
     const own = formatForecast(forecasts[1].items);
     const price = own.filter(chip => chip.includes('−')).sort((a, b) => Number(b.match(/[\d,]+/)![0].replace(',', '.')) - Number(a.match(/[\d,]+/)![0].replace(',', '.')))[0];
     expect(price).toBeDefined();
-    expect(await within(card.parentElement!).findByText(price, {}, { timeout: 15_000 })).toBeInTheDocument();
-    fireEvent.click(card);
+    expect(await within(card).findByText(price, {}, { timeout: 15_000 })).toBeInTheDocument();
+    expect(onDebate).not.toHaveBeenCalled();
+    fireEvent.click(within(card).getByRole('button', { name: 'Debatte beantragen' }));
     expect(onDebate).toHaveBeenCalledWith(topics[1].issue);
     // After it, the box says what this topic sets off, by its own forecast.
     rerender(<OppositionMoves state={new GameLoop().holdDebate(base, topics[1].issue)} onPlay={vi.fn()} onDebate={onDebate} />);
     const after = screen.getByRole('list', { name: 'Was dein Zug auslöst' }).parentElement!;
     expect(after).toHaveTextContent(price);
-    expect(screen.queryByRole('radiogroup', { name: 'Thema der Aktuellen Stunde' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Thema der Debatte' })).not.toBeInTheDocument();
   }, 30_000);
 
   it('keeps the debate on its own topic where no topic can be picked', () => {
     render(<OppositionMoves state={opposition()} onPlay={vi.fn()} />);
-    expect(screen.queryByRole('radiogroup', { name: 'Thema der Aktuellen Stunde' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Die Regierung zur Rede stellen: / }));
+    expect(screen.queryByRole('radiogroup', { name: 'Thema der Debatte' })).not.toBeInTheDocument();
+  });
+
+  // Owner's playtest, December 27, 2026 (the Left, phone, „Einfach“): „+3,2 Druck Koalition“ read as arithmetic, and he
+  // knew neither what a move does nor what he should want.
+  describe('at „Einfach“', () => {
+    beforeEach(() => useUiPreferences.setState({ detailLevel: 'simple' }));
+    afterEach(() => useUiPreferences.setState({ detailLevel: 'advanced' }));
+    /** The model's own scales: an index of 100, a signed decimal, its levers and the capacity a motion binds. */
+    const MODEL = /von 100|[+−]\d|Hebel|Gestaltungskraft|Schwelle|Druck auf die Koalition/;
+
+    it('says in words where the government stands and what each move is for, and plays none at the first tap', async () => {
+      const onPlay = vi.fn();
+      const { container } = render(<OppositionMoves state={opposition()} onPlay={onPlay} />);
+      expect(screen.getByRole('group', { name: 'Wie die Regierung dasteht' })).toHaveTextContent('Die Regierung aus CDU/CSU und SPD');
+      for (const [aim, act] of [[/^Die SPD unter Druck setzen/, 'Antrag stellen'], [/^Die Regierung zur Rede stellen/, 'Debatte beantragen'], [/^Mit der SPD ins Gespräch kommen/, 'Gespräch anbieten']] as const) {
+        fireEvent.click(screen.getByRole('button', { name: aim }));
+        const move = screen.getByRole('button', { name: act }).closest('li')!;
+        for (const part of ['Was passiert', 'Was du gewinnen kannst', 'Was du nicht erwarten solltest']) expect(move).toHaveTextContent(part);
+        expect(container.textContent).not.toMatch(MODEL);
+      }
+      // One preview at a time.
+      expect(screen.queryByRole('button', { name: 'Antrag stellen' })).not.toBeInTheDocument();
+      expect(onPlay).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: /^Die SPD unter Druck setzen/ }));
+      expect(await screen.findByText('Was deine Berater für das nächste halbe Jahr erwarten', {}, { timeout: 15_000 })).toBeInTheDocument();
+      expect(screen.getByText('Die Spannungen in der Regierung dürften spürbar zunehmen.')).toBeInTheDocument();
+      expect(container.textContent).not.toMatch(MODEL);
+      fireEvent.click(screen.getByRole('button', { name: 'Antrag stellen' }));
+      expect(onPlay).toHaveBeenCalledWith(expect.objectContaining({ id: 'opposition-wedge' }));
+    }, 30_000);
+
+    it('says after each move in words what it sets off; votes and seats stay numbers', () => {
+      const base = opposition();
+      for (const id of ['opposition-wedge', 'opposition-debate', 'opposition-offer']) {
+        const { container, unmount } = render(<OppositionMoves state={new GameLoop().resolveAction(base, findCard(id, base.world)!)} onPlay={vi.fn()} />);
+        expect(screen.getByRole('list', { name: 'Was dein Zug auslöst' })).toBeInTheDocument();
+        expect(container.textContent).not.toMatch(MODEL);
+        if (id === 'opposition-wedge') expect(container).toHaveTextContent(/\d+ Ja, \d+ Nein/);
+        if (id === 'opposition-offer') expect(container).toHaveTextContent('270 von 316');
+        unmount();
+      }
+    });
+
+    it('keeps the wedge builder free of per cents of a line nobody has heard of', () => {
+      const { container } = renderWithI18n(<WedgeOverlay state={opposition()} onTable={vi.fn()} onClose={vi.fn()} />);
+      expect(container.textContent).not.toMatch(/Bruchkante|Koalitionszwang|Spaltantrag|Keil|Punkte/);
+      expect(screen.getByText('stimmt mit dir')).toBeInTheDocument();
+    });
   });
 
   it('is not there for a government', () => {
@@ -243,8 +303,8 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     renderWithI18n(<DecidedCard decided={decided} world={state.world} onToMove={onToMove} />);
     const now = screen.getByLabelText('Die Koalition jetzt');
     expect(now).toHaveTextContent(/Sie hält mit \d+ von 100, unter \d+ steigt die SPD aus\. SPD zufrieden: \d+ von 100\./);
-    expect(screen.getByText(/Eine einzelne Abstimmung bewegt die Koalition wenig/)).toBeInTheDocument();
-    fireEvent.click(within(now).getByRole('button', { name: /Jetzt Druck machen/ }));
+    expect(screen.getByText(/Eine einzelne Entscheidung bewegt die Koalition wenig/)).toBeInTheDocument();
+    fireEvent.click(within(now).getByRole('button', { name: /Dein Zug ist noch offen/ }));
     expect(onToMove).toHaveBeenCalled();
   });
 
