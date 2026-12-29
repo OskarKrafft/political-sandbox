@@ -135,7 +135,7 @@ export function AiSettingsDialog({ open, onOpenChange }: { open: boolean; onOpen
   }, [open, load]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Cpu className="h-5 w-5" aria-hidden="true" />KI-Einstellungen</DialogTitle>
           <DialogDescription>
