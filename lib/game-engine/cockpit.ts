@@ -39,8 +39,11 @@ export interface Kpi {
   meter: { min: number; max: number; danger?: { at: number; text: string; plain: string }; reference?: { at: number; label: string } };
   /** What moves the number, in one sentence. */
   drivers: string;
-  /** A fall is good news for the player (in opposition: the government's numbers). The screen colours the change by it. */
-  inverse?: boolean;
+  /**
+   * The other side's number (in opposition: the government's). The game never says whether its rise or fall is good for
+   * the player: how to do opposition is theirs to decide (owner, December 29, 2026), so it is coloured neither way.
+   */
+  rival?: boolean;
   /** Last month's change against the month before, when the world knows it. */
   deltaBefore?: number | null;
   /** What a rise and a fall of the number say in words, for the month's headline. */
@@ -53,8 +56,8 @@ export interface Kpi {
  */
 export interface Move { once: string; again: string; strong: string }
 
-/** Whether a change of a key number is good for the player: up, unless the number is the other side's. */
-export const goodChange = (kpi: Pick<Kpi, 'inverse'>, delta: number): boolean => (kpi.inverse ? delta < 0 : delta > 0);
+/** What a change of a key number is for the player: good up, bad down, and neither where the number is the other side's. */
+export const changeTone = (kpi: Pick<Kpi, 'rival'>, delta: number | null): 'good' | 'bad' | 'neutral' => (kpi.rival || !delta ? 'neutral' : delta > 0 ? 'good' : 'bad');
 
 const TREND_FROM = 3;
 
@@ -142,9 +145,9 @@ export function cockpitKpis(state: GameState): Kpi[] {
       };
     }),
     entry('gov.approval', 'Zustimmung zur Regierung', state.publicApproval, '', 0, 'Wie zufrieden die Bevölkerung mit der Regierung ist (0–100).', value => ({
-      // In opposition the government's standing is the other side's: a weak government is the opposition's chance.
+      // In opposition the government's standing is the other side's: a word, no judgement (see `rival`).
       status: opposition
-        ? band(value, [[60, 'stark', 'bad'], [45, 'solide', 'warn'], [35, 'mäßig', 'ok'], [25, 'schwach', 'good'], [-Infinity, 'im Keller', 'good']])
+        ? band(value, [[60, 'stark', 'ok'], [45, 'solide', 'ok'], [35, 'mäßig', 'ok'], [25, 'schwach', 'ok'], [-Infinity, 'im Keller', 'ok']])
         : band(value, [[60, 'stark', 'good'], [45, 'solide', 'good'], [35, 'mäßig', 'ok'], [25, 'schwach', 'warn'], [-Infinity, 'im Keller', 'bad']]),
       meter: { min: 0, max: 100 },
       drivers: 'Folgt den Problemen im Land, der Wirtschaft, den Haushalten im Geldbeutel und dem Bild, das die Regierung abgibt.',
@@ -152,7 +155,7 @@ export function cockpitKpis(state: GameState): Kpi[] {
         up: { once: 'die Regierung gewinnt Zustimmung', again: 'die Regierung gewinnt weiter Zustimmung', strong: 'die Regierung gewinnt deutlich Zustimmung' },
         down: { once: 'die Regierung verliert Zustimmung', again: 'die Regierung verliert weiter Zustimmung', strong: 'die Regierung verliert deutlich Zustimmung' },
       },
-      ...(opposition ? { inverse: true } : {}),
+      ...(opposition ? { rival: true } : {}),
     })),
     entry(`members.${player}`, 'Parteibasis', state.memberApproval, '', 0, 'Wie zufrieden die eigenen Mitglieder mit der Führung sind (0–100).', value => ({
       status: value <= revolt + 10 ? { word: 'Aufstand droht', tone: 'bad' } : moodWord('members', value),
@@ -173,26 +176,26 @@ export function cockpitKpis(state: GameState): Kpi[] {
         down: { once: 'die Koalition knirscht', again: 'die Koalition knirscht weiter', strong: 'in der Koalition kracht es' },
       },
     })) : null,
-    // In opposition: the government's cohesion — the opposition's lever (December 2026, vision 4.2).
+    // In opposition: the government's cohesion, which the opposition can shake or support (December 2026, vision 4.2).
     pressed && world ? entry('coalition.stability', 'Regierung hält', null, '', 0, `Wie fest die Koalition aus ${pressedNames} zusammensteht (0–100).`, value => ({
       plainLabel: 'Regierung',
-      status: value < pressedExit + 10 ? { word: 'vor dem Bruch', tone: 'good' } : band(value, [[70, 'fest', 'bad'], [52, 'hält', 'warn'], [-Infinity, 'wackelt', 'ok']]),
+      status: value < pressedExit + 10 ? { word: 'vor dem Bruch', tone: 'ok' } : band(value, [[70, 'fest', 'ok'], [52, 'hält', 'ok'], [-Infinity, 'wackelt', 'ok']]),
       meter: { min: 0, max: 100, danger: { at: pressedExit, text: `Unter ${pressedExit} verlässt ${pressedJunior} die Regierung; dann wird neu gewählt.${pressedFear ? ` ${pressedFear}` : ''}`, plain: `Wird der Streit zu groß, ${verbFor(pressedJunior, 'verlässt', 'verlassen')} ${withArticle(pressedJunior, 'nominative')} die Regierung. Dann wird neu gewählt.` } },
       drivers: `Hängt an der Laune ${pressedJuniorGenitive}: am Kurs der Regierung, an ihren Umfragen, an Koalitionszwang bei Oppositionsanträgen, an Streit und an Angeboten von außen.`,
       moves: {
         up: { once: 'die Regierung festigt sich', again: 'die Regierung festigt sich weiter', strong: 'die Regierung steht deutlich fester' },
         down: { once: 'die Regierung wackelt', again: 'die Regierung wackelt weiter', strong: 'die Regierung gerät ins Wanken' },
       },
-      inverse: true,
+      rival: true,
     })) : null,
     // In opposition: the junior partner's mood, which decides whether it stays (persona run 10: coalition conflict visible).
     pressed && world && world.variables[`satisfaction.${pressed.junior}`] !== undefined ? entry(`satisfaction.${pressed.junior}`, `${pressedJunior} zufrieden`, null, '', 0, `Wie zufrieden ${withArticle(pressedJunior, 'nominative')} mit der eigenen Koalition ist (0–100).`, value => ({
       plainLabel: `Stimmung bei ${withArticle(pressedJunior, 'dative')}`,
-      status: band(value, [[65, 'zufrieden', 'bad'], [50, 'geht so', 'warn'], [35, 'verärgert', 'ok'], [-Infinity, 'auf Konfrontation', 'good']]),
+      status: band(value, [[65, 'zufrieden', 'ok'], [50, 'geht so', 'ok'], [35, 'verärgert', 'ok'], [-Infinity, 'auf Konfrontation', 'ok']]),
       meter: { min: 0, max: 100 },
       drivers: `Fällt, wenn ${withArticle(pressedJunior, 'nominative')} gegen den eigenen Wunsch stimmen muss, wenn die Regierung von ihren Zielen abweicht und wenn draußen jemand Angebote macht; mit ihr sinkt die Stabilität der Koalition.`,
       moves: pleased(pressedJunior, ['hadert', 'hadern'], 'mit der Koalition', `${verbFor(pressedJunior, 'stellt', 'stellen')} die Koalition infrage`),
-      inverse: true,
+      rival: true,
     })) : null,
     partner ? entry(`satisfaction.${partner}`, `${partnerName} zufrieden`, null, '', 0, 'Wie zufrieden der Koalitionspartner mit der Zusammenarbeit ist (0–100).', value => ({
       plainLabel: `Stimmung bei ${withArticle(partnerName!, 'dative')}`,
@@ -227,22 +230,21 @@ export interface MonthVerdict {
  * read „Ein Monat mit Licht und Schatten.“, which said nothing about any of them.
  */
 export function monthVerdict(kpis: Kpi[]): MonthVerdict {
-  const scaled = kpis.filter(kpi => kpi.delta !== null).map(kpi => {
-    return { kpi, step: Math.max(-2, Math.min(2, (kpi.inverse ? -1 : 1) * kpi.delta! / VERDICT_SCALE[scaleKey(kpi.id)])) };
-  });
+  const moved = kpis.filter(kpi => kpi.delta !== null).map(kpi => ({ kpi, step: Math.max(-2, Math.min(2, kpi.delta! / VERDICT_SCALE[scaleKey(kpi.id)])) }));
+  // The verdict judges the player's own numbers; the government's, seen from the opposition, are news and no verdict.
+  const scaled = moved.filter(entry => !entry.kpi.rival);
   const total = scaled.reduce((sum, entry) => sum + entry.step, 0);
   const ups = scaled.filter(entry => entry.step >= 0.25).length;
   const downs = scaled.filter(entry => entry.step <= -0.25).length;
-  const top = [...scaled].sort((a, b) => Math.abs(b.step) - Math.abs(a.step))[0];
+  const top = [...moved].sort((a, b) => Math.abs(b.step) - Math.abs(a.step))[0];
   const biggest = top && Math.abs(top.step) >= 0.25
     ? `${top.kpi.label} ${top.kpi.delta! > 0 ? '+' : '−'}${fmt(Math.abs(top.kpi.delta!), top.kpi.digits)}${top.kpi.unit.trim() ? ` ${top.kpi.unit.trim() === '%' ? 'Punkte' : top.kpi.unit.trim()}` : ''}`
     : null;
   const mover = biggest ? top.kpi.id : null;
-  // What the best and the worst change say, in the number's own words (a rise of the government's approval is said as
-  // one, even where it is bad news for an opposition).
+  // What the best and the worst change say, in the number's own words.
   // A big move says so („kräftig“), and one that goes on from last month too („weiter“), so that a trend reads as one
   // and not as the same month again (the walk's March, April and May all read „Die SPD legt zu, die CDU/CSU grollt.“).
-  const said = (entry: (typeof scaled)[number] | undefined) => {
+  const said = (entry: (typeof moved)[number] | undefined) => {
     if (!entry?.kpi.moves) return null;
     const up = entry.kpi.delta! > 0;
     const scale = VERDICT_SCALE[scaleKey(entry.kpi.id)];
@@ -254,7 +256,10 @@ export function monthVerdict(kpis: Kpi[]): MonthVerdict {
   const best = said([...scaled].filter(entry => entry.step >= 0.25).sort((a, b) => b.step - a.step)[0]);
   const worst = said([...scaled].filter(entry => entry.step <= -0.25).sort((a, b) => a.step - b.step)[0]);
   const line = (lead: string, clause: string | null, fallback: string) => (clause ? `${lead}${capitalised(clause)}.` : fallback);
-  if (!ups && !downs) return { tone: 'calm', headline: 'Ein ruhiger Monat.', biggest, mover };
+  if (!ups && !downs) {
+    const news = said(moved.filter(entry => entry.kpi.rival && Math.abs(entry.step) >= 0.25).sort((a, b) => Math.abs(b.step) - Math.abs(a.step))[0]);
+    return { tone: 'calm', headline: news ? `${capitalised(news)}.` : 'Ein ruhiger Monat.', biggest, mover };
+  }
   if (total >= 1.2 && !downs) return { tone: 'good', headline: line('Ein guter Monat: ', best, 'Ein guter Monat für dich.'), biggest, mover };
   if (total <= -1.2 && !ups) return { tone: 'bad', headline: line('Ein schwerer Monat: ', worst, 'Ein schwerer Monat.'), biggest, mover };
   if (ups && downs) return { tone: 'mixed', headline: best && worst ? `${capitalised(best)}, ${worst}.` : 'Ein Monat mit Licht und Schatten.', biggest, mover };

@@ -181,7 +181,7 @@ export function DilemmaPanel({ state, onChoose, embedded = false }: {
         } : undefined),
         details: view && <div className="mb-4 w-full">
           <ChoiceDetails simple={simple} facts={simple ? plainFacts(view.facts) : view.facts} votes={view.votes} procedure={view.procedure} />
-          {view.strongest && <p className="mt-3 rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">{simple ? 'Löst in der Regierung am meisten Streit aus' : 'Im Vergleich der meiste Streit in der Koalition'}</p>}
+          {view.strongest && <p className="mt-3 rounded-md bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground">{simple ? 'Löst in der Regierung am meisten Streit aus' : 'Im Vergleich der meiste Streit in der Koalition'}</p>}
         </div>,
       };
     })} />
@@ -272,7 +272,7 @@ export function DecidedCard({ decided, world, onToMove }: {
     <h2 className="mt-1 font-display text-xl font-semibold">{decided.choiceTitle}</h2>
     <h3 className="mt-3 text-sm font-semibold">Was das auslöst</h3>
     {decided.outlook.length > 0 && <ul className="mt-1 space-y-1 text-sm text-muted-foreground">{decided.outlook.map(line => <li key={line}>{line}</li>)}</ul>}
-    {decided.strongest && <p className="mt-3 text-xs font-semibold text-primary">Von den Möglichkeiten löst diese in der Koalition am meisten Streit aus.</p>}
+    {decided.strongest && <p className="mt-3 text-xs font-semibold text-muted-foreground">Von den Möglichkeiten löst diese in der Koalition am meisten Streit aus.</p>}
     {decided.effects && world ? <ForecastView items={decided.effects} world={world} empty={chain ? SINGLE_VOTE : undefined} className="mt-3" />
       : <ForecastChips items={decided.estimate} empty={chain ? SINGLE_VOTE : undefined} className="mt-3" />}
     <p className="mt-3 text-xs text-muted-foreground">Was wirklich geschieht, entscheiden die Akteure im Lauf des Monats; die Monatsbilanz zeigt es.</p>

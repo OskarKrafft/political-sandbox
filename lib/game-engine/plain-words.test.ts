@@ -27,12 +27,12 @@ describe('the world in words, for „Einfach“ (owner\'s playtest, December 27,
       item('opposition.pressure', 3.2), item('opposition.unrest.SPD', 1.7), item('members.LINKE', 0.5), item('poll.LINKE', -0.2), item('opposition.disapproval', 0.1),
     ]);
     expect(words.map(line => [line.tone, line.text])).toEqual([
-      ['positive', 'Die Spannungen in der Regierung dürften deutlich zunehmen.'],
+      ['rival', 'Die Spannungen in der Regierung dürften deutlich zunehmen.'],
       ['positive', 'Deine Mitglieder dürften das gern sehen.'],
       ['negative', 'In den Umfragen dürftest du etwas verlieren.'],
     ]);
-    // The trade-off: the largest gain and the largest cost.
-    expect(forecastWords(world, [item('opposition.pressure', 3.2), item('members.LINKE', 0.5), item('poll.LINKE', -0.2)], true).map(line => line.metric)).toEqual(['opposition.pressure', 'poll.LINKE']);
+    // The trade-off: the largest gain and the largest cost, and what it does most to the government.
+    expect(forecastWords(world, [item('opposition.pressure', 3.2), item('members.LINKE', 0.5), item('poll.LINKE', -0.2)], true).map(line => line.metric)).toEqual(['members.LINKE', 'poll.LINKE', 'opposition.pressure']);
     expect(forecastWords(world, [item('opposition.pressure', 0.1)])).toEqual([]);
     // Money is counted in real life: it keeps its number, and is neither a gain nor a cost.
     expect(forecastWords(world, [item('budget.borrowing', 12.4, { unit: 'Mrd. €' })])).toEqual([expect.objectContaining({ tone: 'neutral', text: 'Der Bund macht 12,4 Mrd. € mehr neue Schulden.' })]);
@@ -49,7 +49,7 @@ describe('the world in words, for „Einfach“ (owner\'s playtest, December 27,
           const [line] = forecastWords(world, [{ ...entry, delta, threshold: undefined }]);
           expect(line?.text, entry.metric).toBeDefined();
           expect(line.text).not.toMatch(MODEL_NUMBER);
-          expect(line.tone).toBe(delta > 0 ? 'positive' : 'negative');
+          expect(line.tone).toBe(entry.metric.startsWith('opposition.') ? 'rival' : delta > 0 ? 'positive' : 'negative');
         }
       }
     }
@@ -58,7 +58,7 @@ describe('the world in words, for „Einfach“ (owner\'s playtest, December 27,
   it('names who reacts once: the partner stands for the coalition\'s cohesion', () => {
     const world = opposition().world!;
     const all = ['poll.LINKE', 'members.LINKE', 'opposition.disapproval', 'opposition.pressure', 'opposition.unrest.SPD'];
-    expect(all.map(metric => whoReacts(world, metric, all))).toEqual(['Wählerinnen und Wähler', 'Deine Mitglieder', null, null, 'SPD']);
+    expect(all.map(metric => whoReacts(world, metric, all))).toEqual(['Wählerinnen und Wähler', 'Deine Mitglieder', null, null, 'Unmut bei der SPD']);
     expect(whoReacts(world, 'opposition.pressure', ['opposition.pressure'])).toBe('Streit in der Regierung');
     expect([0.05, 0.2, 0.8, 2].map(delta => howMuch('poll.LINKE', delta))).toEqual([null, 'etwas', 'spürbar', 'deutlich']);
   });

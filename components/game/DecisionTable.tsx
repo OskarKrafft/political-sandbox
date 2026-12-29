@@ -13,10 +13,10 @@
  * A projection of `forecastAlternatives`: one scale for all rows (points), so a small effect looks small.
  */
 
-import { useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown } from 'lucide-react';
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, Landmark } from 'lucide-react';
 import type { ForecastItem } from '@/lib/game-engine/world/forecast';
-import { FORECAST_ROUNDS } from '@/lib/game-engine/world/forecast';
+import { aboutRival, FORECAST_ROUNDS } from '@/lib/game-engine/world/forecast';
 import { Figure } from '@/components/common/Figure';
 import { cn } from '@/lib/utils';
 
@@ -66,9 +66,13 @@ export function DecisionTable({ choices, colorOf, empty, plain }: {
   const nameOf = (row: ForecastItem) => plain?.who(row.metric) ?? row.label;
   // Who a choice brings closer and who it costs, the largest move first; what is too small for a word is left out.
   const sides = (choice: DecisionChoice) => {
-    const moved = rows.map(row => ({ name: nameOf(row), value: delta(choice, row.metric), felt: plain ? !!plain.howMuch(row.metric, delta(choice, row.metric)) : Math.abs(delta(choice, row.metric)) >= (row.threshold ?? 0.1) }))
+    const moved = rows.map(row => ({ metric: row.metric, name: nameOf(row), value: delta(choice, row.metric), felt: plain ? !!plain.howMuch(row.metric, delta(choice, row.metric)) : Math.abs(delta(choice, row.metric)) >= (row.threshold ?? 0.1) }))
       .filter(entry => entry.felt).sort((x, y) => Math.abs(y.value) - Math.abs(x.value));
-    return { closer: moved.filter(entry => entry.value > 0), away: moved.filter(entry => entry.value < 0) };
+    const own = moved.filter(entry => !aboutRival(entry.metric));
+    return {
+      closer: own.filter(entry => entry.value > 0), away: own.filter(entry => entry.value < 0),
+      rival: moved.filter(entry => aboutRival(entry.metric)).map(entry => `${entry.value > 0 ? 'mehr' : 'weniger'} ${entry.name}`),
+    };
   };
 
   return (
@@ -80,10 +84,13 @@ export function DecisionTable({ choices, colorOf, empty, plain }: {
         </div>
         {rows.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">{empty}</p> : (
           <>
+            {/* In opposition the government's rows stand apart: more or less trouble there is no gain or cost by itself. */}
+            {[{ of: rows.filter(row => !aboutRival(row.metric)), less: 'rückt ab', more: 'rückt näher' }, { of: rows.filter(row => aboutRival(row.metric)), less: 'weniger', more: 'mehr' }].filter(group => group.of.length > 0).map(group => <Fragment key={group.more}>
             <div className={cn('mt-2 grid items-end gap-x-2 text-[11px] text-muted-foreground', grid)}>
-              <span /><span className="flex justify-between"><span>rückt ab</span><span>rückt näher</span></span><span />
+              <span /><span className="flex justify-between"><span>{group.less}</span><span>{group.more}</span></span><span />
             </div>
-            {rows.map(row => {
+            {group.of.map(row => {
+              const rival = aboutRival(row.metric);
               const value = delta(choices[active], row.metric);
               const shown = Math.abs(value) >= 0.05;
               return (
@@ -91,7 +98,7 @@ export function DecisionTable({ choices, colorOf, empty, plain }: {
                   <span className="pb-1 text-[13px] font-semibold leading-tight">{nameOf(row)}</span>
                   <span className="relative block h-11 border-b border-input">
                     <span className="absolute bottom-0 left-1/2 h-3 w-px bg-input" />
-                    <span className={cn('absolute bottom-0 h-[3px] transition-[left,width] duration-500 ease-out', value < 0 ? 'bg-destructive' : 'bg-success')}
+                    <span className={cn('absolute bottom-0 h-[3px] transition-[left,width] duration-500 ease-out', rival ? 'bg-muted-foreground' : value < 0 ? 'bg-destructive' : 'bg-success')}
                       style={{ left: value < 0 ? place(value) : '50%', width: `${(Math.abs(value) / scale) * 44}%` }} />
                     {choices.map((choice, index) => index !== active && (
                       <span key={choice.id} className="absolute bottom-[3px] -translate-x-1/2 text-muted-foreground opacity-40" style={{ left: place(delta(choice, row.metric)) }}><Figure open className="h-7" /></span>
@@ -100,10 +107,11 @@ export function DecisionTable({ choices, colorOf, empty, plain }: {
                       <span key={active} className="figure-hop -ml-[11px] block"><Figure color={colorOf(row.metric)} className="h-9" /></span>
                     </span>
                   </span>
-                  <span className={cn('pb-1 text-right font-semibold', plain ? 'text-xs' : 'font-numeric text-sm', !shown || (plain && !plain.howMuch(row.metric, value)) ? 'text-muted-foreground' : value < 0 ? 'text-destructive' : 'text-success')}>{plain ? plain.howMuch(row.metric, value) ?? 'kaum' : shown ? number(value) : '0'}</span>
+                  <span className={cn('pb-1 text-right font-semibold', plain ? 'text-xs' : 'font-numeric text-sm', !shown || (plain && !plain.howMuch(row.metric, value)) ? 'text-muted-foreground' : rival ? 'text-foreground' : value < 0 ? 'text-destructive' : 'text-success')}>{plain ? plain.howMuch(row.metric, value) ?? 'kaum' : shown ? number(value) : '0'}</span>
                 </div>
               );
             })}
+            </Fragment>)}
           </>
         )}
       </div>
@@ -111,7 +119,7 @@ export function DecisionTable({ choices, colorOf, empty, plain }: {
       <div className="mt-3 grid gap-2.5 lg:gap-3 lg:[grid-template-columns:var(--choices)]"
         style={{ '--choices': `repeat(${choices.length > 3 ? 2 : choices.length}, minmax(0, 1fr))` } as CSSProperties}>
         {choices.map((choice, index) => {
-          const { closer, away } = sides(choice);
+          const { closer, away, rival } = sides(choice);
           const inFront = index === active;
           return (
             <article key={choice.id} aria-label={choice.title} onPointerEnter={event => { if (event.pointerType === 'mouse') setFront(index); }} onFocus={() => setFront(index)}
@@ -127,7 +135,8 @@ export function DecisionTable({ choices, colorOf, empty, plain }: {
               <div className="mt-2 w-full space-y-1 text-[13px] leading-snug" aria-hidden="true">
                 {closer.length > 0 && <p className="flex gap-2"><ArrowUp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" /><span><span className="text-muted-foreground">Näher: </span>{closer.map(entry => entry.name).join(', ')}</span></p>}
                 {away.length > 0 && <p className="flex gap-2"><ArrowDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" /><span><span className="text-muted-foreground">Rückt ab: </span>{away.map(entry => entry.name).join(', ')}</span></p>}
-                {!closer.length && !away.length && <p className="text-muted-foreground">Bewegt kaum jemanden.</p>}
+                {rival.length > 0 && <p className="flex gap-2"><Landmark className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" /><span><span className="text-muted-foreground">Regierung: </span>{rival.join(', ')}</span></p>}
+                {!closer.length && !away.length && !rival.length && <p className="text-muted-foreground">Bewegt kaum jemanden.</p>}
               </div>
               {choice.verdict && <p className={cn('mt-2 rounded-md border px-2 py-0.5 text-xs font-semibold', VERDICT[choice.verdict.tone])}>{choice.verdict.text}</p>}
               <div className={cn('w-full flex-1 flex-col items-start', inFront ? 'flex animate-fade-in' : 'hidden lg:flex')}>

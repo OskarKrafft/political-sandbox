@@ -6,7 +6,7 @@
  */
 
 import type { ParameterDefinition, Proposal, World } from '@/lib/types/world';
-import type { ForecastItem } from './world/forecast';
+import { aboutRival, type ForecastItem } from './world/forecast';
 import { breakChain, type BreakChain } from './opposition';
 import { describeChanges } from './world/people';
 import { blockSentence, partWords } from './reason-words';
@@ -27,8 +27,8 @@ const FELT = { poll: [0.5, 1.5], index: [1, 3] };
 export interface PlainForecast {
   metric: string;
   text: string;
-  /** For the player: a gain, a cost, or a fact about money. */
-  tone: 'positive' | 'negative' | 'neutral';
+  /** For the player: a gain, a cost, a fact about money, or what it does to the other side (theirs to judge). */
+  tone: 'positive' | 'negative' | 'neutral' | 'rival';
   /** How large, in steps (1 slight, 2 felt, 3 large): the order for a trade-off. */
   size: 1 | 2 | 3;
 }
@@ -50,7 +50,7 @@ function sentence(world: World, item: ForecastItem): PlainForecast | null {
   const size = sizeOf(delta, scale);
   const how = HOW[size];
   const up = delta > 0;
-  const say = (gain: string, cost: string): PlainForecast => ({ metric, text: up ? gain : cost, tone: up ? 'positive' : 'negative', size });
+  const say = (gain: string, cost: string): PlainForecast => ({ metric, text: up ? gain : cost, tone: aboutRival(metric) ? 'rival' : up ? 'positive' : 'negative', size });
   if (metric.startsWith('poll.')) return say(`In den Umfragen dürftest du ${how} zulegen.`, `In den Umfragen dürftest du ${how} verlieren.`);
   if (metric.startsWith('members.')) return say(size === 1 ? 'Deine Mitglieder dürften das gern sehen.' : `Deine Mitglieder dürften ${how} zufriedener werden.`, size === 1 ? 'Einige deiner Mitglieder dürften murren.' : `Deine Mitglieder dürften ${how} unzufriedener werden.`);
   if (metric === 'gov.approval') return say(`Die Regierung dürfte ${how} an Zustimmung gewinnen.`, `Die Regierung dürfte ${how} an Zustimmung verlieren.`);
@@ -68,16 +68,17 @@ function sentence(world: World, item: ForecastItem): PlainForecast | null {
 /**
  * A forecast in sentences, the largest effects first. The junior partner's mood and the coalition's cohesion move
  * together: where both would say the same, the coalition's sentence stands for both. `tradeoff` keeps the largest gain
- * and the largest cost, as the chips do.
+ * and the largest cost, as the chips do, and in opposition what the move does most to the government.
  */
 export function forecastWords(world: World, items: ForecastItem[], tradeoff = false): PlainForecast[] {
   const said = items.flatMap(item => sentence(world, item) ?? []);
   const pressure = said.find(entry => entry.metric === 'opposition.pressure');
+  const direction = (metric: string) => Math.sign(items.find(item => item.metric === metric)?.delta ?? 0);
   const lines = said
-    .filter(entry => !(pressure && entry.metric.startsWith('opposition.unrest.') && entry.tone === pressure.tone))
+    .filter(entry => !(pressure && entry.metric.startsWith('opposition.unrest.') && direction(entry.metric) === direction(pressure.metric)))
     .sort((a, b) => b.size - a.size);
   if (!tradeoff) return lines;
-  return [lines.find(entry => entry.tone === 'positive'), lines.find(entry => entry.tone === 'negative')].filter((entry): entry is PlainForecast => !!entry);
+  return [lines.find(entry => entry.tone === 'positive'), lines.find(entry => entry.tone === 'negative'), lines.find(entry => entry.tone === 'rival')].filter((entry): entry is PlainForecast => !!entry);
 }
 
 /** How much one forecast moves whoever it stands for, as a word; null where it is not worth one. */
@@ -96,7 +97,7 @@ export function whoReacts(world: World, metric: string, all: string[]): string |
   if (metric === `members.${player}`) return 'Deine Mitglieder';
   if (metric === 'coalition.stability') return 'Dein Koalitionspartner';
   if (metric === 'gov.approval') return 'Zustimmung im Land';
-  if (metric.startsWith('opposition.unrest.')) return nameOf(world, metric.slice('opposition.unrest.'.length));
+  if (metric.startsWith('opposition.unrest.')) return `Unmut bei ${withArticle(nameOf(world, metric.slice('opposition.unrest.'.length)), 'dative')}`;
   if (metric === 'opposition.pressure') return all.some(entry => entry.startsWith('opposition.unrest.')) ? null : 'Streit in der Regierung';
   if (metric === 'opposition.disapproval') return all.some(entry => entry.startsWith('poll.')) ? null : 'Unmut über die Regierung';
   return null;

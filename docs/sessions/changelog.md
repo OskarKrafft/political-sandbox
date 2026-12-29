@@ -1,5 +1,15 @@
 # Changelog
 
+## In opposition the game takes no side (December 29, 2026)
+
+- Why. The second half of the owner's note on opposition: a weaker government was coloured green and counted as „Ein guter Monat für dich“, a firmer one red, so a player who works with the government was told they did badly (G68).
+- **The government's numbers are news, not a verdict** (`rival`, `changeTone` in `cockpit.ts`): seen from the opposition, its approval, its cohesion and the junior partner's mood have a word and an arrow, but no good or bad colour. The month's verdict reads the player's own numbers; where only the government moved, its move is the headline („Die Regierung verliert Zustimmung.“).
+- **Forecasts say what a move does to the government** as a line of its own, neither gain nor cost. In a decision these rows stand apart with „weniger“ and „mehr“: „Näher: SPD“ for a choice that angers the SPD said the opposite of what it meant.
+- A coalition close to breaking is „Im Blick“, no longer a „Chance“.
+- Risks. The simple trade-off lost a gain that was only the government's loss: it now shows that line beside the largest gain and cost.
+- No change to the world, its numbers, votes or saves.
+- **Entschieden (Lead):** neutral instead of colours that follow the player's goals. The advisers still weigh the government's losses as a small gain unless a goal of the player says otherwise (`forecastWeights`); that part of G68 stays open.
+
 ## Opposition is the player's to play (December 29, 2026)
 
 - Why. The owner on the Greens' line on the start page („Treib einen Keil in die Koalition … bring die Regierung ins Wanken“): it reads as if the only point of opposition were to topple the government; the player decides how to play.
@@ -9,7 +19,7 @@
 - Confrontation stays a full way to play: the moves, the milestone „Die Regierung gestürzt“ and the crisis of a coalition are unchanged.
 - Risks. Softer words could hide what a move does: the preview still says that a motion can set off a fight in the government.
 - No change to the world, its numbers, votes or saves.
-- **Entschieden (Lead):** the new wording and the daily's name. Open in the gap register (G68): in opposition the key numbers still colour a weaker government green.
+- **Entschieden (Lead):** the new wording and the daily's name.
 
 ## The live game's AI only on the owner's devices (December 29, 2026)
 

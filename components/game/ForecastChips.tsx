@@ -1,7 +1,7 @@
-import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Landmark, Minus } from 'lucide-react';
 import type { World } from '@/lib/types/world';
 import { cn } from '@/lib/utils';
-import { FORECAST_ROUNDS, formatForecast, type ForecastItem } from '@/lib/game-engine/world/forecast';
+import { FORECAST_ROUNDS, formatForecast, rivalLine, type ForecastItem } from '@/lib/game-engine/world/forecast';
 import { forecastWords } from '@/lib/game-engine/plain-words';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 
@@ -23,15 +23,17 @@ export function ForecastChips({ items, className, tradeoff = false, empty = 'Kau
     const match = item.match(/([+−])(\d+(?:,\d+)?)(?!.*Mrd\. €)/);
     return match ? (match[1] === '−' ? -1 : 1) * Number(match[2].replace(',', '.')) : 0;
   };
-  const strongest = (sign: 1 | -1) => items.filter(item => Math.sign(value(item)) === sign).sort((a, b) => Math.abs(value(b)) - Math.abs(value(a)))[0];
-  const shown = tradeoff ? [strongest(1), strongest(-1)].filter((item): item is string => !!item) : items;
+  // What a move does to the government is neither gain nor cost in opposition: the player judges it.
+  const strongest = (fits: (item: string) => boolean) => items.filter(fits).sort((a, b) => Math.abs(value(b)) - Math.abs(value(a)))[0];
+  const own = (sign: 1 | -1) => strongest(item => !rivalLine(item) && Math.sign(value(item)) === sign);
+  const shown = tradeoff ? [own(1), own(-1), strongest(rivalLine)].filter((item): item is string => !!item) : items;
   return (
     <div className={cn('space-y-1.5', className)}>
       <p className="text-[11px] text-muted-foreground">{tradeoff ? 'Gewinn und Preis' : 'Beraterprognose'} für {FORECAST_ROUNDS} Monate (Schätzung)</p>
       {shown.length === 0
         ? <p className="text-xs text-muted-foreground">{empty}</p>
         : <div className="flex flex-wrap gap-1.5">{shown.map(item => (
-          <span key={item} className={cn('rounded-full px-2 py-1 text-xs', item.endsWith('Mrd. €') ? 'bg-muted text-muted-foreground' : item.includes('−') ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success')}>{item}</span>
+          <span key={item} className={cn('rounded-full px-2 py-1 text-xs', item.endsWith('Mrd. €') || rivalLine(item) ? 'bg-muted text-muted-foreground' : item.includes('−') ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success')}>{item}</span>
         ))}</div>}
     </div>
   );
@@ -41,6 +43,7 @@ const TONE = {
   positive: { Icon: ArrowUp, tone: 'text-success', word: 'Gewinn' },
   negative: { Icon: ArrowDown, tone: 'text-destructive', word: 'Preis' },
   neutral: { Icon: Minus, tone: 'text-muted-foreground', word: 'Geld' },
+  rival: { Icon: Landmark, tone: 'text-muted-foreground', word: 'Regierung' },
 } as const;
 
 /**

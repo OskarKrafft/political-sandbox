@@ -382,7 +382,7 @@ function Gauge({ label, value, mark, note, danger = false, push, line = null }: 
       </div>
       <div className="relative mt-1 h-2 rounded-full bg-muted" role="img"
         aria-label={`${label}: ${Math.round(value)} von 100, Schwelle ${Math.round(mark)}${pushNote ? `. ${pushNote}` : ''}`}>
-        <div className={cn('h-2 rounded-full', danger && value < mark + 10 ? 'bg-success' : 'bg-primary/60')} style={{ width: `${visible ? from : clamp(value)}%` }} />
+        <div className={cn('h-2 rounded-full', danger && value < mark + 10 ? 'bg-foreground/60' : 'bg-primary/60')} style={{ width: `${visible ? from : clamp(value)}%` }} />
         {visible && (
           <div className="absolute top-0 h-2 rounded-r-full" data-testid="gauge-push" aria-hidden="true"
             style={{ left: `${from}%`, width: `${to - from}%`, background: HATCH }} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowRight, CheckCircle2, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Sparkles, TrendingDown, TrendingUp, Eye } from 'lucide-react';
 import type { Insight, InsightAction, InsightTone, InsightVisual } from '@/lib/game-engine/insights';
 import { Button } from '@/components/ui/button';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
@@ -16,6 +16,7 @@ const TONE: Record<InsightTone, { word: string; icon: typeof AlertTriangle; bar:
   danger: { word: 'Gefahr', icon: AlertTriangle, bar: 'bg-destructive', text: 'text-destructive' },
   warning: { word: 'Handlungsbedarf', icon: TrendingDown, bar: 'bg-warning', text: 'text-warning' },
   opportunity: { word: 'Chance', icon: Sparkles, bar: 'bg-primary', text: 'text-primary' },
+  notice: { word: 'Im Blick', icon: Eye, bar: 'bg-foreground/55', text: 'text-muted-foreground' },
   progress: { word: 'Auf Kurs', icon: CheckCircle2, bar: 'bg-success', text: 'text-success' },
 };
 

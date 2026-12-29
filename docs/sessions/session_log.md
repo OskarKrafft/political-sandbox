@@ -490,4 +490,4 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * Start page, tour, opposition moves, motion builder, campaigns, notes, advice, team, election night, new term, legacy; „Keil des Tages“ → „Antrag des Tages“. Texts only.
 * Tests: `npx vitest run components "app/[locale]" lib/game-engine/wedge.test.ts lib/game-engine/election.test.ts lib/game-engine/opposition.test.ts`; e2e `any-party`, `idea-mode`.
 ### Context Handoff
-*   **Branch** `claude/project-thread-vkj8xg` · **Current State** PR, merge on green CI. **Next Step** G68: neutral colours for the government's standing in opposition.
+*   **Branch** `claude/project-thread-vkj8xg` · **Current State** PR, merge on green CI. **Next Step** Second change of the same day: neutral key numbers, verdict, forecasts and decisions in opposition (`rival`, `aboutRival`). Then G68: the advisers' weights.

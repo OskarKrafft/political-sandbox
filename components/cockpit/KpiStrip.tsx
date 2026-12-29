@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, LineChart } from 'lucide-react';
-import { goodChange, type Kpi, type KpiTone } from '@/lib/game-engine/cockpit';
+import { changeTone, type Kpi, type KpiTone } from '@/lib/game-engine/cockpit';
 import type { Insight, InsightAction } from '@/lib/game-engine/insights';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useChangeFlash, useCountUp } from '@/lib/motion';
@@ -12,6 +12,8 @@ import { ModelText } from '@/components/game/GlossaryText';
 const fmt = (value: number, digits: number) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 const TONE_TEXT: Record<KpiTone, string> = { good: 'text-success', ok: 'text-muted-foreground', warn: 'text-warning', bad: 'text-destructive' };
+/** A change of the player's number is good or bad; one of the other side's is only a change. */
+const CHANGE_TEXT = { good: 'text-success', bad: 'text-destructive', neutral: 'text-muted-foreground' } as const;
 const TONE_FILL: Record<KpiTone, string> = { good: 'bg-success', ok: 'bg-foreground/55', warn: 'bg-warning', bad: 'bg-destructive' };
 
 /** A trend as a thin line with its last point; only drawn where there is history. */
@@ -59,12 +61,12 @@ function KpiTile({ kpi, onWhy, onPolls, finding, onAction }: { kpi: Kpi; onWhy?:
       <Popover>
         <PopoverTrigger aria-label={`${label}: ${value}, ${plain ? '' : `${kpi.status.word}, `}${change}. Erklärung öffnen`}
           className={cn('kpi-tile group block min-w-[6.75rem] rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary data-[state=open]:bg-muted',
-            flash === 'up' && 'kpi-flash-up', flash === 'down' && 'kpi-flash-down')}>
+            !kpi.rival && flash === 'up' && 'kpi-flash-up', !kpi.rival && flash === 'down' && 'kpi-flash-down')}>
           <span className="block truncate text-[11px] font-medium text-muted-foreground">{label}</span>
           <span className="flex items-baseline gap-1.5">
             {plain ? <span className={cn('whitespace-nowrap text-base font-semibold leading-tight', TONE_TEXT[kpi.status.tone])}>{kpi.status.word}</span>
               : <span className="whitespace-nowrap font-numeric text-lg font-semibold leading-tight">{fmt(shown, kpi.digits)}{kpi.unit}</span>}
-            {delta !== null && <span className={cn('font-numeric text-[11px] font-semibold', goodChange(kpi, delta) ? 'text-success' : 'text-destructive')}>{delta > 0 ? '▲' : '▼'}{!plain && fmt(Math.abs(delta), kpi.digits)}</span>}
+            {delta !== null && <span className={cn('font-numeric text-[11px] font-semibold', CHANGE_TEXT[changeTone(kpi, delta)])}>{delta > 0 ? '▲' : '▼'}{!plain && fmt(Math.abs(delta), kpi.digits)}</span>}
           </span>
           <span className="mt-0.5 flex items-center gap-1.5">
             <Meter kpi={kpi} className={plain ? 'my-[3px] w-16' : 'w-12 shrink-0'} />
@@ -87,7 +89,7 @@ function KpiTile({ kpi, onWhy, onPolls, finding, onAction }: { kpi: Kpi; onWhy?:
           {kpi.meter.danger && <p className="rounded-lg bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">{plain ? kpi.meter.danger.plain : `${kpi.meter.danger.text} Heute ${fmt(kpi.value - kpi.meter.danger.at, 0)} Punkte darüber.`}</p>}
           {kpi.meter.reference && <p className="text-xs text-muted-foreground">Strich: {kpi.meter.reference.label}</p>}
           <div className="flex items-center justify-between gap-3 text-xs">
-            <span className="text-muted-foreground">Zum Vormonat: <strong className={cn('font-numeric', delta === null ? 'text-foreground' : goodChange(kpi, delta) ? 'text-success' : 'text-destructive')}>{plain ? change : delta === null ? '±0' : `${delta > 0 ? '+' : '−'}${fmt(Math.abs(delta), kpi.digits)}`}</strong></span>
+            <span className="text-muted-foreground">Zum Vormonat: <strong className={cn('font-numeric', delta === null || kpi.rival ? 'text-foreground' : CHANGE_TEXT[changeTone(kpi, delta)])}>{plain ? change : delta === null ? '±0' : `${delta > 0 ? '+' : '−'}${fmt(Math.abs(delta), kpi.digits)}`}</strong></span>
             {kpi.trend && <Sparkline values={kpi.trend} width={110} height={26} className="text-primary" />}
           </div>
           <p className="text-xs text-muted-foreground">{kpi.drivers}</p>
