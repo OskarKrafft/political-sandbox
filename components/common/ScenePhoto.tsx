@@ -7,8 +7,8 @@
  */
 
 import type { CampaignDilemma, PendingDilemma } from '@/lib/types/campaign';
-import type { Proposal, World, WorldChange } from '@/lib/types/world';
-import { changeImpact } from '@/lib/game-engine/world/legislation';
+import type { Proposal, World } from '@/lib/types/world';
+import { mainIssue } from '@/lib/game-engine/desk-voices';
 import { sceneOf, type SceneKey } from '@/lib/game-data/scenes';
 import { cn } from '@/lib/utils';
 
@@ -30,13 +30,6 @@ const ISSUE_SCENE: Record<string, SceneKey> = {
 };
 
 export const issueScene = (issue: string | null | undefined): SceneKey => (issue && ISSUE_SCENE[issue]) || 'bundestag-plenum';
-
-/** The issue a set of rule changes moves most (the world's own reading of the bill's course). */
-export function mainIssue(world: World, changes: WorldChange[]): string | null {
-  if (!changes.length) return null;
-  const course = changeImpact(world, changes).course;
-  return Object.entries(course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
-}
 
 export const proposalScene = (world: World, proposal: Proposal): SceneKey => issueScene(mainIssue(world, proposal.changes));
 

@@ -27,7 +27,7 @@ The world is deep, the texts are good, the first ten minutes pull a player in. T
 | 10 | **Reference beside decisions.** Briefing, calendar and legacy had the weight of a choice. | | **Done.** One line each with its most important point, open on a tap; on a wide screen beside the desk as before. |
 | 11 | **The way in is long:** contract 3.6 and goals 3.1 phone screens before the first month; the player's own goal stands below eight suggestions. | Players drop out before the game begins. | Open. Next step. |
 | 12 | **The options of a decision still read as paragraphs** (cause, procedure, forecast in one block). | Comparing three takes reading three. | Open. |
-| 13 | **Other people hardly look at the player.** Rows name a sender, but there is no face and no sentence from them. | Politics is people. The portraits exist and are used in Team only. | Open. Faces and one line of voice on the desk would be the next big step in feel. |
+| 13 | **Other people hardly look at the player.** Rows name a sender, but there is no face and no sentence from them. | Politics is people. The portraits exist and are used in Team only. | **Done** in the next change of the same day: the person behind each matter, with one line from them (`desk-voices.ts`). |
 | 14 | **The world's change is told in figures and lists.** | The owner wants to see it (a visible world, the Ruhr first; G66). | Open, own thread. |
 | 15 | **Two layouts of the month.** From „Fortgeschritten“ on the old open layout remains. | Two ways to maintain, and a jump for a player who changes the level. | Open on purpose until the owner has judged the desk. |
 

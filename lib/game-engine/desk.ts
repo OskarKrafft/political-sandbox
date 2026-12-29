@@ -15,6 +15,7 @@ import { cockpitKpis } from './cockpit';
 import { motionView, pendingMotions, type MotionView } from './motions';
 import { describeCondition, describeTarget, evaluateGoal, goalVocabulary, isYesNo, measureRef, measureWords } from './goals';
 import { freeAssignments, suggestedTalk } from './team';
+import { billVoice, motionVoice, ownVoice, situationVoice, teamVoice, type DeskVoice } from './desk-voices';
 import { motionReading } from './wedge';
 import { monthLabel } from './world/fiscal';
 import { previewProcedure, stagePhrase, stageVoteRound } from './world/legislation';
@@ -38,6 +39,8 @@ export interface DeskItem {
   status: 'now' | 'open' | 'may' | 'runs' | 'done';
   /** The state in a word or two. */
   word: string;
+  /** The person behind it and what they say to the player (`desk-voices.ts`); none where no one fits. */
+  voice?: DeskVoice;
 }
 
 /** A title without what stands above it already: whose motion it is, and that a bill changes a law. */
@@ -80,6 +83,7 @@ function motionItem(world: World, view: MotionView): DeskItem {
     title: shortTitle(proposal.title),
     line: `${where} ${view.decides}. ${view.government ? chance.replace(/^Er /, 'Es ') : chance} ${set ? `Deine Linie: ${LINE_WORD[view.line!]}.` : without}`,
     status: set ? 'done' : 'may', word: set ? 'Entschieden' : 'Wenn du willst',
+    voice: motionVoice(world, view),
   };
 }
 
@@ -104,6 +108,7 @@ function billItem(world: World, proposal: Proposal): DeskItem {
     title: shortTitle(proposal.title),
     line: `${said} ${chance}`,
     status: 'runs', word: reading ? 'Läuft' : outlook.passes ? 'Mehrheit' : outlook.word === 'knapp' ? 'Knapp' : 'In Gefahr',
+    voice: billVoice(world, proposal, failed),
   };
 }
 
@@ -118,6 +123,7 @@ export function deskItems(state: GameState): DeskItem[] {
     items.push({
       id: 'dilemma', kind: 'dilemma', ...(dilemma ? situationSource(world, dilemma, pending.dilemmaId) : { from: 'Aus der Lage' }),
       title: dilemma?.title ?? 'Politische Entscheidung', line: 'Der Monat geht erst weiter, wenn du entschieden hast.', status: 'now', word: 'Jetzt entscheiden',
+      voice: dilemma ? situationVoice(world, dilemma, pending.dilemmaId) : undefined,
     });
   }
   const played = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;
@@ -134,6 +140,7 @@ export function deskItems(state: GameState): DeskItem[] {
       id: 'contest', kind: 'contest', from: 'Aus deiner Partei', party: world.meta.player, title: `${name(contest.challenger)} will den Parteivorsitz von ${name(contest.holder)}`,
       line: contest.backing === undefined ? `Der Parteitag entscheidet im ${decides}. Ohne dich bleibst du neutral.` : contest.backing ? `Du stehst hinter ${name(contest.backing)}. Der Parteitag entscheidet im ${decides}.` : `Du bleibst neutral. Der Parteitag entscheidet im ${decides}.`,
       status: contest.backing === undefined ? 'may' : 'done', word: contest.backing === undefined ? 'Wenn du willst' : 'Entschieden',
+      voice: ownVoice(world, contest.challenger, 'Die Partei braucht einen neuen Anfang. Ich trete an.'),
     });
   }
   if (people?.motion) {
@@ -142,6 +149,7 @@ export function deskItems(state: GameState): DeskItem[] {
       id: 'conference', kind: 'conference', from: `Aus deiner Partei: ${nameOf(world, motion.wing)}`, party: world.meta.player, title: shortTitle(motion.title),
       line: motion.response ? 'Deine Antwort steht. Der Parteitag stimmt ab, wenn der Monat endet.' : 'Der Parteitag stimmt ab, wenn der Monat endet. Mit einer Rede kannst du ihn noch umstimmen.',
       status: motion.response ? 'done' : 'may', word: motion.response ? 'Entschieden' : 'Wenn du willst',
+      voice: ownVoice(world, motion.mover, motion.response ? 'Deine Antwort haben wir gehört. Jetzt entscheiden die Delegierten.' : 'Daran wird nichts mehr abgeschwächt.'),
     });
   }
 
@@ -154,17 +162,18 @@ export function deskItems(state: GameState): DeskItem[] {
   if (people && !pending) {
     const free = freeAssignments(world);
     const talk = suggestedTalk(world);
+    const says = teamVoice(world, talk, free);
     const given = people.assignments.filter(entry => entry.round === world.meta.round).length;
     if (free > 0 || given > 0) {
       items.push(talk && free > 0
         ? {
-          id: 'team', kind: 'team', from: `Vorschlag von ${talk.person.name}`, party: world.meta.player,
+          id: 'team', kind: 'team', from: 'Vorschlag aus deinem Team', party: world.meta.player,
           title: `Mit ${world.actors[talk.actor]?.kind === 'party' ? withArticle(talk.actorName, 'dative') : talk.actorName} reden`,
-          line: `Es geht um „${talk.proposal.title}“. Gespräche kosten dich keinen Zug.`, status: 'may', word: 'Wenn du willst',
+          line: `Es geht um „${talk.proposal.title}“. Gespräche kosten dich keinen Zug.`, status: 'may', word: 'Wenn du willst', voice: says,
         }
         : {
           id: 'team', kind: 'team', from: 'Aus deinem Team', party: world.meta.player, title: given ? 'Deine Leute sind unterwegs' : 'Deine Leute haben Zeit',
-          line: free > 0 ? 'Gespräche, Auftritte, Arbeit an der Basis. Das kostet dich keinen Zug.' : 'Alle Aufträge dieses Monats sind vergeben.', status: free > 0 ? 'may' : 'done', word: free > 0 ? 'Wenn du willst' : 'Vergeben',
+          line: free > 0 ? 'Gespräche, Auftritte, Arbeit an der Basis. Das kostet dich keinen Zug.' : 'Alle Aufträge dieses Monats sind vergeben.', status: free > 0 ? 'may' : 'done', word: free > 0 ? 'Wenn du willst' : 'Vergeben', voice: says,
         });
     }
   }

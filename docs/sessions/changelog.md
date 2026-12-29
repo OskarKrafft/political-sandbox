@@ -1,5 +1,13 @@
 # Changelog
 
+## Faces and voices on the desk (December 29, 2026)
+
+- Why. Finding 13 of the same day's review: rows named a sender, but politics had no people on the desk. The portraits existed and showed mostly in Team.
+- **Every matter is spoken for by a person** (`desk-voices.ts`, `Desk`): a leading figure of the party that brought a motion, the partner's figure who blocks a bill, in the first person and with the world's own reason („Laut Koalitionsvertrag ist das unser Feld.“), the player's minister in charge, the wing's mover, the challenger, whoever offers a talk.
+- Risks. A line could claim what the world does not hold: each is chosen by facts (how the votes stand, the decider's reason, the line set), and a test checks that only a decisive vote says so. The game writes the lines; no model is called. Where nobody fits there is no voice, and nobody is made up.
+- No change to the world, its numbers, votes or saves.
+- **Entschieden (Lead):** which person speaks for which matter; the lines. No change to the data contract, no new estimates.
+
 ## The month on one desk (December 29, 2026)
 
 - Why. The owner asked for the view of a UX expert and a game developer on the current player experience, and for the most important improvements: easier to grasp „woher Sachen kommen, was so die Handlungsoptionen sind“, with the complexity and adaptability kept in the background. Review: `docs/reviews/20261229_review_player-experience.md`.
