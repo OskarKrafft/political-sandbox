@@ -6,12 +6,14 @@
  * the connection did not work).
  */
 
-export type ModelFailure = 'no_key' | 'auth' | 'model' | 'quota' | 'rate_limit' | 'timeout' | 'network' | 'bad_request' | 'unreadable' | 'unknown';
+export type ModelFailure = 'no_key' | 'locked' | 'no_code' | 'auth' | 'model' | 'quota' | 'rate_limit' | 'timeout' | 'network' | 'bad_request' | 'unreadable' | 'unknown';
 
-export const MODEL_FAILURES: readonly ModelFailure[] = ['no_key', 'auth', 'model', 'quota', 'rate_limit', 'timeout', 'network', 'bad_request', 'unreadable', 'unknown'];
+export const MODEL_FAILURES: readonly ModelFailure[] = ['no_key', 'locked', 'no_code', 'auth', 'model', 'quota', 'rate_limit', 'timeout', 'network', 'bad_request', 'unreadable', 'unknown'];
 
 const TEXT: Record<ModelFailure, string> = {
   no_key: 'Kein KI-Schlüssel eingerichtet: OPENAI_API_KEY fehlt in .env.local (danach den Server neu starten).',
+  locked: 'Die KI antwortet hier nur auf Geräten, die mit dem Zugangscode freigeschaltet sind (Einstellungen → KI-Einstellungen). Ohne sie spielt das Spiel nach seinen eigenen Regeln.',
+  no_code: 'Die KI ist auf dieser Adresse aus, bis auf dem Server ein Zugangscode steht (AI_ACCESS_CODE, mindestens 16 Zeichen, danach neu bereitstellen).',
   auth: 'Der API-Schlüssel wurde abgelehnt. Bitte den Schlüssel in .env.local prüfen.',
   model: 'Das gewählte Modell steht für diesen Schlüssel nicht zur Verfügung oder antwortet nicht über die Chat-Schnittstelle, die das Spiel nutzt. In den KI-Einstellungen ein anderes wählen (oder GM_MODEL in .env.local ändern).',
   quota: 'Das Kontingent des API-Schlüssels ist erschöpft (bei OpenAI das Ausgabenlimit des Schlüssels und das Guthaben prüfen).',

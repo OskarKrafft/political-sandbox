@@ -473,3 +473,12 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `claude/project-thread-vkj8xg` → PR, merge on green CI.
 *   **Current State**: UI and projections only; no world field, no save change.
 *   **Next Step**: the owner's judgement; one new player observed through the first month.
+
+## Session 197: The owner's key apart from the agents' (December 29, 2026)
+**Status**: COMPLETED
+**Goal**: the new OpenAI key on Vercel serves the owner's own play only.
+### Work Log
+* `lib/server/ai-access.ts`: guard on all five model routes; `/api/ai-access` unlocks a device; the KI-Einstellungen show the field; the game says why the AI is off.
+* Tests: `npx vitest run lib/server/ai-access.test.ts components/settings app/api`.
+### Context Handoff
+*   **Branch** `claude/project-thread-vkj8xg` · **Current State** Built and tested without a model call. **Next Step** The owner sets `AI_ACCESS_CODE` on Vercel (Production), redeploys and unlocks his devices.

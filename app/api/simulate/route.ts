@@ -1,3 +1,4 @@
+import { aiRefusal } from '@/lib/server/ai-access';
 import { NextResponse } from 'next/server';
 import { callModel, failureResponse, modelName } from '@/lib/server/model';
 import { failureText } from '@/lib/modules/model-status';
@@ -86,9 +87,8 @@ function parseAnalyst(raw: string): Pick<MediaSimulationOutput, 'analyst' | 'int
 
 export async function POST(request: Request) {
     try {
-        if (!process.env.OPENAI_API_KEY?.trim()) {
-            return NextResponse.json({ error: 'no_model', message: failureText('no_key') }, { status: 503 });
-        }
+        const refusal = aiRefusal(request);
+        if (refusal) return NextResponse.json({ error: 'no_model', message: failureText(refusal) }, { status: 503 });
 
         const body = await request.json().catch(() => null);
         const parsedRequest = requestSchema.safeParse(body);

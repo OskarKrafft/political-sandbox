@@ -73,6 +73,9 @@ export function readAiOptions(body: unknown, speech = false): AiRequestOptions {
 /** What `/api/models` reports: whether a key is set, the server's defaults and the models the key can use. */
 export interface ModelList {
   available: boolean;
+  /** Why the AI is off although a key may be set: the device is not unlocked, or the deployment has no access code. */
+  reason?: string;
+  message?: string;
   /** What the server uses when the player chooses nothing. */
   defaults: { model: string; effort: string | null; timeoutMs: number; transcribe: string };
   chat: string[];

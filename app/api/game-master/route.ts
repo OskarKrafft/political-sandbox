@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { aiRefusal, refusalDetail, refusalResponse } from '@/lib/server/ai-access';
 import { callModel, checkModel, failureResponse, modelName } from '@/lib/server/model';
 import {
   gmInterpretRequestSchema, gmInterpretSystemPrompt, gmInterpretUserPrompt, gmJudgeRequestSchema, gmJudgeSystemPrompt, gmJudgeUserPrompt,
@@ -6,6 +7,7 @@ import {
   parseGmJudgements, parseGmNarration, parseGmPersons, parseGmReading, RAW_LIMIT, requestHash,
 } from '@/lib/modules/game-master';
 import { gmExtendRequestSchema, gmExtendSystemPrompt, gmExtendUserPrompt, parseRuleDraft, ruleReconsiderPrompt, ruleRepairPrompt } from '@/lib/modules/rule-smith';
+import { failureText } from '@/lib/modules/model-status';
 import { readAiOptions, type Effort } from '@/lib/modules/ai-settings';
 
 /** A slow model may think for minutes (the player chooses how long it may take, up to 15; October 28). */
@@ -97,7 +99,8 @@ function jobFor(body: unknown): Job | null {
  * route says so and the game falls back to its local search and rule values.
  */
 export async function POST(request: Request) {
-  if (!process.env.OPENAI_API_KEY?.trim()) return NextResponse.json({ error: 'no_model' }, { status: 503 });
+  const refusal = aiRefusal(request);
+  if (refusal) return refusalResponse(refusal);
 
   const body = await request.json().catch(() => null);
   const job = jobFor(body);
@@ -136,6 +139,7 @@ export async function POST(request: Request) {
  */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
-  if (params.get('check') === '1') return NextResponse.json(await checkModel(readAiOptions(Object.fromEntries(params))));
-  return NextResponse.json({ available: !!process.env.OPENAI_API_KEY?.trim() });
+  const refusal = aiRefusal(request);
+  if (params.get('check') === '1') return NextResponse.json(refusal ? { available: false, error: refusal, message: failureText(refusal) } : await checkModel(readAiOptions(Object.fromEntries(params))));
+  return NextResponse.json({ available: !refusal, ...(refusal ? refusalDetail(refusal) : {}) });
 }
