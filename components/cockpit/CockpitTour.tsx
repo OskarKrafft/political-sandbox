@@ -18,7 +18,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: 'agenda', title: 'Was diesen Monat ansteht',
-    text: 'Jeden Monat liegen hier deine Entscheidungen. Wo „Standard gilt“ steht, entscheidet deine Partei ohne dich vernünftig – du kannst eingreifen, musst aber nicht. Was „offen“ ist, wartet auf dich.',
+    text: 'Jeden Monat liegt hier, was ansteht, und woher es kommt. Manches kommt ohne dich aus: Dann entscheidet deine Partei vernünftig, und du kannst eingreifen, musst aber nicht. Alles andere wartet auf dich.',
   },
   {
     target: 'move', title: 'Dein Zug',

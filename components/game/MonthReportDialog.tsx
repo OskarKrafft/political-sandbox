@@ -13,6 +13,8 @@ import { ReportList } from './ReportList';
 import { MonthVoice } from '@/components/cockpit/MonthVoice';
 import { cockpitKpis, monthVerdict } from '@/lib/game-engine/cockpit';
 import { monthCourse } from '@/lib/game-engine/month-course';
+import { momentHeadline, monthMoments } from '@/lib/game-engine/month-moments';
+import { MonthMoments } from './MonthMoments';
 import { MonthStage } from './MonthStage';
 import { cn } from '@/lib/utils';
 import type { Insight, InsightAction } from '@/lib/game-engine/insights';
@@ -81,7 +83,10 @@ export function MonthReportDialog({ state, open, onOpenChange, next: ahead = [],
   const course = monthCourse(state, kpis)!;
   // Why a number moved stands behind its figure (December 22: one place for a number and its reason).
   const reasons = Object.fromEntries([...report.numbers, ...(report.coalition ?? [])].filter(line => line.metric).map(line => [line.metric!, line]));
-  const verdict = monthVerdict(kpis);
+  // What the player got or lost leads the report; the numbers say the rest (a law passed was „Ein ruhiger Monat.“).
+  const moments = monthMoments(state);
+  const said = momentHeadline(moments);
+  const verdict = { ...monthVerdict(kpis), ...(said && { tone: said.tone, headline: said.text }) };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* Focus starts on "Weiter": Enter continues (as in turn summaries), and no term's explanation pops open on its own. */}
@@ -95,6 +100,7 @@ export function MonthReportDialog({ state, open, onOpenChange, next: ahead = [],
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto space-y-6 py-2 pr-1">
+          <MonthMoments moments={moments} world={state.world} />
           <MonthStage key={report.round} kpis={kpis} course={course} reasons={reasons} partner={state.world.meta.partner ?? null}
             openAtFirst={simple ? (verdict.mover ? [verdict.mover] : []) : kpis.filter(kpi => reasons[kpi.id]).map(kpi => kpi.id)} />
           <div className="rise-in" style={{ ['--i' as string]: kpis.length }}><MonthVoice state={state} /></div>

@@ -92,6 +92,8 @@ components/
                                previews, red lines with an optional judgement, gaps, earlier ideas; voiced by the
                                chief of staff), RuleSmith (GrowWorld, RuleDraftCard: a rule drafted for a gap, taken
                                into the world, then the idea's routes on it),
+                               Desk (rows of matters), MonthAims (aim, move, preview), MonthMoments (a law, a goal, a loss
+                               first in the report); screens/LageDesk composes them for Lage at „Einfach“,
                                MonthBriefing (Lagevortrag), AdviserPanel (suggested moves), ActionMenu (every
                                action by theme with today's procedure; forecast on request), MonthReportDialog
                                (Monatsbilanz), DetailLevel (switch and welcome), GlossaryText (terms explained
@@ -177,6 +179,10 @@ lib/
                                scenes' sentences (nightStory, landStory); the 2025 opening, each world election
                                (`termNight`: the world's record against the one before) and the end of the game
     plain-words.ts             the simple level's words for forecasts, the coalition, capacity, a bill's origin, a rule's setting and a draft's verdict (projection)
+    desk.ts                    the month's matters: who put each there, what happens without the player; the lead goal (projection)
+    aims.ts                    the month's move as aims, read from the cards' acts, with each bill's chance today (projection)
+    play-preview.ts            how a play's bills would fare, with the play's own gestures counted
+    month-moments.ts           a law passed, a goal reached, a bill lost in the month just past (projection)
     cockpit.ts                 the cockpit's key numbers (change, trend only with history) and what waits on the desk
     insights.ts                the situation assessment ("Lagebeurteilung", October 28): findings read from the world —
                                goals against the pace they need, the lines at which actors act, own bills that fail today,

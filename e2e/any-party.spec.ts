@@ -38,7 +38,7 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   const tour = page.getByRole('button', { name: 'Überspringen' });
   if (await tour.isVisible().catch(() => false)) await tour.click();
   // The first situation waits first (another party's motion: not the coalition partner's initiative).
-  await expect(page.getByText(/^Jetzt entscheiden · Antrag einer anderen Partei$/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Auf deinem Tisch' }).getByRole('button', { name: /Jetzt entscheiden/ })).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: 'Wählen: Ablehnen', exact: true }).click();
   // Then the moves wait as aims under „Was möchtest du erreichen?“, with the government's state in words (a new player
   // starts at „Einfach“; owner's playtest, December 27, 2026).

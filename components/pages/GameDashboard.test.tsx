@@ -108,25 +108,44 @@ describe('the game screen (Lagezentrum)', () => {
         expect(within(why).getByText(/^Im April 2025:/)).toBeDefined();
     }, 20_000);
 
-    it('focuses the month at the simple level: the advisers lead, the team and the full menu wait one click away', async () => {
+    it('puts the month on one desk at the simple level: aims first, then moves, then what a move does; played by the last tap only', async () => {
         useUiPreferences.setState({ detailLevel: 'simple', lessonsOff: true });
-        const assignTask = vi.fn();
-        store(governmentState(4), { assignTask });
+        const state = governmentState(4);
+        store(state, { assignTask: vi.fn() });
         renderWithI18n(<GameDashboard />);
-        const move = screen.getByRole('region', { name: /^Dein Zug im / });
-        // The advisers' suggestions come before "Ich möchte …" (the Game Master is one step below).
-        const advisers = within(move).getByRole('region', { name: 'Empfehlungen der Berater' });
-        const gm = within(move).getByText('Deine Büroleiterin', { exact: false });
-        expect(advisers.compareDocumentPosition(gm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        // The full menu is folded, with how many actions are open.
-        expect(screen.queryByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toBeNull();
-        fireEvent.click(within(move).getByRole('button', { name: /^Alle \d+ Aktionen ansehen$/ }));
-        expect(screen.getByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toBeDefined();
-        // The team waits behind one line; its results would still show.
-        const team = within(move).getByRole('region', { name: 'Aufträge an dein Team' });
-        expect(within(team).queryByRole('button', { name: 'Auftrag an Jonas Weidner' })).toBeNull();
-        fireEvent.click(within(team).getByRole('button', { name: 'Aufträge vergeben' }));
-        expect(within(team).getByRole('button', { name: 'Auftrag an Jonas Weidner' })).toBeDefined();
+        const desk = screen.getByRole('region', { name: 'Auf deinem Tisch' });
+        // The move is open, and it asks what the player wants; the menu sorted by office is gone at this level.
+        expect(within(desk).getByRole('button', { name: /^Dein Zug/ })).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.queryByRole('button', { name: /^Alle \d+ Aktionen ansehen$/ })).toBeNull();
+        const aims = within(desk).getByRole('list', { name: 'Was du erreichen kannst' });
+        fireEvent.click(within(aims).getByRole('button', { name: /^Für etwas Großes kämpfen/ }));
+        const moves = within(desk).getByRole('list', { name: 'Züge: Für etwas Großes kämpfen' });
+        fireEvent.click(within(moves).getByRole('button', { name: /^Steuergerechtigkeitsreform/ }));
+        // What happens and whether it carries, before anything is played.
+        expect(within(desk).getByText('Kommt das durch?').parentElement).toHaveTextContent(/Heute würde das Gesetz .* scheitern/);
+        expect(within(desk).getByRole('button', { name: 'So ändern, dass es durchkommt' })).toBeDefined();
+        expect(playAction).not.toHaveBeenCalled();
+        fireEvent.click(within(desk).getByRole('button', { name: 'Trotzdem einbringen' }));
+        expect(playAction).toHaveBeenCalledTimes(1);
+        // The team is a matter of its own, one tap away.
+        fireEvent.click(within(desk).getByRole('button', { name: /^Aus deinem Team/ }));
+        fireEvent.click(within(desk).getByRole('button', { name: 'Aufträge vergeben' }));
+        expect(within(desk).getByRole('button', { name: 'Auftrag an Jonas Weidner' })).toBeDefined();
+        expect(within(desk).getByRole('button', { name: /^Dein Zug/ })).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('opens the desk at the decision that holds the month, and keeps the move closed until it has fallen', () => {
+        useUiPreferences.setState({ detailLevel: 'simple', lessonsOff: true });
+        let state = governmentState(4, 8);
+        const loop = new GameLoop();
+        for (let month = 0; month < 12 && !state.campaign.pendingDilemma; month++) state = loop.advanceRound(state);
+        store(state);
+        renderWithI18n(<GameDashboard />);
+        const desk = screen.getByRole('region', { name: 'Auf deinem Tisch' });
+        expect(within(desk).getByText('Jetzt entscheiden').closest('button')).toHaveAttribute('aria-expanded', 'true');
+        expect(within(desk).getAllByRole('button', { name: /^Wählen: / }).length).toBeGreaterThan(1);
+        expect(within(desk).queryByRole('list', { name: 'Was du erreichen kannst' })).toBeNull();
+        expect(within(desk).getAllByRole('button', { name: /^Zur Entscheidung/ })).toHaveLength(1);
     });
 
     it('opens the first month on Lage itself: no welcome dialog, no tour, no step-by-step card (owner, December 16)', () => {
@@ -138,7 +157,7 @@ describe('the game screen (Lagezentrum)', () => {
         expect(screen.queryByText('Dein Einstieg')).toBeNull();
         // Every tab is open from the start.
         for (const tab of screen.getAllByRole('tab')) expect(tab).not.toHaveAttribute('aria-disabled', 'true');
-        expect(screen.getByRole('region', { name: /^Dein Zug im / })).toBeDefined();
+        expect(screen.getByRole('region', { name: 'Auf deinem Tisch' })).toBeDefined();
     });
 
     it('hands the routine to the advisers through the store, and takes it back with a digest (vision pillar 8)', async () => {

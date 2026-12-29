@@ -191,6 +191,17 @@ The owner after his playtest (issue #169): model values like „+3,2 Druck Koali
 - **A setting reads as what it is** (`settingWords`): a quantity keeps its unit, an index is a word plus „deutlich höher als heute“, a yes-or-no rule is two answers to tap, never a slider from 0 to 1.
 - **A bill says where it comes from** before how far it is: one line on who introduced it, when and how, one line on what it would change (`billOrigin`, `billContent`).
 
+### The month on one desk (December 29, 2026)
+
+The rules of Lage at „Einfach“ (`LageDesk`, `Desk`; review of December 29):
+
+- **One row a matter, one matter open.** A row says who put it there, its title, where it stands, what happens without the player, and its state in a word. What holds the month opens by itself, then the move. Nothing is removed: the full card opens inside the row, without a second frame or heading (`embedded`).
+- **Aim, move, act.** A choice among many starts with what the player wants (at most five aims, each with where it stands today), then the few moves that lead there, then one move with its consequence and the only button that plays it. A way back stands on top of every step.
+- **A no comes with a way on.** Where a preview says that a bill fails, the button beside it opens the place to change it.
+- **Something to look up is one line** with its most important point (`LookUp`), open on a tap; beside the desk on a wide screen it stands open.
+- **What the player got leads** (`MonthMoments`): a law, a goal, a loss come before the key numbers, with picture, stamp and the way it took. Only facts of the world, and only in the month they happened.
+- **The button that ends the month comes after what the month is about**; it is primary once the move is made.
+
 ### A start that explains itself (December 16, 2026)
 
 The owner: *"es muss den Weg nicht aktiv zeigen sondern es sollte so gut sein das man es direkt versteht … Intuitiv design"* (vision 9.4). The rules for every screen from the start page to the end:

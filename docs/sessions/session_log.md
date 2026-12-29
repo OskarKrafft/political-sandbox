@@ -442,3 +442,13 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * Capacity, reshuffles and a talk's answer fold their figures at every level. The bargain search named the SPD to every party.
 ### Context Handoff
 * **Branch** `claude/project-thread-vkj8xg` · **Current State** Texts and views only; no world field, no save change. Self-play suite not run. **Next Step** The owner's judgement; then a governing player's actions as aims (G67). A talk's preview is slightly too pessimistic (technical debt).
+
+## Session 194: The month on one desk (December 29, 2026)
+**Status**: COMPLETED
+**Goal**: the owner's request: review the player experience as a UX expert and a game developer would, and make the most important improvements; tangible origins and options, nothing taken out behind them.
+### Work Log
+* Walked and measured the game on a phone as the SPD in government and the Left in opposition; review in `docs/reviews/20261229_review_player-experience.md`.
+* `desk.ts`, `aims.ts`, `play-preview.ts`, `month-moments.ts` (projections) with tests over months of play; `Desk`, `LageDesk`, `MonthAims`, `MonthMoments` (views). `DilemmaPanel`, `FocusBill`, `MotionsCard`, `OppositionMoves` and `TeamProposal` can stand inside a desk row.
+* Fixed on the way: a play's preview left out its own gestures; the page grew wider than a phone when a hand of choices stood outside a positioned card.
+### Context Handoff
+* **Branch** `claude/project-thread-vkj8xg` · **Current State** „Einfach“ has the desk; „Fortgeschritten“ and „Experte“ keep the open layout. No world field, no save change. **Next Step** The owner's judgement on the desk; then the way in (contract, goals), options of a decision at a glance, faces and voices on the desk (review, findings 11 to 13).

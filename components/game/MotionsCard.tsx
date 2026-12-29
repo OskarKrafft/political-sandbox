@@ -24,12 +24,16 @@ const CARD: Record<PartyLine, { background: string; border?: string }> = {
  * let the group vote freely or vote with the opposition. Each option is a
  * voting card with how the vote would go today and who would remember it.
  */
-export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: (proposalId: string, vote: PartyLine) => void; blocked: string | null }) {
+export function MotionsCard({ world, onLine, blocked, only }: {
+  world: World; onLine: (proposalId: string, vote: PartyLine) => void; blocked: string | null;
+  /** On the desk (`Desk`): this motion alone, under a row that names it, who tabled it and what happens without the player. */
+  only?: string;
+}) {
   const level = useDetailLevel();
   const id = useId();
   // A line the player already set (here or in a decision) is shown as set, not asked again (persona run 10); it can be reopened.
   const [reopened, setReopened] = useState<string[]>([]);
-  const all = pendingMotions(world).map(proposal => motionView(world, proposal));
+  const all = pendingMotions(world).filter(proposal => !only || proposal.id === only).map(proposal => motionView(world, proposal));
   if (!all.length) return null;
   // A motion the SPD rejects anyway (a firewall) offers no choice: one line, not a ballot (vision 9.1: decisions, not noise).
   const motions = all.filter(view => !view.firewall);
@@ -48,14 +52,14 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
   const bundesrat = all.some(view => view.chamber === 'bundesrat');
   const title = opposition ? (bundesrat ? 'Abstimmungen in Bundestag und Bundesrat' : 'Abstimmungen im Bundestag') : 'Anträge der Opposition';
   return (
-    <section aria-label={title} className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section aria-label={only ? all[0].proposal.title : title} className={only ? 'space-y-5' : 'space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6'}>
+      {!only && <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="rounded-md border border-border px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-foreground">Abstimmung</span>
           <GlossaryText text={title} />
         </p>
         {choice && <span className="text-xs text-muted-foreground">{opposition ? `Ohne deine Entscheidung ${verb('stimmt', 'stimmen')} ${ownNominative} nach eigener Linie.` : `Ohne deine Entscheidung ${verb('lehnt', 'lehnen')} ${ownNominative} mit der Koalition ab.`}</span>}
-      </div>
+      </div>}
       {open.map((view, at) => {
         const proposal = view.proposal;
         const current = view.line ?? view.standing;
@@ -63,9 +67,9 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
         return (
           <article key={proposal.id} aria-label={proposal.title} className={cn('space-y-3', at > 0 && 'border-t border-border pt-5')}>
             <div>
-              <p className="text-xs text-muted-foreground">{view.chamber === 'bundesrat' ? 'Bundesrat' : 'Abstimmung'} {view.decides}</p>
-              <h2 className={cn('mt-1 font-serif leading-tight', lead ? 'text-2xl sm:text-[1.75rem]' : 'text-lg')}>
-                {proposal.title}<span className="block text-muted-foreground italic">{view.chamber === 'bundesrat' ? `Wie stimmen die Länder, in denen ${ownNominative} ${verb('regiert', 'regieren')}?` : `Wie ${verb('stimmt', 'stimmen')} ${ownNominative}?`}</span>
+              {!only && <p className="text-xs text-muted-foreground">{view.chamber === 'bundesrat' ? 'Bundesrat' : 'Abstimmung'} {view.decides}</p>}
+              <h2 className={cn('mt-1 font-serif leading-tight', only ? 'text-xl' : lead ? 'text-2xl sm:text-[1.75rem]' : 'text-lg')}>
+                {!only && proposal.title}<span className="block text-muted-foreground italic">{view.chamber === 'bundesrat' ? `Wie stimmen die Länder, in denen ${ownNominative} ${verb('regiert', 'regieren')}?` : `Wie ${verb('stimmt', 'stimmen')} ${ownNominative}?`}</span>
               </h2>
               {view.chamber === 'bundesrat' && (
                 <p className="mt-2 text-sm text-foreground/80">

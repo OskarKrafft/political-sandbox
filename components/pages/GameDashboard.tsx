@@ -66,6 +66,9 @@ import { PresseScreen } from '@/components/screens/press/PresseScreen';
 import { ConferenceScreen, MotionCard } from '@/components/screens/conference/ConferenceScreen';
 import { ContestCard } from '@/components/game/team/ContestCard';
 import { MotionsCard } from '@/components/game/MotionsCard';
+import { MonthAims } from '@/components/game/MonthAims';
+import { LookUp } from '@/components/game/Desk';
+import { BriefingLookUp, GoalLine, LageDesk, LegacyLookUp } from '@/components/screens/LageDesk';
 import { MonthAgenda } from '@/components/game/MonthAgenda';
 import { AssignmentDialog } from '@/components/game/team/AssignmentDialog';
 import { teamBlockReason } from '@/lib/game-engine/GameLoop';
@@ -95,6 +98,7 @@ import { AppShell, type ShellView } from '@/components/shell/AppShell';
 import { FocusBill, focusBill } from '@/components/screens/FocusBill';
 import { PlayedNote } from '@/components/game/PlayedNote';
 import { billVerdict } from '@/lib/game-engine/bill-outlook';
+import { prefersReducedMotion } from '@/lib/motion';
 import { Accent, Eyebrow, GmMove, PageHeader, Panel, PanelLink } from '@/components/shell/primitives';
 import { CalendarScreen } from '@/components/screens/CalendarScreen';
 import { PlansScreen } from '@/components/screens/PlansScreen';
@@ -168,7 +172,12 @@ export const GameDashboard = () => {
   const takeIntent = useCallback(() => setIntent(null), []);
   // The Büroleiterin's field waits behind one „Eigener Zug“ line on Lage (concept art board 2); a sentence handed in opens it.
   const [gmOpen, setGmOpen] = useState(false);
-  useEffect(() => { if (intent) setGmOpen(true); }, [intent]);
+  // The matter open on the desk at „Einfach“ (`LageDesk`): `id` undefined is the one that leads the month, which changes by
+  // itself once a decision has fallen; a choice of the player's holds for its month.
+  const [desked, setDesked] = useState<{ round: number; id: string | null } | null>(null);
+  /** The month in which an aim is open: the opposition's own three moves step aside for it. */
+  const [insideAim, setInsideAim] = useState<number | null>(null);
+  useEffect(() => { if (intent) { setGmOpen(true); setDesked({ round: useGameStore.getState().state.round.number, id: 'move' }); } }, [intent]);
   // How long the month end has been waiting for the Game Master (shown with "Nicht länger warten").
   const [waited, setWaited] = useState(0);
   // Handing the routine to the advisers (vision pillar 8, 9.1): months played through the store, the Game Master in between.
@@ -239,6 +248,8 @@ export const GameDashboard = () => {
       await new Promise(resolve => setTimeout(resolve, 280));
     }
     advanceRound();
+    // The month ends at the foot of the desk; the next one starts at its top.
+    window.scrollTo({ top: 0, behavior: 'instant' });
     if (animate) {
       await new Promise(resolve => setTimeout(resolve, Math.max(0, MONTH_TURN_MS - (Date.now() - started))));
       setTurning(null);
@@ -393,7 +404,7 @@ export const GameDashboard = () => {
   const teamBlocked = world?.people ? teamBlockReason(state) : null;
   const openAssignment = (initial?: { person?: string; task?: AssignmentTask }) => setAssignment(current => ({ open: true, key: current.key + 1, initial }));
   /** The waiting decision's card sits in the month: switch there from any area, then scroll to it (persona run 8). */
-  const goToDecision = () => { setView('lage'); scrollToDecision(); };
+  const goToDecision = () => { setView('lage'); setDesked(null); scrollToDecision(); };
   // While a decision waits, the month's button leads to it instead of standing greyed (persona runs 1 and 8).
   const decisionButton = (className: string) => (
     <Button data-tour="end" onClick={goToDecision} className={className}>Zur Entscheidung <ArrowUp className="w-4 h-4" aria-hidden="true" /></Button>
@@ -458,6 +469,109 @@ export const GameDashboard = () => {
   // What the player's month turns on: sittings, summits, elections and their own bills, not the holidays (screen audit, December 16).
   const coming = upcoming(state, 2).filter(entry => (entry.date || entry.own) && entry.kind !== 'media').slice(0, 4);
   const narration = narrationEntry?.headlines ?? [];
+  const comingPanel = (
+              <Panel title="Was ansteht" action={<PanelLink onClick={() => setView('kalender')}>Kalender</PanelLink>}>
+                {coming.length ? (
+                  <ul className="divide-y divide-border">
+                    {coming.map((entry, index) => (
+                      <li key={index} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
+                        <span className={cn('w-8 shrink-0 text-center font-numeric font-bold leading-tight', entry.date ? 'text-lg' : 'pt-1 text-[11px] uppercase tracking-wide text-muted-foreground')}>{entry.date ? Number(entry.date.slice(8, 10)) : world ? monthLabel(world, entry.round).slice(0, 3) : '·'}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className={cn('block text-sm font-semibold leading-snug', entry.own && 'text-primary')}>{entry.title}</span>
+                          <span className="block text-xs text-muted-foreground">{[entry.date ? format.dateTime(new Date(`${entry.date}T12:00:00Z`), { month: 'long' }) : null, entry.note].filter(Boolean).join(' · ')}</span>
+                        </span>
+                        {(() => { const scene = dateScene(`${entry.title} ${entry.note ?? ''}`); return scene && <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-md"><ScenePhoto scene={scene} className="absolute inset-0" /></span>; })()}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="text-sm text-muted-foreground">Keine Sitzung, die eines deiner Vorhaben entscheidet.</p>}
+              </Panel>
+  );
+
+  // „Eingebracht“: bills the player brought in beside the card, with whether they carry.
+  const introducedNote = world && introduced.length > 0 && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 p-3" role="status" aria-label="Eingebracht">
+                    <ToneIcon tone="neutral" className="mt-0.5" />
+                    <ul className="space-y-1">
+                      {introduced.map(proposal => (
+                        <li key={proposal.id} className="text-sm">
+                          <span className="font-medium">Eingebracht: {proposal.title}</span>
+                          {/* Whether it carries, as the note of a played card says it (month walk, December 23). */}
+                          <span className="block text-xs text-muted-foreground"><GlossaryText text={billVerdict(world, proposal).text} /></span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+  const gmField = world && (
+                  <div hidden={!gmOpen}><GameMasterPanel
+                    state={state}
+                    intent={intent} onIntentTaken={takeIntent}
+                    onRecordIntent={recordIntent}
+                    onGrowWorld={growWorld}
+                    onIntroduce={(draft, gm) => { introduceBill(draft, gm); }}
+                    onOpenWorkshop={draft => openWorkshop(draft)}
+                    onPlayCard={handlePlayCard}
+                    onAssign={assignTask}
+                    onAppoint={appoint}
+                  /></div>
+                );
+  // Lage at „Einfach“: one desk (owner, December 29, 2026). Every act takes the same way to the store as in the open layout.
+  const onDesk = level === 'simple' && !!world;
+  const openOwnWords = () => { setGmOpen(true); requestAnimationFrame(() => document.getElementById('gm-intent')?.focus()); };
+  const showOnDesk = (bill: string) => {
+    setDesked({ round: state.round.number, id: `bill:${bill}` });
+    requestAnimationFrame(() => document.getElementById(`desk-bill-${bill}`)?.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' }));
+  };
+  const deskMove = world && (
+    <div className="flex flex-col gap-5">
+      {pendingDecision ? <p className="text-sm text-muted-foreground">Erst die Entscheidung oben, dann dein Zug.</p> : (
+        <>
+          {playedEvent && <PlayedNote event={playedEvent} bills={playedBills} world={world} onShowBill={playedBills.length ? () => showOnDesk(playedBills[0].id) : null} />}
+          {/* A bill brought in beside the card lies on the desk itself: said once, with the way there. */}
+          {introduced.map(proposal => (
+            <p key={proposal.id} role="status" className="rounded-lg border border-success/40 bg-success/5 p-3 text-sm">
+              <span className="font-medium">Eingebracht: {proposal.title}.</span>{' '}
+              <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => showOnDesk(proposal.id)}>Zum Gesetz</button>
+            </p>
+          ))}
+          {!delegating && !(insideAim === state.round.number && !state.actionPlayed) && <OppositionMoves state={state} onPlay={handlePlayCard} onWedge={() => setWedgeOpen(true)} onDebate={holdDebate} embedded />}
+          {!delegating && !gmOpen && <MonthAims key={state.round.number} state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onOwnWords={openOwnWords} workshopBlocked={unavailable} onInside={inside => setInsideAim(inside ? state.round.number : null)} />}
+          {gmOpen && <button type="button" className="self-start text-sm font-medium text-primary underline-offset-2 hover:underline" onClick={() => setGmOpen(false)}>Zurück zu den Zielen</button>}
+        </>
+      )}
+      {gmField}
+    </div>
+  );
+  const deskTeam = world?.people && (
+    <div className="space-y-4">
+      <TeamProposal state={state} embedded onTalk={talk => openAssignment({ person: talk.person.id, task: { kind: 'talk', proposal: talk.proposal.id, actor: talk.actor } })} onAssign={() => openAssignment()} onTeam={() => setView('team')} />
+      <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} compact freeClassName="hidden" />
+    </div>
+  );
+  const dilemmaPanel = (embedded: boolean) => (
+    <>
+      <DilemmaPanel state={state} embedded={embedded} onChoose={(instanceId, choiceId, view) => { setDecided(view ?? null); setDesked(null); resolveDilemma(instanceId, choiceId); }} />
+      {world && <GmMove context="Zur offenen Entscheidung dieses Monats" onSubmit={toGameMaster} />}
+    </>
+  );
+  const lageDesk = onDesk && (
+    <>
+      <GoalLine state={state} onOpen={() => setView('vorhaben')} />
+      {!pendingDecision && decided?.round === state.round.number && <DecidedCard decided={decided} world={world} />}
+      <LageDesk state={state} open={desked?.round === state.round.number ? desked.id : undefined} onOpen={id => setDesked({ round: state.round.number, id })}
+        dilemma={<div className="space-y-3">{dilemmaPanel(true)}</div>} move={deskMove} team={deskTeam}
+        contest={<ContestCard world={world} onBack={backContest} blocked={teamBlocked} />} conference={<MotionCard world={world} onOpen={() => setConferenceOpen(true)} />}
+        onLine={setLine} onBill={id => { setView('vorhaben'); setPlanStart(id); }} onGm={toGameMaster}
+        blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : pendingDecision ? decisionFirst(state) : null}
+        onDelegate={() => setDelegation(current => ({ open: true, key: current.key + 1 }))} delegateReason={delegateReason}
+        end={pendingDecision && !judging
+          ? <Button data-tour="end" onClick={goToDecision} className="gap-2">Zur Entscheidung <ArrowUp className="h-4 w-4" aria-hidden="true" /></Button>
+          : <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} variant={state.actionPlayed ? 'default' : 'outline'} className="gap-2">
+              {judging ? 'Game Master wägt ab …' : state.actionPlayed ? 'Monat beenden' : 'Monat ohne Zug beenden'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>} />
+    </>
+  );
 
   return (
     <>
@@ -480,18 +594,19 @@ export const GameDashboard = () => {
             right={
               <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
                 <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => openArea('why')} className="max-w-full" />
-                <span className="md:hidden">{endButton('gap-2')}</span>
+                {/* On the desk the month ends below it; up here only once the move is made, or a new month would open with its end. */}
+                {(!onDesk || state.actionPlayed) && <span className="md:hidden">{endButton('gap-2')}</span>}
               </div>
             } />
 
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
             <div className="min-w-0 space-y-5">
               {world && <MilestoneCelebration state={state} />}
+              {onDesk ? lageDesk : <>
               <MonthAgenda state={state} month={formattedDate} />
               {pendingDecision && (
                 <div id="decision-dilemma" className="scroll-mt-28 space-y-2">
-                  <DilemmaPanel state={state} onChoose={(instanceId, choiceId, view) => { setDecided(view ?? null); resolveDilemma(instanceId, choiceId); }} />
-                  {world && <GmMove context="Zur offenen Entscheidung dieses Monats" onSubmit={toGameMaster} />}
+                  {dilemmaPanel(false)}
                 </div>
               )}
               {!pendingDecision && decided?.round === state.round.number && <DecidedCard decided={decided} world={world} onToMove={state.actionPlayed ? undefined : () => document.getElementById('opposition-moves-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />}
@@ -530,20 +645,7 @@ export const GameDashboard = () => {
 
                 {playedEvent && <PlayedNote event={playedEvent} bills={playedBills} world={world} onShowBill={showBill} />}
 
-                {world && introduced.length > 0 && (
-                  <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 p-3" role="status" aria-label="Eingebracht">
-                    <ToneIcon tone="neutral" className="mt-0.5" />
-                    <ul className="space-y-1">
-                      {introduced.map(proposal => (
-                        <li key={proposal.id} className="text-sm">
-                          <span className="font-medium">Eingebracht: {proposal.title}</span>
-                          {/* Whether it carries, as the note of a played card says it (month walk, December 23). */}
-                          <span className="block text-xs text-muted-foreground"><GlossaryText text={billVerdict(world, proposal).text} /></span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                {introducedNote}
 
                 {/* In opposition, the opposition's own moves first, with the chain they press on (persona run 12). */}
                 {!delegating && world && <OppositionMoves state={state} onPlay={handlePlayCard} onWedge={() => setWedgeOpen(true)} onDebate={holdDebate} />}
@@ -560,19 +662,7 @@ export const GameDashboard = () => {
                     </span>
                   </button>
                 )}
-                {world && (
-                  <div hidden={!gmOpen}><GameMasterPanel
-                    state={state}
-                    intent={intent} onIntentTaken={takeIntent}
-                    onRecordIntent={recordIntent}
-                    onGrowWorld={growWorld}
-                    onIntroduce={(draft, gm) => { introduceBill(draft, gm); }}
-                    onOpenWorkshop={draft => openWorkshop(draft)}
-                    onPlayCard={handlePlayCard}
-                    onAssign={assignTask}
-                    onAppoint={appoint}
-                  /></div>
-                )}
+                {gmField}
 
                 {level !== 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} without={world.people ? ['talk'] : []} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 
@@ -603,13 +693,13 @@ export const GameDashboard = () => {
                   {endMonthReason && <span className="text-xs text-muted-foreground">{endMonthReason}</span>}
                   <span role="status" className="text-xs text-muted-foreground">{gmBusy && !endMonthReason ? 'Der Game Master wägt im Hintergrund ab.' : ''}</span>
                   {pendingDecision && !judging
-                    ? <Button onClick={goToDecision} className="gap-2">Zur Entscheidung <ArrowUp className="w-4 h-4" aria-hidden="true" /></Button>
+                    ? <Button data-tour="end" onClick={goToDecision} className="gap-2">Zur Entscheidung <ArrowUp className="w-4 h-4" aria-hidden="true" /></Button>
                     : <Button onClick={() => void endMonth()} disabled={!!endMonthReason} variant={state.actionPlayed ? 'default' : 'outline'} className="gap-2">
                         {judging ? 'Game Master wägt ab …' : state.actionPlayed ? 'Monat beenden' : 'Monat ohne Karte beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       </Button>}
                 </div>
               </section>
-
+              </>}
 
               {/* What runs without the player but acts on them: the narrator, the briefing, the findings. */}
               <section aria-label="Das läuft gerade" className="space-y-4">
@@ -618,28 +708,15 @@ export const GameDashboard = () => {
                 {/* The player's laws while they take effect: what each does once it works, and how far it is (persona quick check, December 23, 2026). */}
                 {world && lawsTakingEffect(world).slice(0, 2).map(effects => <LawEffectsPanel key={effects.proposal} world={world} effects={effects} electionRound={nextElectionRound(state)} compact />)}
                 <Lesson state={state} anchor="briefing" />
-                <MonthBriefing state={state} onShowReport={() => setReportOpen(true)} compact />
+                {onDesk
+                  ? <BriefingLookUp state={state} onShowReport={() => setReportOpen(true)} />
+                  : <MonthBriefing state={state} onShowReport={() => setReportOpen(true)} compact />}
               </section>
             </div>
 
             {/* The situation at a glance (concept art board 2): the days ahead, the papers, the team, the legacy, the polls. The Bundesrat and the world outside live in the Atlas. */}
             <section aria-label="Lage auf einen Blick" data-tour="glance" className="space-y-4 xl:sticky xl:top-[84px] xl:self-start">
-              <Panel title="Was ansteht" action={<PanelLink onClick={() => setView('kalender')}>Kalender</PanelLink>}>
-                {coming.length ? (
-                  <ul className="divide-y divide-border">
-                    {coming.map((entry, index) => (
-                      <li key={index} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
-                        <span className={cn('w-8 shrink-0 text-center font-numeric font-bold leading-tight', entry.date ? 'text-lg' : 'pt-1 text-[11px] uppercase tracking-wide text-muted-foreground')}>{entry.date ? Number(entry.date.slice(8, 10)) : world ? monthLabel(world, entry.round).slice(0, 3) : '·'}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className={cn('block text-sm font-semibold leading-snug', entry.own && 'text-primary')}>{entry.title}</span>
-                          <span className="block text-xs text-muted-foreground">{[entry.date ? format.dateTime(new Date(`${entry.date}T12:00:00Z`), { month: 'long' }) : null, entry.note].filter(Boolean).join(' · ')}</span>
-                        </span>
-                        {(() => { const scene = dateScene(`${entry.title} ${entry.note ?? ''}`); return scene && <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-md"><ScenePhoto scene={scene} className="absolute inset-0" /></span>; })()}
-                      </li>
-                    ))}
-                  </ul>
-                ) : <p className="text-sm text-muted-foreground">Keine Sitzung, die eines deiner Vorhaben entscheidet.</p>}
-              </Panel>
+              {onDesk ? <LookUp title="Was ansteht" gist={coming[0] ? `${coming[0].date ? format.dateTime(new Date(`${coming[0].date}T12:00:00Z`), { day: 'numeric', month: 'long' }) : 'Diesen Monat'}: ${coming[0].title}` : 'Nichts Wichtiges in den nächsten Wochen'}>{comingPanel}</LookUp> : comingPanel}
               {narration.length > 0 && (
                 <Panel title="Presse heute" action={<PanelLink onClick={() => setView('presse')}>Presse</PanelLink>}>
                   <ul className="divide-y divide-border">
@@ -653,8 +730,8 @@ export const GameDashboard = () => {
                 </Panel>
               )}
               {/* One proposal from the team, not the whole team (concept art board 2); everyone else is one tap away. */}
-              {world?.people && !pendingDecision && <TeamProposal state={state} onTalk={talk => openAssignment({ person: talk.person.id, task: { kind: 'talk', proposal: talk.proposal.id, actor: talk.actor } })} onAssign={() => openAssignment()} onTeam={() => setView('team')} />}
-              {world && <MilestoneCard state={state} onResign={resign} />}
+              {!onDesk && world?.people && !pendingDecision && <TeamProposal state={state} onTalk={talk => openAssignment({ person: talk.person.id, task: { kind: 'talk', proposal: talk.proposal.id, actor: talk.actor } })} onAssign={() => openAssignment()} onTeam={() => setView('team')} />}
+              {world && (onDesk ? <LegacyLookUp state={state} onResign={resign} /> : <MilestoneCard state={state} onResign={resign} />)}
             </section>
           </div>
         </TabsContent>

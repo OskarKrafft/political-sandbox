@@ -87,8 +87,10 @@ export function BundesratCard({ state, onOpen }: { state: GameState; onOpen: () 
  * for a bill a decider rejects today, with who is free this month. Every
  * other assignment waits one tap away (the team and the Team tab).
  */
-export function TeamProposal({ state, onTalk, onAssign, onTeam }: {
+export function TeamProposal({ state, onTalk, onAssign, onTeam, embedded = false }: {
   state: GameState;
+  /** On the desk (`Desk`) the row above is the card's head. */
+  embedded?: boolean;
   /** Opens the assignment for the proposed talk. */
   onTalk: (talk: SuggestedTalk) => void;
   /** Opens the assignment dialog without a person. */
@@ -100,9 +102,12 @@ export function TeamProposal({ state, onTalk, onAssign, onTeam }: {
   const talk = useMemo(() => (world?.people ? suggestedTalk(world) : null), [world]);
   if (!world?.people) return null;
   const open = freeAssignments(world);
-  return (
+  const wrap = (content: React.ReactNode) => (embedded ? <section aria-label="Vorschlag deines Teams">{content}</section> : (
     <Card title="Vorschlag deines Teams" label="Vorschlag deines Teams"
-      action={<button type="button" onClick={onTeam} className="rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Team ›</button>}>
+      action={<button type="button" onClick={onTeam} className="rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Team ›</button>}>{content}</Card>
+  ));
+  return wrap(
+    <>
       {talk ? (
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
@@ -127,6 +132,6 @@ export function TeamProposal({ state, onTalk, onAssign, onTeam }: {
           <span className="font-medium text-primary">Aufträge vergeben ›</span>
         </button>
       )}
-    </Card>
+    </>,
   );
 }
