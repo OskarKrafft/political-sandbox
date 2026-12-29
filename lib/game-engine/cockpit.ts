@@ -64,6 +64,14 @@ const band = (value: number, bands: [number, string, KpiTone][]): { word: string
   return { word: hit[1], tone: hit[2] };
 };
 
+/** The moods a government lives on, in words: the same bands on the signed contract and in every month after it. */
+const MOOD_BANDS = {
+  members: [[65, 'geschlossen', 'good'], [50, 'zufrieden', 'good'], [38, 'unruhig', 'warn'], [-Infinity, 'rebellisch', 'bad']],
+  coalition: [[70, 'stabil', 'good'], [52, 'hält', 'ok'], [-Infinity, 'wackelt', 'warn']],
+  partner: [[65, 'zufrieden', 'good'], [50, 'geht so', 'ok'], [35, 'verärgert', 'warn'], [-Infinity, 'auf Konfrontation', 'bad']],
+} satisfies Record<string, [number, string, KpiTone][]>;
+export const moodWord = (of: keyof typeof MOOD_BANDS, value: number): { word: string; tone: KpiTone } => band(value, MOOD_BANDS[of]);
+
 const fmt = (value: number, digits = 0) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** The month's key numbers: the player's poll, the government's approval, the members, the coalition, the partner. */
@@ -147,7 +155,7 @@ export function cockpitKpis(state: GameState): Kpi[] {
       ...(opposition ? { inverse: true } : {}),
     })),
     entry(`members.${player}`, 'Parteibasis', state.memberApproval, '', 0, 'Wie zufrieden die eigenen Mitglieder mit der Führung sind (0–100).', value => ({
-      status: value <= revolt + 10 ? { word: 'Aufstand droht', tone: 'bad' } : band(value, [[65, 'geschlossen', 'good'], [50, 'zufrieden', 'good'], [38, 'unruhig', 'warn'], [-Infinity, 'rebellisch', 'bad']]),
+      status: value <= revolt + 10 ? { word: 'Aufstand droht', tone: 'bad' } : moodWord('members', value),
       meter: { min: 0, max: 100, danger: { at: revolt, text: `Bei ${revolt} oder weniger verlangt die Basis eine neue Führung – das Spiel endet.`, plain: 'Sinkt die Zufriedenheit sehr tief, verlangt die Basis eine neue Führung. Dann endet das Spiel.' } },
       drivers: 'Steigt mit Erfolgen, die zur Partei passen; fällt mit Kompromissen gegen ihre Flügel, gebrochenen Versprechen und schlechten Umfragen.',
       moves: {
@@ -157,7 +165,7 @@ export function cockpitKpis(state: GameState): Kpi[] {
     })),
     // The player's own coalition only (in opposition the government's stability is not the player's number).
     partner || !world ? entry('coalition.stability', 'Koalition', state.coalition?.stability ?? null, '', 0, 'Wie stabil die Koalition ist (0–100).', value => ({
-      status: value < exit + 10 ? { word: 'vor dem Bruch', tone: 'bad' } : band(value, [[70, 'stabil', 'good'], [52, 'hält', 'ok'], [-Infinity, 'wackelt', 'warn']]),
+      status: value < exit + 10 ? { word: 'vor dem Bruch', tone: 'bad' } : moodWord('coalition', value),
       meter: { min: 0, max: 100, danger: { at: exit, text: `Unter ${exit} verlässt ${partnerName ?? 'der Partner'} die Koalition; dann gibt es Neuwahlen.${partnerFear ? ` ${partnerFear}` : ''}`, plain: `Wird der Streit zu groß, verlässt ${partnerName ?? 'der Partner'} die Koalition. Dann wird neu gewählt.` } },
       drivers: 'Hängt an der Laune des Partners, an Streit über Entwürfe und rote Linien und am Rückhalt in beiden Parteien.',
       moves: {
@@ -188,7 +196,7 @@ export function cockpitKpis(state: GameState): Kpi[] {
     })) : null,
     partner ? entry(`satisfaction.${partner}`, `${partnerName} zufrieden`, null, '', 0, 'Wie zufrieden der Koalitionspartner mit der Zusammenarbeit ist (0–100).', value => ({
       plainLabel: `Stimmung bei ${withArticle(partnerName!, 'dative')}`,
-      status: band(value, [[65, 'zufrieden', 'good'], [50, 'geht so', 'ok'], [35, 'verärgert', 'warn'], [-Infinity, 'auf Konfrontation', 'bad']]),
+      status: moodWord('partner', value),
       meter: { min: 0, max: 100 },
       drivers: `Steigt, wenn der Kurs der Regierung ${partnerName ? `den Zielen der ${partnerName}` : 'seinen Zielen'} folgt und sie ihre roten Linien gewahrt sieht; fällt mit wechselnden Mehrheiten und Profilierung gegen sie.`,
       moves: partnerName ? pleased(partnerName, ['grollt', 'grollen'], '', `${verbFor(partnerName, 'ist', 'sind')} hörbar verärgert`) : undefined,

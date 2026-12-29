@@ -36,6 +36,19 @@ describe('a decision to try before taking it', () => {
     expect(choices[0].onTake).not.toHaveBeenCalled();
   });
 
+  // Review of December 29, 2026, finding 12: the options comparable without opening one after the other.
+  it('says on every choice who it brings closer, who it costs and whether its bill carries', () => {
+    render(<DecisionTable choices={[{ ...choice('Zustimmen', 6.6, -1.2), verdict: { text: 'Kommt durch', tone: 'good' } }, choice('Blockieren', -4, 0.02)]} colorOf={() => 'red'} empty="Kaum." />);
+    const agree = screen.getByRole('article', { name: 'Zustimmen' });
+    expect(agree).toHaveTextContent('Näher: Stabilität');
+    expect(agree).toHaveTextContent('Rückt ab: Parteibasis');
+    expect(agree).toHaveTextContent('Kommt durch');
+    // What is too small to matter is not named.
+    const block = screen.getByRole('article', { name: 'Blockieren' });
+    expect(block).toHaveTextContent('Rückt ab: Stabilität');
+    expect(block).not.toHaveTextContent('Näher:');
+  });
+
   it('says so when nothing measurable moves', () => {
     render(<DecisionTable choices={[choice('Ja', 0, 0), choice('Nein', 0.05, 0)]} colorOf={() => 'red'} empty="Kaum messbar." />);
     expect(screen.getByText('Kaum messbar.')).toBeInTheDocument();

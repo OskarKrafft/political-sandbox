@@ -2,15 +2,19 @@
 
 /**
  * A decision as something to try before taking it (owner, December 22, 2026: "kreativere und interaktivere
- * Darstellungen"): the choices lie side by side (on a phone as a hand to swipe through), and above them stand those who
+ * Darstellungen"): the choices lie below, and above them stand those who
  * react. Whichever choice is in front, each figure steps towards the player or away, as far as the advisers' forecast
  * says; open outlines keep the places the other choices would put them. Taking the choice is one tap on its button.
+ *
+ * On a phone every choice is in view at once (review of December 29, 2026, finding 12: comparing three took swiping
+ * through three): a row says the choice, who it brings closer, who it costs and whether its bill carries; the row in
+ * front unfolds. On a wide screen the same cards lie side by side, all unfolded.
  *
  * A projection of `forecastAlternatives`: one scale for all rows (points), so a small effect looks small.
  */
 
-import { useRef, useState, type ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown } from 'lucide-react';
 import type { ForecastItem } from '@/lib/game-engine/world/forecast';
 import { FORECAST_ROUNDS } from '@/lib/game-engine/world/forecast';
 import { Figure } from '@/components/common/Figure';
@@ -25,8 +29,12 @@ export interface DecisionChoice {
   forecast: ForecastItem[];
   /** The forecast in words, for assistive technology. */
   estimate: string[];
+  /** What a bill in this choice faces today, in two or three words. */
+  verdict?: { text: string; tone: 'good' | 'warn' | 'bad' };
   onTake: () => void;
 }
+
+const VERDICT = { good: 'border-success/50 text-success', warn: 'border-warning/50 text-warning', bad: 'border-destructive/50 text-destructive' } as const;
 
 /** Below this many points the scale stays, so that a tenth of a point never crosses the table. */
 const SMALLEST_SCALE = 2.5;
@@ -45,7 +53,6 @@ export function DecisionTable({ choices, colorOf, empty, plain }: {
   empty: string;
 }) {
   const [front, setFront] = useState(0);
-  const hand = useRef<HTMLDivElement>(null);
   const active = Math.min(front, choices.length - 1);
   // A row for everyone some choice moves; money is a fact and is said as one.
   const rows = (choices[0]?.forecast ?? []).filter(item => !item.unit && choices.some(choice => choice.forecast.some(entry => entry.metric === item.metric && seen(entry))) && (!plain || plain.who(item.metric) !== null));
@@ -56,22 +63,12 @@ export function DecisionTable({ choices, colorOf, empty, plain }: {
 
   const grid = plain ? 'grid-cols-[6.4rem_minmax(0,1fr)_3.4rem] sm:grid-cols-[11rem_minmax(0,1fr)_4rem]' : 'grid-cols-[6.4rem_minmax(0,1fr)_2.6rem] sm:grid-cols-[9rem_minmax(0,1fr)_3rem]';
 
-  // On a phone the hand scrolls sideways: the card nearest the middle is in front.
-  const follow = () => {
-    const box = hand.current;
-    if (!box || box.scrollWidth <= box.clientWidth + 1) return;
-    const middle = box.scrollLeft + box.clientWidth / 2;
-    const cards = Array.from(box.children) as HTMLElement[];
-    const nearest = cards.reduce((best, card, index) => {
-      const far = Math.abs(card.offsetLeft - box.offsetLeft + card.offsetWidth / 2 - middle);
-      return far < best.far ? { index, far } : best;
-    }, { index: 0, far: Infinity }).index;
-    setFront(nearest);
-  };
-  const show = (index: number) => {
-    setFront(index);
-    const box = hand.current, card = box?.children[index] as HTMLElement | undefined;
-    if (box && card && box.scrollWidth > box.clientWidth + 1) box.scrollTo?.({ left: card.offsetLeft - box.offsetLeft - (box.clientWidth - card.offsetWidth) / 2, behavior: 'smooth' });
+  const nameOf = (row: ForecastItem) => plain?.who(row.metric) ?? row.label;
+  // Who a choice brings closer and who it costs, the largest move first; what is too small for a word is left out.
+  const sides = (choice: DecisionChoice) => {
+    const moved = rows.map(row => ({ name: nameOf(row), value: delta(choice, row.metric), felt: plain ? !!plain.howMuch(row.metric, delta(choice, row.metric)) : Math.abs(delta(choice, row.metric)) >= (row.threshold ?? 0.1) }))
+      .filter(entry => entry.felt).sort((x, y) => Math.abs(y.value) - Math.abs(x.value));
+    return { closer: moved.filter(entry => entry.value > 0), away: moved.filter(entry => entry.value < 0) };
   };
 
   return (
@@ -91,7 +88,7 @@ export function DecisionTable({ choices, colorOf, empty, plain }: {
               const shown = Math.abs(value) >= 0.05;
               return (
                 <div key={row.metric} data-metric={row.metric} className={cn('grid items-end gap-x-2', grid)}>
-                  <span className="pb-1 text-[13px] font-semibold leading-tight">{plain?.who(row.metric) ?? row.label}</span>
+                  <span className="pb-1 text-[13px] font-semibold leading-tight">{nameOf(row)}</span>
                   <span className="relative block h-11 border-b border-input">
                     <span className="absolute bottom-0 left-1/2 h-3 w-px bg-input" />
                     <span className={cn('absolute bottom-0 h-[3px] transition-[left,width] duration-500 ease-out', value < 0 ? 'bg-destructive' : 'bg-success')}
@@ -111,31 +108,41 @@ export function DecisionTable({ choices, colorOf, empty, plain }: {
         )}
       </div>
 
-      <div ref={hand} onScroll={follow}
-        className="decision-hand relative -mx-5 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 pt-2 sm:-mx-7 sm:px-7 lg:mx-0 lg:grid lg:snap-none lg:overflow-visible lg:px-0"
-        style={{ gridTemplateColumns: `repeat(${choices.length > 3 ? 2 : choices.length}, minmax(0, 1fr))` }}>
-        {choices.map((choice, index) => (
-          <article key={choice.id} aria-label={choice.title} onPointerEnter={event => { if (event.pointerType === 'mouse') setFront(index); }} onFocus={() => show(index)}
-            className={cn('flex w-[84%] shrink-0 snap-center flex-col items-start rounded-xl border bg-card-elevated p-4 transition-[transform,box-shadow,border-color,opacity] duration-300 sm:w-[60%] lg:w-auto',
-              index === active ? 'border-foreground/60 shadow-[0_16px_30px_-18px_rgb(0_0_0/0.6)] motion-safe:-translate-y-1.5' : 'border-border opacity-75')}>
-            <h3 className="text-lg font-semibold leading-snug">{choice.title}</h3>
-            <p className="mt-1.5 text-sm text-muted-foreground">{choice.description}</p>
-            {choice.details}
-            <p className="sr-only">Beraterprognose für {FORECAST_ROUNDS} Monate (Schätzung): {choice.estimate.length ? choice.estimate.join(plain ? ' ' : ', ') : empty}</p>
-            <button type="button" onClick={choice.onTake} aria-label={`Wählen: ${choice.title}`}
-              className={cn('mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-[background-color,color,transform] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:mt-auto',
-                index === active ? 'border-primary bg-primary text-primary-foreground' : 'border-input')}>
-              So entscheiden<ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </article>
-        ))}
-      </div>
-      {/* Where the hand stands, and a way through it by tap (phones only). */}
-      <div className="mt-2 flex justify-center gap-1 lg:hidden">
-        {choices.map((choice, index) => (
-          <button key={choice.id} type="button" onClick={() => show(index)} aria-label={`Ansehen: ${choice.title}`} aria-current={index === active}
-            className="grid h-8 w-8 place-items-center focus-visible:outline-2 focus-visible:outline-primary"><Figure open={index !== active} className={cn('h-5', index === active ? 'text-foreground' : 'text-muted-foreground')} /></button>
-        ))}
+      <div className="mt-3 grid gap-2.5 lg:gap-3 lg:[grid-template-columns:var(--choices)]"
+        style={{ '--choices': `repeat(${choices.length > 3 ? 2 : choices.length}, minmax(0, 1fr))` } as CSSProperties}>
+        {choices.map((choice, index) => {
+          const { closer, away } = sides(choice);
+          const inFront = index === active;
+          return (
+            <article key={choice.id} aria-label={choice.title} onPointerEnter={event => { if (event.pointerType === 'mouse') setFront(index); }} onFocus={() => setFront(index)}
+              className={cn('relative flex flex-col items-start rounded-xl border bg-card-elevated p-4 transition-[box-shadow,border-color] duration-300',
+                inFront ? 'border-foreground/60 shadow-[0_16px_30px_-18px_rgb(0_0_0/0.6)]' : 'border-border')}>
+              <h3 className="w-full text-base font-semibold leading-snug lg:text-lg">
+                {/* The whole folded row is the way to look at a choice; taking it is its own button. */}
+                <button type="button" onClick={() => setFront(index)} aria-label={`Ansehen: ${choice.title}`} aria-current={inFront}
+                  className={cn('flex w-full items-start justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary', !inFront && 'after:absolute after:inset-0 lg:after:hidden')}>
+                  {choice.title}<ChevronDown className={cn('mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform lg:hidden', inFront && 'rotate-180')} aria-hidden="true" />
+                </button>
+              </h3>
+              <div className="mt-2 w-full space-y-1 text-[13px] leading-snug" aria-hidden="true">
+                {closer.length > 0 && <p className="flex gap-2"><ArrowUp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" /><span><span className="text-muted-foreground">Näher: </span>{closer.map(entry => entry.name).join(', ')}</span></p>}
+                {away.length > 0 && <p className="flex gap-2"><ArrowDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" /><span><span className="text-muted-foreground">Rückt ab: </span>{away.map(entry => entry.name).join(', ')}</span></p>}
+                {!closer.length && !away.length && <p className="text-muted-foreground">Bewegt kaum jemanden.</p>}
+              </div>
+              {choice.verdict && <p className={cn('mt-2 rounded-md border px-2 py-0.5 text-xs font-semibold', VERDICT[choice.verdict.tone])}>{choice.verdict.text}</p>}
+              <div className={cn('w-full flex-1 flex-col items-start', inFront ? 'flex animate-fade-in' : 'hidden lg:flex')}>
+                <p className="mt-2.5 text-sm text-muted-foreground">{choice.description}</p>
+                {choice.details}
+                <p className="sr-only">Beraterprognose für {FORECAST_ROUNDS} Monate (Schätzung): {choice.estimate.length ? choice.estimate.join(plain ? ' ' : ', ') : empty}</p>
+                <button type="button" onClick={choice.onTake} aria-label={`Wählen: ${choice.title}`}
+                  className={cn('mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-[background-color,color,transform] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:mt-auto',
+                    inFront ? 'border-primary bg-primary text-primary-foreground' : 'border-input')}>
+                  So entscheiden<ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </div>
   );

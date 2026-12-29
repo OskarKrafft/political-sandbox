@@ -6,7 +6,7 @@ import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { nextElectionRound, roundDate } from '@/lib/game-engine/Campaign';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { describeActs, forecastAlternatives, formatForecast, strongestPressure, type ForecastItem } from '@/lib/game-engine/world/forecast';
-import { formatPreview, proceduresToday } from '@/lib/game-engine/world/legislation';
+import { formatPreview, proceduresToday, type ProcedurePreview } from '@/lib/game-engine/world/legislation';
 import { previewPlay } from '@/lib/game-engine/play-preview';
 import { lineOutlook } from '@/lib/game-engine/motions';
 import { formatParameter } from '@/lib/game-engine/world/changes';
@@ -71,6 +71,14 @@ export interface DecidedView {
   strongest?: boolean;
 }
 
+/** Whether the bills a choice starts would carry today, for comparing choices at a glance; the stations follow in full. */
+function carries(procedure: ProcedurePreview[]): { text: string; tone: 'good' | 'warn' | 'bad' } {
+  const many = procedure.length > 1;
+  if (procedure.every(preview => preview.passes)) return procedure.some(preview => preview.risks.length) ? { text: 'Kommt durch, aber angreifbar vor Gericht', tone: 'warn' } : { text: 'Kommt durch', tone: 'good' };
+  if (procedure.some(preview => preview.passes)) return { text: 'Nur ein Teil kommt durch', tone: 'warn' };
+  return { text: many ? 'Nichts davon kommt durch' : 'Kommt so nicht durch', tone: 'bad' };
+}
+
 /**
  * A political decision waiting for the player (a calendar situation, a
  * crisis, the partner's initiative, the annual budget): what each choice
@@ -133,6 +141,7 @@ export function DilemmaPanel({ state, onChoose, embedded = false }: {
       const view = choiceViews?.[index];
       return {
         id: choice.id, title: choice.title, description: choice.description, forecast: view?.forecast ?? [], estimate: simple && world && view ? forecastWords(world, view.forecast).map(line => line.text) : view?.estimate ?? [],
+        verdict: view?.procedure.length ? carries(view.procedure) : undefined,
         onTake: () => onChoose(pending.instanceId, choice.id, view ? {
           round: state.round.number, title: dilemma.title, choiceTitle: choice.title,
           outlook: [...view.votes, ...view.procedure.map(preview => formatPreview(preview))], estimate: view.estimate, effects: view.forecast, strongest: view.strongest,

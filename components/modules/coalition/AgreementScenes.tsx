@@ -10,7 +10,9 @@ import { Narrator } from '@/components/press/PressReview';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { LEVEL_LABEL, NegotiationProtocol, VoteSummary } from './NegotiationParts';
-import { Panel, SceneHead } from './CoalitionFrame';
+import { Fold, Panel, SceneHead } from './CoalitionFrame';
+import { moodWord } from '@/lib/game-engine/cockpit';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 
 const LEVEL_WIDTH = { high: '100%', medium: '62%', low: '30%' } as const;
 
@@ -73,10 +75,16 @@ function coalitionLead(ctx: NegotiationContext, parties?: string[]): string {
     : `Die Koalition steht: ${names}. Das Kanzleramt geht an ${withArticle(partyName(ctx, ctx.leading), 'accusative')}, ${withArticle(own, 'nominative')} ${verbFor(own, 'stellt', 'stellen')} die Vizekanzlerschaft`;
 }
 
+/** An office as it reads under a face: the ministry's field, long titles with a place to break. */
+const officeLabel = (office: string) => office.replace(/^Ministerium /, '').replace('Generalsekretariat', 'General\u00ADsekretariat').replace('Fraktionsvorsitz', 'Fraktions\u00ADvorsitz').replace('Verteidigung', 'Vertei\u00ADdigung').replace('Landwirtschaft', 'Land\u00ADwirtschaft');
+const TONE = { good: 'text-success', ok: 'text-foreground', warn: 'text-warning', bad: 'text-destructive' } as const;
+const listed = (items: string[]) => items.join(', ').replace(/, ([^,]+)$/, ' und $1');
+
 /**
- * The signed agreement (design: the start of a government as a result, not a
- * form): the starting conditions it computes, the cabinet by party, the
- * priorities, the protocol, and the way on to the team.
+ * The signed agreement (design: the start of a government as a result, not a form). It answers what a player asks
+ * after the talks, in this order: was it worth it, what do we get and who does it, what did the others get, does it
+ * hold. Who shapes which field and the course of the talks wait behind one line each (review of December 29, 2026,
+ * finding 11: the contract was 3.6 phone screens long before the first month).
  */
 export function AgreementScene({ ctx, agreement, onContinue, kicker = 'Berlin, März 2025', parties, team, onSwearIn }: {
   ctx: NegotiationContext; agreement: CoalitionAgreement;
@@ -90,79 +98,76 @@ export function AgreementScene({ ctx, agreement, onContinue, kicker = 'Berlin, M
   /** All the coalition's parties when there are more than the two at the table (a later term). */
   parties?: string[];
 }) {
+  const plain = useDetailLevel() === 'simple';
   const allocation = agreement.ministryAllocation as Record<string, string>;
   // The Chancellery goes with the chancellor; the ministries are what was negotiated.
   const ministries = Object.keys(allocation).filter(ministry => ministry !== 'Kanzleramt');
   const ours = ministries.filter(ministry => allocation[ministry] === ctx.player);
+  const others = (parties?.length ? parties : [ctx.partner]).filter(party => party !== ctx.player)
+    .map(party => ({ party, held: [...(party === ctx.leading ? ['Kanzleramt'] : []), ...ministries.filter(ministry => allocation[ministry] === party)] }))
+    .filter(entry => entry.held.length > 0);
   const assessment = agreement.assessment;
   const better = assessment ? assessment.playerUtility >= assessment.playerFairUtility : null;
+  const own = partyName(ctx, ctx.player);
+  const partner = partyName(ctx, ctx.partner);
+  const shaped = CLUSTERS.filter(cluster => agreement.policyPriorities[cluster]);
+  const ourFields = shaped.filter(cluster => agreement.policyPriorities[cluster]!.owningParty === ctx.player).map(cluster => clusterLabel(ctx, cluster));
+  const insisted = ctx.declaredMinistry && allocation[ctx.declaredMinistry] === ctx.player ? ctx.declaredMinistry : null;
+  const moods = assessment ? [
+    { label: `Stimmung bei ${withArticle(partner, 'dative')}`, value: assessment.partnerSatisfaction, said: moodWord('partner', assessment.partnerSatisfaction) },
+    { label: 'Deine Mitglieder', value: assessment.memberApproval, said: moodWord('members', assessment.memberApproval) },
+    { label: 'Die Koalition', value: agreement.stabilityAtSigning, said: moodWord('coalition', agreement.stabilityAtSigning) },
+  ] : [];
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <SceneHead kicker={kicker} title="Koalitionsvertrag unterzeichnet"
-        lead={`${coalitionLead(ctx, parties)} und ${ours.length} von ${ministries.length} Ministerien – ${agreement.negotiationRounds} ${agreement.negotiationRounds === 1 ? 'Verhandlungsrunde' : 'Verhandlungsrunden'}.`} />
+        lead={`${coalitionLead(ctx, parties)} und ${ours.length} von ${ministries.length} Ministerien.${insisted ? ` Das Ressort, auf das du bestanden hast, gehört dir: ${insisted}.` : ''}`} />
 
-      {assessment && (
-        <section aria-label="Startbedingungen" className="grid grid-cols-3 items-start gap-2 sm:gap-3 xl:grid-cols-4 [&>*:last-child:nth-child(4)]:col-span-3 xl:[&>*:last-child:nth-child(4)]:col-span-1">
-          <div className="rounded-2xl border border-border bg-card p-3 sm:p-4">
-            <p className="text-xs text-muted-foreground">Zufriedenheit: {partyName(ctx, ctx.partner)}</p>
-            <p className="font-numeric text-2xl font-semibold sm:text-3xl">{Math.round(assessment.partnerSatisfaction)}</p>
-            <p className="hidden text-xs text-muted-foreground sm:block">{assessment.partnerUtility >= assessment.partnerFairUtility ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für {withArticle(partyName(ctx, ctx.partner), 'accusative')}.</p>
-          </div>
-          <div className="rounded-2xl border border-border bg-card p-3 sm:p-4">
-            <p className="text-xs text-muted-foreground">Stimmung der Mitglieder: {partyName(ctx, ctx.player)}</p>
-            <p className="font-numeric text-2xl font-semibold sm:text-3xl">{Math.round(assessment.memberApproval)}</p>
-            <p className="hidden text-xs text-muted-foreground sm:block">{better ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für {withArticle(partyName(ctx, ctx.player), 'accusative')}.</p>
-          </div>
-          <div className="rounded-2xl border border-border bg-card p-3 sm:p-4">
-            <p className="text-xs text-muted-foreground">Stabilität der Koalition</p>
-            <p className="font-numeric text-2xl font-semibold sm:text-3xl">{agreement.stabilityAtSigning}</p>
-            <p className="hidden text-xs text-muted-foreground sm:block">Bei null zerbricht die Koalition.</p>
-          </div>
-          {agreement.memberVote && <VoteSummary ctx={ctx} vote={agreement.memberVote} title="Mitgliedervotum" />}
-        </section>
-      )}
-
-      {team && team.length > 0 && (
-        <Panel title="Dein Team" label="Dein Team">
-          <ul className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">
-            {team.map(seat => (
-              <li key={seat.office} className="flex min-w-0 items-center gap-3">
-                <Portrait person={seat.person} size="sm" />
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{seat.person.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{seat.office}</span>
-                </span>
-              </li>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-6">
+          <section aria-label="Dein Team" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+            <h2 className="font-display text-lg font-semibold">Das bekommt {withArticle(own, 'nominative')}</h2>
+            {team && team.length > 0 ? (
+              <ul className="mt-3 grid grid-cols-4 gap-x-1.5 gap-y-3 sm:grid-cols-5">
+                {team.map(seat => (
+                  <li key={seat.office} title={`${seat.person.name}, ${seat.office}`} className="flex min-w-0 flex-col items-center text-center">
+                    <Portrait person={seat.person} size="lg" />
+                    <span className="mt-1.5 block w-full text-xs font-semibold leading-tight">{officeLabel(seat.office)}</span>
+                    <span className="block w-full truncate text-[11px] text-muted-foreground"><span className="sr-only">{seat.person.name.split(' ').slice(0, -1).join(' ')} </span>{seat.person.name.split(' ').at(-1)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className="mt-3 flex flex-wrap gap-1.5">
+                {ours.map(ministry => <li key={ministry} className="rounded-full border border-border bg-background px-3 py-1 text-sm">{ministry}</li>)}
+              </ul>
+            )}
+            {others.map(({ party, held }) => (
+              <p key={party} className="mt-4 border-l-[3px] pl-3 text-sm text-muted-foreground" style={{ borderLeftColor: partyColour(party) }}>
+                <strong className="font-semibold text-foreground">Das geht an {withArticle(partyName(ctx, party), 'accusative')}:</strong> {listed(held)}.
+              </p>
             ))}
-          </ul>
-        </Panel>
-      )}
+          </section>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Panel title="Das Kabinett" label="Das Kabinett">
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <li className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm" style={{ boxShadow: `inset 3px 0 0 ${partyColour(ctx.leading)}` }}>
-              <span className="min-w-0 truncate font-medium">Kanzleramt</span>
-            </li>
-            {ministries.map(ministry => {
-              const party = allocation[ministry];
-              const own = party === ctx.player;
-              return (
-                <li key={ministry} className={cn('flex items-center gap-2 rounded-lg border px-3 py-2 text-sm', own ? 'border-primary/40 bg-primary/10 font-semibold' : 'border-border bg-background')} style={{ boxShadow: `inset 3px 0 0 ${partyColour(party)}` }}>
-                  <span className="min-w-0 truncate">{ministry}</span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-3 flex gap-4 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-sm" style={{ backgroundColor: partyColour(ctx.player) }} aria-hidden="true" />{partyName(ctx, ctx.player)}: {ours.length}{ctx.leading === ctx.player ? ' und das Kanzleramt' : ''}</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-sm" style={{ backgroundColor: partyColour(ctx.partner) }} aria-hidden="true" />{partyName(ctx, ctx.partner)}: {ministries.length - ours.length}{ctx.leading === ctx.player ? '' : ' und das Kanzleramt'}</span>
-          </p>
-        </Panel>
         <div className="space-y-4">
-          <Panel title="Schwerpunkte im Vertrag">
+          <Narrator text={better === null ? 'Unterschrieben ist unterschrieben. Ab jetzt zählt, was daraus wird.'
+            : better ? `Mehr herausgeholt, als uns nach Sitzen zusteht. ${partner} wird sich das merken – im Guten wie im Schlechten.`
+            : 'Nicht alles, was wir wollten. Aber es trägt, und die Basis zieht mit. Fürs Erste.'} />
+          {assessment && (
+            <section aria-label="Startbedingungen" className="space-y-3">
+              {agreement.memberVote && <VoteSummary ctx={ctx} vote={agreement.memberVote} title="Mitgliedervotum" brief />}
+              <dl className="divide-y divide-border rounded-2xl border border-border bg-card px-4 text-sm">
+                {moods.map(mood => (
+                  <div key={mood.label} className="flex items-baseline justify-between gap-3 py-2.5">
+                    <dt className="text-muted-foreground">{mood.label}</dt>
+                    <dd className={cn('font-semibold', TONE[mood.said.tone])}>{mood.said.word}{!plain && <span className="ml-2 font-numeric text-foreground">{Math.round(mood.value)}</span>}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          <Fold title="Wer welches Thema prägt" point={ourFields.length ? `Eure Handschrift: ${ourFields.join(' · ')}` : `Alle Schwerpunkte setzt ${withArticle(partner, 'nominative')}`}>
             <ul className="space-y-2.5">
-              {CLUSTERS.filter(cluster => agreement.policyPriorities[cluster]).map(cluster => {
+              {shaped.map(cluster => {
                 const priority = agreement.policyPriorities[cluster]!;
                 return (
                   <li key={cluster} className="text-sm">
@@ -177,19 +182,14 @@ export function AgreementScene({ ctx, agreement, onContinue, kicker = 'Berlin, M
                 );
               })}
             </ul>
-          </Panel>
-          <Narrator text={better === null ? 'Unterschrieben ist unterschrieben. Ab jetzt zählt, was daraus wird.'
-            : better ? `Mehr herausgeholt, als uns nach Sitzen zusteht. ${partyName(ctx, ctx.partner)} wird sich das merken – im Guten wie im Schlechten.`
-            : 'Nicht alles, was wir wollten. Aber es trägt, und die Basis zieht mit. Fürs Erste.'} />
+          </Fold>
+          {agreement.protocol && (
+            <Fold title="Wie es dazu kam" point={`${agreement.negotiationRounds} ${agreement.negotiationRounds === 1 ? 'Verhandlungsrunde' : 'Verhandlungsrunden'}, Zug um Zug`}>
+              <NegotiationProtocol ctx={ctx} turns={agreement.protocol} />
+            </Fold>
+          )}
         </div>
       </div>
-
-      {agreement.protocol && (
-        <details className="rounded-2xl border border-border bg-card p-5">
-          <summary className="cursor-pointer font-semibold">Verhandlungsverlauf ({agreement.negotiationRounds} {agreement.negotiationRounds === 1 ? 'Runde' : 'Runden'})</summary>
-          <div className="mt-4"><NegotiationProtocol ctx={ctx} turns={agreement.protocol} /></div>
-        </details>
-      )}
 
       {/* The way on stays in reach at the foot of the screen: on a phone the contract is long. */}
       <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-end gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:gap-3 sm:px-0 sm:pt-5">
