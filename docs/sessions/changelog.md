@@ -1,5 +1,16 @@
 # Changelog
 
+## A shorter way in, and choices at a glance (December 29, 2026)
+
+- Why. Findings 11 and 12 of the same day's review: contract and goals took almost seven phone screens before the first month, the player's own goal stood below the fold, and the options of a decision showed one at a time.
+- **The contract answers what a player asks after the talks** (`AgreementScene`): was it worth it, what do we get and who does it (faces with their offices), what do the others get (one sentence), does it hold (the member vote, three moods in words). Who shapes which field and the course of the talks are one line each, open on a tap. The insisted ministry is named where it was won.
+- **The goals start with the goal** (`GoalSetup`): „Dafür spielst du“, then the own words, then the suggestions as one line each. A goal's target opens on a tap.
+- **All choices of a decision are in view on a phone** (`DecisionTable`): each says who it brings closer, who it costs and whether its bill carries today; the one in front unfolds and moves the figures. The rules and stations of its bills are one line at „Einfach“, open on a tap; why a bill falls stays in view. On a wide screen they lie side by side as before.
+- The partner's red lines in the mandate open on a tap; the frame's head is one row shorter on a phone.
+- Risks. Folding could hide what a player needs: every fold's line carries its most important point, and nothing was removed except the wings' single results in the contract, which the talks' own forecast shows. Two sets of words for one mood could drift apart: the contract uses the key numbers' bands (`moodWord`).
+- No change to the world, its numbers, votes or saves.
+- **Entschieden (Lead):** the order of contract and goals; unfolding rows instead of the swiped hand on phones. No change to the data contract, no new estimates.
+
 ## Faces and voices on the desk (December 29, 2026)
 
 - Why. Finding 13 of the same day's review: rows named a sender, but politics had no people on the desk. The portraits existed and showed mostly in Team.

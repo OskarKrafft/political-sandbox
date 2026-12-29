@@ -102,6 +102,9 @@ describe('CoalitionFormationLoveable Smoke Tests', () => {
         // The leadership's team is on the contract and is sworn in with one tap; changing it is the second way.
         const team = screen.getByRole('region', { name: 'Dein Team' });
         expect(within(team).getAllByRole('listitem').length).toBeGreaterThanOrEqual(5);
+        // What the others got is said once, the moods in the key numbers' words (review of December 29, 2026).
+        expect(team).toHaveTextContent('Das geht an die CDU/CSU: Kanzleramt');
+        expect(start).toHaveTextContent(/Die Koalition(stabil|hält|wackelt)/);
         expect(screen.getByRole('button', { name: 'Team ändern' })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Regierung vereidigen' }));
         expect(onFormed).toHaveBeenCalledTimes(1);

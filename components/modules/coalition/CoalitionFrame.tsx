@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { ChevronDown, RotateCcw } from 'lucide-react';
 import { Logo } from '@/components/common/Mark';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { Button } from '@/components/ui/button';
@@ -56,14 +56,14 @@ export function CoalitionFrame({ step, onReset, children, title = 'Regierungsbil
           <div className="order-2 flex items-center gap-2 lg:order-3">
             <ThemeSwitch />
             {onReset && (
-              <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground hover:text-foreground" onClick={onReset}>
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />Neustart
+              <Button variant="ghost" size="sm" aria-label="Neustart" title="Neustart" className="gap-1.5 px-2 text-muted-foreground hover:text-foreground sm:px-3" onClick={onReset}>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Neustart</span>
               </Button>
             )}
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-8 sm:px-6 lg:py-10">{children}</main>
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:py-10">{children}</main>
     </div>
   );
 }
@@ -74,9 +74,22 @@ export function SceneHead({ kicker, title, lead, className, children }: { kicker
     <div className={cn('space-y-2', className)}>
       <p className="text-sm font-medium text-muted-foreground">{kicker}</p>
       <h1 className="font-display text-[clamp(2rem,4.5vw,3.2rem)] font-bold leading-[1.05]">{title}</h1>
-      {lead && <p className="max-w-3xl text-lg text-muted-foreground">{lead}</p>}
+      {lead && <p className="max-w-3xl text-base text-muted-foreground sm:text-lg">{lead}</p>}
       {children}
     </div>
+  );
+}
+
+/** One line with its most important point; the rest opens on a tap (the way in stays short, nothing is taken out). */
+export function Fold({ title, point, children, label }: { title: string; point?: ReactNode; children: ReactNode; label?: string }) {
+  return (
+    <details className="group rounded-2xl border border-border bg-card" aria-label={label}>
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 text-sm focus-visible:outline-2 focus-visible:outline-primary sm:px-5 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span>{point && <span className="block text-muted-foreground">{point}</span>}</span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="px-4 pb-4 pt-1 sm:px-5 sm:pb-5">{children}</div>
+    </details>
   );
 }
 

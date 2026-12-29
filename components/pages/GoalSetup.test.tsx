@@ -50,6 +50,17 @@ describe('goal setup', () => {
     })]);
   });
 
+  it('puts the goal first, says its yardstick in a sentence and follows a changed target (review of December 29, 2026)', () => {
+    renderWithI18n(<GoalSetup world={world} onConfirm={vi.fn()} translate={vi.fn()} />);
+    const goals = screen.getByRole('region', { name: 'Deine Ziele' });
+    expect(goals.compareDocumentPosition(screen.getByRole('region', { name: 'Ziel formulieren' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(goals).toHaveTextContent(/Erreicht, wenn: SPD bei der Wahl mindestens \d+ %/);
+    fireEvent.change(within(goals).getByLabelText(/^Zielwert: /), { target: { value: '30' } });
+    expect(goals).toHaveTextContent(/Erreicht, wenn: .*mindestens 30 %/);
+    // Nothing to press before there are words.
+    expect(screen.queryByRole('button', { name: /Ziel messbar machen/ })).toBeNull();
+  });
+
   it('shows the model translation of a free-text goal before it is adopted, with the raw answer kept', async () => {
     const translate: Translate = vi.fn(async () => ({
       ok: true as const, summary: 'Mietdruck höchstens 0,5', note: '',
@@ -59,7 +70,7 @@ describe('goal setup', () => {
     const confirm = vi.fn();
     renderWithI18n(<GoalSetup world={world} onConfirm={confirm} translate={translate} />);
     fireEvent.change(screen.getByLabelText('Eigenes Ziel'), { target: { value: 'Mieten müssen bezahlbar werden' } });
-    fireEvent.click(screen.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Ziel messbar machen/ }));
     const proposal = await screen.findByRole('region', { name: 'Übersetzung der KI' });
     expect(within(proposal).getByText('Mietdruck höchstens 0,5')).toBeInTheDocument();
     expect(translate).toHaveBeenCalledWith('Mieten müssen bezahlbar werden', expect.arrayContaining([expect.objectContaining({ ref: 'problem.housing' })]), expect.stringMatching(/^Die Spielerin führt die SPD/));
@@ -82,14 +93,14 @@ describe('goal setup', () => {
     const translate = vi.fn<Translate>(() => new Promise(resolve => { answer = resolve; }));
     renderWithI18n(<GoalSetup world={world} onConfirm={vi.fn()} translate={translate} />);
     fireEvent.change(screen.getByLabelText('Eigenes Ziel'), { target: { value: 'Wohnen soll bezahlbar werden' } });
-    fireEvent.click(screen.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Ziel messbar machen/ }));
     expect(screen.getByRole('progressbar', { name: 'Dein Ziel wird übersetzt' })).toBeInTheDocument();
     expect(screen.getByText('Die KI liest dein Ziel …')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /In prüfbare Bedingungen übersetzen/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ziel messbar machen/ })).toBeNull();
     answer({ ok: false, note: 'Das lässt sich so nicht messen.' });
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Das lässt sich so nicht messen.'));
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(screen.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Ziel messbar machen/ })).toBeEnabled();
   });
 
   it('explains when the model is not available or cannot measure the goal', async () => {
@@ -98,9 +109,9 @@ describe('goal setup', () => {
       .mockResolvedValueOnce({ ok: false, note: 'Glück lässt sich hier nicht messen.' });
     renderWithI18n(<GoalSetup world={world} onConfirm={vi.fn()} translate={translate} />);
     fireEvent.change(screen.getByLabelText('Eigenes Ziel'), { target: { value: 'Alle sollen glücklich sein' } });
-    fireEvent.click(screen.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Ziel messbar machen/ }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('nicht verfügbar'));
-    fireEvent.click(screen.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Ziel messbar machen/ }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Glück lässt sich hier nicht messen.'));
   });
 
@@ -113,7 +124,7 @@ describe('goal setup', () => {
     renderWithI18n(<GoalSetup world={world} onConfirm={confirm} translate={translate} />);
     const input = screen.getByLabelText('Eigenes Ziel');
     // The button stands again once the reading is over (while it runs, the reading's progress stands in its place).
-    const submit = () => screen.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ });
+    const submit = () => screen.getByRole('button', { name: /Ziel messbar machen/ });
     fireEvent.change(input, { target: { value: 'Die SPD soll groß werden' } });
     fireEvent.click(submit());
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('fehlgeschlagen'));

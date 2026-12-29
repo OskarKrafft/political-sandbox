@@ -3,7 +3,7 @@
 import { playerRole } from '@/lib/game-engine/world/parties';
 import { aiOptions, clientTimeoutMs } from '@/lib/store/aiSettings';
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Sparkles, Target, Trash2 } from 'lucide-react';
+import { ChevronDown, Plus, Sparkles, Target, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CoalitionFrame, NEW_TERM_STEPS } from '@/components/modules/coalition/CoalitionFrame';
 import type { GoalCondition, GoalEvaluation, World } from '@/lib/types/world';
@@ -109,28 +109,56 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
   const updateGoal = (index: number, draft: GoalDraft) => setGoals(current => current.map((goal, i) => i === index ? draft : goal));
   const removeGoal = (index: number) => setGoals(current => current.filter((_, i) => i !== index));
   const invalid = goals.some(goal => validateGoal(world, goal).length > 0);
+  // The suggestion's own sentence while its target stands; once the player moves it, what is measured now.
+  const yardstick = (goal: GoalDraft) => {
+    const untouched = suggestions.some(entry => entry.text === goal.text && entry.conditions.every((condition, index) => condition.target === goal.conditions[index]?.target));
+    return withoutNumbers(untouched ? goal.summary : goal.conditions.map(condition => describeCondition(world, condition)).join(' · '));
+  };
   const openSuggestions = suggestions.filter(suggestion => !goals.some(goal => goal.text === suggestion.text));
 
   return (
     // The last step of forming a government, in the same frame as election night and the talks (concept art: one product, one frame).
     <CoalitionFrame step="Ziele" onReset={onReset} title={later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur` : 'Regierungsbildung 2025'}
       stepsShown={governs ? (later ? NEW_TERM_STEPS : undefined) : ['Wahlabend', 'Ziele']}>
-      <div className="mx-auto max-w-4xl space-y-8">
-        <header className="space-y-3">
+      <div className="mx-auto max-w-4xl space-y-5">
+        <header className="space-y-2">
           <p className="eyebrow">{later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur · ${governs ? 'in der Regierung' : 'in der Opposition'}` : !governs ? 'Vor dem ersten Monat in der Opposition' : inOffice > 1 ? `Nach ${inOffice} Monaten im Amt` : 'Vor dem ersten Regierungsmonat'}</p>
           <h1 className="font-serif text-[clamp(2rem,4.5vw,3rem)] leading-[1.05]">Deine Ziele bis zur <em className="text-primary">Wahl {year}</em></h1>
           <p className="max-w-2xl text-muted-foreground">
-            Schreib in eigenen Worten, was {governs ? 'deine Regierung' : 'deine Partei in der Opposition'} erreichen soll. Die KI übersetzt jedes Ziel in prüfbare Bedingungen;
-            du siehst die Übersetzung und kannst sie anpassen, bevor du sie übernimmst. Am Ende der Legislatur steht eine Bilanz pro Ziel.{later && previous?.some(goal => !goal.met) ? ' Was du zuletzt nicht erreicht hast, steht oben bei den Vorschlägen.' : ''}
+            Was soll {governs ? 'deine Regierung' : 'deine Partei in der Opposition'} bis dahin erreicht haben? Am Wahltag wird abgerechnet.{later && previous?.some(goal => !goal.met) ? ' Was du zuletzt nicht erreicht hast, steht oben bei den Vorschlägen.' : ''}
           </p>
         </header>
 
-        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6" aria-label="Ziel formulieren">
-          <label htmlFor="goal-text" className="font-display text-lg font-semibold">Eigenes Ziel</label>
+        {/* What the player plays for comes first, then the other ways to say it (review of December 29, 2026, finding 11). */}
+        <section className="space-y-3 rounded-2xl border border-primary/40 bg-card p-4 sm:p-5" aria-label="Deine Ziele">
+          <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Target className="h-5 w-5 text-primary" aria-hidden="true" />Dafür spielst du</h2>
+          {goals.length === 0 && <p className="text-sm text-muted-foreground">Noch nichts. Schreib ein eigenes Ziel oder nimm einen Vorschlag.</p>}
+          {goals.length > 0 && <ol className="divide-y divide-border">
+            {goals.map((goal, index) => (
+              <li key={`${goal.text}-${index}`} className="py-2 first:pt-0 last:pb-0">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="pt-1.5 text-[15px] font-semibold leading-snug">{goal.text}</p>
+                  <Button size="icon" variant="ghost" className="-mr-2 shrink-0 text-muted-foreground" aria-label={`Ziel entfernen: ${goal.text}`} onClick={() => removeGoal(index)}><X className="h-4 w-4" aria-hidden="true" /></Button>
+                </div>
+                <details className="group">
+                  <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+                    <span className="min-w-0">Erreicht, wenn: {yardstick(goal)}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-label="Messlatte anpassen" />
+                  </summary>
+                  <GoalEditor world={world} byRef={byRef} draft={goal} onChange={draft => updateGoal(index, draft)} />
+                </details>
+              </li>
+            ))}
+          </ol>}
+        </section>
+
+        <section className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5" aria-label="Ziel formulieren">
+          <label htmlFor="goal-text" className="block font-display text-lg font-semibold">Eigenes Ziel</label>
           <textarea
             id="goal-text"
-            className="min-h-[90px] w-full rounded-xl border border-border bg-secondary/20 p-3 text-sm outline-none focus:ring-1 focus:ring-primary"
-            placeholder="z. B. „Kinderarmut halbieren, ohne die Schuldenbremse zu brechen“ oder „Strom billiger machen und trotzdem das Klimaziel halten“"
+            className="block min-h-[68px] w-full rounded-xl border border-border bg-secondary/20 p-3 text-sm outline-none focus:ring-1 focus:ring-primary"
+            rows={2}
+            placeholder="In deinen Worten, z. B. „Kinderarmut halbieren, ohne neue Schulden“"
             value={text}
             onChange={event => setText(event.target.value)}
           />
@@ -138,11 +166,13 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
               (persona quick check, December 23, 2026: „statt ewig auf einen toten Button zu starren“). */}
           {status.kind === 'loading'
             ? <ReadingProgress steps={GOAL_STEPS} label="Dein Ziel wird übersetzt" pace={6_000} />
-            : (
-              <div className="flex justify-end">
-                <Button onClick={submit} disabled={text.trim().length < 3}>
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  In prüfbare Bedingungen übersetzen
+            // The button comes with the first words: before, there is nothing to press.
+            : text.trim().length >= 3 && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-muted-foreground">Du siehst vorher, woran es gemessen wird.</span>
+                <Button onClick={submit}>
+                  <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Ziel messbar machen
                 </Button>
               </div>
             )}
@@ -174,46 +204,26 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
         </section>
 
         {openSuggestions.length > 0 && (
-          <section className="space-y-3" aria-label="Vorschläge">
-            <h2 className="font-display text-lg font-semibold">Vorschläge</h2>
-            <div className="grid gap-3 md:grid-cols-2">
+          <section className="space-y-2" aria-label="Vorschläge">
+            <h2 className="font-display text-lg font-semibold">Oder dafür</h2>
+            <div className="grid gap-2 md:grid-cols-2">
               {openSuggestions.map(suggestion => (
                 <button
                   key={suggestion.text}
                   type="button"
                   aria-label={`Vorschlag übernehmen: ${suggestion.text}`}
                   onClick={() => adopt(suggestion)}
-                  className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary"
+                  className="flex min-h-11 items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2 text-left text-sm font-medium transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  <Plus className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                  <span>
-                    <span className="block text-sm font-medium">{suggestion.text}</span>
-                    <span className="mt-1 block text-xs text-muted-foreground">Messlatte: {suggestion.conditions.map(condition => withoutNumbers(describeCondition(world, condition))).join(' · ')}</span>
-                  </span>
+                  <Plus className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{suggestion.text}
                 </button>
               ))}
             </div>
           </section>
         )}
 
-        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6" aria-label="Deine Ziele">
-          <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Target className="h-5 w-5" />Deine Ziele ({goals.length})</h2>
-          {goals.length === 0 && <p className="text-sm text-muted-foreground">Noch keine Ziele. Übernimm mindestens eines.</p>}
-          <ol className="space-y-3">
-            {goals.map((goal, index) => (
-              <li key={`${goal.text}-${index}`} className="rounded-xl border border-border p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="text-sm font-medium">„{goal.text}“</p>
-                  <Button size="icon" variant="ghost" aria-label={`Ziel entfernen: ${goal.text}`} onClick={() => removeGoal(index)}><Trash2 className="h-4 w-4" /></Button>
-                </div>
-                <GoalEditor world={world} byRef={byRef} draft={goal} onChange={draft => updateGoal(index, draft)} />
-              </li>
-            ))}
-          </ol>
-        </section>
-
         {/* The way on stays in reach while the player scrolls through the suggestions (persona run 12: the start lay below the screen). */}
-        <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-background/95 px-6 py-3 backdrop-blur">
+        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
           {/* What the start commits to, in view without scrolling to „Deine Ziele“ (a taken suggestion is no surprise). */}
           {goals.length === 0
             ? <span className="text-sm text-muted-foreground">Übernimm ein Ziel, dann geht es los.</span>

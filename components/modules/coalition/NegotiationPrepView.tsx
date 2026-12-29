@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ChevronRight, X } from 'lucide-react';
 import type { NegotiationPrepData } from '@/lib/types/negotiation';
 import type { Ministry, PolicyCluster } from '@/lib/types/enums';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
@@ -415,12 +415,17 @@ function BargainingSituation({ ctx }: { ctx: ReturnType<typeof negotiationContex
                     {priorities.map(issue => <li key={issue.id} className="rounded-full border border-border bg-background px-2.5 py-0.5">{issue.label}</li>)}
                 </ul>
             </div>
-            <div className="text-sm">
-                <p className="font-medium">Rote Linien: {other}</p>
-                <ul className="mt-1 space-y-1">
-                    {(partner.redLines ?? []).map(line => <li key={line.label} className="flex gap-2"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-sm bg-nein" aria-hidden="true" />{line.label}</li>)}
-                </ul>
-            </div>
+            {(partner.redLines ?? []).length > 0 && (
+                <details className="group text-sm">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg font-medium focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+                        <span>Was {withArticle(other, 'nominative')} nicht mitmacht <span className="font-normal text-muted-foreground">({partner.redLines!.length} rote Linien)</span></span>
+                        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+                    </summary>
+                    <ul className="mt-1 space-y-1">
+                        {partner.redLines!.map(line => <li key={line.label} className="flex gap-2"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-sm bg-nein" aria-hidden="true" />{line.label}</li>)}
+                    </ul>
+                </details>
+            )}
             <p className="text-xs text-muted-foreground">
                 {ctx.player === 'SPD'
                     ? `Der Vertrag braucht eine Mehrheit im SPD-Mitgliedervotum (${memberVote.source}). Dein Gegenüber kennt diese Hürde.`

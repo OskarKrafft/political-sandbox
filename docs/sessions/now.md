@@ -10,7 +10,7 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 **Try it.** New game as the SPD at „Einfach“; play a law from „Ein Gesetz durchbringen“ and end months until it passes. Tests: `npx vitest run lib/game-engine/desk.test.ts lib/game-engine/aims.test.ts lib/game-engine/month-moments.test.ts components/pages/GameDashboard.test.tsx`.
 
-**Next here.** (1) The owner's judgement on the desk; then decide whether it becomes the layout of every level. (2) The way in: contract and goals are over three phone screens each. (3) A decision's options comparable at a glance. Done since: each matter on the desk is spoken for by a person (`desk-voices.ts`).
+**Next here.** (1) The owner's judgement on the desk; then decide whether it becomes the layout of every level. (2) Watch someone new play from the start page to the end of the first month and ask what they wanted, what they did for it and why it turned out so. Done since: each matter on the desk is spoken for by a person (`desk-voices.ts`); contract and goals are a third to almost half shorter; a decision's choices are all in view with who they win, who they cost and whether they carry (`DecisionTable`).
 
 ## Handoff · December 28, 2026 · Claude · Words before numbers
 

@@ -460,3 +460,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * `desk-voices.ts` picks the person and the line for each matter from the world's facts; `Desk` shows portrait, line and name. Read over 20 months of five saves (government and opposition).
 ### Context Handoff
 * **Branch** `claude/project-thread-vkj8xg` · **Current State** Views and texts only; no world field, no save change, no model call. **Next Step** The owner's judgement on the desk; then the way in and a decision's options at a glance (review, findings 11 and 12).
+
+## Session 196: A Shorter Way In (December 29, 2026)
+**Status**: COMPLETED
+**Goal**: findings 11 and 12 of the player-experience review: fewer screens before the first month, and a decision's options comparable at a glance.
+### Work Log
+*   `AgreementScene`: offices as faces, the others' share in one sentence, moods in words (`moodWord` in `cockpit.ts`), two folds; `VoteSummary` `brief`; `Fold` in `CoalitionFrame`.
+*   `GoalSetup`: the chosen goal first, own words second, suggestions as single lines, targets behind a tap.
+*   `DecisionTable`: every choice in view on a phone, with who it brings closer, who it costs, and the bill's verdict.
+*   Phone walk (390 px, SPD, seed 42): mandate 2.8 → 2.3, contract 3.6 → 2.3, goals 3.1 → 1.8 screens; desktop walk at 1440 px.
+### Context Handoff
+*   **Branch**: `claude/project-thread-vkj8xg` → PR, merge on green CI.
+*   **Current State**: UI and projections only; no world field, no save change.
+*   **Next Step**: the owner's judgement; one new player observed through the first month.

@@ -224,7 +224,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
       await route.fulfill({ json: { ok: true, summary: 'Mietdruck höchstens 0,5', note: '', conditions: [{ measure: { kind: 'variable', variable: 'problem.housing' }, op: '<=', target: 0.5 }], interpretation: { model: 'stub', raw } } });
     });
     await page.getByRole('textbox', { name: 'Eigenes Ziel' }).fill('Wohnen muss wieder bezahlbar werden');
-    await page.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ }).click();
+    await page.getByRole('button', { name: /Ziel messbar machen/ }).click();
     const proposal = page.getByRole('region', { name: 'Übersetzung der KI' });
     await expect(proposal).toContainText('Mietdruck höchstens 0,5');
     // A problem's pressure is set on the Lagebild's scale from 0 to 100; the world keeps it as a share.

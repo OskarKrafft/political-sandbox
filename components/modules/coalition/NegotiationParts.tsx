@@ -53,7 +53,7 @@ export function PackageSummary({ ctx, pkg, declared }: { ctx: NegotiationContext
 }
 
 /** Member vote (forecast or result): the yes share against the threshold, and each wing. */
-export function VoteSummary({ ctx, vote, title }: { ctx: NegotiationContext; vote: MemberVote; title: string }) {
+export function VoteSummary({ ctx, vote, title, brief = false }: { ctx: NegotiationContext; vote: MemberVote; title: string; /** The result only, without the wings. */ brief?: boolean }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-4 text-sm" aria-label={title} role="group">
       <div className="flex items-baseline justify-between gap-2">
@@ -64,15 +64,15 @@ export function VoteSummary({ ctx, vote, title }: { ctx: NegotiationContext; vot
         <span className={cn('block h-full rounded-full', vote.passed ? 'bg-success' : 'bg-destructive')} style={{ width: `${Math.min(100, vote.yes * 100)}%` }} />
         <span className="absolute -top-1 h-4 w-0.5 bg-foreground" style={{ left: `${vote.threshold * 100}%` }} />
       </div>
-      <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
+      {!brief && <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
         {ctx.wings.map(wing => (
           <li key={wing.actor.id} className="flex justify-between gap-2">
             <span className="truncate">{wing.actor.displayName}</span>
             <span className="font-numeric">{percent(vote.byWing[wing.actor.id] ?? 0)}</span>
           </li>
         ))}
-      </ul>
-      <p className="mt-2 text-xs text-muted-foreground">Nötig: mehr als {percent(vote.threshold)}. {ctx.scenario.params.memberVote.source}.</p>
+      </ul>}
+      <p className="mt-2 text-xs text-muted-foreground">Nötig: mehr als {percent(vote.threshold)}.{!brief && ` ${ctx.scenario.params.memberVote.source}.`}</p>
     </div>
   );
 }

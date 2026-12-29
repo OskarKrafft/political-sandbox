@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { ScenePhoto, dilemmaScene } from '@/components/common/ScenePhoto';
 import type { GameState } from '@/lib/types/game-state';
 import type { World } from '@/lib/types/world';
@@ -6,7 +7,7 @@ import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { nextElectionRound, roundDate } from '@/lib/game-engine/Campaign';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { describeActs, forecastAlternatives, formatForecast, strongestPressure, type ForecastItem } from '@/lib/game-engine/world/forecast';
-import { formatPreview, proceduresToday } from '@/lib/game-engine/world/legislation';
+import { formatPreview, proceduresToday, type ProcedurePreview } from '@/lib/game-engine/world/legislation';
 import { previewPlay } from '@/lib/game-engine/play-preview';
 import { lineOutlook } from '@/lib/game-engine/motions';
 import { formatParameter } from '@/lib/game-engine/world/changes';
@@ -71,6 +72,46 @@ export interface DecidedView {
   strongest?: boolean;
 }
 
+/** Whether the bills a choice starts would carry today, for comparing choices at a glance; the stations follow in full. */
+function carries(procedure: ProcedurePreview[]): { text: string; tone: 'good' | 'warn' | 'bad' } {
+  const many = procedure.length > 1;
+  if (procedure.every(preview => preview.passes)) return procedure.some(preview => preview.risks.length) ? { text: 'Kommt durch, aber angreifbar vor Gericht', tone: 'warn' } : { text: 'Kommt durch', tone: 'good' };
+  if (procedure.some(preview => preview.passes)) return { text: 'Nur ein Teil kommt durch', tone: 'warn' };
+  return { text: many ? 'Nichts davon kommt durch' : 'Kommt so nicht durch', tone: 'bad' };
+}
+
+/**
+ * What a choice sets in motion: its rules, votes and stations. At „Einfach“ a choice that starts bills folds them behind
+ * one line (the budget's five rules and two procedures stood as one block); why a bill falls stays in view.
+ */
+function ChoiceDetails({ simple, facts, votes, procedure }: { simple: boolean; facts: string[]; votes: string[]; procedure: ProcedurePreview[] }) {
+  const station = (preview: ProcedurePreview, key: number) => (
+    <div key={key} className="mt-2 text-xs">
+      <p className={preview.passes && !preview.risks.length ? 'text-muted-foreground' : 'text-warning'}><GlossaryText text={formatPreview(preview)} /></p>
+      {formatDistribution(preview.distribution) && <p className="mt-0.5 text-muted-foreground">{formatDistribution(preview.distribution)}</p>}
+    </div>
+  );
+  const list = <ul className="mt-3 list-disc space-y-1 pl-4 text-xs text-muted-foreground">{facts.map(fact => <li key={fact}><GlossaryText text={fact} /></li>)}</ul>;
+  const said = votes.map(vote => <p key={vote} className="mt-2 text-xs text-muted-foreground">{vote}</p>);
+  if (!simple || !procedure.length) return <>{list}{said}{procedure.map(station)}</>;
+  const falls = procedure.filter(preview => !preview.passes);
+  const passes = procedure.filter(preview => preview.passes);
+  return (
+    <>
+      {said}
+      {falls.map(station)}
+      <details className="group mt-2">
+        <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+          Was dafür beschlossen wird<span className="font-normal text-muted-foreground">({facts.length})</span>
+          <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        {list}
+        {passes.map(station)}
+      </details>
+    </>
+  );
+}
+
 /**
  * A political decision waiting for the player (a calendar situation, a
  * crisis, the partner's initiative, the annual budget): what each choice
@@ -133,17 +174,13 @@ export function DilemmaPanel({ state, onChoose, embedded = false }: {
       const view = choiceViews?.[index];
       return {
         id: choice.id, title: choice.title, description: choice.description, forecast: view?.forecast ?? [], estimate: simple && world && view ? forecastWords(world, view.forecast).map(line => line.text) : view?.estimate ?? [],
+        verdict: view?.procedure.length ? carries(view.procedure) : undefined,
         onTake: () => onChoose(pending.instanceId, choice.id, view ? {
           round: state.round.number, title: dilemma.title, choiceTitle: choice.title,
           outlook: [...view.votes, ...view.procedure.map(preview => formatPreview(preview))], estimate: view.estimate, effects: view.forecast, strongest: view.strongest,
         } : undefined),
         details: view && <div className="mb-4 w-full">
-          <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{(simple ? plainFacts(view.facts) : view.facts).map(fact => <li key={fact}><GlossaryText text={fact} /></li>)}</ul>
-          {view.votes.map(vote => <p key={vote} className="mt-2 text-xs text-muted-foreground">{vote}</p>)}
-          {view.procedure.map((preview, line) => <div key={line} className="mt-2 text-xs">
-            <p className={preview.passes && !preview.risks.length ? 'text-muted-foreground' : 'text-warning'}><GlossaryText text={formatPreview(preview)} /></p>
-            {formatDistribution(preview.distribution) && <p className="text-muted-foreground mt-0.5">{formatDistribution(preview.distribution)}</p>}
-          </div>)}
+          <ChoiceDetails simple={simple} facts={simple ? plainFacts(view.facts) : view.facts} votes={view.votes} procedure={view.procedure} />
           {view.strongest && <p className="mt-3 rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">{simple ? 'Setzt die Regierung am stärksten unter Druck' : 'Im Vergleich der meiste Druck auf die Koalition'}</p>}
         </div>,
       };
