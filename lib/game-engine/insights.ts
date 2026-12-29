@@ -30,7 +30,7 @@ import { verbFor, withArticle } from './world/party-names';
 import { budgetLean } from '../game-data/budget-events';
 
 export type InsightArea = 'month' | 'legislation' | 'budget' | 'laender' | 'situation' | 'team';
-export type InsightTone = 'danger' | 'warning' | 'opportunity' | 'progress';
+export type InsightTone = 'danger' | 'warning' | 'opportunity' | 'notice' | 'progress';
 
 export type InsightAction =
   | { kind: 'card'; card: ActionCard; deck: ActionDeckId; label: string; expected?: string }
@@ -282,11 +282,11 @@ function dangerInsights(state: GameState, cards: ReturnType<typeof playableCards
     if (!danger) continue;
     const pace = recentPace(world, kpi.id);
     const room = kpi.value - danger.at;
-    // The other side's line (in opposition: the government's coalition near breaking) is the player's opportunity, not a danger.
-    if (kpi.inverse) {
+    // The other side's line (in opposition: the government's coalition near breaking) is no danger to the player, and whether it is a chance is theirs to decide: a notice.
+    if (kpi.rival) {
       if (room > 15) continue;
       insights.push({
-        id: `opportunity:${kpi.id}`, area: 'month', tone: 'opportunity', rank: 5, metric: kpi.id,
+        id: `notice:${kpi.id}`, area: 'month', tone: 'notice', rank: 5, metric: kpi.id,
         title: `${kpi.label}: nur noch ${Math.round(kpi.value)} – ${Math.max(0, Math.round(room))} Punkte bis zum Bruch.`,
         detail: `${danger.text} Strittige Anträge, Kritik in den Medien und Angebote an den Juniorpartner schwächen die Regierung; Zusammenarbeit stützt sie. Was du willst, entscheidest du.`,
         visual: { kind: 'line', value: kpi.value, line: danger.at, min: 0, max: 100, perMonth: pace },

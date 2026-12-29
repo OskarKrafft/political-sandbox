@@ -193,7 +193,7 @@ The owner after his playtest (issue #169): model values like „+3,2 Druck Koali
 
 ### Opposition is the player's to play (December 29, 2026)
 
-The owner: „der spieler entscheidet wie ers spielt“. A text that says what opposition is about names more than one way (own ideas, allies, the Bundesrat, challenging the government) and leaves the choice to the player. Confrontation is one way among others, never the purpose. A move is named by what the player asks for, not by whom it hurts; its preview still says plainly what it can set off.
+The owner: „der spieler entscheidet wie ers spielt“. A text that says what opposition is about names more than one way (own ideas, allies, the Bundesrat, challenging the government) and leaves the choice to the player. Confrontation is one way among others, never the purpose. A move is named by what the player asks for, not by whom it hurts; its preview still says plainly what it can set off. The government's numbers carry no good or bad colour in opposition and never decide whether a month was good.
 
 ### The month on one desk (December 29, 2026)
 

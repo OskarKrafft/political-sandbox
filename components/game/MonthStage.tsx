@@ -11,7 +11,7 @@
 import { useEffect, useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { ReportLine } from '@/lib/game-engine/briefing';
-import { goodChange, type Kpi, type KpiTone } from '@/lib/game-engine/cockpit';
+import { changeTone, type Kpi, type KpiTone } from '@/lib/game-engine/cockpit';
 import type { MonthCourse } from '@/lib/game-engine/month-course';
 import { PARTY_COLORS } from '@/lib/types/enums';
 import { Figure } from '@/components/common/Figure';
@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { GlossaryText } from './GlossaryText';
 
 const fmt = (value: number, digits: number) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const CHANGE = { good: 'text-success', bad: 'text-destructive', neutral: 'text-muted-foreground' } as const;
 const TONE: Record<KpiTone, string> = { good: 'text-success', ok: 'text-muted-foreground', warn: 'text-warning', bad: 'text-destructive' };
 /** The month opens on last month's places; then everyone takes their step. */
 const STEP_AFTER_MS = 700;
@@ -107,9 +108,9 @@ function Row({ kpi, course, ago, stepped, reason, color, open, onToggle }: {
           )}
         </span>
         <span className="pb-0.5 text-right">
-          {plain ? <span className={cn('block pb-1 text-base leading-none', delta === null ? 'text-muted-foreground' : goodChange(kpi, delta) ? 'text-success' : 'text-destructive')}>{value === null ? '–' : delta === null ? '=' : delta > 0 ? '▲' : '▼'}</span> : <>
+          {plain ? <span className={cn('block pb-1 text-base leading-none', CHANGE[changeTone(kpi, delta)])}>{value === null ? '–' : delta === null ? '=' : delta > 0 ? '▲' : '▼'}</span> : <>
           <span className="block font-numeric text-lg font-semibold leading-none">{value === null ? '–' : `${fmt(value, kpi.digits)}${kpi.unit}`}</span>
-          <span className={cn('mt-0.5 block font-numeric text-[11px] font-semibold leading-none', delta === null ? 'text-muted-foreground' : goodChange(kpi, delta) ? 'text-success' : 'text-destructive')}>
+          <span className={cn('mt-0.5 block font-numeric text-[11px] font-semibold leading-none', CHANGE[changeTone(kpi, delta)])}>
             {value === null ? '' : delta === null ? '±0' : `${delta > 0 ? '▲' : '▼'}${fmt(Math.abs(delta), kpi.digits)}`}
           </span></>}
         </span>

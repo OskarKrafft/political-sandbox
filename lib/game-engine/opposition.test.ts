@@ -8,7 +8,7 @@ import { openingState } from './government';
 import { dilemmaFor } from '../game-data/campaign-events';
 import { coalitionPair } from './world/formation';
 import { stepWorld, checkInvariants } from './world/engine';
-import { cockpitKpis, goodChange, monthVerdict } from './cockpit';
+import { changeTone, cockpitKpis, monthVerdict } from './cockpit';
 import { behindFirewall, breakChain, DEBATE_TOPICS, findFirewallWedge, findWedge, governmentCrisis, pressedCoalition, pushTenths, pushWords, soreIssues, sorestIssue } from './opposition';
 import { allianceDilemma, firewallDilemma, governmentCrisisDilemma, wedgeDilemma } from '../game-data/opposition-events';
 import { alternativeFor, alternativeWords, courtingPull, exitFearWords, exitLine } from './world/coalition-mood';
@@ -164,28 +164,26 @@ describe('two years in opposition', () => {
 });
 
 describe('the cockpit from the opposition\'s side', () => {
-  it('reads a weaker government as good news and shows how firmly it holds', () => {
+  it('says how firmly the government holds and never judges it for the player (owner, December 29)', () => {
     const state = opposition();
     const kpis = cockpitKpis(state);
     const approval = kpis.find(kpi => kpi.id === 'gov.approval')!;
-    expect(approval.inverse).toBe(true);
-    expect(goodChange(approval, -3)).toBe(true);
+    expect(approval.rival).toBe(true);
+    expect([changeTone(approval, -3), changeTone(approval, 3), changeTone(kpis.find(kpi => kpi.id === 'poll.GRUNE')!, 3)]).toEqual(['neutral', 'neutral', 'good']);
+    expect(kpis.filter(kpi => kpi.rival).map(kpi => kpi.status.tone)).toEqual(['ok', 'ok', 'ok']);
     const holds = kpis.find(kpi => kpi.label === 'Regierung hält');
-    expect(holds?.inverse).toBe(true);
-    // A falling government approval lifts the opposition's month.
-    const verdict = monthVerdict([{ ...approval, delta: -6 }]);
-    expect(verdict.tone).not.toBe('bad');
-    // The headline says it in the number's own words, from the opposition's side (month walk, December 23).
-    expect(verdict.headline).toBe('Ein guter Monat: Die Regierung verliert deutlich Zustimmung.');
-    expect(monthVerdict([{ ...approval, delta: -3 }]).headline).toBe('Ein guter Monat: Die Regierung verliert Zustimmung.');
+    expect(holds?.rival).toBe(true);
+    // A falling government approval is the month's news in the number's own words, neither a good month nor a bad one.
+    expect(monthVerdict([{ ...approval, delta: -6 }])).toMatchObject({ tone: 'calm', headline: 'Die Regierung verliert deutlich Zustimmung.' });
+    expect(monthVerdict([{ ...approval, delta: 3 }])).toMatchObject({ tone: 'calm', headline: 'Die Regierung gewinnt Zustimmung.' });
     const moved = (deltas: Record<string, number>, before: Record<string, number> = {}) =>
       monthVerdict(kpis.map(kpi => ({ ...kpi, delta: deltas[kpi.id] ?? 0, deltaBefore: before[kpi.id] ?? null }))).headline;
-    expect(moved({ 'poll.GRUNE': -0.5, 'coalition.stability': -2 })).toBe('Die Regierung wackelt, die Grünen verlieren an Zuspruch.');
+    expect(moved({ 'poll.GRUNE': -0.5, 'coalition.stability': -2 })).toBe('Es geht leicht abwärts: Die Grünen verlieren an Zuspruch.');
     const junior = kpis.find(kpi => kpi.id.startsWith('satisfaction.'));
     if (junior) {
-      expect(moved({ [junior.id]: -3 })).toMatch(/^Ein guter Monat: Die \S+ hadert mit der Koalition\.$/);
-      expect(moved({ [junior.id]: -3 }, { [junior.id]: -2 })).toMatch(/^Ein guter Monat: Die \S+ hadert weiter mit der Koalition\.$/);
-      expect(moved({ [junior.id]: -5 })).toMatch(/^Ein guter Monat: Die \S+ stellt die Koalition infrage\.$/);
+      expect(moved({ [junior.id]: -3 })).toMatch(/^Die \S+ hadert mit der Koalition\.$/);
+      expect(moved({ [junior.id]: -3 }, { [junior.id]: -2 })).toMatch(/^Die \S+ hadert weiter mit der Koalition\.$/);
+      expect(moved({ [junior.id]: -5 })).toMatch(/^Die \S+ stellt die Koalition infrage\.$/);
     }
   });
 });
@@ -770,10 +768,10 @@ describe('the opposition\'s own moves from the first month (persona run 10)', ()
     expect(wedge.forecast.some(chip => chip.startsWith('Druck auf die Koalition +'))).toBe(true);
   });
 
-  it('shows the junior partner\'s mood in the cockpit, a fall as good news', () => {
+  it('shows the junior partner\'s mood in the cockpit, without a judgement', () => {
     const kpi = cockpitKpis(opposition()).find(entry => entry.id === 'satisfaction.SPD')!;
     expect(kpi.label).toBe('SPD zufrieden');
-    expect(kpi.inverse).toBe(true);
+    expect(kpi.rival).toBe(true);
   });
 });
 

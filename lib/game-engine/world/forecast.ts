@@ -171,6 +171,11 @@ export function strongestPressure(alternatives: ForecastItem[][], margin = 0.02)
   return ranked[0].index;
 }
 
+/** A line about the government, seen from the opposition: what a move does to it, never a gain or a cost for the player. */
+export const aboutRival = (metric: string): boolean => metric.startsWith('opposition.');
+/** The same for a formatted line, which keeps only the label (`oppositionMetrics`). */
+export const rivalLine = (line: string): boolean => /^(Ablehnung der Regierung|Druck auf die Koalition|Unmut (der|des|von)) /.test(line);
+
 export function formatForecast(items: ForecastItem[], threshold = 0.1): string[] {
   return items
     .filter(item => Math.abs(item.delta) >= (item.threshold ?? threshold))
