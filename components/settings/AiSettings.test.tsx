@@ -50,5 +50,25 @@ describe('the AI settings', () => {
     fireEvent.click(within(gm).getByRole('button', { name: 'Testen' }));
     expect(await within(gm).findByRole('status')).toHaveTextContent('Verbunden: gpt-6.1-sol – Antwort nach 1,9 s. Den Denkaufwand „minimal“ nimmt dieses Modell nicht an; es denkt nach eigenem Maß.');
   });
-});
 
+  it('unlocks a deployed game on this device with the access code, then shows the models', async () => {
+    let unlocked = false;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).startsWith('/api/ai-access')) {
+        unlocked = JSON.parse(String(init?.body)).code === 'richtig';
+        return new Response(JSON.stringify(unlocked ? { ok: true } : { ok: false, message: 'Der Code stimmt nicht.' }), { status: unlocked ? 200 : 403 });
+      }
+      return new Response(JSON.stringify(unlocked ? LIST : { ...LIST, available: false, reason: 'locked', chat: [], speech: [] }));
+    }));
+    render(<AiSettingsDialog open onOpenChange={() => undefined} />);
+    const field = await screen.findByLabelText('Zugangscode');
+    expect(screen.queryByText(/Kein Schlüssel eingerichtet/)).toBeNull();
+    fireEvent.change(field, { target: { value: 'falsch' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Freischalten' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Der Code stimmt nicht.');
+    fireEvent.change(field, { target: { value: 'richtig' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Freischalten' }));
+    await waitFor(() => expect(screen.queryByLabelText('Zugangscode')).toBeNull());
+    expect(within(screen.getByRole('region', { name: 'Game Master' })).getByRole('option', { name: 'gpt-5' })).toBeInTheDocument();
+  });
+});

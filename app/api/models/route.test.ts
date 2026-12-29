@@ -20,7 +20,7 @@ describe('GET /api/models', () => {
       // Only the Responses interface serves these; dated snapshots repeat an alias; a live voice model is not for text.
       ['gpt-5-pro', 8], ['o1-pro', 8], ['gpt-5-2025-08-07', 8], ['gpt-3.5-turbo-0125', 8], ['gpt-live-1', 9], ['gpt-4o-mini-transcribe-2025-03-20', 9]));
     const { GET } = await import('./route');
-    const data = await (await GET()).json();
+    const data = await (await GET(new Request('http://localhost/api'))).json();
     expect(data).toMatchObject({ available: true, chat: ['gpt-5', 'o3', 'gpt-4.1'], speech: ['gpt-4o-mini-transcribe', 'whisper-1'] });
     expect(data.defaults).toMatchObject({ model: 'gpt-5.4-mini', effort: 'low', timeoutMs: 300_000 });
   });
@@ -28,11 +28,11 @@ describe('GET /api/models', () => {
   it('says when no key is set, and when the list cannot be read', async () => {
     delete process.env.OPENAI_API_KEY;
     let { GET } = await import('./route');
-    expect(await (await GET()).json()).toMatchObject({ available: false, chat: [] });
+    expect(await (await GET(new Request('http://localhost/api'))).json()).toMatchObject({ available: false, chat: [] });
     process.env.OPENAI_API_KEY = 'test-key';
     vi.resetModules();
     listed.mockImplementation(() => { throw new Error('401 Incorrect API key'); });
     ({ GET } = await import('./route'));
-    expect(await (await GET()).json()).toMatchObject({ available: true, chat: [], error: '401 Incorrect API key' });
+    expect(await (await GET(new Request('http://localhost/api'))).json()).toMatchObject({ available: true, chat: [], error: '401 Incorrect API key' });
   });
 });

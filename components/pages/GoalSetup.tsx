@@ -44,7 +44,7 @@ type Status =
   | { kind: 'loading' }
   | { kind: 'proposal'; draft: GoalDraft; note: string }
   | { kind: 'rejected'; note: string }
-  | { kind: 'unavailable' }
+  | { kind: 'unavailable'; message?: string }
   | { kind: 'failed'; message?: string };
 
 /**
@@ -92,7 +92,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
     setStatus({ kind: 'loading' });
     try {
       const answer = await translate(text.trim(), vocabulary, playerRole(world));
-      if ('error' in answer) setStatus(answer.error === 'no_model' ? { kind: 'unavailable' } : { kind: 'failed', message: answer.message });
+      if ('error' in answer) setStatus(answer.error === 'no_model' ? { kind: 'unavailable', message: answer.message } : { kind: 'failed', message: answer.message });
       else if (answer.ok) setStatus({ kind: 'proposal', draft: { text: text.trim(), summary: answer.summary, conditions: answer.conditions, interpretation: answer.interpretation }, note: answer.note });
       else setStatus({ kind: 'rejected', note: answer.note });
     } catch {
@@ -193,7 +193,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
           )}
           {status.kind === 'unavailable' && (
             <p className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground" role="status">
-              Die KI-Übersetzung ist hier nicht verfügbar (kein Modellzugang eingerichtet). Wähl Ziele aus den Vorschlägen und pass die Werte an.
+              {status.message ?? 'Die KI-Übersetzung ist hier nicht verfügbar (kein Modellzugang eingerichtet).'} Wähl Ziele aus den Vorschlägen und pass die Werte an.
             </p>
           )}
           {status.kind === 'failed' && (

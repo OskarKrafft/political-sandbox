@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
+import { aiRefusal, refusalDetail } from '@/lib/server/ai-access';
+import { openAiKey } from '@/lib/server/openai-key';
 import { modelName, reasoningEffort, timeoutMs } from '@/lib/server/model';
 import { CHAT_MODEL_PATTERN, SPEECH_MODEL_PATTERN, type ModelList } from '@/lib/modules/ai-settings';
 
@@ -18,14 +20,14 @@ const NOT_TEXT = /(audio|realtime|live|tts|transcribe|search|image|embedding|mod
 const NOT_OFFERED = /(-pro($|-)|deep-research|-\d{4}-\d{2}-\d{2}$|-\d{4}$)/i;
 let cache: { at: number; chat: string[]; speech: string[] } | null = null;
 
-export async function GET() {
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
+export async function GET(request: Request) {
+  const refusal = aiRefusal(request);
   const model = modelName();
   const defaults = { model, effort: reasoningEffort(model) ?? null, timeoutMs: timeoutMs(), transcribe: process.env.TRANSCRIBE_MODEL?.trim() || 'gpt-4o-mini-transcribe' };
-  if (!apiKey) return NextResponse.json({ available: false, defaults, chat: [], speech: [] } satisfies ModelList);
+  if (refusal) return NextResponse.json({ available: false, ...refusalDetail(refusal), defaults, chat: [], speech: [] } satisfies ModelList);
   if (!cache || Date.now() - cache.at > TEN_MINUTES) {
     try {
-      const client = new OpenAI({ apiKey, timeout: 20_000, maxRetries: 1 });
+      const client = new OpenAI({ apiKey: openAiKey(), timeout: 20_000, maxRetries: 1 });
       const listed: { id: string; created: number }[] = [];
       for await (const entry of client.models.list()) listed.push({ id: entry.id, created: entry.created });
       const newest = (pattern: RegExp, exclude?: RegExp) => listed

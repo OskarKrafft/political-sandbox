@@ -69,7 +69,7 @@ GM_MODEL=gpt-5.4-mini
 GM_REASONING=low
 ```
 
-Restart the dev server after changing it. In the game, "KI-Verbindung testen" checks the connection, and the AI settings let you choose a model per role. Without a key the Game Master falls back to keyword matching and says so.
+Restart the dev server after changing it. On a deployment (Vercel) `OPENAI_API_KEY` is ignored: set `OPENAI_API_KEY_TESTING` and `AI_ACCESS_CODE` (at least 16 characters) and redeploy. The AI then answers only on devices unlocked with that code under Settings → AI settings, so visitors and test browsers cannot spend your key. In the game, "KI-Verbindung testen" checks the connection, and the AI settings let you choose a model per role. Without a key the Game Master falls back to keyword matching and says so.
 
 ## Development
 

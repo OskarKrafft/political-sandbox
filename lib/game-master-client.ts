@@ -32,11 +32,13 @@ export interface GmAnswer {
 
 /** Set when the server reports that no model is configured: the session stops asking. */
 let noModel = false;
+/** What the server said about it: no key, or a device without the access code. */
+let noModelReason: string | null = null;
 let checked: Promise<boolean> | null = null;
 /** What the session knows now: true until the server has said that no model is configured. */
 export const gameMasterAvailable = (): boolean => !noModel;
-/** For tests: forget what the session learned about the model. */
-export const resetGameMasterAvailability = (): void => { noModel = false; checked = null; };
+/** Forget what the session learned about the model (the device was just unlocked; tests). */
+export const resetGameMasterAvailability = (): void => { noModel = false; noModelReason = null; checked = null; };
 
 /**
  * Asks the server once per session whether a model is configured (a free
@@ -48,8 +50,8 @@ export function checkGameMaster(fetcher: typeof fetch = fetch): Promise<boolean>
   if (!checked) {
     checked = fetcher('/api/game-master', { method: 'GET' })
       .then(response => (response.ok ? response.json() : null))
-      .then((data: { available?: boolean } | null) => {
-        if (data && data.available === false) noModel = true;
+      .then((data: { available?: boolean; message?: string } | null) => {
+        if (data && data.available === false) { noModel = true; noModelReason = data.message ?? null; }
         if (!data) checked = null;
         return !!data?.available;
       })
@@ -83,7 +85,7 @@ export async function testModelConnection(fetcher: typeof fetch = fetch, role: A
     const query = new URLSearchParams({ check: '1', ...(options.model ? { model: options.model } : {}), ...(options.effort ? { effort: options.effort } : {}), ...(options.timeoutMs ? { timeoutMs: String(options.timeoutMs) } : {}) });
     const response = await fetcher(`/api/game-master?${query}`, { method: 'GET' });
     const data = await response.json() as ModelCheck;
-    if (data.available === false) noModel = true;
+    if (data.available === false) { noModel = true; noModelReason = data.message ?? null; }
     if (data.ok) { noModel = false; checked = Promise.resolve(true); lastFailure = null; } else lastFailure = data.message ?? failureText(data.error);
     return data;
   } catch {
@@ -106,7 +108,7 @@ async function post(body: { task?: unknown; [key: string]: unknown } | object, f
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, ...aiOptions((body as { task?: unknown }).task === 'narrate' ? 'narrator' : 'gm') }), signal: controller?.signal,
     });
     const data = await response.json().catch(() => null) as Record<string, unknown> | null;
-    if (response.status === 503) noModel = true;
+    if (response.status === 503) { noModel = true; noModelReason = typeof data?.message === 'string' ? data.message : null; }
     lastFailure = response.status === 200 && data?.ok ? null : failureReason(response.status, data);
     return { status: response.status, data };
   } catch {
@@ -123,7 +125,7 @@ function local(state: GameState, text: string, fallback: string): GmAnswer {
 
 /** Asks the GM to read an intent; falls back to the keyword search. */
 export async function askGameMaster(state: GameState, text: string, fetcher: typeof fetch = fetch): Promise<GmAnswer> {
-  if (!(await checkGameMaster(fetcher))) return local(state, text, noModel ? failureText('no_key') : 'Der Spielserver hat nicht gesagt, ob eine KI eingerichtet ist.');
+  if (!(await checkGameMaster(fetcher))) return local(state, text, noModel ? noModelReason ?? failureText('no_key') : 'Der Spielserver hat nicht gesagt, ob eine KI eingerichtet ist.');
   const { status, data } = await post({ task: 'interpret', text, vocabulary: gmVocabulary(state) }, fetcher);
   if (status === 200 && data?.ok && data.reading && data.provenance) {
     return { reading: data.reading as GmReading, provenance: data.provenance as GmProvenance, source: 'model' };
@@ -240,7 +242,7 @@ export type RuleAnswer =
  * answer says so.
  */
 export async function draftRule(world: World, text: string, gap?: string, fetcher: typeof fetch = fetch, revised = false): Promise<RuleAnswer> {
-  if (!(await checkGameMaster(fetcher))) return { failure: noModel ? failureText('no_key') : 'Der Spielserver hat nicht gesagt, ob eine KI eingerichtet ist.' };
+  if (!(await checkGameMaster(fetcher))) return { failure: noModel ? noModelReason ?? failureText('no_key') : 'Der Spielserver hat nicht gesagt, ob eine KI eingerichtet ist.' };
   // A draft may take a second try on the server (told what was wrong): wait for both.
   const { status, data } = await post({ task: 'extend', text, ...(gap ? { gap: gap.slice(0, 600) } : {}), catalog: ruleCatalog(world) }, fetcher, 2);
   if (status === 200 && data?.ok && data.provenance) {

@@ -24,9 +24,9 @@ describe('/api/feedback/transcribe', () => {
   });
 
   it('says whether voice notes can be transcribed', async () => {
-    expect(await (await GET()).json()).toEqual({ available: true });
+    expect(await (await GET(new Request('http://localhost/api'))).json()).toEqual({ available: true });
     delete process.env.OPENAI_API_KEY;
-    expect(await (await GET()).json()).toEqual({ available: false });
+    expect(await (await GET(new Request('http://localhost/api'))).json()).toEqual({ available: false });
   });
 
   it('refuses without a key or without audio', async () => {

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { callModel, failureResponse, modelName } from '@/lib/server/model';
+import { aiRefusal, refusalResponse } from '@/lib/server/ai-access';
 import { goalRequestSchema, goalSystemPrompt, goalUserPrompt, parseGoalTranslation } from '@/lib/modules/goal-interpretation';
 import { readAiOptions } from '@/lib/modules/ai-settings';
 
@@ -13,7 +14,8 @@ export const maxDuration = 300;
  * says what went wrong (`error` and a sentence in `message`).
  */
 export async function POST(request: Request) {
-  if (!process.env.OPENAI_API_KEY?.trim()) return NextResponse.json({ error: 'no_model' }, { status: 503 });
+  const refusal = aiRefusal(request);
+  if (refusal) return refusalResponse(refusal);
 
   const body = await request.json().catch(() => null);
   const parsed = goalRequestSchema.safeParse(body);
