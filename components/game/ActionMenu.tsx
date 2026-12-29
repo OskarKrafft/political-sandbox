@@ -7,7 +7,8 @@ import type { ActionCard, GameState } from '@/lib/types/game-state';
 import type { ActionDeckId } from '@/lib/game-data/action-cards';
 import { actionMenu, type MenuEntry } from '@/lib/game-engine/action-availability';
 import { forecastAlternatives, type ForecastItem } from '@/lib/game-engine/world/forecast';
-import { asSentence, formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
+import { asSentence, formatPreview } from '@/lib/game-engine/world/legislation';
+import { previewPlay } from '@/lib/game-engine/play-preview';
 import { formatDistribution } from '@/lib/game-engine/world/distribution';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -76,7 +77,7 @@ function ActionRow({ entry, state, onPlay }: { entry: MenuEntry; state: GameStat
   const world = state.world;
   const { card, blocked, reform } = entry;
   const acts = useMemo(() => (card.execution.kind === 'immediate' ? card.execution.outcome.acts : []), [card]);
-  const procedures = useMemo(() => (world && !blocked ? previewActs(world, world.meta.player, acts) : []), [world, blocked, acts]);
+  const procedures = useMemo(() => (world && !blocked ? previewPlay(world, acts) : []), [world, blocked, acts]);
   const [forecast, setForecast] = useState<ForecastItem[] | null>(null);
   // What a move binds of the player's capacity and which lever it pulls is the model's own bookkeeping.
   const facts = level === 'simple' ? card.preview.filter(fact => !/^Hebel: |Gestaltungskraft/.test(fact)) : card.preview;

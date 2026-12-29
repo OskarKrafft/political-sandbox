@@ -112,7 +112,7 @@ export function DecisionTable({ choices, colorOf, empty, plain }: {
       </div>
 
       <div ref={hand} onScroll={follow}
-        className="decision-hand -mx-5 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 pt-2 sm:-mx-7 sm:px-7 lg:mx-0 lg:grid lg:snap-none lg:overflow-visible lg:px-0"
+        className="decision-hand relative -mx-5 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 pt-2 sm:-mx-7 sm:px-7 lg:mx-0 lg:grid lg:snap-none lg:overflow-visible lg:px-0"
         style={{ gridTemplateColumns: `repeat(${choices.length > 3 ? 2 : choices.length}, minmax(0, 1fr))` }}>
         {choices.map((choice, index) => (
           <article key={choice.id} aria-label={choice.title} onPointerEnter={event => { if (event.pointerType === 'mouse') setFront(index); }} onFocus={() => show(index)}

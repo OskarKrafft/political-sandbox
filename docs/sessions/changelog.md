@@ -1,5 +1,18 @@
 # Changelog
 
+## The month on one desk (December 29, 2026)
+
+- Why. The owner asked for the view of a UX expert and a game developer on the current player experience, and for the most important improvements: easier to grasp „woher Sachen kommen, was so die Handlungsoptionen sind“, with the complexity and adaptability kept in the background. Review: `docs/reviews/20261229_review_player-experience.md`.
+- Plan. Not one more pass over single texts: the month gets one order. At „Einfach“ Lage is a desk (`Desk`, `LageDesk`) whose rows are a projection of the world (`desk.ts`); the existing cards open inside them at full depth. From „Fortgeschritten“ on the open layout stays until the owner has judged the desk.
+- Risks. Folding could hide something that needs the player: what holds the month opens by itself, every row says what happens without them, and a test over a year of play holds every pending motion and own bill against the desk. Two layouts drift apart: both render the same cards and go through the same handlers. The Game Master's field may be reading a sentence while its row is closed: that panel stays mounted.
+- **Every matter says who put it there, what happens without the player, and its state in a word** (a decision, the move, a contest for the chair, the conference's motion, other parties' motions, own bills, the team). One is open at a time. Motions the firewall has settled are one line.
+- **A governing player's actions are aims** (`aims.ts`, `MonthAims`; closes the open part of G67): what do you want, which moves lead there, what does this one do and does it carry. Only the button in the preview plays it. The aim is read from a card's acts, not authored. „So ändern, dass es durchkommt“ opens the workshop with the card's bill.
+- **A preview counts the whole play** (`play-preview.ts`): a card that reaches out to the partner and brings a bill was previewed without the gesture. „Infrastruktur-Kompromiss“ read as failing and carried once played. Fixed for the aims, the full menu, decisions and the advisers' score of a card.
+- **The month report opens with what the player got or lost** (`month-moments.ts`, `MonthMoments`): a law passed, a goal reached, a bill that fell. The month of a player's first law was headed „Ein ruhiger Monat.“.
+- The goal stands above the desk; the way to an own poll goal is measured from the last election. A new month opens at its top. „Monat beenden“ comes first on a phone only once the move is made. Briefing, calendar and legacy are one line each there.
+- No change to the world, its numbers, votes or saves.
+- **Entschieden (Lead):** the desk as the layout of „Einfach“; the five aims and their names (`law`, `bold`, `coalition`, `party`, `public`); moments before key numbers in the report at every level. No change to the data contract, no new estimates.
+
 ## Words before numbers: writing a bill and sending the team (December 28, 2026)
 
 - Why. The second half of the owner's playtest finding (issue #169, gap G67): governing at „Einfach“ still spoke in the model's terms („bindet 34“, „Stabilität −3,8“, „Das Gespräch wiegt 0,13 in ihrer Abwägung“, „Restriktivität 0,54 Index 0–1“).

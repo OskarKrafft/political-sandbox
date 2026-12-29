@@ -38,6 +38,7 @@ import { describeCondition, evaluateGoal, formatMeasureValue, goalVocabulary, is
 import { calendarMonth, calendarYear } from './world/fiscal';
 import { forecastAlternatives, forecastSources, formatForecast, type ForecastItem } from './world/forecast';
 import { latestExplanation } from './world/explain';
+import { previewPlay } from './play-preview';
 import { asSentence, atStage, changeImpact, finalVoteRound, formatPreview, landTolerance, previewActs, previewProcedure } from './world/legislation';
 import { mediaRules } from './world/broadcasting';
 import { pensionOutlook } from './world/pensions';
@@ -892,7 +893,7 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
           if (alignment < 0) { score -= 3; reasons.push(`entfernt dich von deinem Ziel: ${goal.text}`); }
         }
         let risk: string | undefined;
-        for (const preview of previewActs(world, world.meta.player, acts)) {
+        for (const preview of previewPlay(world, acts)) {
           // In opposition a motion that fails is the rule, not a risk: what it does is force the government to vote (quick check 11).
           if (preview.passes) { score += 1; reasons.push(`${preview.procedure}: heute mehrheitsfähig`); } else { if (governing) score -= 1; risk = formatPreview(preview, true); }
         }

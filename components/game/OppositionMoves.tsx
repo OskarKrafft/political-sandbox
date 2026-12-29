@@ -39,10 +39,12 @@ const LEVERS = new Set<string>(Object.values(LEVER));
  * here is a projection (opposition-cards.ts, plain-words.ts, `breakChain`); playing a move is the same `onPlay` as
  * anywhere else.
  */
-export function OppositionMoves({ state, onPlay, onWedge, onDebate }: {
+export function OppositionMoves({ state, onPlay, onWedge, onDebate, embedded = false }: {
   state: GameState; onPlay: (card: ActionCard) => void; onWedge?: () => void;
   /** Holds the Aktuelle Stunde on the topic the player picked (`GameLoop.holdDebate`); without it the card plays its own topic. */
   onDebate?: (issue: string) => void;
+  /** On the desk (`Desk`) the row above asks the question already, and the other aims follow in the same list. */
+  embedded?: boolean;
 }) {
   const world = state.world;
   const plain = useDetailLevel() === 'simple';
@@ -110,9 +112,9 @@ export function OppositionMoves({ state, onPlay, onWedge, onDebate }: {
   const playedForecast = effects?.filter(item => plain || !onGauges.has(item.metric));
   if (!world || (!cards.length && !chain)) return null;
   return (
-    <section aria-labelledby="opposition-moves-title" className="space-y-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
+    <section aria-labelledby="opposition-moves-title" className={embedded ? 'space-y-3' : 'space-y-4 rounded-xl border border-primary/30 bg-primary/5 p-4'}>
       <div>
-        <h3 id="opposition-moves-title" className="font-display text-base font-semibold">{state.actionPlayed || !cards.length ? 'Du und die Regierung' : 'Was möchtest du erreichen?'}</h3>
+        <h3 id="opposition-moves-title" className={embedded && !state.actionPlayed && cards.length ? 'sr-only' : 'font-display text-base font-semibold'}>{state.actionPlayed || !cards.length ? 'Du und die Regierung' : 'Was möchtest du erreichen?'}</h3>
         {/* Before the move the government leads; after it, what the move sets off comes first (quick check 14: it lay below the fold). */}
         {chain && !state.actionPlayed && (plain ? <CoalitionInWords world={world} chain={chain} /> : <ChainView world={world} chain={chain} />)}
       </div>
@@ -144,7 +146,7 @@ export function OppositionMoves({ state, onPlay, onWedge, onDebate }: {
       {chain && state.actionPlayed && (plain ? <CoalitionInWords world={world} chain={chain} /> : <ChainView world={world} chain={chain} majority={played !== 'opposition-offer'} push={push} />)}
       {cards.length > 0 && !state.actionPlayed && pending && <p className="text-sm text-muted-foreground">Erst die Entscheidung oben, dann dein Zug.</p>}
       {cards.length > 0 && !state.actionPlayed && (
-        <ul className="grid gap-2.5" aria-label="Deine Oppositionszüge">
+        <ul className={embedded ? 'grid gap-2' : 'grid gap-2.5'} aria-label="Deine Oppositionszüge">
           {cards.map(own => {
             // The debate shows the topic picked (its name, facts and forecast); it is the same card (one cooldown).
             const topical = own.id === 'opposition-debate' && topics.length > 1;

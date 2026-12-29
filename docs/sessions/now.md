@@ -1,6 +1,16 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 28, 2026, Claude**.
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 29, 2026, Claude**.
+
+## Handoff · December 29, 2026 · Claude · The month on one desk
+
+**Why.** The owner asked what a UX expert and a game developer would say about the player experience, and for the improvements: more accessible, tangible origins and options, the complexity kept in the background. Review with fifteen findings: `docs/reviews/20261229_review_player-experience.md`.
+
+**New.** At „Einfach“ Lage is one desk (`LageDesk`, `Desk`, projection `desk.ts`): every matter is a row that says who put it there and what happens without the player; one is open at a time, the one that holds the month first. The monthly move asks for the aim first, for governing players too (`MonthAims`, `aims.ts`), and plays a card only after its preview. The month report opens with a law passed, a goal reached or a bill lost (`month-moments.ts`). A preview counts the whole play (`play-preview.ts`). „Fortgeschritten“ and „Experte“ keep the open layout.
+
+**Try it.** New game as the SPD at „Einfach“; play a law from „Ein Gesetz durchbringen“ and end months until it passes. Tests: `npx vitest run lib/game-engine/desk.test.ts lib/game-engine/aims.test.ts lib/game-engine/month-moments.test.ts components/pages/GameDashboard.test.tsx`.
+
+**Next here.** (1) The owner's judgement on the desk; then decide whether it becomes the layout of every level. (2) The way in: contract and goals are over three phone screens each. (3) A decision's options comparable at a glance. (4) Faces and a line of voice on the desk.
 
 ## Handoff · December 28, 2026 · Claude · Words before numbers
 
@@ -11,8 +21,6 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 **Governing too (same day).** The bill workshop, the bargain search and the team's assignments speak in words at „Einfach“; the workshop says beside the button whether the bill would carry.
 
 **Try it.** New game as the Left, go into opposition, stay at „Einfach“; or as the SPD, „Gesetzentwurf schreiben“ and „Aufträge vergeben“. Tests: `npx vitest run lib/game-engine/plain-words.test.ts components/game/OppositionMoves.test.tsx components/cockpit/KpiStrip.test.tsx components/game/BillWorkshop.test.tsx components/game/team`.
-
-**Next here.** (1) The owner's judgement on both months. (2) A governing player's actions are still cards by topic, not aims with a preview as in opposition (G67). (3) His other wish from December 28: successes should be visible and rewarding.
 
 ## Handoff · December 26, 2026 · Codex · Web 3D and Unity comparison
 

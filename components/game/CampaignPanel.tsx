@@ -6,7 +6,8 @@ import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { nextElectionRound, roundDate } from '@/lib/game-engine/Campaign';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { describeActs, forecastAlternatives, formatForecast, strongestPressure, type ForecastItem } from '@/lib/game-engine/world/forecast';
-import { formatPreview, previewActs, proceduresToday } from '@/lib/game-engine/world/legislation';
+import { formatPreview, proceduresToday } from '@/lib/game-engine/world/legislation';
+import { previewPlay } from '@/lib/game-engine/play-preview';
 import { lineOutlook } from '@/lib/game-engine/motions';
 import { formatParameter } from '@/lib/game-engine/world/changes';
 import { formatDistribution } from '@/lib/game-engine/world/distribution';
@@ -75,7 +76,11 @@ export interface DecidedView {
  * crisis, the partner's initiative, the annual budget): what each choice
  * does, the procedure it starts and the adviser forecast.
  */
-export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: (instanceId: string, choiceId: string, decided?: DecidedView) => void }) {
+export function DilemmaPanel({ state, onChoose, embedded = false }: {
+  state: GameState; onChoose: (instanceId: string, choiceId: string, decided?: DecidedView) => void;
+  /** On the desk (`Desk`) the row above says who raised it, its title and that the month waits. */
+  embedded?: boolean;
+}) {
   const pending = state.campaign.pendingDilemma;
   const world = state.world;
   const simple = useDetailLevel() === 'simple';
@@ -88,7 +93,7 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
     return dilemma.choices.map((choice, index) => ({
       strongest: index === strongest,
       facts: describeActs(world, player, choice.acts),
-      procedure: previewActs(world, player, choice.acts),
+      procedure: previewPlay(world, choice.acts),
       votes: lineOutlook(world, choice.acts),
       forecast: forecasts[index],
       estimate: formatForecast(forecasts[index]),
@@ -107,18 +112,20 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
   };
   const metrics = (choiceViews?.[0]?.forecast ?? []).map(item => item.metric);
   // The month's lead (design: one decision in focus with its stakes, as in the design canvas).
-  return <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-7" aria-labelledby="dilemma-title">
-    <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-warning/70" />
+  return <section className={embedded ? '' : 'relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-7'} {...(embedded ? { 'aria-label': dilemma.title } : { 'aria-labelledby': 'dilemma-title' })}>
+    {!embedded && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-warning/70" />}
     {/* The decision's scene (concept art board 2): the photo beside the question, the answers below. */}
     <div className="grid gap-5 md:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
       <div className="relative h-32 overflow-hidden rounded-xl md:h-auto md:min-h-[150px]"><ScenePhoto scene={dilemmaScene(world, pending, dilemma)} className="absolute inset-0" /></div>
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="rounded-md border border-warning/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-warning">Jetzt entscheiden · {kind}</p>
-          <p className="text-xs text-muted-foreground">Der Monat geht erst danach weiter.</p>
-        </div>
-        <h2 id="dilemma-title" className="mt-3 font-serif text-[clamp(1.6rem,3vw,2.2rem)] leading-tight">{dilemma.title}</h2>
-        <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">{dilemma.description}</p>
+        {!embedded && <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="rounded-md border border-warning/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-warning">Jetzt entscheiden · {kind}</p>
+            <p className="text-xs text-muted-foreground">Der Monat geht erst danach weiter.</p>
+          </div>
+          <h2 id="dilemma-title" className="mt-3 font-serif text-[clamp(1.6rem,3vw,2.2rem)] leading-tight">{dilemma.title}</h2>
+        </>}
+        <p className={embedded ? 'max-w-3xl text-[15px] leading-relaxed' : 'mt-3 max-w-3xl text-[15px] leading-relaxed text-muted-foreground'}>{dilemma.description}</p>
       </div>
     </div>
     <DecisionTable colorOf={colorOf} empty={inOpposition ? SINGLE_VOTE : 'Kaum messbare Wirkung erwartet.'}
@@ -141,7 +148,7 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
         </div>,
       };
     })} />
-    <p className="text-xs text-muted-foreground mt-4">Die Entscheidung selbst verbraucht keinen Monat. Ihre Folgen ergeben sich aus dem Weltmodell und werden über die nächsten Monate sichtbar.</p>
+    <p className="text-xs text-muted-foreground mt-4">{embedded ? 'Das kostet dich keinen Zug. Die Folgen zeigen sich in den nächsten Monaten.' : 'Die Entscheidung selbst verbraucht keinen Monat. Ihre Folgen ergeben sich aus dem Weltmodell und werden über die nächsten Monate sichtbar.'}</p>
   </section>;
 }
 

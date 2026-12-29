@@ -56,7 +56,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: /^Vorschlag übernehmen/ }).first().click();
     await click(page, 'Regierungsarbeit beginnen');
     // The first month opens on Lage, with nothing in front of it (December 16).
-    await page.getByRole('region', { name: 'Lagevortrag' }).waitFor({ timeout: 10_000 });
+    await page.getByRole('region', { name: 'Auf deinem Tisch' }).waitFor({ timeout: 10_000 });
     await check('month 1, Einfach');
     await page.getByRole('button', { name: 'Einstellungen' }).click();
     await page.getByRole('radiogroup', { name: 'Detailstufe' }).first().getByRole('radio', { name: 'Fortgeschritten' }).click();
