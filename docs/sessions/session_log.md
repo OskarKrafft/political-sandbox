@@ -481,4 +481,4 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * `lib/server/ai-access.ts`: guard on all five model routes; `/api/ai-access` unlocks a device; the KI-Einstellungen show the field; the game says why the AI is off.
 * Tests: `npx vitest run lib/server/ai-access.test.ts components/settings app/api`.
 ### Context Handoff
-*   **Branch** `claude/project-thread-vkj8xg` · **Current State** Built and tested without a model call. **Next Step** The owner sets `AI_ACCESS_CODE` on Vercel (Production), redeploys and unlocks his devices.
+*   **Branch** `claude/project-thread-vkj8xg` · **Current State** Built and tested without a model call. **Next Step** The owner has set `OPENAI_API_KEY_TESTING` and `AI_ACCESS_CODE` on Vercel (Production); he unlocks his devices once this is deployed.

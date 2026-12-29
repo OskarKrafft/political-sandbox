@@ -4,6 +4,7 @@
 
 - Why. The owner put a new OpenAI key on Vercel „for my testing only“ and asked how to keep it apart from the agents' testing. The key sits on the server, so the deployed game would have spent it for every visitor and every test browser.
 - **An access code guards the key** (`lib/server/ai-access.ts`): on a deployment the model answers only on a device unlocked once with `AI_ACCESS_CODE` in the KI-Einstellungen. The device keeps a hash in a cookie scripts cannot read; a new code locks all devices again. Every other visitor plays by the game's own rules, as without a key, and is told why.
+- **The live game spends only the owner's key** (`OPENAI_API_KEY_TESTING`, `lib/server/openai-key.ts`). It never falls back to `OPENAI_API_KEY`, which stays the name for local work.
 - Risks. A forgotten variable could leave the key open: a deployment without a code, or with one under 16 characters, has its AI off. A new route could forget the guard: a test reads every route that touches the model. A local server without a code works as before.
 - Agents' rule in `AGENTS.md` (section 7) and `now.md`, *Model cost*: never the owner's key, code or unlocked browser.
 - No change to the world, its numbers, votes or saves.

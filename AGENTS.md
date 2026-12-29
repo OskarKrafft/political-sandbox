@@ -109,7 +109,7 @@ npx vitest run --config vitest.playtest.config.ts playtest/reward.playtest.ts   
 
 In cloud sessions, whose preinstalled Chromium is not the build Playwright expects: `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium npm run test:e2e` (`E2E_SKIP_BUILD=1` reuses an existing build). CI (`.github/workflows/ci.yml`) runs all of the above except `test:coverage`; the litmus scenarios L1–L9 are in `lib/game-engine/litmus.test.ts`.
 
-**Two keys, never mixed (owner, December 29, 2026).** The key on Vercel is the owner's own, for his play only. Agents test with their session's key (or a stand-in, see *Model cost* in `now.md`), never with his: do not ask for, look for or type the live game's access code (`AI_ACCESS_CODE`), do not use the AI of the live game or a preview through his unlocked browser, and do not copy Vercel's key into `.env.local`. A new route that calls a model starts with `aiRefusal(request)` (`lib/server/ai-access.ts`; a test checks it).
+**Two keys, never mixed (owner, December 29, 2026).** The owner's own key is `OPENAI_API_KEY_TESTING` on Vercel (Production), for his play only; a deployment uses no other. Agents test with their session's key (or a stand-in, see *Model cost* in `now.md`), never with his: do not ask for, look for or type the live game's access code (`AI_ACCESS_CODE`), do not use the AI of the live game or a preview through his unlocked browser, and do not copy it into `.env.local`. A new route that calls a model starts with `aiRefusal(request)` (`lib/server/ai-access.ts`; a test checks it).
 
 Model-backed features need `OPENAI_API_KEY` in `.env.local` (never committed). The rest of the game runs without it. Append `?seed=<number>` to the URL to make a game's world reproducible.
 

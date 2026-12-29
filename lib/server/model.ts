@@ -27,6 +27,7 @@ import { appendFileSync } from 'node:fs';
 import OpenAI from 'openai';
 import { NextResponse } from 'next/server';
 import { failureText, readRateLimit, type ModelCheck, type ModelFailure } from '@/lib/modules/model-status';
+import { openAiKey } from './openai-key';
 import { CHAT_MODEL_PATTERN, EFFORTS, MAX_TIMEOUT_MS, MIN_TIMEOUT_MS, reasoningModel, type AiRequestOptions, type Effort } from '@/lib/modules/ai-settings';
 
 export const DEFAULT_MODEL = 'gpt-5.4-mini';
@@ -112,7 +113,7 @@ export interface ModelAnswer {
 
 /** Calls the model once (and once more without optional parameters the model rejects). Throws `ModelError`. */
 export async function callModel(call: ModelCall): Promise<ModelAnswer> {
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const apiKey = openAiKey();
   if (!apiKey) throw new ModelError('no_key', 'OPENAI_API_KEY fehlt');
   const model = modelName(call.model);
   const client = new OpenAI({ apiKey, timeout: timeoutMs(call.timeoutMs), maxRetries: 0 });
@@ -184,7 +185,7 @@ export function failureResponse(error: unknown): NextResponse {
 
 /** A tiny call that proves the key, the model and the network work (a fraction of a cent); with options, for that model and effort. */
 export async function checkModel(options: AiRequestOptions = {}): Promise<ModelCheck> {
-  if (!process.env.OPENAI_API_KEY?.trim()) return { available: false, error: 'no_key', message: failureText('no_key') };
+  if (!openAiKey()) return { available: false, error: 'no_key', message: failureText('no_key') };
   const model = modelName(options.model);
   try {
     const answer = await callModel({ system: 'Antworte nur mit JSON.', user: 'Gib {"ok": true} zurück.', model, effort: options.effort, timeoutMs: options.timeoutMs });

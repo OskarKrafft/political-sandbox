@@ -6,6 +6,7 @@ import { POST as simulate } from '@/app/api/simulate/route';
 import { GET as models } from '@/app/api/models/route';
 import { GET as transcribeGet, POST as transcribe } from '@/app/api/feedback/transcribe/route';
 import { aiRefusal } from './ai-access';
+import { openAiKey } from './openai-key';
 
 /* The deployed key is the owner's own (December 29, 2026): no visitor and no agent's browser may spend it. */
 const openai = vi.hoisted(() => vi.fn());
@@ -18,14 +19,27 @@ const post = (base: string, path: string, body: unknown, cookie?: string) =>
   at(base, path, { method: 'POST', body: JSON.stringify(body), headers: cookie ? { cookie } : {} });
 const cookieFrom = (response: Response) => response.headers.get('set-cookie')!.split(';')[0];
 
-beforeEach(() => { openai.mockReset(); vi.stubEnv('OPENAI_API_KEY', 'test-key'); vi.stubEnv('AI_ACCESS_CODE', ''); vi.stubEnv('VERCEL', ''); });
+beforeEach(() => { openai.mockReset(); vi.stubEnv('OPENAI_API_KEY', 'agents-key'); vi.stubEnv('OPENAI_API_KEY_TESTING', 'owners-key'); vi.stubEnv('AI_ACCESS_CODE', ''); vi.stubEnv('VERCEL', ''); });
 afterEach(() => { vi.unstubAllEnvs(); });
 
 describe('who may spend the key', () => {
-  it('leaves a local server open and says when there is no key', () => {
+  it('leaves a local server open with its own key and says when there is none', () => {
+    vi.stubEnv('OPENAI_API_KEY_TESTING', '');
     expect(aiRefusal(at('http://localhost:3000'))).toBeNull();
+    expect(openAiKey()).toBe('agents-key');
     vi.stubEnv('OPENAI_API_KEY', '');
-    expect(aiRefusal(at(LIVE))).toBe('no_key');
+    expect(aiRefusal(at('http://localhost:3000'))).toBe('no_key');
+  });
+
+  it("spends only the owner's key on a deployment, never the other one instead", async () => {
+    vi.stubEnv('AI_ACCESS_CODE', CODE);
+    const cookie = cookieFrom(await unlockRoute(post(LIVE, '/api/ai-access', { code: CODE })));
+    const unlocked = at(LIVE, '/api/models', { headers: { cookie } });
+    openai.mockImplementation(function () { return { models: { list: async function* () { yield { id: 'gpt-5', created: 1 }; } } }; });
+    expect(await (await models(unlocked)).json()).toMatchObject({ available: true, chat: ['gpt-5'] });
+    expect(openai).toHaveBeenCalledWith(expect.objectContaining({ apiKey: 'owners-key' }));
+    vi.stubEnv('OPENAI_API_KEY_TESTING', '');
+    expect(aiRefusal(unlocked)).toBe('no_code');
   });
 
   it('is closed on every deployment without a proper code, previews and own domains included', () => {

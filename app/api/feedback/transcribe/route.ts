@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
 import { aiRefusal } from '@/lib/server/ai-access';
+import { openAiKey } from '@/lib/server/openai-key';
 import { readAiOptions } from '@/lib/modules/ai-settings';
 
 // Vercel caps functions at 300 s on the Hobby plan (December 2026); locally `next start` ignores this.
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   if (aiRefusal(request)) return NextResponse.json({ ok: false, error: 'no_model' }, { status: 503 });
-  const apiKey = process.env.OPENAI_API_KEY!.trim();
+  const apiKey = openAiKey();
   let audio: FormDataEntryValue | null = null;
   let form: FormData | null = null;
   try { form = await request.formData(); audio = form.get('audio'); } catch { /* not a form */ }

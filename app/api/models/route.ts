@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
 import { aiRefusal, refusalDetail } from '@/lib/server/ai-access';
+import { openAiKey } from '@/lib/server/openai-key';
 import { modelName, reasoningEffort, timeoutMs } from '@/lib/server/model';
 import { CHAT_MODEL_PATTERN, SPEECH_MODEL_PATTERN, type ModelList } from '@/lib/modules/ai-settings';
 
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
   if (refusal) return NextResponse.json({ available: false, ...refusalDetail(refusal), defaults, chat: [], speech: [] } satisfies ModelList);
   if (!cache || Date.now() - cache.at > TEN_MINUTES) {
     try {
-      const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY!.trim(), timeout: 20_000, maxRetries: 1 });
+      const client = new OpenAI({ apiKey: openAiKey(), timeout: 20_000, maxRetries: 1 });
       const listed: { id: string; created: number }[] = [];
       for await (const entry of client.models.list()) listed.push({ id: entry.id, created: entry.created });
       const newest = (pattern: RegExp, exclude?: RegExp) => listed

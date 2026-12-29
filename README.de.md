@@ -69,7 +69,7 @@ GM_MODEL=gpt-5.4-mini
 GM_REASONING=low
 ```
 
-Danach den Entwicklungsserver neu starten. Auf einer Bereitstellung (Vercel) reicht der Schlüssel allein nicht: zusätzlich `AI_ACCESS_CODE` setzen (mindestens 16 Zeichen) und neu bereitstellen. Die KI antwortet dann nur auf Geräten, die unter Einstellungen → KI-Einstellungen mit diesem Code freigeschaltet sind; Besucher und Testbrowser können deinen Schlüssel nicht verbrauchen. Im Spiel prüft „KI-Verbindung testen“ die Verbindung, und in den KI-Einstellungen lässt sich für jede Rolle ein Modell wählen. Ohne Schlüssel sucht der Game Master nur nach Stichworten und sagt das.
+Danach den Entwicklungsserver neu starten. Auf einer Bereitstellung (Vercel) gilt `OPENAI_API_KEY` nicht: `OPENAI_API_KEY_TESTING` und `AI_ACCESS_CODE` (mindestens 16 Zeichen) setzen und neu bereitstellen. Die KI antwortet dann nur auf Geräten, die unter Einstellungen → KI-Einstellungen mit diesem Code freigeschaltet sind; Besucher und Testbrowser können deinen Schlüssel nicht verbrauchen. Im Spiel prüft „KI-Verbindung testen“ die Verbindung, und in den KI-Einstellungen lässt sich für jede Rolle ein Modell wählen. Ohne Schlüssel sucht der Game Master nur nach Stichworten und sagt das.
 
 ## Entwicklung
 

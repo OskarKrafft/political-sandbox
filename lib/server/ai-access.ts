@@ -6,7 +6,8 @@
  * the access code (`AI_ACCESS_CODE`, set on the server by the owner; agents
  * never have it). Everyone else plays by the game's own rules, as without a key.
  *
- * - Deployed (Vercel) without a code, or with one that is too short: locked for all.
+ * - Deployed (Vercel): only the owner's key `OPENAI_API_KEY_TESTING` is used, never `OPENAI_API_KEY`.
+ *   Without that key or a code of proper length the AI is off for all.
  * - A code set anywhere, also locally: needed there.
  * - Local server without a code: open, with whatever key that machine has.
  *
@@ -17,6 +18,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { failureText, type ModelFailure } from '@/lib/modules/model-status';
+import { openAiKey } from './openai-key';
 
 export const ACCESS_COOKIE = 'mehrheiten-ai-access';
 /** Short codes could be guessed: there is no login to lock after failed tries. */
@@ -49,9 +51,12 @@ function cookieOf(request: Request): string {
 
 /** Why the model does not answer this request, or null when it may. */
 export function aiRefusal(request: Request): Refusal | null {
-  if (!process.env.OPENAI_API_KEY?.trim()) return 'no_key';
+  const live = deployed(request);
+  // Never a silent fallback to another key on a deployment: `openAiKey` is only reached past this line.
+  if (live && !process.env.OPENAI_API_KEY_TESTING?.trim()) return 'no_code';
+  if (!openAiKey()) return 'no_key';
   const code = accessCode();
-  if (!code) return deployed(request) ? 'no_code' : null;
+  if (!code) return live ? 'no_code' : null;
   if (code.length < MIN_CODE_LENGTH) return 'no_code';
   return same(cookieOf(request), tokenOf(code)) ? null : 'locked';
 }
