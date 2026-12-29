@@ -87,7 +87,7 @@ describe('the start page', () => {
     const daily = vi.fn(), wedge = vi.fn();
     renderWithI18n(<LandingPage onStartGame={vi.fn()} onStartIdea={vi.fn()} onStartDaily={daily} onStartWedge={wedge} />);
     fireEvent.click(screen.getByRole('button', { name: /Mehrheit des Tages · Nr\./ }));
-    fireEvent.click(screen.getByRole('button', { name: /Keil des Tages · Nr\./ }));
+    fireEvent.click(screen.getByRole('button', { name: /Antrag des Tages · Nr\./ }));
     expect(daily).toHaveBeenCalledOnce();
     expect(wedge).toHaveBeenCalledOnce();
   });

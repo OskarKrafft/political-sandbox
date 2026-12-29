@@ -192,7 +192,7 @@ function MoveOption({ world, card, build, plain, reason, closed, open, onToggle,
   const lever = card.preview.find(line => LEVERS.has(line));
   // A debate whose topic is picked below names it there, not again among its facts.
   const facts = build ? [] : card.preview.filter(line => !LEVERS.has(line) && !(topics.length && line.startsWith('Thema: ')));
-  const why = build ? 'Beantrage im Bundestag, was sie will und ihr Koalitionspartner nicht.' : brief?.reason;
+  const why = build ? 'Ihr Koalitionspartner will es nicht. Im Bundestag müssen alle abstimmen.' : brief?.reason;
   const shown = open && !closed;
   const id = `move-${card.id}`;
   return (
@@ -330,7 +330,7 @@ function ChainView({ world, chain, majority = true, push }: { world: NonNullable
       <li>
         <span className="text-muted-foreground">Was {withArticle(junior, 'accusative')} gerade stört: </span>
         {chain.pressing.length ? chain.pressing.map(entry => entry.label).join(', ')
-          : chain.nearest ? `noch kaum etwas; am ehesten ${chain.nearest.label}. Dort setzt dein Druck an`
+          : chain.nearest ? `noch kaum etwas; am ehesten ${chain.nearest.label}. Dort könntest du ansetzen`
           : `noch nichts – ${verbFor(junior, 'sie ist', 'sie sind')} mit der Koalition im Reinen`}.
       </li>
       {majority && chain.alternative && (

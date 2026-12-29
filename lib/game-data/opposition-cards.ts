@@ -73,7 +73,7 @@ export function motionCard(world: World, motion: { institution: string; paramete
   const label = world.institutions[motion.institution]?.label ?? motion.institution;
   const junior = name(world, pressed.junior);
   const chancellor = name(world, pressed.chancellor);
-  return makeCard('opposition-wedge', kind === 'wedge' ? `${capitalise(withArticle(junior, 'accusative'))} unter Druck setzen: ${label}` : `${capitalise(withArticle(chancellor, 'accusative'))} beim Wort nehmen: ${label}`, dilemma.description, [
+  return makeCard('opposition-wedge', kind === 'wedge' ? `Einen Antrag stellen, den auch ${withArticle(junior, 'nominative')} ${verbFor(junior, 'will', 'wollen')}: ${label}` : `${capitalise(withArticle(chancellor, 'accusative'))} beim Wort nehmen: ${label}`, dilemma.description, [
     kind === 'wedge' ? `${subjectName(junior)} ${verbFor(junior, 'will', 'wollen')} das, ${withArticle(chancellor, 'nominative')} nicht` : `${subjectName(chancellor)} ${verbFor(chancellor, 'fordert', 'fordern')} das selbst`,
     'Antrag im Bundestag',
     // What the motion binds of the faction's capacity until it is decided (quick check 14: it blocked her own bill afterwards).
@@ -256,7 +256,7 @@ export function moveBrief(world: World, card: ActionCard): MoveBrief | null {
     };
     return {
       reason: `${subjectName(junior)} ${verbFor(junior, 'will', 'wollen')} das auch, ${withArticle(chancellor, 'nominative')} nicht.`, what, limit, act: 'Antrag stellen',
-      hope: `${subjectName(junior)} ${verbFor(junior, 'muss', 'müssen')} sich entscheiden: für die eigene Überzeugung oder für den Koalitionspartner. Beides gibt Ärger in der Regierung.`,
+      hope: `Dein Anliegen kommt auf die Tagesordnung, und ${withArticle(junior, 'nominative')} ${verbFor(junior, 'muss', 'müssen')} sich entscheiden: für die eigene Überzeugung oder für den Koalitionspartner. Das kann Streit in der Regierung auslösen.`,
     };
   }
   if (card.id === 'opposition-debate') {
@@ -277,7 +277,7 @@ export function moveBrief(world: World, card: ActionCard): MoveBrief | null {
     return {
       reason: alternative.when === 'now' ? `Gemeinsam ${withPartners(world, alternative)} hättet ihr schon heute eine Mehrheit.`
         : alternative.when === 'polls' ? `Nach heutigen Umfragen hättet ihr ${withPartners(world, alternative)} nach einer Neuwahl eine Mehrheit.`
-          : `Ohne ${withArticle(junior, 'accusative')} hat die Regierung keine Mehrheit. Such nach Gemeinsamkeiten.`,
+          : `Such nach Gemeinsamkeiten. Ohne ${withArticle(junior, 'accusative')} hat die Regierung keine Mehrheit.`,
       what: `Du suchst ein vertrauliches Gespräch${about}.`,
       hope: alternative.when === null
         ? `Ein Draht für später. Und ${withArticle(junior, 'nominative')} ${verbFor(junior, 'merkt', 'merken')}, dass es Partner außerhalb der Koalition gibt.`

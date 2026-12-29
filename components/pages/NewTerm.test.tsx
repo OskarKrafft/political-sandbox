@@ -72,7 +72,7 @@ describe('a new term (vision Section 8: elections are milestones, not the end)',
     // No term lies behind: straight to the formation.
     fireEvent.click(screen.getByRole('button', { name: 'Wer regiert jetzt?' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Es geht ohne dich');
-    expect(screen.getByText(/Die Grünen werden nicht gebraucht\./)).toBeInTheDocument();
+    expect(screen.getByText(/Für die Grünen beginnt die Zeit in der Opposition\./)).toBeInTheDocument();
     const opposition = screen.getByRole('region', { name: 'In die Opposition' });
     expect(opposition).toHaveTextContent('Die Grünen stellen Anträge');
     fireEvent.click(within(opposition).getByRole('button', { name: 'In die Opposition gehen' }));

@@ -23,7 +23,7 @@ import { SeatBar } from './MajorityBuilder';
  */
 export interface WedgeBuilderProps {
   world: World;
-  /** The kicker and the heading ("Keil des Tages · Nr. 3", "Treib einen Keil in Schwarz-Rot"). */
+  /** The kicker and the heading ("Antrag des Tages · Nr. 3", "Gewinn die SPD für deinen Antrag"). */
   kicker: string;
   title: string | ((board: WedgeBoard) => string);
   /** The lead under the heading, with the board's parties. */

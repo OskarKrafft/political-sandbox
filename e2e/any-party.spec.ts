@@ -14,7 +14,7 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   await page.route('**/api/goals', route => route.fulfill({ status: 503, json: { error: 'no_model' } }));
   await page.goto('/de?seed=42');
   await page.getByRole('radiogroup', { name: 'Deine Partei' }).getByRole('radio', { name: /Grüne/ }).click();
-  await expect(page.getByText(/jetzt nicht gebraucht/)).toBeVisible();
+  await expect(page.getByText(/wie du Opposition machst/)).toBeVisible();
   await page.getByRole('button', { name: 'Als Grüne beginnen' }).click();
   // With reduced motion the night opens on its result; otherwise skip to it.
   const toNumbers = page.getByRole('button', { name: 'Zu den Zahlen', exact: true });
@@ -23,7 +23,7 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   if (await skip.isVisible().catch(() => false)) await skip.click();
   await page.getByRole('button', { name: 'Wer regiert jetzt?' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es geht ohne dich');
-  await expect(page.getByText(/Die Grünen werden nicht gebraucht/)).toBeVisible();
+  await expect(page.getByText(/Für die Grünen beginnt die Zeit in der Opposition/)).toBeVisible();
   await page.getByRole('button', { name: 'In die Opposition gehen' }).click();
   // In opposition the first suggestion is taken already (December 7); take this one if it is not.
   const goal = page.getByRole('button', { name: /^Vorschlag übernehmen: Die Grünen werden bei der Wahl 2029 deutlich stärker\./ });
@@ -45,11 +45,11 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   const pressure = page.getByRole('region', { name: 'Was möchtest du erreichen?' });
   await expect(pressure.getByRole('group', { name: 'Wie die Regierung dasteht' })).toContainText('Steigt die SPD aus, wird neu gewählt.');
   // The wedge card opens the wedge builder (December 14): two talks with the SPD's group, then the motion goes in.
-  await pressure.getByRole('button', { name: /^Die SPD unter Druck setzen/ }).click();
+  await pressure.getByRole('button', { name: /^Einen Antrag stellen, den auch die SPD will/ }).click();
   await expect(pressure).toContainText('Was du gewinnen kannst');
   await pressure.getByRole('button', { name: 'Antrag auswählen' }).click();
   const builder = page.getByRole('dialog', { name: 'Antrag auswählen' });
-  await expect(builder.getByRole('heading', { level: 1 })).toHaveText('Die SPD unter Druck setzen');
+  await expect(builder.getByRole('heading', { level: 1 })).toHaveText('Ein Antrag, den auch die SPD will');
   const talks = builder.getByRole('button', { name: /Gespräch mit der SPD-Fraktion/ });
   await talks.nth(0).click();
   await talks.nth(1).click();
@@ -75,7 +75,7 @@ test.describe('on a phone', () => {
     // A player who has scrolled until the ballot shows halfway down the screen.
     await ballot.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().top - 400));
     await ballot.getByRole('radio', { name: /Grüne/ }).click();
-    await expect(page.getByText(/jetzt nicht gebraucht/)).toBeVisible();
+    await expect(page.getByText(/wie du Opposition machst/)).toBeVisible();
     const start = page.getByRole('button', { name: 'Als Grüne beginnen' });
     await expect(start).toBeInViewport({ ratio: 1 });
     await start.click();

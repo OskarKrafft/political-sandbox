@@ -158,17 +158,17 @@
       },
       "GRUNE": {
         "name": "Grüne",
-        "situation": "Bisher in der Regierung, jetzt nicht gebraucht: Treib einen Keil in die Koalition, nutz deine Länder im Bundesrat, bring die Regierung ins Wanken.",
+        "situation": "Aus der Regierung in die Opposition: Wirb für eigene Ideen, such Verbündete, rede über deine Länder im Bundesrat mit oder fordere die Regierung heraus. Du entscheidest, wie du Opposition machst.",
         "start": "Als Grüne beginnen"
       },
       "LINKE": {
         "name": "Die Linke",
-        "situation": "Mit Rückenwind in die Opposition: Anträge, bei denen die SPD Farbe bekennen muss, Bündnisse, Druck von links.",
+        "situation": "Mit Rückenwind in die Opposition: Stell eigene Anträge, schmiede Bündnisse oder treib die Regierung von links an. Du entscheidest, worauf es dir ankommt.",
         "start": "Als Linke beginnen"
       },
       "AFD": {
         "name": "AfD",
-        "situation": "Zweitstärkste Kraft, mit der keine andere Partei regieren will: Opposition.",
+        "situation": "Zweitstärkste Kraft, aber keine andere Partei will mit dir regieren. Wie du Opposition machst, entscheidest du.",
         "start": "Als AfD beginnen"
       }
     },

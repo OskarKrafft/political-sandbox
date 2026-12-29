@@ -623,7 +623,7 @@ describe('the opposition\'s own moves from the first month (persona run 10)', ()
     const menu = actionMenu(state).government;
     expect(menu.slice(0, 3).map(entry => entry.card.id)).toEqual(['opposition-wedge', 'opposition-debate', 'opposition-offer']);
     for (const entry of menu.slice(0, 3)) expect(entry.blocked).toBeNull();
-    expect(menu[0].card.name).toBe(`Die SPD unter Druck setzen: ${state.world!.institutions[findWedge(state.world!)!.institution].label}`);
+    expect(menu[0].card.name).toBe(`Einen Antrag stellen, den auch die SPD will: ${state.world!.institutions[findWedge(state.world!)!.institution].label}`);
     expect(menu[2].card.name).toBe('Mit der SPD ins Gespräch kommen');
   });
 

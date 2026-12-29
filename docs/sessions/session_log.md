@@ -482,3 +482,12 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * Tests: `npx vitest run lib/server/ai-access.test.ts components/settings app/api`.
 ### Context Handoff
 *   **Branch** `claude/project-thread-vkj8xg` · **Current State** Built and tested without a model call. **Next Step** The owner has set `OPENAI_API_KEY_TESTING` and `AI_ACCESS_CODE` on Vercel (Production); he unlocks his devices once this is deployed.
+
+## Session 198: Opposition is the player's to play (December 29, 2026)
+**Status**: COMPLETED
+**Goal**: no text presents toppling the government as the point of opposition (owner's note of the same day).
+### Work Log
+* Start page, tour, opposition moves, motion builder, campaigns, notes, advice, team, election night, new term, legacy; „Keil des Tages“ → „Antrag des Tages“. Texts only.
+* Tests: `npx vitest run components "app/[locale]" lib/game-engine/wedge.test.ts lib/game-engine/election.test.ts lib/game-engine/opposition.test.ts`; e2e `any-party`, `idea-mode`.
+### Context Handoff
+*   **Branch** `claude/project-thread-vkj8xg` · **Current State** PR, merge on green CI. **Next Step** G68: neutral colours for the government's standing in opposition.

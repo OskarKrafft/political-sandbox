@@ -4,10 +4,8 @@ import { useEffect } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { GameState } from '@/lib/types/game-state';
-import { withArticle } from '@/lib/game-engine/world/party-names';
+import { verbFor, withArticle } from '@/lib/game-engine/world/party-names';
 import { WedgeBuilder } from '@/components/idea/WedgeBuilder';
-
-const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
  * The wedge builder in the full game (December 14, 2026): the opposition's
@@ -39,7 +37,7 @@ export function WedgeOverlay({ state, onTable, onClose }: {
         </div>
       </header>
       <main className="mx-auto max-w-[860px] px-4 py-6 sm:px-6 lg:max-w-[1200px]">
-        <WedgeBuilder world={world} kicker="Dein Antrag im Bundestag" title={(board => `${cap(withArticle(board.juniorName, 'accusative'))} unter Druck setzen`)} actionLabel="Antrag stellen" scored={false}
+        <WedgeBuilder world={world} kicker="Dein Antrag im Bundestag" title={(board => `Ein Antrag, den auch ${withArticle(board.juniorName, 'nominative')} ${verbFor(board.juniorName, 'will', 'wollen')}`)} actionLabel="Antrag stellen" scored={false}
           onTable={(board, talks) => {
             const change = board.changes[0];
             if (change?.kind !== 'set_parameter') return;

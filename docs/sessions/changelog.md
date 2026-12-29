@@ -1,5 +1,16 @@
 # Changelog
 
+## Opposition is the player's to play (December 29, 2026)
+
+- Why. The owner on the Greens' line on the start page („Treib einen Keil in die Koalition … bring die Regierung ins Wanken“): it reads as if the only point of opposition were to topple the government; the player decides how to play.
+- **The start page names several ways** for the Greens, the Left and the AfD: own ideas, allies, the Bundesrat, or challenging the government, and says that the choice is the player's (German and English).
+- **The same in the game's texts:** the tour, the opposition's moves („Einen Antrag stellen, den auch die SPD will“ instead of „Die SPD unter Druck setzen“), the motion builder, campaigns, the key numbers' notes, the first advice, the team, the election night, the new term and the legacy.
+- **„Keil des Tages“ is now „Antrag des Tages“** („Gewinn die SPD für deinen Antrag“). Rules, scores and saved results are unchanged. The vision (11.5) still uses the old name; it is the owner's document.
+- Confrontation stays a full way to play: the moves, the milestone „Die Regierung gestürzt“ and the crisis of a coalition are unchanged.
+- Risks. Softer words could hide what a move does: the preview still says that a motion can set off a fight in the government.
+- No change to the world, its numbers, votes or saves.
+- **Entschieden (Lead):** the new wording and the daily's name. Open in the gap register (G68): in opposition the key numbers still colour a weaker government green.
+
 ## The live game's AI only on the owner's devices (December 29, 2026)
 
 - Why. The owner put a new OpenAI key on Vercel „for my testing only“ and asked how to keep it apart from the agents' testing. The key sits on the server, so the deployed game would have spent it for every visitor and every test browser.

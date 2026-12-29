@@ -92,7 +92,7 @@ describe('the wedge board', () => {
   });
 });
 
-describe('the Keil des Tages', () => {
+describe('the Antrag des Tages', () => {
   it('numbers the days from December 14, 2026 and alternates the party', () => {
     expect(wedgeNumber(2026, 12, 14)).toBe(1);
     expect(wedgeNumber(2026, 12, 20)).toBe(7);
@@ -140,9 +140,9 @@ describe('the Keil des Tages', () => {
   it('shares the shape of the fight without the motion', () => {
     const result: WedgeResult = { number: 3, party: 'GRUNE', outcome: 'split', passes: false, score: 49, talks: 2, wings: 1 };
     const text = wedgeShareText(wedgeChallenge(3), result, 4);
-    expect(text).toContain('Keil des Tages #3');
+    expect(text).toContain('Antrag des Tages #3');
     expect(text).toContain('🟩 Wechselnde Mehrheit');
-    expect(text).toContain('🌻 Grüne gegen Schwarz-Rot');
+    expect(text).toContain('🌻 Grüne in der Opposition');
     expect(text).toContain('2 Gespräche · 1 Flügel dagegen · 49 Punkte');
     expect(text).toContain('🔥 4 Tage in Folge');
     expect(text).not.toMatch(/Mindestlohn/);

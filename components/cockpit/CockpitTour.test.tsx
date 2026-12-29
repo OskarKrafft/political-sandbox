@@ -43,7 +43,7 @@ describe('the cockpit tour', () => {
     page();
     render(<CockpitTour open opposition onClose={vi.fn()} />);
     expect(await screen.findByRole('dialog', { name: 'Dein Zug' })).toHaveTextContent('Rundgang · 1 von 2');
-    expect(screen.getByRole('dialog')).toHaveTextContent('du suchst die Risse');
+    expect(screen.getByRole('dialog')).toHaveTextContent('wie du Opposition machst, entscheidest du');
     expect(screen.getByRole('dialog')).toHaveTextContent('Was möchtest du erreichen?');
     fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
     expect(screen.getByRole('dialog', { name: 'Monat beenden' })).toBeInTheDocument();

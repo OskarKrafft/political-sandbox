@@ -354,7 +354,7 @@ export function partyStructure(world: World): StructureCell[] {
   const top = [...holderOf('party_chair'), ...holderOf('general_secretary')];
   return [
     cell('bund', 'government', governs ? 'Bundeskabinett' : 'Opposition im Bund',
-      governs ? [`${ministers.length} ${ministers.length === 1 ? 'Ministerium' : 'Ministerien'}${chancellor ? ', stellt die Kanzlerschaft' : ''}`] : ['Keine Ministerien: Druck kommt aus dem Parlament.'], ministers),
+      governs ? [`${ministers.length} ${ministers.length === 1 ? 'Ministerium' : 'Ministerien'}${chancellor ? ', stellt die Kanzlerschaft' : ''}`] : ['Keine Ministerien: Eure Arbeit läuft über das Parlament.'], ministers),
     cell('bund', 'group', 'Bundestagsfraktion', [`${seats} Abgeordnete`], holderOf('group_leader')),
     cell('bund', 'party', 'Parteivorstand', ['Vorsitz, Generalsekretariat, Parteitag'], top),
     cell('bund', 'youth', youth ? youth.displayName : `Jugend der ${party}`, youth ? [`Anteil an den Mitgliedern: ${Math.round(youth.weight * 100)} %`, `Stimmung ${Math.round(world.variables[`wing.${youth.id}`] ?? 50)}`] : ['Im Spiel ohne eigenen Flügel'], youthPeople, youth ? {} : { unmodelled: true }),

@@ -288,7 +288,7 @@ function dangerInsights(state: GameState, cards: ReturnType<typeof playableCards
       insights.push({
         id: `opportunity:${kpi.id}`, area: 'month', tone: 'opportunity', rank: 5, metric: kpi.id,
         title: `${kpi.label}: nur noch ${Math.round(kpi.value)} – ${Math.max(0, Math.round(room))} Punkte bis zum Bruch.`,
-        detail: `${danger.text} Spaltanträge, Druck in den Medien und Angebote an den Juniorpartner treiben das; ein staatstragender Kurs stützt die Regierung.`,
+        detail: `${danger.text} Strittige Anträge, Kritik in den Medien und Angebote an den Juniorpartner schwächen die Regierung; Zusammenarbeit stützt sie. Was du willst, entscheidest du.`,
         visual: { kind: 'line', value: kpi.value, line: danger.at, min: 0, max: 100, perMonth: pace },
         actions: [{ kind: 'area', view: 'why', label: 'Was zieht daran?' }],
       });

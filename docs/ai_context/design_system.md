@@ -191,6 +191,10 @@ The owner after his playtest (issue #169): model values like „+3,2 Druck Koali
 - **A setting reads as what it is** (`settingWords`): a quantity keeps its unit, an index is a word plus „deutlich höher als heute“, a yes-or-no rule is two answers to tap, never a slider from 0 to 1.
 - **A bill says where it comes from** before how far it is: one line on who introduced it, when and how, one line on what it would change (`billOrigin`, `billContent`).
 
+### Opposition is the player's to play (December 29, 2026)
+
+The owner: „der spieler entscheidet wie ers spielt“. A text that says what opposition is about names more than one way (own ideas, allies, the Bundesrat, challenging the government) and leaves the choice to the player. Confrontation is one way among others, never the purpose. A move is named by what the player asks for, not by whom it hurts; its preview still says plainly what it can set off.
+
 ### The month on one desk (December 29, 2026)
 
 The rules of Lage at „Einfach“ (`LageDesk`, `Desk`; review of December 29):

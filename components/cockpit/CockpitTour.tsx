@@ -48,11 +48,11 @@ const STEPS: TourStep[] = [
 const OPPOSITION_STEPS: TourStep[] = [
   {
     target: 'move', title: 'Dein Zug',
-    text: 'Die Regierung hat die Mehrheit; du suchst die Risse. Unter „Was möchtest du erreichen?“ liegen deine Züge: einen Regierungspartner unter Druck setzen, die Regierung zur Rede stellen, mit dem Juniorpartner reden. Darüber steht, wie fest die Koalition ist. Tippe einen Zug an, um zu sehen, was er bringt; gespielt wird er erst danach.',
+    text: 'Die Regierung hat die Mehrheit, aber wie du Opposition machst, entscheidest du. Unter „Was möchtest du erreichen?“ liegen deine Züge: für eigene Ideen werben, mit einer Regierungspartei ins Gespräch kommen, einen Antrag stellen oder die Regierung zur Rede stellen. Dort steht auch, wie die Regierung gerade dasteht. Tippe einen Zug an, um zu sehen, was er bringt; gespielt wird er erst danach.',
   },
   {
     target: 'end', title: 'Monat beenden',
-    text: 'Einen Zug pro Monat, dann beendest du ihn. Die Welt rechnet weiter, und die Bilanz zeigt unter „Streit in der Koalition“, was dein Druck bewirkt hat.',
+    text: 'Einen Zug pro Monat, dann beendest du ihn. Die Welt rechnet weiter, und die Bilanz zeigt, was dein Zug bewirkt hat.',
   },
 ];
 

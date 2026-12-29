@@ -6,7 +6,7 @@ import { bestWedge, wedgeMenu, type WedgeBoard, type WedgeTalk } from '../game-e
 import { playWedge, wedgeWorld, type WedgeChallenge, type WedgePlay } from '../game-engine/wedge-daily';
 
 /**
- * The opposition's daily ("Keil des Tages", December 14, 2026): the day's
+ * The opposition's daily ("Antrag des Tages", December 14, 2026): the day's
  * world, the board the player tabled and the vote the world held. Kept in
  * memory only: the day's world is rebuilt from its number in a moment, and
  * the result that counts is kept by `saveWedgeResult`.

@@ -188,7 +188,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
           : `Als stärkste Fraktion, die eine Mehrheit bilden kann, lädt ${name(formateur)} zu Sondierungen ein: ${names(chosen.parties)}, zusammen ${chosen.seats} von ${plan.totalSeats} Sitzen.`
         : chosen.minority
           ? `Eine Mehrheit ohne ${ownObject} gibt es nicht, mit ${verbFor(own, 'ihr', 'ihnen')} will niemand: ${names(chosen.parties)} regieren ohne eigene Mehrheit (${chosen.seats} von ${plan.totalSeats} Sitzen).`
-          : `${names(chosen.parties)} haben ${chosen.seats} von ${plan.totalSeats} Sitzen und bilden die Regierung. ${ownSubject} ${verbFor(own, 'wird', 'werden')} nicht gebraucht.`;
+          : `${names(chosen.parties)} haben ${chosen.seats} von ${plan.totalSeats} Sitzen und bilden die Regierung. Für ${ownObject} beginnt die Zeit in der Opposition.`;
     return frame(
       <div className="space-y-8">
         <SceneHead kicker="Berlin, nach der Wahl" title={title} lead={lead} />
@@ -219,7 +219,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
             <Panel label="In die Opposition">
               <h2 className="font-display text-lg font-semibold">In die Opposition</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Dann regieren {names(without.parties)}{without.minority ? ' – ohne eigene Mehrheit' : ''} ({without.seats} Sitze). {ownSubject} {verbFor(own, 'stellt', 'stellen')} Anträge, {verbFor(own, 'stimmt', 'stimmen')} über die Vorlagen der Regierung ab und {verbFor(own, 'kann', 'können')} im Bundesrat und in Karlsruhe bremsen.
+                Dann regieren {names(without.parties)}{without.minority ? ' – ohne eigene Mehrheit' : ''} ({without.seats} Sitze). {ownSubject} {verbFor(own, 'stellt', 'stellen')} Anträge, {verbFor(own, 'stimmt', 'stimmen')} über die Vorlagen der Regierung ab und {verbFor(own, 'kann', 'können')} über den Bundesrat und Karlsruhe Einfluss nehmen.
               </p>
               <Button variant={leads || invited ? 'outline' : 'default'} className="mt-3 w-full gap-2" onClick={onOpposition}><DoorOpen className="h-4 w-4" aria-hidden="true" />In die Opposition gehen</Button>
             </Panel>
