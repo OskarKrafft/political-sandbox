@@ -27,7 +27,7 @@ const KINDS: { kind: Kind; label: string; hint: string }[] = [
   { kind: 'base', label: 'Basisarbeit', hint: 'Mit einem Parteiflügel sprechen oder die Mitglieder mobilisieren.' },
   { kind: 'alliance', label: 'Bündnis mit einem Verband', hint: 'Er wirbt ein Jahr lang Mitglieder mit Geld aus seiner Kampagnenkasse. Du versprichst ihm ein Gesetz, das er will.' },
   { kind: 'ministry', label: 'Ressortarbeit', hint: 'Die Umsetzung beschlossener Regeln im eigenen Ministerium beschleunigen.' },
-  { kind: 'group', label: 'Gespräch mit einer anderen Fraktion', hint: 'Dem Juniorpartner der Regierung einen Ausweg anbieten – oder mit der übrigen Opposition zusammenrücken.' },
+  { kind: 'group', label: 'Gespräch mit einer anderen Fraktion', hint: 'Gemeinsamkeiten mit dem kleineren Regierungspartner suchen oder mit der übrigen Opposition zusammenrücken.' },
   { kind: 'inquiry', label: 'Kleine Anfrage', hint: 'Die Fraktion fragt die Regierung zu einem Thema; ihre Antwort landet in der Presse. Stellt der Fraktionsvorsitz.' },
 ];
 

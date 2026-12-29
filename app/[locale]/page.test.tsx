@@ -72,7 +72,7 @@ describe('Landing Page UI', () => {
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Every idea needs a majority.');
         expect(screen.getByLabelText('Your idea')).toHaveValue('Eine Vermögensteuer einführen');
         expect(screen.getByRole('button', { name: /Mehrheit des Tages/ })).toBeDefined();
-        expect(screen.getByRole('button', { name: /Keil des Tages/ })).toBeDefined();
+        expect(screen.getByRole('button', { name: /Antrag des Tages/ })).toBeDefined();
         // The header reaches the full term from anywhere.
         expect(screen.getByRole('link', { name: 'Play a full term' })).toHaveAttribute('href', '#partei');
         expect(screen.getByRole('heading', { name: 'Lead a party to the next election' })).toBeDefined();
@@ -87,7 +87,7 @@ describe('Landing Page UI', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Start as the SPD' }));
         expect(mockStartGame).toHaveBeenLastCalledWith('SPD');
         fireEvent.click(within(choice).getByRole('radio', { name: /Greens/ }));
-        expect(screen.getByText(/no longer needed: drive a wedge into the coalition/)).toBeDefined();
+        expect(screen.getByText(/How you do opposition is up to you/)).toBeDefined();
         fireEvent.click(screen.getByRole('button', { name: 'Start as the Greens' }));
         expect(mockStartGame).toHaveBeenLastCalledWith('GRUNE');
     });

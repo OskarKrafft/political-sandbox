@@ -32,7 +32,7 @@ export default function Home() {
   // Every game is kept in the browser's library of saves, a moment after each change (October 28).
   useAutosave();
   // Where the player is, for the moment a playtest note keeps (the cockpit names its own areas).
-  const screen = !state.gameStarted ? (wedgeOpen ? 'Keil des Tages' : ideaOpen ? 'Ideen-Modus' : 'Startseite')
+  const screen = !state.gameStarted ? (wedgeOpen ? 'Antrag des Tages' : ideaOpen ? 'Ideen-Modus' : 'Startseite')
     : state.world?.meta.formationPending && !state.campaign.result ? 'Wahlabend und Regierungsbildung'
       : state.round.number === 1 && !state.coalition && state.election ? 'Koalitionsverhandlung'
         : state.world && needsGoals(state.world) && !state.campaign.result ? 'Ziele' : 'Cockpit';

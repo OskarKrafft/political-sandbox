@@ -124,7 +124,7 @@ function problems(world: World): EraProblem[] {
 export function archetypeOf(facts: { ending: EraBalance['ending']; monthsGoverning: number; months: number; toppled: boolean; constitution: boolean; enacted: number; failed: number; rules: number; chancellery: boolean }): EraArchetype {
   if (facts.ending === 'party_revolt') return { id: 'fall', title: 'Ein jähes Ende', line: 'Die eigene Partei hat dir die Führung genommen.' };
   if (facts.monthsGoverning === 0 && facts.toppled) return { id: 'resistance', title: 'Die Jahre des Widerstands', line: 'Aus der Opposition eine Regierung zu Fall gebracht.' };
-  if (facts.monthsGoverning === 0) return { id: 'bench', title: 'Die Jahre auf der Oppositionsbank', line: 'Viel Druck, wenig Macht.' };
+  if (facts.monthsGoverning === 0) return { id: 'bench', title: 'Die Jahre auf der Oppositionsbank', line: 'Ohne Regierungsamt, mit eigener Stimme.' };
   if (facts.constitution) return { id: 'constitution', title: 'Die Jahre, die das Grundgesetz änderten', line: 'Zwei Drittel gefunden, wo andere nur Gegner sahen.' };
   if (facts.rules >= 12 || facts.enacted >= 15) return { id: 'rebuild', title: 'Die Jahre des Umbaus', line: 'Kaum eine Regel blieb, wie sie war.' };
   if (facts.failed >= 4 && facts.failed >= facts.enacted) return { id: 'blockade', title: 'Die Jahre der Blockade', line: 'Viel gewollt, oft gescheitert.' };
@@ -145,7 +145,7 @@ export function eraVoices(facts: { winners: EraGroup[]; losers: EraGroup[]; sign
   const precarious = [...facts.winners, ...facts.losers].find(group => group.id === 'precarious');
   const taz = facts.archetype.id === 'blockade' ? 'Viel gewollt, wenig gekonnt'
     : facts.archetype.id === 'resistance' ? 'Der Sturz als Programm'
-    : facts.archetype.id === 'bench' ? 'Opposition ist Mist – aber manchmal laut'
+    : facts.archetype.id === 'bench' ? 'Nicht regiert, aber nicht stumm'
     : precarious && precarious.euros >= 50 ? 'Ein bisschen Umverteilung. Immerhin.'
     : precarious && precarious.euros <= -25 ? 'Gespart wurde wieder unten'
     : facts.signature ? `${facts.signature.rule}: Mehr war wohl nicht drin`

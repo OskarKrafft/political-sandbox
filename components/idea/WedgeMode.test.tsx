@@ -5,7 +5,7 @@ import { useWedgeStore } from '@/lib/store/wedgeStore';
 import { wedgeChallenge } from '@/lib/game-engine/wedge-daily';
 import { WedgeMode } from './WedgeMode';
 
-describe('the Keil des Tages on screen', () => {
+describe('the Antrag des Tages on screen', () => {
   beforeEach(() => {
     window.localStorage.clear();
     useWedgeStore.setState({ open: false, challenge: null, state: null, busy: null, plan: null, play: null });
@@ -15,7 +15,7 @@ describe('the Keil des Tages on screen', () => {
     const onContinue = vi.fn();
     await useWedgeStore.getState().start(wedgeChallenge(1));
     renderWithI18n(<WedgeMode onLeave={vi.fn()} onContinue={onContinue} />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Treib einen Keil in Schwarz-Rot');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Gewinn die SPD für deinen Antrag');
     expect(screen.getByRole('meter', { name: /SPD: \d+ % der Bruchkante/ })).toBeInTheDocument();
     expect(screen.getAllByText('Koalitionszwang').length).toBeGreaterThan(0);
     const talks = screen.getAllByRole('button', { name: /Gespräch mit der SPD-Fraktion/ });

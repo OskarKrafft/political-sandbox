@@ -158,17 +158,17 @@
       },
       "GRUNE": {
         "name": "Greens",
-        "situation": "In government until now, no longer needed: drive a wedge into the coalition, use your Länder in the Bundesrat, make the government wobble.",
+        "situation": "From government into opposition: win people over to your own ideas, look for allies, have a say in the Bundesrat through your Länder, or challenge the government. How you do opposition is up to you.",
         "start": "Start as the Greens"
       },
       "LINKE": {
         "name": "Die Linke",
-        "situation": "Into opposition with a tailwind: motions that make the SPD show its colours, alliances, pressure from the left.",
+        "situation": "Into opposition with a tailwind: table your own motions, build alliances or push the government from the left. You decide what matters to you.",
         "start": "Start as Die Linke"
       },
       "AFD": {
         "name": "AfD",
-        "situation": "Second-largest force, with which no other party will govern: opposition.",
+        "situation": "Second-largest force, but no other party will govern with you. How you do opposition is up to you.",
         "start": "Start as the AfD"
       }
     },

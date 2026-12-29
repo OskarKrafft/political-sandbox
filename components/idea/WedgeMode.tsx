@@ -26,7 +26,7 @@ export function WedgeMode({ onLeave, onContinue }: { onLeave: () => void; onCont
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <Logo />
-            <span className="hidden rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground sm:inline">Keil des Tages · Opposition</span>
+            <span className="hidden rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground sm:inline">Antrag des Tages · Opposition</span>
           </div>
           <div className="flex items-center gap-2">
             <ThemeSwitch />
@@ -42,7 +42,7 @@ export function WedgeMode({ onLeave, onContinue }: { onLeave: () => void; onCont
         {challenge && play && plan ? (
           <WedgeResultCard challenge={challenge} board={plan.board} play={play} best={plan.best} onContinue={onContinue} />
         ) : challenge && state ? (
-          <WedgeBuilder world={state.world!} kicker={`Keil des Tages · Nr. ${challenge.number}`} title="Treib einen Keil in Schwarz-Rot" actionLabel="Antrag stellen"
+          <WedgeBuilder world={state.world!} kicker={`Antrag des Tages · Nr. ${challenge.number}`} title="Gewinn die SPD für deinen Antrag" actionLabel="Antrag stellen"
             busy={!!busy} onTable={(board, talks) => void table(board, talks)}
             intro={board => <DailyIntro state={state} months={challenge.months} board={board} />} />
         ) : null}
@@ -57,7 +57,7 @@ function DailyIntro({ state, months, board }: { state: GameState; months: number
   return (
     <>
       Du führst {withArticle(own, 'accusative')} in der Opposition{months ? `, ${months} ${months === 1 ? 'Monat' : 'Monate'} nach der Wahl` : ', am Tag nach der Wahl'}.
-      {' '}Stell einen Antrag, den {withArticle(board.juniorName, 'nominative')} will und {withArticle(board.chancellorName, 'nominative')} nicht. Dann muss {withArticle(board.juniorName, 'nominative')} Farbe bekennen: mit dir – oder gegen den eigenen Wunsch.
+      {' '}Stell einen Antrag, den {withArticle(board.juniorName, 'nominative')} will und {withArticle(board.chancellorName, 'nominative')} nicht. Dann muss {withArticle(board.juniorName, 'nominative')} sich entscheiden: mit dir oder gegen den eigenen Wunsch.
     </>
   );
 }

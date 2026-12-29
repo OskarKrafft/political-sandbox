@@ -138,7 +138,7 @@ export function monthAims(state: GameState): Aim[] {
 
   return [
     aim('law', governs ? 'Ein Gesetz durchbringen' : 'Zeigen, was du anders machen würdest',
-      governs ? count(open('law'), 'Ein Vorhaben hätte heute eine Mehrheit.', 'Vorhaben hätten heute eine Mehrheit.') : 'Eigene Anträge scheitern meist. Aber alle müssen dazu abstimmen.'),
+      governs ? count(open('law'), 'Ein Vorhaben hätte heute eine Mehrheit.', 'Vorhaben hätten heute eine Mehrheit.') : 'Eigene Anträge haben es schwer. Aber alle müssen dazu abstimmen.'),
     aim('bold', 'Für etwas Großes kämpfen', count(open('bold'), 'Einem Vorhaben fehlt heute noch die Mehrheit. Du kannst es trotzdem versuchen.', 'Vorhaben fehlt heute noch die Mehrheit. Du kannst sie trotzdem versuchen.')),
     partner && mood ? aim('coalition', 'Die Koalition zusammenhalten', partnerMood(partner, mood.value), mood.value < 50 || stability?.status.tone === 'warn' || stability?.status.tone === 'bad') : null,
     aim('party', 'Deine Partei hinter dich bringen', members ? memberMood(members.status.tone, members.value) : 'Deine Mitglieder tragen dich durch die Wahlperiode.', members?.status.tone === 'warn' || members?.status.tone === 'bad'),

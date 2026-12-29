@@ -10,7 +10,7 @@ import type { WedgeResult } from './game-engine/wedge-daily';
 
 const KEY = 'mehrheiten-daily-v1';
 
-/** The opposition's daily ("Keil des Tages"): its own results and its own streak. */
+/** The opposition's daily ("Antrag des Tages"): its own results and its own streak. */
 const WEDGE_KEY = 'mehrheiten-wedge-v1';
 
 function loadResults<T>(key: string): Record<number, T> {

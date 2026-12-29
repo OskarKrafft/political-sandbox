@@ -203,7 +203,7 @@ export function electionNight(input: NightInput): ElectionNight {
   const only = found.length === 1 ? found[0].parties.filter(party => party !== input.player) : [];
   const blocked = player ? ruledOut.find(pair => pair.parties.includes(input.player)) : undefined;
   const opposition = withoutPlayer.length === 1
-    ? 'Also Opposition: Wo die Koalition uneins ist, stellen wir Anträge, und jede Stimme, die ihr fehlt, zählt.'
+    ? 'Also Opposition: Wir werben für unsere Ideen, und wo die Koalition uneins ist, zählen unsere Stimmen.'
     : 'Das wird eine Oppositionszeit.';
   const aside = !player ? 'Ein langer Abend.'
     : player.seats >= majority ? `${share} und die absolute Mehrheit. Wir können allein regieren.`

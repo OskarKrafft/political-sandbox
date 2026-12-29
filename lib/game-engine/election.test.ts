@@ -110,7 +110,7 @@ describe('election night: seats, majorities and the evening\'s lines from the sh
     const story = nightStory(greens);
     expect(story.seats.title).toBe('Es geht ohne dich.');
     expect(story.seats.body).toBe('Union und Grüne kommen auf 293 Sitze, zu wenig. Union und AfD hätten 360, regieren aber nicht miteinander. Es bleibt eine Mehrheit: Union und SPD, 328 Sitze, 12 mehr als nötig.');
-    expect(story.seats.voice.text).toBe('11,6 Prozent, und keine Mehrheit braucht uns. Also Opposition: Wo die Koalition uneins ist, stellen wir Anträge, und jede Stimme, die ihr fehlt, zählt.');
+    expect(story.seats.voice.text).toBe('11,6 Prozent, und keine Mehrheit braucht uns. Also Opposition: Wir werben für unsere Ideen, und wo die Koalition uneins ist, zählen unsere Stimmen.');
     expect(playerRole(greens)).toBe('Keine Mehrheit braucht die Grünen. Also Opposition, gegen Union und SPD: 328 Sitze, 12 mehr als nötig.');
     // The Left's own best try is with the SPD; a party every other refuses has none, and the others' nearest stands.
     expect(openingNight(ELECTION_2025, 'LINKE').nearest).toMatchObject({ parties: ['SPD', 'LINKE'], seats: 184 });
@@ -128,7 +128,7 @@ describe('election night: seats, majorities and the evening\'s lines from the sh
     expect(night('GRUNE').before).toBe('Drei Jahre Ampel stehen zur Wahl.');
     expect(night('LINKE').before).toBe('Drei Jahre Opposition, und im Herbst sahen die Umfragen die Linke noch unter fünf Prozent.');
     expect(night('AFD').before).toBe('Drei Jahre Opposition, und seit Monaten sehen die Umfragen die AfD auf Platz zwei.');
-    expect(night('AFD').aside).toBe('20,8 Prozent. Rechnerisch reicht es mit der Union, aber zusammen regieren wir nicht. Also Opposition: Wo die Koalition uneins ist, stellen wir Anträge, und jede Stimme, die ihr fehlt, zählt.');
+    expect(night('AFD').aside).toBe('20,8 Prozent. Rechnerisch reicht es mit der Union, aber zusammen regieren wir nicht. Also Opposition: Wir werben für unsere Ideen, und wo die Koalition uneins ist, zählen unsere Stimmen.');
     // A strongest party with several majorities picks; one every majority needs as the weaker side keeps its „trotzdem“.
     const names = { CDU: 'CDU/CSU', SPD: 'SPD', GRUNE: 'Grüne', AFD: 'AfD' };
     const noAfd = (a: string, b: string) => a !== 'AFD' && b !== 'AFD';

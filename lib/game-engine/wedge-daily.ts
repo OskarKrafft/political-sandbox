@@ -1,5 +1,5 @@
 /**
- * The opposition's daily challenge ("Keil des Tages", December 14, 2026): one
+ * The opposition's daily challenge ("Antrag des Tages", December 14, 2026): one
  * opposition world a day, the same for everyone, played with the wedge
  * builder. The player leads the Greens or the Left against Schwarz-Rot and
  * tables one motion: which rule, how far, whom to send to the SPD's group.
@@ -25,7 +25,7 @@ import { scoreWedge, wedgeOutcomeOf, OUTCOME_WORDS, type WedgeBoard, type WedgeO
 
 const loop = new GameLoop();
 
-/** Keil des Tages no. 1 was played on December 14, 2026 (the day after the first Mehrheit des Tages). */
+/** Antrag des Tages no. 1 was played on December 14, 2026 (the day after the first Mehrheit des Tages). */
 const FIRST = dailyNumber(2026, 12, 14);
 
 /** The challenge's number for a calendar date (the player's local date). */
@@ -50,7 +50,7 @@ export function wedgeChallenge(number: number): WedgeChallenge {
   return { number, seed: 11_000 + number * 7919, party: WEDGE_PARTIES[index % WEDGE_PARTIES.length], months: MONTHS[index % MONTHS.length] };
 }
 
-/** "Grüne gegen Schwarz-Rot" for the card and the share text. */
+/** "Grüne in der Opposition" for the card and the share text. */
 export const WEDGE_ICONS: Partial<Record<Party, string>> = { GRUNE: '🌻', LINKE: '✊' };
 export const WEDGE_NAMES: Partial<Record<Party, string>> = { GRUNE: 'Grüne', LINKE: 'Linke' };
 
@@ -146,8 +146,8 @@ export function wedgeShareText(challenge: WedgeChallenge, result: WedgeResult, s
     `${result.score} Punkte`,
   ];
   const lines = [
-    `Mehrheiten · Keil des Tages #${challenge.number}`,
-    `${WEDGE_ICONS[challenge.party] ?? '🗳️'} ${WEDGE_NAMES[challenge.party] ?? challenge.party} gegen Schwarz-Rot`,
+    `Mehrheiten · Antrag des Tages #${challenge.number}`,
+    `${WEDGE_ICONS[challenge.party] ?? '🗳️'} ${WEDGE_NAMES[challenge.party] ?? challenge.party} in der Opposition`,
     `${MARK[result.outcome]} ${OUTCOME_WORDS[result.outcome]}${result.passes ? ' · Antrag angenommen' : ''}`,
     extras.join(' · '),
   ];

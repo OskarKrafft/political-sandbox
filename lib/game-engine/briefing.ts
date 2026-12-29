@@ -540,7 +540,7 @@ export function phaseTitle(state: GameState): string {
   const world = state.world;
   // The first government took office in round 1 (February 2025); later ones when they were formed.
   const inOffice = round - (world?.meta.governmentSince ?? 1) + 1;
-  if (world && !playerGoverns(world)) return inOffice <= 4 ? 'Neu in der Opposition' : 'Opposition mit Biss';
+  if (world && !playerGoverns(world)) return inOffice <= 4 ? 'Neu in der Opposition' : 'In der Opposition';
   if (inOffice <= 4) return 'Die ersten 100 Tage';
   if (inOffice < 24) return 'Regieren und Vertrauen gewinnen';
   return 'Die Reformbilanz wächst';

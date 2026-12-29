@@ -125,7 +125,7 @@ export function coalitionWords(world: World, chain: BreakChain | null = breakCha
   const leaves = `${verbFor(junior, 'Steigt', 'Steigen')} ${withArticle(junior, 'nominative')} aus, wird neu gewählt.`;
   const outlook = chain.closed ? 'So kurz vor der Wahl steigt niemand mehr aus.'
     : gap < 10 ? `Ein Bruch ist jetzt möglich. ${leaves}`
-      : gap <= 25 ? `Mit mehr Druck könnte sie zerbrechen. ${leaves}`
+      : gap <= 25 ? `Bei mehr Streit könnte sie zerbrechen. ${leaves}`
         : `Ein Bruch ist derzeit unwahrscheinlich. ${leaves}`;
   return { standing, partner, outlook };
 }
