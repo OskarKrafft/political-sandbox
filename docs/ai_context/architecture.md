@@ -180,6 +180,7 @@ lib/
                                (`termNight`: the world's record against the one before) and the end of the game
     plain-words.ts             the simple level's words for forecasts, the coalition, capacity, a bill's origin, a rule's setting and a draft's verdict (projection)
     desk.ts                    the month's matters: who put each there, what happens without the player; the lead goal (projection)
+    desk-voices.ts             the person behind each matter on the desk and what they say, from the world's facts (projection)
     aims.ts                    the month's move as aims, read from the cards' acts, with each bill's chance today (projection)
     play-preview.ts            how a play's bills would fare, with the play's own gestures counted
     month-moments.ts           a law passed, a goal reached, a bill lost in the month just past (projection)

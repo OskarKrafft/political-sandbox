@@ -4,6 +4,7 @@ import { useSyncExternalStore, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { PARTY_COLORS } from '@/lib/types/enums';
 import type { DeskItem as DeskItemType } from '@/lib/game-engine/desk';
+import { Portrait } from '@/components/people/Portrait';
 import { cn } from '@/lib/utils';
 
 const WORD_TONE: Record<DeskItemType['status'], string> = {
@@ -52,22 +53,33 @@ function DeskRow({ item, open, onToggle, children }: { item: DeskItemType; open:
     <li id={anchor} data-tour={item.kind === 'move' ? 'move' : undefined} className={cn('scroll-mt-20', open && 'bg-background/40')}>
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={`${anchor}-panel`}
         className="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-6">
+        <Face item={item} color={color} />
         <span className="min-w-0 flex-1">
           <span className="flex items-start justify-between gap-3">
-            <span className="flex min-w-0 items-center gap-1.5 pt-0.5 text-xs font-medium text-muted-foreground">
-              {color && <span className="h-2 w-2 shrink-0 rounded-full border border-border" style={{ background: color }} aria-hidden="true" />}
-              <span className="min-w-0">{item.from}</span>
-            </span>
+            <span className="min-w-0 pt-0.5 text-xs font-medium text-muted-foreground">{item.from}</span>
             <span className={cn('shrink-0 rounded-full py-0.5 text-xs font-semibold', (item.status === 'now' || item.status === 'open') && item.word !== 'Danach' ? 'px-2.5' : '',
               item.word === 'In Gefahr' ? 'text-warning' : item.word === 'Mehrheit' ? 'text-success' : item.word === 'Danach' ? 'text-muted-foreground' : WORD_TONE[item.status])}>{item.word}</span>
           </span>
           <span className="mt-0.5 block text-base font-semibold leading-snug">{item.title}</span>
-          {!open && <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{item.line}</span>}
+          {item.voice && (
+            <span className="mt-1 block text-sm leading-snug">„{item.voice.says}“ <span className="whitespace-nowrap text-xs text-muted-foreground">{item.voice.person.name}</span></span>
+          )}
+          {!open && <span className={cn('mt-1 block leading-snug text-muted-foreground', item.voice ? 'text-xs' : 'text-sm')}>{item.line}</span>}
         </span>
         <ChevronDown className={cn('mt-7 h-5 w-5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden="true" />
       </button>
       {(open || keep) && <div id={`${anchor}-panel`} hidden={!open} className="px-4 pb-5 sm:px-6">{children}</div>}
     </li>
+  );
+}
+
+/** Who the matter is about: the person's portrait in their party's ring, the player themselves, or the party's colour. */
+function Face({ item, color }: { item: DeskItemType; color?: string }) {
+  if (item.voice) return <Portrait person={item.voice.person} size="md" className="mt-0.5" />;
+  return (
+    <span aria-hidden="true" className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold" style={{ boxShadow: `0 0 0 2px ${color ?? 'var(--color-border)'}` }}>
+      {item.kind === 'move' ? 'Du' : ''}
+    </span>
   );
 }
 

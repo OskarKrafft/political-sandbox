@@ -452,3 +452,11 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * Fixed on the way: a play's preview left out its own gestures; the page grew wider than a phone when a hand of choices stood outside a positioned card.
 ### Context Handoff
 * **Branch** `claude/project-thread-vkj8xg` · **Current State** „Einfach“ has the desk; „Fortgeschritten“ and „Experte“ keep the open layout. No world field, no save change. **Next Step** The owner's judgement on the desk; then the way in (contract, goals), options of a decision at a glance, faces and voices on the desk (review, findings 11 to 13).
+
+## Session 195: Faces and voices on the desk (December 29, 2026)
+**Status**: COMPLETED
+**Goal**: finding 13 of the review: show who wants something of the player.
+### Work Log
+* `desk-voices.ts` picks the person and the line for each matter from the world's facts; `Desk` shows portrait, line and name. Read over 20 months of five saves (government and opposition).
+### Context Handoff
+* **Branch** `claude/project-thread-vkj8xg` · **Current State** Views and texts only; no world field, no save change, no model call. **Next Step** The owner's judgement on the desk; then the way in and a decision's options at a glance (review, findings 11 and 12).

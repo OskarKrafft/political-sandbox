@@ -196,6 +196,7 @@ The owner after his playtest (issue #169): model values like „+3,2 Druck Koali
 The rules of Lage at „Einfach“ (`LageDesk`, `Desk`; review of December 29):
 
 - **One row a matter, one matter open.** A row says who put it there, its title, where it stands, what happens without the player, and its state in a word. What holds the month opens by itself, then the move. Nothing is removed: the full card opens inside the row, without a second frame or heading (`embedded`).
+- **A person speaks for the matter** (`desk-voices.ts`): portrait in the party's ring, one or two short sentences to the player, the name. The line says only what the world holds (how the votes stand, a decider's reason, the line set). Nobody fits: no voice, only the party's colour.
 - **Aim, move, act.** A choice among many starts with what the player wants (at most five aims, each with where it stands today), then the few moves that lead there, then one move with its consequence and the only button that plays it. A way back stands on top of every step.
 - **A no comes with a way on.** Where a preview says that a bill fails, the button beside it opens the place to change it.
 - **Something to look up is one line** with its most important point (`LookUp`), open on a tap; beside the desk on a wide screen it stands open.

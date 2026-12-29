@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../types/game-state';
 import { dilemmaFor } from '../game-data/campaign-events';
 import { GameLoop } from './GameLoop';
+import { refusal } from './desk-voices';
+import { motionView, pendingMotions } from './motions';
 import { deskItems, leadGoal, leadItem, settledMotions } from './desk';
 import { goalSuggestions, setGoals } from './goals';
 import { createInitialState } from './GameState';
 import { openingState } from './government';
 import { governmentState } from './test-helpers';
-import { pendingMotions } from './motions';
 
 const loop = new GameLoop();
 const oppositionState = () => loop.formOpposition(openingState(createInitialState(), 'GRUNE', 7));
@@ -61,6 +62,43 @@ describe('the desk (what is open this month, and where it comes from)', () => {
     }
     expect(motions).toBeGreaterThan(0);
     expect(settled).toBeGreaterThan(0);
+  });
+
+  it('lets a person of the right party speak for each matter, and claims only what the world holds', () => {
+    let spoken = 0;
+    for (const start of [governmentState(4, 8), oppositionState()]) {
+      let state = start;
+      for (let month = 0; month < 14; month++) {
+        const world = state.world!;
+        for (const item of deskItems(state)) {
+          if (!item.voice) continue;
+          spoken++;
+          const { person, says } = item.voice;
+          expect(world.people!.persons[person.id] ?? world.people!.figures![person.id]).toMatchObject({ name: person.name });
+          expect(says).not.toMatch(/undefined|\d|Index/);
+          if (item.kind === 'motion') {
+            const view = motionView(world, world.proposals!.find(entry => entry.id === item.proposal)!);
+            expect(person.party).toBe(view.proposal.author);
+            if (/kommt es (auf eure Länder )?an/.test(says)) expect(new Set(view.options.map(option => option.passes)).size).toBe(2);
+          }
+          if (item.kind === 'bill' && item.word === 'Mehrheit') expect(person.party).toBe(world.meta.player);
+        }
+        const pending = state.campaign.pendingDilemma;
+        if (pending) state = loop.resolveDilemma(state, pending.instanceId, dilemmaFor(pending, state.world)!.choices[0].id);
+        state = loop.advanceRound(state);
+      }
+    }
+    expect(spoken).toBeGreaterThan(40);
+    // An old save without the other parties' figures: no voice for them, and nobody made up.
+    const state = governmentState(4, 8);
+    const bare = { ...state, world: { ...state.world!, people: { ...state.world!.people!, figures: undefined } } };
+    expect(deskItems(bare).every(item => item.kind !== 'motion' || !item.voice)).toBe(true);
+  });
+
+  it('puts a refusal into the refusing party\'s own mouth', () => {
+    expect(refusal('Rote Linie: Keine Wiedereinführung der Vermögensteuer · greift in ihr Vertragsfeld ein')).toBe('Keine Wiedereinführung der Vermögensteuer: Davon rücken wir nicht ab.');
+    expect(refusal('nicht gegenfinanziert (4 Mrd. € über der Schuldenbremse)')).toBe('Und wer soll das bezahlen?');
+    expect(refusal('etwas ganz anderes')).toBe('So stimmen wir nicht zu.');
   });
 
   it('works for an opposition party too', () => {
