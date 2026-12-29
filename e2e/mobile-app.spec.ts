@@ -58,6 +58,8 @@ test('installs a bilingual shell and reopens the same local campaign offline', a
   await resumed.getByRole('button', { name: /beginnen$/ }).first().click();
   await expect(resumed.getByRole('main')).toContainText('in der Opposition');
   expect(await resumed.evaluate(campaign)).toEqual(id);
+  // On a phone every choice is in view and one is unfolded: look at it, then take it.
+  await resumed.getByRole('button', { name: 'Ansehen: Ablehnen', exact: true }).click();
   await resumed.getByRole('button', { name: 'Wählen: Ablehnen', exact: true }).click();
   await resumed.getByRole('tab', { name: 'Analyse' }).click();
   await resumed.getByRole('tab', { name: 'Atlas', exact: true }).click();
