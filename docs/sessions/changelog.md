@@ -1,5 +1,15 @@
 # Changelog
 
+## The fitting model for each task (January 1, 2027)
+
+- Why. The owner asked on December 29 whether the connected models are the best for the game. Measured on the same German ideas for about 25 cents: results in `now.md`, *Model cost*.
+- **Reading an idea and drafting a rule now ask `gpt-6-luna`** (`IDEA_MODEL`): the same quality at a fraction of the cost, two to four seconds slower. Persons, red lines, the narrator, goals and the press stay on `gpt-5.4-mini`, which was faster or better there. The player's choice and `GM_MODEL` go first; a key that cannot use Luna is answered by `gpt-5.4-mini`. The KI-Einstellungen say which model does what.
+- **„Auf 15 Euro“ means 15 euros.** Both models offered the ready-made card (+1 €/h; the ECB's independence only halved) for an idea that named a value or an abolition. The prompt now asks for a bill with exactly that value, and a card that proposes a bill says what it sets. Afterwards 12 of 12 readings with Luna and 2 of 2 with `gpt-5.4-mini` held.
+- **The persons' month asks once, not twice.** Newer models refuse the effort `minimal`; every such request failed and was repeated without the effort and without JSON mode. `wireEffort` sends their word for it (`none`), and a retry drops only the parameter the model named.
+- Risks. Small samples; `evals/roles.eval.ts` repeats the comparison for the other roles. Luna's drafts take longer: the screen shows the wait as before.
+- No change to the world, its numbers, votes or saves.
+- **Entschieden (Lead):** the model per task, and a fallback only where nobody chose the model.
+
 ## In opposition the game takes no side (December 29, 2026)
 
 - Why. The second half of the owner's note on opposition: a weaker government was coloured green and counted as „Ein guter Monat für dich“, a firmer one red, so a player who works with the government was told they did badly (G68).

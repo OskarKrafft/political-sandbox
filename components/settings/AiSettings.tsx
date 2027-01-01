@@ -32,6 +32,7 @@ function RoleRow({ role, list }: { role: AiRoleInfo; list: ModelList | null }) {
       <div>
         <h3 className="font-semibold">{role.label}</h3>
         <p className="text-xs text-muted-foreground">{role.does}</p>
+        {role.id === 'gm' && !choice.model && list?.defaults.ideas && <p className="mt-1 text-xs text-muted-foreground">Beim Standard liest {list.defaults.ideas} deine Ideen und entwirft neue Regeln; alles andere macht {list.defaults.model}.</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <select aria-label={`Modell: ${role.label}`} value={custom ? CUSTOM : choice.model}

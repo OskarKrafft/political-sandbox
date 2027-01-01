@@ -21,7 +21,7 @@
  */
 
 import type { Actor, ActorId, ActorVote, AssignmentTask, GmMove, GmReading, PartyChoice, Person, PersonChoice, PersonId, Proposal, ProcedureStage, RedLineJudgement, World, WorldChange } from '../types/world';
-import type { GameState } from '../types/game-state';
+import type { ActionCard, GameState } from '../types/game-state';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '../types/enums';
 import { citations, type GmJudgeRequest, type GmPersonsRequest, type GmVocabulary, type ParsedPartyChoice, type ParsedPersonChoice } from '../modules/game-master';
 import { actionMenu, findCard, getCardBlockReason } from './action-availability';
@@ -92,8 +92,10 @@ export function gmVocabulary(state: GameState): GmVocabulary {
     };
   })) : [];
   const menu = actionMenu(state);
+  // What a card's bill sets exactly („Mindestlohn +1 €/h“), so that the model never takes it for another value the player named.
+  const exact = (card: ActionCard) => (card.execution.kind === 'immediate' && card.execution.outcome.acts?.some(act => act.kind === 'propose') && card.preview[0] ? ` Genau: ${card.preview[0]}.` : '');
   const cards = Object.values(menu).flat().map(entry => ({
-    ref: `card:${entry.card.id}`, name: entry.card.name, description: entry.card.description, deck: DECK_LABELS[entry.deck] ?? entry.deck,
+    ref: `card:${entry.card.id}`, name: entry.card.name, description: `${entry.card.description}${exact(entry.card)}`, deck: DECK_LABELS[entry.deck] ?? entry.deck,
     ...(entry.blocked ? { blocked: entry.blocked } : {}),
     ...(entry.card.execution.kind === 'module' && entry.card.execution.moduleId === 'press_release' ? { press: true } : {}),
   }));

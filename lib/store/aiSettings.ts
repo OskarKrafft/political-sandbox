@@ -12,7 +12,7 @@ import { DEFAULT_WAIT_MINUTES, reasoningModel, type AiRequestOptions, type AiRol
  * game's log with its name and is never asked again.
  */
 export interface RoleChoice {
-  /** Empty: the server's default (GM_MODEL or gpt-5-mini). */
+  /** Empty: the server's default (GM_MODEL, or the task's own, `lib/server/model.ts`). */
   model: string;
   /** Empty: the server's default (GM_REASONING or low); only for models that think. */
   effort: Effort | '';
