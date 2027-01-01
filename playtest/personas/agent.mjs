@@ -114,11 +114,12 @@ export function systemPrompt(persona) {
 }
 
 /**
- * Prices in US dollars per million tokens (OpenAI list prices, checked December 4, 2026):
+ * Prices in US dollars per million tokens (OpenAI list prices, checked December 4, 2026; gpt-6-luna January 1, 2027):
  * input, cached input, output (reasoning tokens are billed as output). An unknown model is
  * priced like gpt-5.4-mini so that the budget never reads as free.
  */
 export const PRICES = {
+  'gpt-6-luna': { input: 0.1, cached: 0.01, output: 0.5 },
   'gpt-5.4-mini': { input: 0.75, cached: 0.075, output: 4.5 },
   'gpt-5.4-nano': { input: 0.2, cached: 0.02, output: 1.25 },
   'gpt-5.4': { input: 2.5, cached: 0.25, output: 15 },

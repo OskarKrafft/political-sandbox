@@ -4,7 +4,7 @@ import { useAiSettings } from '@/lib/store/aiSettings';
 import { AiSettingsDialog } from './AiSettings';
 
 /* "KI-Einstellungen" (owner, October 28): a model, a thinking effort and a test per role, and how long the AI may take. */
-const LIST = { available: true, defaults: { model: 'gpt-5-mini', effort: 'low', timeoutMs: 300_000, transcribe: 'gpt-4o-mini-transcribe' }, chat: ['gpt-5', 'gpt-4.1'], speech: ['gpt-4o-transcribe'] };
+const LIST = { available: true, defaults: { model: 'gpt-5-mini', ideas: 'gpt-6-luna', effort: 'low', timeoutMs: 300_000, transcribe: 'gpt-4o-mini-transcribe' }, chat: ['gpt-5', 'gpt-4.1'], speech: ['gpt-4o-transcribe'] };
 
 beforeEach(() => {
   useAiSettings.getState().reset();
@@ -19,7 +19,9 @@ describe('the AI settings', () => {
     const select = within(gm).getByLabelText('Modell: Game Master');
     await waitFor(() => expect(within(select).getByRole('option', { name: 'gpt-5' })).toBeInTheDocument());
     expect(within(select).getByRole('option', { name: 'Standard des Servers (gpt-5-mini)' })).toBeInTheDocument();
+    expect(within(gm).getByText(/Beim Standard liest gpt-6-luna deine Ideen/)).toBeInTheDocument();
     fireEvent.change(select, { target: { value: 'gpt-5' } });
+    expect(within(gm).queryByText(/Beim Standard liest/)).toBeNull();
     fireEvent.click(within(gm).getByRole('radio', { name: 'hoch' }));
     expect(useAiSettings.getState().roles.gm).toEqual({ model: 'gpt-5', effort: 'high' });
     fireEvent.click(within(gm).getByRole('button', { name: 'Testen' }));

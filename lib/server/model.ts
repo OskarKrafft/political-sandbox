@@ -4,8 +4,9 @@
  * classified (`ModelFailure`) so the game can say what went wrong instead of
  * a silent "not reachable" (owner, October 14).
  *
- * Settings in `.env.local`: `OPENAI_API_KEY` (required), `GM_MODEL` (default
- * gpt-5.4-mini since December 4: the idea's reading in ~3 s instead of ~55 s), `GM_REASONING` (thinking effort of reasoning models, default
+ * Settings in `.env.local`: `OPENAI_API_KEY` (required), `GM_MODEL` (one
+ * model for every task; without it gpt-5.4-mini, and `IDEA_MODEL` for reading
+ * ideas and drafting rules), `GM_REASONING` (thinking effort of reasoning models, default
  * low: the Game Master's large requests otherwise take minutes),
  * `GM_TIMEOUT_MS` (default 300 000). Since October 28 the player can choose a
  * model, its thinking effort and the waiting time per role in the game
@@ -40,11 +41,11 @@ export class ModelError extends Error {
   }
 }
 
-/** The model to use: a valid one the client asked for, else GM_MODEL, else the default. */
-export function modelName(requested?: string): string {
+/** The model to use: a valid one the client asked for, else GM_MODEL, else the task's own, else the default. */
+export function modelName(requested?: string, task: string = DEFAULT_MODEL): string {
   if (requested && MODEL_PATTERN.test(requested)) return requested;
   const configured = process.env.GM_MODEL?.trim();
-  return configured && MODEL_PATTERN.test(configured) ? configured : DEFAULT_MODEL;
+  return configured && MODEL_PATTERN.test(configured) ? configured : task;
 }
 
 /** Reasoning models think before answering; the effort is the player's choice, else configured, else low. */
@@ -54,6 +55,15 @@ export function reasoningEffort(model: string, requested?: Effort): Effort | und
   const configured = process.env.GM_REASONING?.trim().toLowerCase();
   return (configured && (EFFORTS as readonly string[]).includes(configured) ? configured : 'low') as Effort;
 }
+
+/**
+ * The effort as the model's interface names it. From gpt-5.1 on the least
+ * effort is called `none`; `minimal` is refused (January 1, 2027: gpt-5.4-mini
+ * refused it in every persons' turn, which then ran a second time without
+ * JSON mode). The game keeps its own word in the settings and in the log.
+ */
+export const wireEffort = (model: string, effort: Effort): Effort | 'none' =>
+  effort === 'minimal' && /^gpt-(5\.[1-9]|[6-9]|\d{2,})/i.test(model) ? 'none' : effort;
 
 /** How long a call may take: the player's choice (10 s to 15 min), else GM_TIMEOUT_MS, else five minutes. */
 export const timeoutMs = (requested?: number): number => {
@@ -120,26 +130,29 @@ export async function callModel(call: ModelCall): Promise<ModelAnswer> {
   const effort = reasoningEffort(model, call.effort);
   const started = Date.now();
   let answeredWithEffort = false;
-  const attempt = async (optional: boolean) => {
-    answeredWithEffort = !!effort && optional;
+  const attempt = async ({ think, asJson }: { think: boolean; asJson: boolean }) => {
+    answeredWithEffort = !!effort && think;
     const completion = await client.chat.completions.create({
       model,
       messages: [{ role: 'system', content: call.system }, { role: 'user', content: call.user }],
       prompt_cache_key: call.task ?? 'model',
-      ...(call.json !== false && optional ? { response_format: { type: 'json_object' as const } } : {}),
-      ...(effort && optional ? { reasoning_effort: effort } : {}),
+      ...(call.json !== false && asJson ? { response_format: { type: 'json_object' as const } } : {}),
+      ...(effort && think ? { reasoning_effort: wireEffort(model, effort) } : {}),
     });
     logUsage(call.task, model, completion.usage);
     return completion.choices[0]?.message?.content ?? '';
   };
   const run = async () => {
     try {
-      return await attempt(true);
+      return await attempt({ think: true, asJson: true });
     } catch (error) {
       const failure = classify(error);
-      // Some models reject an optional parameter (the thinking effort, JSON mode): ask once more without them.
+      // Some models reject an optional parameter: ask once more without the one it names (the thinking effort or JSON
+      // mode), or without both where it names neither.
       if (failure.failure !== 'bad_request' || !/reasoning|response_format|json|unsupported/i.test(failure.message)) throw error;
-      return attempt(false);
+      const effortRefused = /reasoning/i.test(failure.message);
+      const jsonRefused = /response_format|json/i.test(failure.message);
+      return attempt({ think: !effortRefused && jsonRefused, asJson: effortRefused && !jsonRefused });
     }
   };
   try {

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { callModel, classify, modelName, rateLimitWait, reasoningEffort, timeoutMs } from './model';
+import { callModel, classify, modelName, rateLimitWait, reasoningEffort, timeoutMs, wireEffort } from './model';
 import { failureText, readRateLimit } from '@/lib/modules/model-status';
 
 const mockCreate = vi.fn();
@@ -54,6 +54,19 @@ describe('the one way the server calls a model (owner: "make sure this is an AI-
     mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: '{"b":2}' } }] });
     expect((await callModel({ system: 's', user: 'u', model: 'gpt-5-nano' })).raw).toBe('{"b":2}');
     expect(mockCreate.mock.calls.at(-1)![0]).not.toHaveProperty('reasoning_effort');
+    // Only what the model names goes: JSON mode stays when it is the effort that was refused, and the other way round.
+    expect(mockCreate.mock.calls.at(-1)![0]).toHaveProperty('response_format');
+    mockCreate.mockRejectedValueOnce(error("Invalid parameter: 'response_format' is not supported with this model", { status: 400 }));
+    mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: '{"c":3}' } }] });
+    await callModel({ system: 's', user: 'u' });
+    expect(mockCreate.mock.calls.at(-1)![0]).not.toHaveProperty('response_format');
+    expect(mockCreate.mock.calls.at(-1)![0]).toMatchObject({ reasoning_effort: 'low' });
+  });
+
+  it('asks for the least effort by the name the model knows (January 1, 2027: gpt-5.4-mini refused „minimal“)', () => {
+    expect(['gpt-5.4-mini', 'gpt-6-luna', 'gpt-6.1-terra'].map(model => wireEffort(model, 'minimal'))).toEqual(['none', 'none', 'none']);
+    expect(['gpt-5', 'gpt-5-mini', 'o3'].map(model => wireEffort(model, 'minimal'))).toEqual(['minimal', 'minimal', 'minimal']);
+    expect(wireEffort('gpt-6-luna', 'low')).toBe('low');
   });
 
   it('names a prompt cache key per task and logs the usage when a playtest asks for it (cost, December 4)', async () => {

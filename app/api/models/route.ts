@@ -3,7 +3,7 @@ import OpenAI from 'openai';
 import { aiRefusal, refusalDetail } from '@/lib/server/ai-access';
 import { openAiKey } from '@/lib/server/openai-key';
 import { modelName, reasoningEffort, timeoutMs } from '@/lib/server/model';
-import { CHAT_MODEL_PATTERN, SPEECH_MODEL_PATTERN, type ModelList } from '@/lib/modules/ai-settings';
+import { CHAT_MODEL_PATTERN, IDEA_MODEL, SPEECH_MODEL_PATTERN, type ModelList } from '@/lib/modules/ai-settings';
 
 /**
  * The models the configured key can use, for the game's AI settings
@@ -23,7 +23,8 @@ let cache: { at: number; chat: string[]; speech: string[] } | null = null;
 export async function GET(request: Request) {
   const refusal = aiRefusal(request);
   const model = modelName();
-  const defaults = { model, effort: reasoningEffort(model) ?? null, timeoutMs: timeoutMs(), transcribe: process.env.TRANSCRIBE_MODEL?.trim() || 'gpt-4o-mini-transcribe' };
+  const ideas = modelName(undefined, IDEA_MODEL);
+  const defaults = { model, ...(ideas !== model ? { ideas } : {}), effort: reasoningEffort(model) ?? null, timeoutMs: timeoutMs(), transcribe: process.env.TRANSCRIBE_MODEL?.trim() || 'gpt-4o-mini-transcribe' };
   if (refusal) return NextResponse.json({ available: false, ...refusalDetail(refusal), defaults, chat: [], speech: [] } satisfies ModelList);
   if (!cache || Date.now() - cache.at > TEN_MINUTES) {
     try {

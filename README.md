@@ -63,8 +63,8 @@ The game runs without any API key. The AI features (the Game Master reading free
 
 ```text
 OPENAI_API_KEY=...
-# optional: model for all AI roles (default gpt-5.4-mini)
-GM_MODEL=gpt-5.4-mini
+# optional: one model for every AI task (default: gpt-6-luna reads ideas and drafts rules, gpt-5.4-mini does the rest)
+# GM_MODEL=gpt-5.4-mini
 # optional: reasoning effort (minimal, low, medium, high; default low)
 GM_REASONING=low
 ```

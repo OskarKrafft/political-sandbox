@@ -32,6 +32,15 @@ export const AI_ROLES: AiRoleInfo[] = [
   { id: 'transcribe', label: 'Sprachnotizen', kind: 'speech', does: 'Schreibt deine Playtest-Sprachnotizen ab.' },
 ];
 
+/**
+ * The model for reading an idea and drafting a rule, unless the player or
+ * `GM_MODEL` chose one (January 1, 2027): the two large requests of the game. Measured on the same ideas, gpt-6-luna held every
+ * check gpt-5.4-mini held at about a seventh of the cost and 1.5 times the
+ * time (reading ~5 s, drafting ~12 s). Persons, goals, the narrator and the
+ * press stay on the default: there it was flatter, slower or refused more.
+ */
+export const IDEA_MODEL = 'gpt-6-luna';
+
 /** How long a model may answer (minutes), as the player can choose it. */
 export const WAIT_CHOICES = [2, 5, 10, 15] as const;
 /** The default patience: generous, because a hanging call can always be skipped at the end of a month. */
@@ -77,7 +86,7 @@ export interface ModelList {
   reason?: string;
   message?: string;
   /** What the server uses when the player chooses nothing. */
-  defaults: { model: string; effort: string | null; timeoutMs: number; transcribe: string };
+  defaults: { model: string; /** Reading ideas and drafting rules, where that is another model. */ ideas?: string; effort: string | null; timeoutMs: number; transcribe: string };
   chat: string[];
   speech: string[];
   /** Why the list is empty although a key is set. */

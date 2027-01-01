@@ -64,7 +64,7 @@ describe('POST /api/game-master', () => {
     // An invalid choice is not trusted: the server's default answers.
     mockCreate.mockClear();
     await POST(request({ task: 'interpret', text: 'Ich möchte eine Vermögensteuer', vocabulary: VOCABULARY, model: 'not a model', effort: 'max' }));
-    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-5.4-mini', reasoning_effort: 'low' }));
+    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-6-luna', reasoning_effort: 'low' }));
     // The connection test can try the chosen model.
     const check = await (await GET(new NextRequest('http://localhost/api/game-master?check=1&model=gpt-5&effort=medium'))).json();
     expect(check).toMatchObject({ ok: true, model: 'gpt-5', effort: 'medium' });
@@ -77,6 +77,23 @@ describe('POST /api/game-master', () => {
     expect((await POST(request({ ...PERSONS, persons: [] }))).status).toBe(400);
   });
 
+  it('reads ideas with the task\'s own model only while nobody chose one, and falls back to the default when the key cannot use it', async () => {
+    const reading = { choices: [{ message: { content: JSON.stringify({ understood: true, summary: 'Eine Vermögensteuer', moves: [] }) } }] };
+    const ask = { task: 'interpret', text: 'Ich möchte eine Vermögensteuer', vocabulary: VOCABULARY };
+    const missing = Object.assign(new Error('The model does not exist'), { status: 404, code: 'model_not_found' });
+    mockCreate.mockRejectedValueOnce(missing).mockResolvedValueOnce(reading);
+    expect(await (await POST(request(ask))).json()).toMatchObject({ ok: true, provenance: { model: 'gpt-5.4-mini' } });
+    expect(mockCreate.mock.calls.map(call => call[0].model)).toEqual(['gpt-6-luna', 'gpt-5.4-mini']);
+    // A model the player or the server chose is never swapped in silence.
+    mockCreate.mockReset().mockRejectedValue(missing);
+    expect((await (await POST(request({ ...ask, model: 'gpt-6-luna' }))).json()).ok).not.toBe(true);
+    expect(new Set(mockCreate.mock.calls.map(call => call[0].model))).toEqual(new Set(['gpt-6-luna']));
+    vi.stubEnv('GM_MODEL', 'gpt-5');
+    mockCreate.mockReset().mockResolvedValue(reading);
+    expect((await (await POST(request(ask))).json()).provenance.model).toBe('gpt-5');
+    vi.unstubAllEnvs();
+  });
+
   it('interprets an intent: the validated reading with model, request hash and raw answer for the log', async () => {
     const raw = JSON.stringify({ understood: true, summary: 'Eine Vermögensteuer von 1 %', moves: [{ type: 'bill', label: 'Ambitioniert', changes: [{ ref: 'rule:wealth_tax.ratePct', value: 1 }] }] });
     mockCreate.mockResolvedValue({ choices: [{ message: { content: raw } }] });
@@ -84,7 +101,7 @@ describe('POST /api/game-master', () => {
     expect(data).toMatchObject({
       ok: true,
       reading: { summary: 'Eine Vermögensteuer von 1 %', moves: [{ kind: 'bill', label: 'Ambitioniert', changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] }] },
-      provenance: { model: 'gpt-5.4-mini', hash: expect.stringMatching(/^[0-9a-f]{8}$/), raw },
+      provenance: { model: 'gpt-6-luna', hash: expect.stringMatching(/^[0-9a-f]{8}$/), raw },
     });
     const call = mockCreate.mock.calls[0][0];
     expect(call.response_format).toEqual({ type: 'json_object' });
@@ -105,7 +122,9 @@ describe('POST /api/game-master', () => {
     expect(data).toMatchObject({ ok: true, choices: [{ person: 'csu-huber', ref: 'statement:proposal:2:0:against', reason: 'Nicht mit Bayern.' }], convictions: {}, provenance: { model: 'gpt-5.4-mini' } });
     expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('statement:proposal:2:0:against');
     // The persons' turn blocks the next month: it thinks minimally unless the player chose otherwise.
-    expect(mockCreate.mock.calls[0][0].reasoning_effort).toBe('minimal');
+    // The model's interface calls it `none`; the log keeps the game's word.
+    expect(mockCreate.mock.calls[0][0].reasoning_effort).toBe('none');
+    expect(data.provenance.effort).toBe('minimal');
     mockCreate.mockClear();
     await POST(request({ ...PERSONS, effort: 'medium' }));
     expect(mockCreate.mock.calls[0][0].reasoning_effort).toBe('medium');
@@ -128,7 +147,7 @@ describe('POST /api/game-master', () => {
       routes: [{ label: 'Verbot', values: { strictness: 1 } }], uncertainty: 'Umstritten.', sources: [],
     }) } }] });
     const data = await (await POST(request(EXTEND))).json();
-    expect(data).toMatchObject({ ok: true, draft: { id: 'gen_chatbot_verbot', procedure: 'federal_law', issue: 'economy_industry', routes: [{ label: 'Verbot', values: { strictness: 1 } }] }, provenance: { model: 'gpt-5.4-mini' } });
+    expect(data).toMatchObject({ ok: true, draft: { id: 'gen_chatbot_verbot', procedure: 'federal_law', issue: 'economy_industry', routes: [{ label: 'Verbot', values: { strictness: 1 } }] }, provenance: { model: 'gpt-6-luna' } });
     expect(mockCreate.mock.calls[0][0].messages[0].content).toContain('Regelschmied');
     expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('Was der Welt dafür fehlt: Keine Regel für KI.');
     // A draft that makes no rule of this world gets one more try, told why (owner's live run: "nicht lesbar").

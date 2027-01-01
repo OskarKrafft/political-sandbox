@@ -491,3 +491,12 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 * Tests: `npx vitest run components "app/[locale]" lib/game-engine/wedge.test.ts lib/game-engine/election.test.ts lib/game-engine/opposition.test.ts`; e2e `any-party`, `idea-mode`.
 ### Context Handoff
 *   **Branch** `claude/project-thread-vkj8xg` · **Current State** PR, merge on green CI. **Next Step** Second change of the same day: neutral key numbers, verdict, forecasts and decisions in opposition (`rival`, `aboutRival`). Then G68: the advisers' weights.
+
+## Session 199: The fitting model for each task (January 1, 2027)
+**Status**: COMPLETED
+**Goal**: compare gpt-5.4-mini, gpt-6-luna and gpt-6.1-terra on the game's tasks for under 30 cents and set the better one per task.
+### Work Log
+* `IDEA_MODEL` for interpret and extend with a fallback in the Game Master route; `wireEffort` and the finer retry in `lib/server/model.ts`; the interpreter's rule on named values; the cards' exact effect in the vocabulary; `evals/roles.eval.ts`.
+* Live calls with the session's capped key, about 25 cents. Tests: `npx vitest run lib/server app/api components/settings lib/modules lib/game-engine/game-master.test.ts`, `npm run eval`.
+### Context Handoff
+*   **Branch** `claude/project-thread-vkj8xg` · **Current State** PR, merge on green CI. **Next Step** The owner's own live test with his key; then G68, the advisers' weights in opposition.

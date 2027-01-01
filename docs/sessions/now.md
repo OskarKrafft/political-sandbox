@@ -1,6 +1,6 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 29, 2026, Claude**.
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **January 1, 2027, Claude**.
 
 ## Handoff · December 29, 2026 · Claude · The month on one desk
 
@@ -215,7 +215,7 @@ Treat Mehrheiten like a startup: move fast, user-centred, appealing design that 
 
 ## Model cost — the owner's budget (December 23, 2026; replaces the rules of December 4)
 
-The owner pays the OpenAI key himself. It is capped at $15 and stays there (owner, December 23, 2026: „Mehr kann ich wirklich nicht noch zusätzlich ausgeben“); never ask him to raise it. On December 23 at about 19:48 UTC the key reached its limit; until it has room again, the model routes report the spent quota and the game runs without the model, as it does without a key. Rules for every agent:
+The owner pays the OpenAI key himself. It is capped at $15 and stays there (owner, December 23, 2026: „Mehr kann ich wirklich nicht noch zusätzlich ausgeben“); never ask him to raise it. On December 23 at about 19:48 UTC the key reached its limit; since January 1, 2027 it has room again (the limit counts per calendar month). Without room the model routes report the spent quota and the game runs without the model, as it does without a key. Rules for every agent:
 
 1. **No AI persona runs** (`npm run playtest:personas`). For the record: a quick check cost $0.06–0.22, a full six-persona run $0.63–1.00, the Game Master included.
 2. **Test without the model.** Self-play (`npm run playtest`, the self-play suite, the reward test) and scripted phone walks with Playwright test the game. A route on `/api/game-master` and `/api/goals` stands in for the model: GET `{available:true}` and POST answers per task (e.g. `judge` with chosen factors) to see the model's paths, or GET `{available:false}` and POST 503 to see the fallback.
@@ -223,6 +223,17 @@ The owner pays the OpenAI key himself. It is capped at $15 and stays there (owne
 4. CI and the tests never call OpenAI (no key in CI; `npm run eval:live` is opt-in).
    **The owner's own key (December 29, 2026)** is `OPENAI_API_KEY_TESTING` on Vercel (Production), for his play only; deployments ignore `OPENAI_API_KEY`. The deployed game asks a model only on a device unlocked with `AI_ACCESS_CODE` (KI-Einstellungen; `lib/server/ai-access.ts`); without either variable the AI is off on every deployment. Agents use the capped key of their session and never the code, his unlocked browser or a copy of his key. The $15 rules above are about the agents' key.
 5. Prompt caching works for a prefix two calls share, so a prompt puts what stays the same first (December 23, measured live: the persons' turn 7,808 of 7,909 input tokens cached; the interpreter, its intent last since then, 10,368 of ~10,530 from the second reading in a state on, also across visitors of the start page). What a call costs and how long it takes then follows its answer: an interpretation took 3.9–8.3 s for 377–971 output tokens. The levers are the length of an answer and the number of calls.
+6. **One model per task (January 1, 2027, measured for about 25 cents).** `gpt-6-luna` reads ideas and drafts rules (`IDEA_MODEL`), `gpt-5.4-mini` does the rest; `GM_MODEL` or the player's choice overrides both.
+
+   | Task | gpt-5.4-mini | gpt-6-luna | Choice |
+   |---|---|---|---|
+   | Read an idea | ~3 s, ~0.6 ¢ | ~5 s, 0.03–0.16 ¢, same findings | Luna |
+   | Draft a rule | ~8 s, ~0.8 ¢, 4 of 5 without finding | ~12 s, ~0.13 ¢, 24 of 24 | Luna |
+   | Persons' month | 2.5 s, convictions differ | 4.5 s, all convictions alike; better with more thinking, but 7–8 s of the 10 s the month waits | mini |
+   | Red lines, narrator, press | faster, closer to each outlet's voice | sound, drier | mini |
+   | Goals | translates „rents + 25 %“ | refused it in 2 of 3 tries | mini |
+
+   `gpt-6.1-terra` read and drafted without finding too, but took ~20 s and ~1.4 ¢ for a draft. Small samples (1–3 runs, seed 3). Again: `npm run eval:live`, and `npm run eval:live -- evals/roles.eval.ts` for the other roles.
 
 ## Priorities
 

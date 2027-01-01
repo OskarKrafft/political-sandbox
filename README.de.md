@@ -63,8 +63,8 @@ Das Spiel läuft ohne API-Key. Die KI-Funktionen (der Game Master liest freien T
 
 ```text
 OPENAI_API_KEY=...
-# optional: Modell für alle KI-Rollen (Standard gpt-5.4-mini)
-GM_MODEL=gpt-5.4-mini
+# optional: ein Modell für alle KI-Aufgaben (Standard: gpt-6-luna liest Ideen und entwirft Regeln, gpt-5.4-mini macht den Rest)
+# GM_MODEL=gpt-5.4-mini
 # optional: Denkaufwand (minimal, low, medium, high; Standard low)
 GM_REASONING=low
 ```
